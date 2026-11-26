@@ -111,10 +111,8 @@ function Router() {
   return (
     <Suspense fallback={<RouteLoading />}>
     <Switch>
-      {/* Root redirects to Home */}
-      <Route path="/">
-        <Redirect to="/home" />
-      </Route>
+      {/* Root renders Home directly without internal redirect */}
+      <Route path="/" component={Home} />
       <Route path="/home" component={Home} />
       {/* Beyond XI: Franchise Headquarters & Fan Arena */}
       <Route path="/dugout/articles/:slug" component={ArticleDetailPage} />

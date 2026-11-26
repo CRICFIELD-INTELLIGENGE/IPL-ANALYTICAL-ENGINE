@@ -1,12 +1,11 @@
-/** No inferred hostname: preview deployments must not become canonical by accident. */
-export function normalizeSiteOrigin(value: string | undefined): string | null {
-  if (!value?.trim()) return null;
+export function normalizeSiteOrigin(value: string | undefined): string {
+  const originVal = value?.trim() || 'https://www.cricfield.in';
   try {
-    const url = new URL(value.trim());
+    const url = new URL(originVal);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
-        url.pathname !== '/' || url.search || url.hash) return null;
+        url.search || url.hash) return 'https://www.cricfield.in';
     return url.origin;
-  } catch { return null; }
+  } catch { return 'https://www.cricfield.in'; }
 }
 
 export const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {

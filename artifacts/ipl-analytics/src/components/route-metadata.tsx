@@ -34,17 +34,23 @@ export function RouteMetadata() {
     meta('name', 'twitter:card', 'summary');
     meta('name', 'twitter:title', title);
     meta('name', 'twitter:description', metadata.description);
-    if (/^\/(admin(?:\/|$)|photo-pipeline(?:\/|$))/.test(path)) meta('name', 'robots', 'noindex, nofollow');
+    if (/^\/(admin(?:\/|$)|photo-pipeline(?:\/|$))/.test(path)) {
+      meta('name', 'robots', 'noindex, nofollow');
+    } else {
+      meta('name', 'robots', 'index, follow');
+    }
     const origin = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN);
-    if (origin) {
-      const url = `${origin}${path === '/' ? '/home' : path}`;
-      const canonical = document.createElement('link');
+    const canonicalPath = path === '/' || path === '/home' ? '' : path;
+    const url = `${origin}${canonicalPath ? canonicalPath : '/'}`;
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
       canonical.rel = 'canonical';
-      canonical.href = url;
       document.head.appendChild(canonical);
       added.push(canonical);
-      meta('property', 'og:url', url);
     }
+    canonical.href = url;
+    meta('property', 'og:url', url);
     return () => {
       document.title = previousTitle;
       added.forEach(element => element.remove());

@@ -12,6 +12,19 @@
       "includeFiles": "{artifacts/api-server/data/**,artifacts/ipl-analytics/public/data/matches.json,artifacts/ipl-analytics/public/data/players.json,artifacts/ipl-analytics/public/data/player-bio.json,artifacts/ipl-analytics/public/data/current-squads.json}"
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "cricfield.in"
+        }
+      ],
+      "destination": "https://www.cricfield.in/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/home/sitemap.xml",

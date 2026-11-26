@@ -4,5 +4,5 @@ Allow: /
 Disallow: /api/
 
 # Sitemaps
-Sitemap: https://cricfield.in/sitemap.xml
-Sitemap: https://cricfield.in/sitemap-dugout.xml
+Sitemap: https://www.cricfield.in/sitemap.xml
+Sitemap: https://www.cricfield.in/sitemap-dugout.xml
