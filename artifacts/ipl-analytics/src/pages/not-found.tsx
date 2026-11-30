@@ -3,15 +3,21 @@ import { Link } from "wouter";
 import { useEffect } from "react";
 import { Home, Compass } from "lucide-react";
 
-export default function NotFound() {
+/** Marks the current page noindex while mounted (SPA "not found" states return HTTP 200). */
+export function NoIndex() {
   useEffect(() => {
     const robots = document.head.querySelector('meta[name="robots"]');
     const previous = robots?.getAttribute("content");
     robots?.setAttribute("content", "noindex, follow");
     return () => { if (previous != null) robots?.setAttribute("content", previous); };
   }, []);
+  return null;
+}
+
+export default function NotFound() {
   return (
     <main className="min-h-screen w-full flex items-center justify-center bg-[#070c16] text-white p-4">
+      <NoIndex />
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0B1020] p-6 sm:p-8 space-y-4 shadow-2xl">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-black tracking-widest uppercase text-cyan-400 font-mono">

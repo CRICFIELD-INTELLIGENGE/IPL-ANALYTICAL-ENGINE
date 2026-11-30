@@ -39,6 +39,7 @@ import { usePlayerIdentityIndex, usePlayerRecentMatches } from "@/lib/player-rec
 import { resolvePlayerKey, resolveProfileName } from "@/lib/player-key";
 import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName } from "@/lib/delivery-data";
 import { BatterLens } from "@/components/batter-lens";
+import { NoIndex } from "@/pages/not-found";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
   usePlayerSeasonStats, useSquadsBySeason, usePlayerDisplayNames, useCaptains, usePlayerLatestTeams,
@@ -809,6 +810,7 @@ export default function PlayerProfilePage() {
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
+          {!playerBios.isError && <NoIndex />}
           <span className="text-sm font-black uppercase tracking-[0.2em] text-white/60">
             {playerBios.isError ? "Player data is unavailable right now." : "Player not found."}
           </span>
