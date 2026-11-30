@@ -57,8 +57,7 @@ export interface HubEvent {
   lastVerified: string;
   note: string;
 }
-const REPORT =
-  "https://www.business-standard.com/amp/sports/business/ipl-2027-auction-december-16-goa-retention-deadline-november-15-126102601223_1.html";
+const REPORT = "https://www.cricinfo.com/story/ipl-2027-auction-to-be-held-on-december-16-1560085";
 export const HUB_EVENTS: HubEvent[] = [
   {
     id: "retention",
@@ -66,26 +65,26 @@ export const HUB_EVENTS: HubEvent[] = [
     date: "2026-11-17",
     status: "reported",
     sourceUrl: "https://www.cricinfo.com/story/ipl-2027-retention-deadline-moved-to-november-17-1561149",
-    lastVerified: "2026-11-04",
-    note: "Reported as moved from 15 to 17 November; no confirming IPL/BCCI announcement located in this verification.",
+    lastVerified: "2026-11-30",
+    note: "Reported as moved from 15 to 17 November; franchises published their lists on 17 November.",
   },
   {
     id: "announcements",
     title: "Official retention announcements",
-    date: null,
-    status: "provisional",
-    sourceUrl: null,
-    lastVerified: "2026-10-27",
-    note: "Awaiting a verified announcement and franchise lists.",
+    date: "2026-11-17",
+    status: "confirmed",
+    sourceUrl: "https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced",
+    lastVerified: "2026-11-30",
+    note: "IPLT20 published all 10 lists: 184 retained, 89 released, ₹297.95 Cr left for 66 slots (25 overseas).",
   },
   {
     id: "registration",
     title: "Auction registration updates",
-    date: null,
-    status: "provisional",
-    sourceUrl: null,
-    lastVerified: "2026-10-27",
-    note: "No verified 2027 registration list loaded.",
+    date: "2026-12-04",
+    status: "reported",
+    sourceUrl: "https://sundayguardianlive.com/sports/ipl-2027-auction-full-list-1220-registered-players-base-prices-revealed-ben-stokes-david-warner-trent-boult-mohammad-nabi-and-son-hassan-enter-327613/",
+    lastVerified: "2026-11-30",
+    note: "1,220 registrations reported (939 Indian, 281 overseas). Final shortlist expected around 4 December; not yet loaded.",
   },
   {
     id: "auction",
@@ -93,8 +92,8 @@ export const HUB_EVENTS: HubEvent[] = [
     date: "2026-12-16",
     status: "reported",
     sourceUrl: REPORT,
-    lastVerified: "2026-10-27",
-    note: "Reported date; not displayed as an officially confirmed schedule.",
+    lastVerified: "2026-11-30",
+    note: "Reported for Goa; not displayed as an officially confirmed schedule.",
   },
   {
     id: "results",
@@ -102,7 +101,7 @@ export const HUB_EVENTS: HubEvent[] = [
     date: null,
     status: "provisional",
     sourceUrl: null,
-    lastVerified: "2026-10-27",
+    lastVerified: "2026-11-30",
     note: "Results unavailable. Scenario decisions are not transactions.",
   },
   {
@@ -111,8 +110,8 @@ export const HUB_EVENTS: HubEvent[] = [
     date: null,
     status: "provisional",
     sourceUrl: null,
-    lastVerified: "2026-10-27",
-    note: "Cannot verify completion before official 2027 squads and rules are loaded.",
+    lastVerified: "2026-11-30",
+    note: "Squads complete only after the 16 December auction.",
   },
 ];
 export const keyOf = (s: string) =>

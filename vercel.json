@@ -90,6 +90,10 @@
       "destination": "/seo/blogs.html"
     },
     {
+      "source": "/",
+      "destination": "/seo/home.html"
+    },
+    {
       "source": "/home",
       "destination": "/seo/home.html"
     },
@@ -212,6 +216,28 @@
     }
   },
   "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "cricfield-intelligence.vercel.app"
+        }
+      ],
+      "destination": "https://www.cricfield.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "cricfield.in"
+        }
+      ],
+      "destination": "https://www.cricfield.in/:path*",
+      "permanent": true
+    },
     {
       "source": "/pulse",
       "destination": "/auction",
