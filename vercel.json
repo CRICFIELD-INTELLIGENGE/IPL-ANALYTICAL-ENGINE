@@ -90,10 +90,6 @@
       "destination": "/seo/blogs.html"
     },
     {
-      "source": "/",
-      "destination": "/seo/home.html"
-    },
-    {
       "source": "/home",
       "destination": "/seo/home.html"
     },
@@ -236,6 +232,11 @@
         }
       ],
       "destination": "https://www.cricfield.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "destination": "/home",
       "permanent": true
     },
     {
