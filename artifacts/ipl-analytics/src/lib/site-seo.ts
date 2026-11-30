@@ -52,9 +52,17 @@ export function pageMetadata(path: string) {
   if (PUBLIC_PAGES[path]) return PUBLIC_PAGES[path];
   const section = path.startsWith('/players/') || path.startsWith('/pressurelab/player/') ? 'Player Profile'
     : path.startsWith('/venues/') ? 'Venue Profile'
+    : path.startsWith('/teams/') ? 'Team Profile'
     : path.startsWith('/match/') ? 'Match Analysis'
     : path.startsWith('/dugout/') ? 'Franchise Dugout'
     : path.startsWith('/ai-analyst/') ? 'Analyst Tool'
     : path.startsWith('/feed/') ? 'Cricket Feed' : 'Cricket Intelligence';
+  // Name the entity from the slug so each player/team/venue/match page gets a distinct title.
+  const entity = path.match(/^\/(?:players|pressurelab\/player|venues|teams|dugout|match)\/([^/]+)$/)?.[1];
+  if (entity) {
+    const name = decodeURIComponent(entity).replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const label = path.startsWith('/match/') ? `Match ${name}` : name;
+    return { title: `${label} — ${section}`, description: `${label}: IPL statistics and analysis on CricField, an independent cricket analytics project.` };
+  }
   return { title: section, description: `Explore ${section.toLowerCase()} on CricField, an independent cricket analytics project.` };
 }
