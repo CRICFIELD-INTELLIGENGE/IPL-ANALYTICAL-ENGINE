@@ -9,6 +9,7 @@ import { HUB_EVENTS, HUB_TEAMS, type HubTeam } from "@/lib/ipl-2027";
 import { useIpl2027Desk, crore } from "@/lib/ipl-2027-desk";
 import { fetchBoard, money } from "@/lib/sim-api";
 import { emptyPlan, planKey, readSaved, retentionKey, type AuctionPlan, type RetentionSnapshot } from "@/lib/auction-plan";
+import { fetchOfficialRoom, formatPurse } from "@/lib/retention-official-api";
 import { getV2Index } from "@/lib/editorial-v2";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import "./feed-auction.css";
@@ -36,6 +37,13 @@ function AuctionDesk({ team }: { team: HubTeam }) {
   const [now, setNow] = useState(Date.now());
   const board = useQuery({ queryKey: ["auction-hub", team], queryFn: () => fetchBoard({ view: "live", team, sort: "fit" }), retry: 1 });
   const { data: official } = useIpl2027Desk();
+  const officialRoomQuery = useQuery({
+    queryKey: ["retention-official", 2027, team],
+    queryFn: () => fetchOfficialRoom(2027, team),
+    staleTime: 300_000,
+    retry: 1,
+  });
+  const officialRoom = officialRoomQuery.data;
   useEffect(() => {
     setSnapshot(readSaved<RetentionSnapshot | null>(retentionKey(team), null));
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -57,10 +65,43 @@ function AuctionDesk({ team }: { team: HubTeam }) {
   const seconds = event?.date ? Math.max(0, Math.floor((Date.parse(`${event.date}T00:00:00+05:30`) - now) / 1000)) : null;
   const stories = useMemo(() => getV2Index().filter(a => a.aspect === "auction-economics" && a.franchise === team).slice(0, 4), [team]);
   const officialTeam = official?.teams.find(t => t.team === team);
+  const effectivePurseLakhs = officialRoom?.purse.valueLakh ?? officialTeam?.remainingLakhs ?? null;
+  const purseStatusLabel = officialRoom?.purse.status === "verified"
+    ? "Official verified purse"
+    : officialRoom?.purse.status === "reported"
+      ? (officialRoom.purse.hasDisagreement ? "Majority reported purse" : "Reported purse")
+      : "Purse pending confirmation";
+  const retainedCount = snapshot?.players.length ?? officialRoom?.summary.retained ?? null;
+  const overseasCount = snapshot ? snapshot.players.filter(p => p.overseas).length : (officialRoom?.summary.overseas ?? null);
   const importCore = () => {
     const saved = readSaved<RetentionSnapshot | null>(retentionKey(team), null);
-    setSnapshot(saved);
-    setMessage(saved ? `Imported ${saved.players.length} retained players from your saved ${team} scenario.` : "Save your picks in the Retention Room first, then import them here.");
+    if (saved) {
+      setSnapshot(saved);
+      setMessage(`Imported ${saved.players.length} retained players from your saved ${team} scenario.`);
+      return;
+    }
+    if (officialRoom) {
+      const retainedPlayers = officialRoom.players.filter(p => p.decision === "retained" || p.decision === "traded_in");
+      const imported: RetentionSnapshot = {
+        team,
+        season: 2027,
+        savedAt: new Date().toISOString(),
+        players: retainedPlayers.map(p => ({
+          id: p.canonicalId ?? p.id,
+          name: p.name,
+          role: p.role ?? p.group,
+          overseas: Boolean(p.overseas),
+          costCr: p.contractLakh != null ? p.contractLakh / 100 : 0,
+        })),
+      };
+      setSnapshot(imported);
+      if (!plan.budget && effectivePurseLakhs != null) {
+        update({ ...plan, budget: Number((effectivePurseLakhs / 100).toFixed(2)) });
+      }
+      setMessage(`Imported ${imported.players.length} IPL 2027 retained players for ${team}${effectivePurseLakhs != null ? ` (Purse: ${formatPurse(effectivePurseLakhs)})` : ""}.`);
+      return;
+    }
+    setMessage("Save your picks in the Retention Room first, then import them here.");
   };
   return (
     <div className="auction-hub">
@@ -68,7 +109,7 @@ function AuctionDesk({ team }: { team: HubTeam }) {
       <section className="ah-hero">
         <img className="ah-hero-art" src="/assets/auction-war-room-hero.png" alt="Illustration of a floodlit cricket auction hall" />
         <div className="ah-hero-shade" />
-        <div className="ah-hero-copy"><span className="ah-eyebrow">THE NEXT CHAPTER STARTS HERE</span><h1>AUCTION<br /><em>STRATEGY</em></h1><p>Scout the market. Plan your strategy.<br />Identify the gap. Find the player. Make the bid.</p><div className="ah-actions"><a href="#auction-strategy" className="ah-button lime">Start your strategy <ArrowRight size={15} /></a><button className="ah-button ghost" onClick={() => setHelp(true)}>How it works <ChevronRight size={14} /></button></div></div>
+        <div className="ah-hero-copy"><span className="ah-eyebrow">THE NEXT CHAPTER STARTS HERE</span><h1>THE AUCTION<br /><em>WAR ROOM</em></h1><p>Scout the market. Plan your strategy.<br />Identify the gap. Find the player. Make the bid.</p><div className="ah-actions"><Link href={`/arcade/auction-room?team=${team}`} className="ah-button lime"><Gavel size={15} /> Play Live Auction Game</Link><a href="#auction-strategy" className="ah-button ghost">Plan {team} strategy <ArrowRight size={14} /></a><button className="ah-button ghost" onClick={() => setHelp(true)}>How it works <ChevronRight size={14} /></button></div></div>
         <aside className="ah-phase"><span className="ah-eyebrow">AUCTION COUNTDOWN</span><div className="ah-phase-tag">PRE-AUCTION / PLANNING</div>{seconds !== null ? <div className="ah-countdown">{[[Math.floor(seconds / 86400), "DAYS"], [Math.floor(seconds / 3600) % 24, "HRS"], [Math.floor(seconds / 60) % 60, "MINS"], [seconds % 60, "SECS"]].map(([value, label]) => <div key={label}><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div>)}</div> : <p>Date to be announced</p>}<p className="ah-date">{event?.date} · reported date</p><div className="ah-paper-note">Scouting.<br />Bidding.<br />Mind games.<Gavel size={36} /><span>Build a squad.<br />Write the next chapter.</span></div></aside>
       </section>
 
@@ -77,13 +118,13 @@ function AuctionDesk({ team }: { team: HubTeam }) {
 
       <div className="ah-brief-grid" id="auction-strategy">
         <section className="ah-team-card ah-panel" style={{ backgroundImage: `radial-gradient(ellipse at left, ${theme.accent}24, transparent 80%)` }}><img src={theme.logoImg} alt={theme.name} /><div><span className="ah-eyebrow">YOUR FRANCHISE</span><h2>{team}</h2><p>{theme.motto}</p><Link href={`/feed/squad?team=${team}`} className="ah-mini-link">Retention Room <ArrowRight size={12} /></Link></div></section>
-        <section className="ah-panel ah-brief"><div className="ah-section-head"><div><h2>{team} AUCTION BRIEF</h2><small>{snapshot ? "Your imported retention scenario" : "Start with your own recruitment scenario"}</small></div><button onClick={importCore} className="ah-mini-link"><Plus size={12} /> Import retained core</button></div><div className="ah-brief-metrics"><label><span>₹ <input aria-label="Planning budget in crore" type="number" min="0" max="1000" step="0.5" value={plan.budget || ""} placeholder="0" onChange={e => update({ ...plan, budget: Math.max(0, Number(e.target.value)) })} /> Cr</span><small>Your planning budget</small></label><div><strong>{snapshot?.players.length ?? "—"}<small> / 25</small></strong><small>Retained in scenario</small></div><div><strong>{snapshot ? snapshot.players.filter(p => p.overseas).length : "—"}<small> / 8</small></strong><small>Overseas retained</small></div></div><span className="ah-footnote">Hypothetical plan · {officialTeam?.remainingLakhs != null ? `Official remaining purse: ${crore(officialTeam.remainingLakhs)}` : "Confirmed remaining purse unavailable"}</span></section>
+        <section className="ah-panel ah-brief"><div className="ah-section-head"><div><h2>{team} AUCTION BRIEF</h2><small>{snapshot ? "Your imported retention scenario" : officialRoom ? `IPL 2027 ${officialRoom.status === "verified" ? "verified" : "reported"} retention core` : "Start with your own recruitment scenario"}</small></div><button onClick={importCore} className="ah-mini-link"><Plus size={12} /> Import retained core</button></div><div className="ah-brief-metrics"><label><span>₹ <input aria-label="Planning budget in crore" type="number" min="0" max="1000" step="0.5" value={plan.budget || (effectivePurseLakhs != null ? Number((effectivePurseLakhs / 100).toFixed(2)) : "")} placeholder="0" onChange={e => update({ ...plan, budget: Math.max(0, Number(e.target.value)) })} /> Cr</span><small>Your planning budget</small></label><div><strong>{retainedCount ?? "—"}<small> / 25</small></strong><small>{snapshot ? "Retained in scenario" : "IPL 2027 retained"}</small></div><div><strong>{overseasCount ?? "—"}<small> / 8</small></strong><small>Overseas retained</small></div></div><span className="ah-footnote">{effectivePurseLakhs != null ? `${purseStatusLabel}: ${crore(effectivePurseLakhs)} · ${officialRoom?.summary.slots ?? (25 - (retainedCount ?? 0))} slots open` : "Confirmed remaining purse unavailable"}</span></section>
       </div>
       {message && <div role="status" className="ah-message">{message}<button aria-label="Dismiss message" onClick={() => setMessage("")}><X size={14} /></button></div>}
 
       <section className="ah-engine-grid" aria-label="Auction tools">
-        <EngineCard number="01" title="AUCTION STRATEGIST" description="Set priorities. Inspect Buy, Hold and Avoid signals. Find a defensible bid ceiling." image="/auction-gavel.jpg" color="yellow" href={engine("/ai-analyst/auction-war-room")} action="Plan strategy" icon={<Gavel size={72} />} />
-        <EngineCard number="02" title="PLAYER MARKET" description="Explore comparable players and alternative targets through the Player Pool Graph." image="/star-watch.jpg" color="blue" href={engine("/ai-analyst/player-pool")} action="Explore players" icon={<Network size={72} />} />
+        <EngineCard number="01" title="LIVE AUCTION ARENA" description="Enter the real-time multiplayer IPL auction room against 9 AI franchises or friends." image="/auction-gavel.jpg" color="yellow" href={`/arcade/auction-room?team=${team}`} action="Play Auction Arena" icon={<Gavel size={72} />} />
+        <EngineCard number="02" title="AUCTION STRATEGIST" description="Set priorities. Inspect Buy, Hold and Avoid signals. Find a defensible bid ceiling." image="/star-watch.jpg" color="blue" href={engine("/ai-analyst/auction-war-room")} action="Plan strategy" icon={<Network size={72} />} />
         <EngineCard number="03" title="PLAYING XI TACTICS" description="Test balanced combinations and assess squad balance." image="/assets/auction-war-room-hero.png" color="purple" href={engine("/ai-analyst/playing-xi")} action="Tactics simulator" icon={<Users size={72} />} />
       </section>
 

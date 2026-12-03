@@ -42,6 +42,7 @@ const InsightsPage = lazy(() => import("@/pages/section-pages").then((mod) => ({
 const MatchDetailPage = lazy(() => import("@/pages/match-detail"));
 const IntelligencePage = lazy(() => import("@/pages/intelligence"));
 const AuctionPage = lazy(() => import("@/pages/auction"));
+const AuctionRoomGame = lazy(() => import("@/pages/arcade/auction-room-game"));
 const PortalPage = lazy(() => import("@/pages/portal"));
 const ScoresPage = lazy(() => import("@/pages/scores"));
 const PlayerProfilePage = lazy(() => import("./pages/player"));
@@ -113,10 +114,8 @@ function Router() {
   return (
     <Suspense fallback={<RouteLoading />}>
     <Switch>
-      {/* Root redirects to Home */}
-      <Route path="/">
-        <Redirect to="/home" />
-      </Route>
+      {/* Root renders Home directly without internal redirect */}
+      <Route path="/" component={Home} />
       <Route path="/home" component={Home} />
       {/* Beyond XI: Franchise Headquarters & Fan Arena */}
       <Route path="/dugout/articles/:slug" component={ArticleDetailPage} />
@@ -134,8 +133,11 @@ function Router() {
       <Route path="/editorials" component={IntelligencePage} />
       <Route path="/intelligence" component={IntelligencePage} />
       {/* Top-level intelligence & coverage categories */}
-      <Route path="/auction" component={PulsePage} />
+      <Route path="/auction" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
       <Route path="/auction-strategy" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
+      <Route path="/auction-arena" component={AuctionRoomGame} />
+      <Route path="/arcade/auction-room" component={AuctionRoomGame} />
+      <Route path="/auction/live" component={AuctionPage} />
       <Route path="/tactics" component={() => <FeedCategoryPage params={{ category: "tactics" }} />} />
       <Route path="/venues" component={() => <FeedCategoryPage params={{ category: "venues" }} />} />
       <Route path="/storylines" component={() => <FeedCategoryPage params={{ category: "storylines" }} />} />

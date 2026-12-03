@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "buildCommand": "pnpm --filter @workspace/ipl-analytics run build",
+  "buildCommand": "pnpm --filter @workspace/api-server run build && cp artifacts/api-server/dist/index.mjs api/warehouse-preview.mjs && pnpm --filter @workspace/ipl-analytics run build",
   "outputDirectory": "artifacts/ipl-analytics/dist/public",
   "installCommand": "pnpm install",
   "framework": null,
@@ -12,6 +12,19 @@
       "includeFiles": "{artifacts/api-server/data/**,artifacts/ipl-analytics/public/data/matches.json,artifacts/ipl-analytics/public/data/players.json,artifacts/ipl-analytics/public/data/player-bio.json,artifacts/ipl-analytics/public/data/current-squads.json}"
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "cricfield.in"
+        }
+      ],
+      "destination": "https://www.cricfield.in/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/home/sitemap.xml",
@@ -52,6 +65,10 @@
     {
       "source": "/api/retention/2027/franchises/:team/picks",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/retention/2027/franchises/:team/picks"
+    },
+    {
+      "source": "/api/arcade/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/arcade/:path*"
     },
     {
       "source": "/editorials",

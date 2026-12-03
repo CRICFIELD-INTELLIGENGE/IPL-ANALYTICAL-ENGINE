@@ -49,14 +49,20 @@ function useArticleSeo(loaded: LoadedArticle | null) {
     setMeta("name", "twitter:card", "summary");
     setMeta("name", "twitter:title", a.seo.metaTitle);
     setMeta("name", "twitter:description", a.seo.metaDescription);
-    if (a.status !== "published") setMeta("name", "robots", "noindex, nofollow");
-    if (url) {
-    const canonical = document.createElement("link");
-    canonical.rel = "canonical";
-    canonical.href = url;
-    document.head.appendChild(canonical);
-    added.push(canonical);
+    if (a.status !== "published") {
+      setMeta("name", "robots", "noindex, nofollow");
+    } else {
+      setMeta("name", "robots", "index, follow");
     }
+    const canonicalHref = `${SITE_ORIGIN || 'https://www.cricfield.in'}/dugout/articles/${a.slug}`;
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+      added.push(canonical);
+    }
+    canonical.href = canonicalHref;
     const ld = document.createElement("script");
     ld.type = "application/ld+json";
     ld.text = JSON.stringify({

@@ -11,16 +11,24 @@ import { auction as A, seeded } from "@workspace/arcade-rules";
 import { squadPool, snapshotMeta } from "./squads";
 import { arcadePlayer } from "./arcade-data";
 import { getProjectRoot } from "../decision/db";
+import { officialRelease, buildOfficialRoom } from "../retention/official";
+import { readLedger } from "../retention/ledger";
+import { TEAMS } from "../intelligence/schema";
 const fail = (s: string): never => {
   throw new Error(`bad_request:${s}`);
 };
 type Owner = { token: string; name: string; team: string; retained: string[] };
+type Spectator = { token: string; name: string };
 type Rules = {
   purse: number;
   slots: number;
   minSlots: number;
   maxOverseas: number;
   seconds: number;
+  seasonMode?: A.SeasonMode;
+  visibility?: A.VisibilityMode;
+  difficulty?: A.DifficultyMode;
+  rtmEnabled?: boolean;
 };
 type Draft = {
   solo: boolean;
@@ -32,7 +40,17 @@ type Draft = {
   created: number;
   host: string;
   owners: Owner[];
+  spectators: Spectator[];
   rules: Rules;
+  seasonMode: A.SeasonMode;
+  visibility: A.VisibilityMode;
+  difficulty: A.DifficultyMode;
+  rtmEnabled: boolean;
+  rtmLeft: Record<string, number>;
+  passed: string[];
+  events: { id: string; at: number; kind: string; text: string }[];
+  tournament: A.TournamentSimulation | null;
+  matches: A.SimulatedMatchResult[];
   state: A.AuctionState | null;
   price: number;
   leader: string | null;
@@ -82,35 +100,65 @@ function picture(name: string) {
     return null;
   }
 }
-export function pool() {
-  return squadPool()
+export function pool(visibility?: A.VisibilityMode) {
+  const rows = squadPool()
     .players.filter((p) => p.evidence)
     .map((p) => {
       const ap = arcadePlayer(p.id);
-      return {
+      const matches = ap?.matches ?? 0;
+      const attributes = A.computePlayerAttributes({
+        id: p.id,
+        role: p.role,
+        rating: p.rating,
+        rar: p.rar,
+        matches,
+        bowlingType: p.bowlingType,
+        phase: p.phase,
+      });
+      const baseCr =
+        p.marketCr >= 12
+          ? 2
+          : p.marketCr >= 6
+            ? 1
+            : p.marketCr >= 2
+              ? 0.5
+              : 0.3;
+      const base = {
         ...p,
         photo: picture(p.name),
         country: ap?.country ?? null,
         age: null,
-        availability: "Not verified",
+        availability: "Auction Pool",
         seasons: ap?.seasons.slice(-3) ?? [],
-        matches: ap?.matches ?? 0,
-        confidence:
-          (ap?.matches ?? 0) >= 30
-            ? "Established IPL sample"
-            : "Limited IPL sample",
-        baseCr:
-          p.marketCr >= 12
-            ? 2
-            : p.marketCr >= 6
-              ? 1
-              : p.marketCr >= 2
-                ? 0.5
-                : 0.3,
+        matches,
+        confidence: attributes.sampleLabel,
+        baseCr,
+        attributes,
       };
+      if (visibility === "competitive") {
+        return {
+          ...base,
+          rating: 0,
+          rar: 0,
+          marketCr: 0,
+          marketLow: 0,
+          marketHigh: 0,
+          attributes: undefined,
+        };
+      }
+      return base;
     });
+  return rows;
 }
-export function create(name: string, solo: boolean) {
+function addEvent(d: Draft, kind: string, text: string) {
+  d.events.unshift({ id: randomUUID().slice(0, 8), at: Date.now(), kind, text });
+  if (d.events.length > 60) d.events.length = 60;
+}
+export function create(
+  name: string,
+  solo: boolean,
+  opts?: { seasonMode?: A.SeasonMode; visibility?: A.VisibilityMode; difficulty?: A.DifficultyMode; team?: string },
+) {
   pruneLiveStates();
   for (const [k, r] of drafts)
     if (Date.now() - r.lastActive > 7200000) drafts.delete(k);
@@ -120,6 +168,10 @@ export function create(name: string, solo: boolean) {
     code = randomBytes(4).toString("hex").toUpperCase();
   } while (drafts.has(code) || loadLiveState<Draft>("auction", code));
   const token = randomUUID();
+  const seasonMode: A.SeasonMode = opts?.seasonMode ?? "mega";
+  const visibility: A.VisibilityMode = seasonMode === "mystery" ? "mystery" : (opts?.visibility ?? "competitive");
+  const difficulty: A.DifficultyMode = opts?.difficulty ?? "pro";
+  const initialTeam = opts?.team && A.FRANCHISES.some((f) => f.code === opts.team) ? opts.team : "CSK";
   const d: Draft = {
     solo,
     revision: 0,
@@ -130,9 +182,29 @@ export function create(name: string, solo: boolean) {
     created: Date.now(),
     host: token,
     owners: [
-      { token, name: name.slice(0, 24) || "Host", team: "CSK", retained: [] },
+      { token, name: name.slice(0, 24) || "Host", team: initialTeam, retained: [] },
     ],
-    rules: { purse: 120, slots: 25, minSlots: 18, maxOverseas: 8, seconds: 20 },
+    spectators: [],
+    rules: {
+      purse: 120,
+      slots: 25,
+      minSlots: seasonMode === "quick" ? 11 : 18,
+      maxOverseas: 8,
+      seconds: 20,
+      seasonMode,
+      visibility,
+      difficulty,
+      rtmEnabled: seasonMode === "mega" || seasonMode === "ipl-2027",
+    },
+    seasonMode,
+    visibility,
+    difficulty,
+    rtmEnabled: seasonMode === "mega" || seasonMode === "ipl-2027",
+    rtmLeft: Object.fromEntries(A.FRANCHISES.map((f) => [f.code, 2])),
+    passed: [],
+    events: [],
+    tournament: null,
+    matches: [],
     state: null,
     price: 0,
     leader: null,
@@ -144,33 +216,59 @@ export function create(name: string, solo: boolean) {
     log: [],
     nominator: 0,
   };
+  addEvent(d, "lobby", `${d.owners[0].name} created room ${code} (${seasonMode.toUpperCase()} · ${visibility}).`);
   drafts.set(code, d);
   persist(d);
   return { token, ...view(d, token) };
 }
+function hydrateDefaults(d: Draft) {
+  d.spectators ??= [];
+  d.seasonMode ??= d.rules.seasonMode ?? "mega";
+  d.visibility ??= d.rules.visibility ?? "competitive";
+  d.difficulty ??= d.rules.difficulty ?? "pro";
+  d.rtmEnabled ??= d.rules.rtmEnabled ?? false;
+  d.rtmLeft ??= Object.fromEntries(A.FRANCHISES.map((f) => [f.code, 2]));
+  d.passed ??= [];
+  d.events ??= [];
+  d.tournament ??= null;
+  d.matches ??= [];
+  return d;
+}
 function room(code: string, token: string) {
   const d = locate(code);
   if (!d || Date.now() - d.lastActive > 7200000) fail("room_expired");
-  if (!d!.owners.some((o) => o.token === token)) fail("membership_required");
+  hydrateDefaults(d!);
+  const isOwner = d!.owners.some((o) => o.token === token);
+  const isSpectator = d!.spectators.some((s) => s.token === token);
+  if (!isOwner && !isSpectator) fail("membership_required");
   d!.lastActive = Date.now();
   return d!;
 }
-export function join(code: string, name: string) {
+export function join(code: string, name: string, spectator = false) {
   const d = locate(code);
   if (!d || Date.now() - d.lastActive > 7200000) fail("room_expired");
+  hydrateDefaults(d!);
   if (d!.solo) fail("solo_room_is_private");
-  if (d!.state) fail("auction_started");
-  if (d!.owners.length >= 10) fail("room_full");
+  const token = randomUUID();
+  if (spectator || d!.state || d!.owners.length >= 10) {
+    if (!spectator && d!.state) fail("auction_started");
+    if (!spectator && d!.owners.length >= 10) fail("room_full");
+    d!.spectators.push({ token, name: name.slice(0, 24) || "Spectator" });
+    addEvent(d!, "lobby", `${name.slice(0, 24) || "Spectator"} joined as spectator.`);
+    d!.lastActive = Date.now();
+    persist(d!);
+    return { token, ...view(d!, token) };
+  }
   const team = A.FRANCHISES.find(
     (f) => !d!.owners.some((o) => o.team === f.code),
   )!.code;
-  const token = randomUUID();
   d!.owners.push({
     token,
     name: name.slice(0, 24) || "Guest",
     team,
     retained: [],
   });
+  addEvent(d!, "lobby", `${name.slice(0, 24) || "Guest"} claimed ${team}.`);
   d!.lastActive = Date.now();
   persist(d!);
   return { token, ...view(d!, token) };
@@ -208,8 +306,9 @@ function open(d: Draft) {
   d.price = s.lots[s.index].baseCr;
   d.leader = null;
   d.bids = [];
+  d.passed = [];
   d.deadline = Date.now() + d.rules.seconds * 1000;
-  d.nextBot = Date.now() + 5000;
+  d.nextBot = Date.now() + (d.difficulty === "championship" ? 1800 : 2800);
   if (d.paused) d.pauseLeft = d.rules.seconds * 1000;
 }
 function settle(d: Draft) {
@@ -221,6 +320,9 @@ function settle(d: Draft) {
     winner.squad.push(lot.id);
     winner.roles[lot.role]++;
     winner.overseas += Number(lot.overseas);
+    addEvent(d, "sold", `${lot.name} SOLD to ${winner.code} for ₹${d.price.toFixed(2)} Cr`);
+  } else {
+    addEvent(d, "unsold", `${lot.name} went UNSOLD (Base ₹${lot.baseCr.toFixed(2)} Cr)`);
   }
   const result = {
     lotId: lot.id,
@@ -238,6 +340,7 @@ function settle(d: Draft) {
     s.index >= s.lots.length ||
     s.bidders.every((b) => b.squad.length >= s.config.slots);
   d.nominator = (d.nominator + 1) % d.owners.length;
+  if (s.done) addEvent(d, "done", "Auction completed! Squad evaluations unlocked.");
   open(d);
 }
 function tick(d: Draft) {
@@ -248,16 +351,18 @@ function tick(d: Draft) {
     return;
   }
   if (now < d.nextBot) return;
-  d.nextBot = now + 1500;
+  d.nextBot = now + (d.difficulty === "championship" ? 1100 : 1500);
   const s = d.state!,
     lot = s.lots[s.index],
     price = d.leader ? A.nextPrice(d.price) : lot.baseCr;
-  const rivals = A.lotRivals(s).filter(
-    (r) =>
-      r.code !== d.leader &&
-      r.limit >= price &&
-      A.canBid(s.bidders.find((b) => b.code === r.code)!, lot, s.config, price),
-  );
+  const rivals = s.bidders
+    .filter((b) => !b.human && b.code !== d.leader)
+    .map((b) => ({ code: b.code, limit: A.archetypeRivalLimit(s, b, lot, d.difficulty) }))
+    .filter(
+      (r) =>
+        r.limit >= price - 1e-9 &&
+        A.canBid(s.bidders.find((b) => b.code === r.code)!, lot, s.config, price),
+    );
   if (rivals.length) {
     const r =
       rivals[
@@ -266,12 +371,18 @@ function tick(d: Draft) {
         )
       ];
     place(d, r.code, price);
+  } else if (d.owners.every((o) => d.passed.includes(o.team))) {
+    // All human owners passed and no AI rival wants the next increment -> settle immediately
+    settle(d);
   }
 }
 function place(d: Draft, team: string, price: number) {
   d.price = price;
   d.leader = team;
+  d.passed = [];
   d.bids.push({ team, price, at: Date.now() });
+  const lot = d.state?.lots[d.state.index];
+  if (lot) addEvent(d, "bid", `${team} bid ₹${price.toFixed(2)} Cr`);
   if (d.deadline - Date.now() < 5000) d.deadline = Date.now() + 5000;
 }
 export function action(
@@ -285,16 +396,20 @@ export function action(
     lotId?: string;
     expectedLot?: string;
     expectedPrice?: number;
+    opponent?: string;
   },
 ) {
   const d = room(code, token),
-    me = d.owners.find((o) => o.token === token)!;
+    me = d.owners.find((o) => o.token === token);
   const before = fingerprint(d);
   tick(d);
   if (before !== fingerprint(d)) persist(d);
+  if (!me && !["simulate-match", "simulate-tournament"].includes(b.type)) {
+    fail("spectator_read_only");
+  }
   if (b.type === "setup") {
     if (d.state) fail("auction_started");
-    const team = b.team ?? me.team;
+    const team = b.team ?? me!.team;
     if (
       !A.FRANCHISES.some((f) => f.code === team) ||
       d.owners.some((o) => o !== me && o.team === team)
@@ -314,7 +429,11 @@ export function action(
       rules.maxOverseas > 8
     )
       fail("invalid_rules");
-    const retained = b.retained ?? (team === me.team ? me.retained : []),
+    if (rules.seasonMode) d.seasonMode = rules.seasonMode;
+    if (rules.visibility) d.visibility = d.seasonMode === "mystery" ? "mystery" : rules.visibility;
+    if (rules.difficulty) d.difficulty = rules.difficulty;
+    if (typeof rules.rtmEnabled === "boolean") d.rtmEnabled = rules.rtmEnabled;
+    const retained = b.retained ?? (team === me!.team ? me!.retained : []),
       ps = pool();
     if (new Set(retained).size !== retained.length || retained.length > 6)
       fail("retain_up_to_six_unique");
@@ -332,16 +451,33 @@ export function action(
       if (own.filter((p) => p.overseas).length > rules.maxOverseas)
         fail("retention_breaks_overseas_cap");
     }
-    me.team = team;
-    me.retained = retained;
-    d.rules = rules;
+    me!.team = team;
+    me!.retained = retained;
+    d.rules = { ...rules, seasonMode: d.seasonMode, visibility: d.visibility, difficulty: d.difficulty, rtmEnabled: d.rtmEnabled };
+    addEvent(d, "setup", `${me!.name} locked ${team} (${d.seasonMode.toUpperCase()} · ${d.visibility}).`);
   } else if (b.type === "start") {
     if (token !== d.host) fail("host_only");
     if (d.state) fail("already_started");
-    const ps = pool(),
-      retained = new Set(d.owners.flatMap((o) => o.retained));
-    const lots: A.Lot[] = ps
-      .filter((p) => !retained.has(p.id))
+    const ps = pool();
+    const byName = new Map(ps.map((p) => [p.name.toLowerCase(), p]));
+    const retainedByTeam = new Map<string, typeof ps>();
+    if (d.seasonMode === "ipl-2027") {
+      const ledger = readLedger().entries;
+      for (const teamCode of TEAMS) {
+        const officialRoom = buildOfficialRoom(teamCode, officialRelease, ledger, null);
+        const retainedPlayers = officialRoom.players
+          .filter((p) => p.decision === "retained" || p.decision === "traded_in")
+          .map((p) => ps.find((x) => x.id === p.canonicalId) ?? byName.get(p.name.toLowerCase()))
+          .filter((x): x is (typeof ps)[number] => Boolean(x));
+        retainedByTeam.set(teamCode, retainedPlayers);
+      }
+    }
+    const allRetainedIds = new Set<string>([
+      ...d.owners.flatMap((o) => o.retained),
+      ...[...retainedByTeam.values()].flatMap((list) => list.map((p) => p.id)),
+    ]);
+    let lots: A.Lot[] = ps
+      .filter((p) => !allRetainedIds.has(p.id))
       .map((p) => ({
         id: p.id,
         name: p.name,
@@ -352,42 +488,112 @@ export function action(
         rating: p.rating,
         team: p.team,
       }));
-    const s = A.newAuction(d.code, "full", me.team, lots);
+    if (d.seasonMode === "quick") {
+      lots = lots.slice(0, 75);
+    }
+    const s = A.newAuction(d.code, "full", me!.team, lots);
     s.lots = lots;
     s.config = config(d);
+    const ledger = d.seasonMode === "ipl-2027" ? readLedger().entries : [];
     for (const bidder of s.bidders) {
       const owner = d.owners.find((o) => o.team === bidder.code);
       bidder.human = Boolean(owner);
-      bidder.purseCr = d.rules.purse;
-      bidder.squad = [];
-      bidder.roles = { BAT: 0, WK: 0, AR: 0, BOWL: 0 };
-      bidder.overseas = 0;
-      for (const id of owner?.retained ?? []) {
-        const p = ps.find((p) => p.id === id)!;
-        bidder.purseCr = round(bidder.purseCr - p.contractCr!);
-        bidder.squad.push(id);
-        bidder.roles[p.role]++;
-        bidder.overseas += Number(p.overseas);
+      if (d.seasonMode === "ipl-2027" && TEAMS.includes(bidder.code as (typeof TEAMS)[number])) {
+        const off = buildOfficialRoom(bidder.code as (typeof TEAMS)[number], officialRelease, ledger, null);
+        bidder.purseCr = off.purse.valueLakh != null ? round(off.purse.valueLakh / 100) : d.rules.purse;
+        bidder.squad = [];
+        bidder.roles = { BAT: 0, WK: 0, AR: 0, BOWL: 0 };
+        bidder.overseas = 0;
+        for (const p of retainedByTeam.get(bidder.code) ?? []) {
+          bidder.squad.push(p.id);
+          bidder.roles[p.role]++;
+          bidder.overseas += Number(p.overseas);
+        }
+      } else {
+        bidder.purseCr = d.rules.purse;
+        bidder.squad = [];
+        bidder.roles = { BAT: 0, WK: 0, AR: 0, BOWL: 0 };
+        bidder.overseas = 0;
+        for (const id of owner?.retained ?? []) {
+          const p = ps.find((p) => p.id === id)!;
+          bidder.purseCr = round(bidder.purseCr - p.contractCr!);
+          bidder.squad.push(id);
+          bidder.roles[p.role]++;
+          bidder.overseas += Number(p.overseas);
+        }
       }
       if (bidder.purseCr < 0 || bidder.overseas > d.rules.maxOverseas)
         fail("retention_breaks_rules");
     }
     d.state = s;
+    addEvent(d, "start", `Auction started (${d.seasonMode.toUpperCase()} · ${lots.length} lots).`);
     open(d);
+  } else if (b.type === "simulate-tournament") {
+    if (!d.state?.done) fail("auction_not_finished");
+    const { cands } = squadPool();
+    const teams = d.state.bidders.map((bidder) => {
+      const side = bestSide(
+        bidder.squad.map((id) => cands.get(id)).filter((c): c is SquadCandidate => Boolean(c)),
+        11,
+      );
+      return { code: bidder.code, strength: side.feasible ? Math.min(95, Math.max(40, Math.round(50 + side.strength * 4))) : 42 };
+    });
+    d.tournament = A.simulateIplTournament(`${d.code}|tourney|${d.revision}`, teams);
+    addEvent(d, "sim", `Tournament simulated: ${d.tournament.champion} won the championship!`);
+  } else if (b.type === "simulate-match") {
+    if (!d.state?.done) fail("auction_not_finished");
+    const myTeam = me?.team ?? d.owners[0].team;
+    const oppCode = b.opponent && A.FRANCHISES.some((f) => f.code === b.opponent && f.code !== myTeam)
+      ? b.opponent
+      : d.state.bidders.find((x) => x.code !== myTeam)!.code;
+    const { cands } = squadPool();
+    const strOf = (codeStr: string) => {
+      const bidder = d.state!.bidders.find((x) => x.code === codeStr)!;
+      const side = bestSide(
+        bidder.squad.map((id) => cands.get(id)).filter((c): c is SquadCandidate => Boolean(c)),
+        11,
+      );
+      return side.feasible ? Math.min(95, Math.max(40, Math.round(50 + side.strength * 4))) : 42;
+    };
+    const match = A.simulateT20Match(`${d.code}|m|${d.matches.length}`, { code: myTeam, strength: strOf(myTeam) }, { code: oppCode, strength: strOf(oppCode) });
+    d.matches.unshift(match);
+    if (d.matches.length > 20) d.matches.length = 20;
+    addEvent(d, "sim", `Simulated match: ${match.winner} beat ${match.winner === match.teamA ? match.teamB : match.teamA} by ${match.margin}.`);
   } else {
     if (!d.state || d.state.done) fail("auction_not_active");
     const s = d.state!,
       lot = s.lots[s.index],
-      bidder = s.bidders.find((x) => x.code === me.team)!;
+      bidder = s.bidders.find((x) => x.code === me!.team)!;
     if (b.type === "bid") {
       if (d.paused) fail("auction_paused");
       if (b.expectedLot !== lot.id || b.expectedPrice !== d.price)
         fail("bid_changed_retry");
-      if (d.leader === me.team) fail("already_highest_bidder");
+      if (d.leader === me!.team) fail("already_highest_bidder");
       const price = d.leader ? A.nextPrice(d.price) : lot.baseCr;
       if (!A.canBid(bidder, lot, s.config, price))
         fail("bid_breaks_budget_or_slots");
-      place(d, me.team, price);
+      place(d, me!.team, price);
+    } else if (b.type === "pass") {
+      if (d.paused) fail("auction_paused");
+      if (!d.passed.includes(me!.team)) d.passed.push(me!.team);
+      addEvent(d, "pass", `${me!.team} passed on ${d.visibility === "mystery" ? "Mystery Lot" : lot.name}.`);
+      tick(d);
+    } else if (b.type === "rtm") {
+      if (!d.rtmEnabled) fail("rtm_disabled");
+      if ((d.rtmLeft[me!.team] ?? 0) <= 0) fail("no_rtm_left");
+      if (lot.team !== me!.team || !d.leader || d.leader === me!.team) fail("rtm_not_eligible");
+      if (!A.canBid(bidder, lot, s.config, d.price)) fail("bid_breaks_budget_or_slots");
+      d.rtmLeft[me!.team]--;
+      place(d, me!.team, d.price);
+      addEvent(d, "rtm", `${me!.team} exercised RTM at ₹${d.price.toFixed(2)} Cr!`);
+      settle(d);
+    } else if (b.type === "accelerate") {
+      if (token !== d.host) fail("host_only");
+      // Keep top 20 remaining lots by market value for rapid accelerated round
+      const head = s.lots.slice(0, s.index + 1);
+      const tail = s.lots.slice(s.index + 1).sort((a, c) => c.valueCr - a.valueCr).slice(0, 15);
+      s.lots = [...head, ...tail];
+      addEvent(d, "accelerate", `Host triggered Accelerated Auction (${tail.length} marquee/high-value lots remaining).`);
     } else if (b.type === "pause") {
       if (token !== d.host) fail("host_only");
       if (!d.paused) {
@@ -415,13 +621,21 @@ export function action(
     } else if (b.type === "finish") {
       if (token !== d.host) fail("host_only");
       s.done = true;
+      addEvent(d, "done", "Host concluded the auction. Squad evaluations unlocked.");
     } else fail("unknown_action");
   }
   persist(d);
   return view(d, token);
 }
 function view(d: Draft, token: string) {
+  hydrateDefaults(d);
   const s = d.state;
+  const hideRatings = Boolean(s && !s.done && d.visibility === "competitive");
+  const hideIdentity = Boolean(s && !s.done && d.visibility === "mystery");
+  const ps = pool();
+  const byId = new Map(ps.map((p) => [p.id, p]));
+  const paidByLot = new Map(d.log.map((l) => [l.lotId, l.priceCr]));
+
   const reports = s?.done
     ? Object.fromEntries(
         s.bidders.map((b) => {
@@ -446,21 +660,73 @@ function view(d: Draft, token: string) {
         }),
       )
     : null;
+
+  const evaluation = s?.done
+    ? A.evaluateAuctionSquads(
+        s.bidders,
+        new Map(
+          ps.map((p) => [
+            p.id,
+            {
+              id: p.id,
+              name: p.name,
+              role: p.role,
+              overseas: p.overseas,
+              rating: p.rating,
+              valueCr: p.marketCr,
+              paidCr: paidByLot.get(p.id) ?? 0,
+              phase: p.phase,
+            },
+          ]),
+        ),
+        reports,
+      )
+    : null;
+
+  const publicState = s
+    ? {
+        ...s,
+        lots: s.lots.map((l, idx) => {
+          const maskIdentity = hideIdentity && idx >= s.index;
+          return {
+            ...l,
+            name: maskIdentity ? `Mystery Lot #${idx + 1}` : l.name,
+            team: maskIdentity ? null : l.team,
+            rating: hideRatings ? 0 : l.rating,
+            valueCr: hideRatings ? 0 : l.valueCr,
+          };
+        }),
+      }
+    : null;
+
+  const owner = d.owners.find((o) => o.token === token);
   return {
     revision: d.revision,
     solo: d.solo,
+    spectator: !owner,
+    seasonMode: d.seasonMode,
+    visibility: d.visibility,
+    difficulty: d.difficulty,
+    rtmEnabled: d.rtmEnabled,
+    rtmLeft: d.rtmLeft,
+    passed: d.passed,
+    events: d.events,
     reports,
+    evaluation,
+    tournament: d.tournament,
+    matches: d.matches,
     code: d.code,
     host: token === d.host,
-    you: d.owners.find((o) => o.token === token)!.team,
+    you: owner?.team ?? "SPEC",
     owners: d.owners.map((o) => ({
       name: o.name,
       team: o.team,
       retained: o.retained,
       you: o.token === token,
     })),
+    spectatorCount: d.spectators.length,
     rules: d.rules,
-    state: s,
+    state: publicState,
     price: d.price,
     leader: d.leader,
     deadline: d.deadline,
@@ -469,11 +735,15 @@ function view(d: Draft, token: string) {
     pauseLeft: d.pauseLeft,
     bids: d.bids,
     log: d.log,
-    nominator: d.owners[d.nominator].team,
-    meta: s ? snapshotMeta() : {version:"pending",ratedThrough:null,dataCutoff:null},
+    nominator: d.owners[d.nominator]?.team ?? d.owners[0].team,
+    meta: s ? snapshotMeta() : { version: "pending", ratedThrough: null, dataCutoff: null },
     affordable: s
       ? Object.fromEntries(s.bidders.map((b) => [b.code, maxBid(d, b)]))
       : null,
+    archetypes: A.FRANCHISE_ARCHETYPES,
+    revealedAttributes: s?.done
+      ? Object.fromEntries(ps.map((p) => [p.id, p.attributes]))
+      : undefined,
   };
 }
 
