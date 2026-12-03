@@ -1,3 +1,4 @@
+import { RouteMetadata } from './components/route-metadata';
 import { CricfieldSplash } from "@/components/cricfield-splash";
 import { CricketLoader } from "@/components/CricketLoader";
 import {RouteHistoryTracker} from '@/lib/route-history';
@@ -84,7 +85,8 @@ const ContactPage = lazy(() => import("./pages/contact"));
 const DisclaimerPage = lazy(() => import("./pages/disclaimer"));
 const PrivacyPage = lazy(() => import("./pages/privacy"));
 const ScoutResultsPage = lazy(() => import("./pages/scout-results"));
-// Phase 1: /scout shows Pressure Intelligence; the cinematic Pressure Lab (pages/scout-home.tsx) is kept, unmounted.
+const ScoutLabPage = lazy(() => import("./pages/scout-lab"));
+// Phase 1: /pressurelab shows Pressure Intelligence; Scout Lab (/scout, /scout-lab) shows IPL 2026 Auctioned & Unauctioned Pool.
 const ScoutHomePage = lazy(() => import("@/pages/pressure-intelligence"));
 const ScoutPlayerPage = lazy(() => import("@/pages/scout-player"));
 const ScoutComparePage = lazy(() => import("@/pages/scout-compare"));
@@ -132,6 +134,7 @@ function Router() {
       <Route path="/intelligence" component={IntelligencePage} />
       {/* Top-level intelligence & coverage categories */}
       <Route path="/auction" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
+      <Route path="/auction-strategy" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
       <Route path="/auction-arena" component={AuctionRoomGame} />
       <Route path="/arcade/auction-room" component={AuctionRoomGame} />
       <Route path="/auction/live" component={AuctionPage} />
@@ -147,9 +150,10 @@ function Router() {
       <Route path="/feed/:category" component={FeedCategoryPage} />
       <Route path="/feed" component={FeedPage} />
       <Route path="/stats"><StatsPage /></Route>
-      <Route path="/pulse" component={PulsePage} />
+      <Route path="/pulse"><Redirect replace to={"/auction" + window.location.search + window.location.hash} /></Route>
       {/* Pressure Lab: Global T20 Talent Intelligence */}
-      <Route path="/scout"><LegacyPressureLink /></Route>
+      <Route path="/scout" component={ScoutLabPage} />
+      <Route path="/scout-lab" component={ScoutLabPage} />
       <Route path="/scout/*"><LegacyPressureLink /></Route>
       <Route path="/pressurelab/results" component={ScoutResultsPage} />
       <Route path="/pressurelab" component={ScoutHomePage} />
@@ -173,7 +177,7 @@ function Router() {
         <Redirect to="/stats" />
       </Route>
       <Route path="/on-field/pulse">
-        <Redirect to="/pulse" />
+        <Redirect to="/auction" />
       </Route>
       <Route path="/on-field">
         <Redirect to="/editorials" />
@@ -298,6 +302,7 @@ function App() {
               {/* GA4 counts one page view on load and never sees a client-side
                   route change, so page views are sent per navigation instead. */}
               <RouteHistoryTracker /><AnalyticsRouteTracker /><UsageTracker />
+              <RouteMetadata />
               <ScrollToTop />
               <ViewportExperience />
               <CricfieldSplash />

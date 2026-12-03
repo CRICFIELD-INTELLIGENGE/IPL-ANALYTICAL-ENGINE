@@ -1,3 +1,4 @@
+import { PUBLIC_PAGES, SITE_ORIGIN } from "./src/lib/site-seo";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -289,6 +290,58 @@ function editorialArticleRelease(): Plugin {
   };
 }
 
+
+/** Write route-specific heads using the built entry, preserving Vite's hashed assets.
+ * Page content continues to render in React; this is metadata generation, not SSR.
+ */
+function searchMetadataPages(): Plugin {
+  return {
+    name: "cricfield-search-metadata",
+    apply: "build",
+    closeBundle() {
+      const output = path.resolve(import.meta.dirname, "dist/public");
+      // closeBundle also runs after a failed build; skip so the real error is reported.
+      if (!fs.existsSync(path.join(output, "index.html"))) return;
+      const entry = fs.readFileSync(path.join(output, "index.html"), "utf8");
+      const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const write = (route: string, rawTitle: string, rawDescription: string, file: string, robots?: string) => {
+        const url = SITE_ORIGIN + route;
+        const title = escape(rawTitle + " | CricField");
+        const description = escape(rawDescription);
+        let html = entry.replace(/<title>[\s\S]*?<\/title>/, "<title>" + title + "</title>");
+        if (robots) html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="' + robots + '" />');
+        for (const [attribute, key, content] of [
+          ["name", "description", description],
+          ["property", "og:title", title],
+          ["property", "og:description", description],
+          ["name", "twitter:title", title],
+          ["name", "twitter:description", description],
+        ]) {
+          html = html.replace(new RegExp('<meta ' + attribute + '="' + key + '" content="[^"]*"\\s*/?>'), '<meta ' + attribute + '="' + key + '" content="' + content + '" />');
+        }
+        html = html.replace("</head>", '<link rel="canonical" href="' + url + '" /><meta property="og:url" content="' + url + '" /></head>');
+        // Do not repeat the homepage fallback on unrelated pages.
+        html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript><main><h1>' + title + '</h1><p>' + description + '</p><p>Enable JavaScript to use the interactive cricket analytics tools.</p><a href="/home">CricField home</a></main></noscript>');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, html);
+      };
+      for (const [route, metadata] of Object.entries(PUBLIC_PAGES)) {
+        write(route, metadata.title, metadata.description, path.join(output, "seo", route.slice(1).replace(/\//g, "-") + ".html"));
+      }
+      // Dugout articles: a directory index per slug, which static serving picks before the SPA fallback,
+      // so each article URL gets its own title and canonical instead of the homepage head.
+      const index = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "src/data/editorial/index.json"), "utf8"));
+      for (const a of index.articles as { slug: string; title: string; dek?: string; status?: string }[]) {
+        if (!/^[a-z0-9-]+$/.test(a.slug)) continue;
+        const route = "/dugout/articles/" + a.slug;
+        // Matches article-v2-view: only published articles are indexable.
+        write(route, a.title, a.dek || a.title, path.join(output, "dugout", "articles", a.slug, "index.html"),
+          a.status === "published" ? undefined : "noindex, nofollow");
+      }
+    },
+  };
+}
+
 const rawPort = process.env.PORT ?? "3000";
 const port = Number(rawPort);
 
@@ -299,6 +352,7 @@ export default defineConfig({
   plugins: [
     apiAutostart(),
     adsenseConfiguration(),
+    searchMetadataPages(),
     editorialImageRelease(),
     editorialArticleRelease(),
     react(),

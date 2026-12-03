@@ -1,4 +1,3 @@
-import { FranchiseDesk } from "@/components/franchise-desk";
 import React, { useEffect, useMemo, useState } from "react";
 import { TeamLogo } from "@/components/team-logo";
 import { Layout } from "@/components/layout";
@@ -152,7 +151,6 @@ export default function PulsePage() {
   return (
     <Layout>
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-6">
-      {active === 2027 && <FranchiseDesk />}
         {/* SECTION 1 & 2: HERO CAROUSEL + EVENT STATUS CARD */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Left: The Auction Pulse Hero Carousel / Banner */}
@@ -211,22 +209,6 @@ export default function PulsePage() {
               open={() => { setSeason(2027); setTab("Overview"); }}
               back={() => setSeason(2026)}
             />
-          )}
-
-          {/* In-page Back to Overview navigation bar */}
-          {tab !== "Overview" && (
-            <div className="flex items-center justify-between py-1 px-1">
-              <button
-                onClick={() => setTab("Overview")}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-800 dark:text-white/80 hover:text-slate-900 dark:hover:text-white text-xs font-bold transition-all group shadow-sm cursor-pointer"
-              >
-                <span className="text-orange-500 group-hover:-translate-x-0.5 transition-transform font-bold">←</span>
-                <span>Back to Overview</span>
-              </button>
-              <div className="text-[11px] font-mono text-slate-500 dark:text-white/40">
-                Viewing: <span className="text-slate-800 dark:text-white/80 font-bold">{tab}</span>
-              </div>
-            </div>
           )}
 
           {/* Main Tab Content */}
@@ -1116,7 +1098,6 @@ function Overview({ model, pulse, phase, go }: { model: PulseModel; pulse: Pulse
 
       {/* 4. EXPANDABLE FRANCHISE DIRECTORY TABLE */}
       <Franchises model={model} compact />
-      {pulse.desk.data && pulse.desk.data.announcements.length > 0 && <LiveBlog model={model} pulse={pulse} />}
       <Newsroom />
     </div>
   );
@@ -1213,7 +1194,7 @@ function Insight({ lot, model }: { lot: PulseLot; model: PulseModel }) {
   const stats = encodeURIComponent(lot.statsName ?? lot.player);
   const links: [string, string][] = [
     ["Signing fit · Squad DNA", `/ai-analyst/squad-dna?team=${lot.team}&season=${lot.season}`],
-    ["Price context · Auction War Room", `/ai-analyst/auction-war-room?team=${lot.team}&player=${encodeURIComponent(lot.player)}`],
+    ["Price context · Auction Valuation", `/ai-analyst/auction-war-room?team=${lot.team}&player=${encodeURIComponent(lot.player)}`],
     ["Similar players · Player Pool Graph", `/ai-analyst/player-pool?player=${stats}`],
     ["Pressure Genome", `/ai-analyst/pressure?player=${stats}`],
     ["XI impact · Build Playing XI", `/ai-analyst/playing-xi?team=${lot.team}`],
@@ -1410,7 +1391,7 @@ function TeamDrawer({ t, model }: { t: PulseTeam; model: PulseModel }) {
       {isTeamCode(t.code) && <div className="md:col-span-2 flex flex-wrap gap-x-4 gap-y-1.5 pt-2 border-t border-slate-200 dark:border-white/10 font-bold">
         <Link href={`/dugout/${t.code}`} className="text-primary hover:underline">{t.code} Dugout</Link>
         <Link href={`/ai-analyst/squad-dna?team=${t.code}&season=${model.season}`} className="text-primary hover:underline">Squad DNA</Link>
-        <Link href={`/ai-analyst/auction-war-room?team=${t.code}`} className="text-primary hover:underline">Auction War Room</Link>
+        <Link href={`/ai-analyst/auction-war-room?team=${t.code}`} className="text-primary hover:underline">Auction Valuation</Link>
         <Link href={`/ai-analyst/opposition-map?team=${t.code}`} className="text-primary hover:underline">Tactics</Link>
         <Link href={`/feed/squad?team=${t.code}`} className="text-primary hover:underline">Retention Room</Link>
       </div>}
