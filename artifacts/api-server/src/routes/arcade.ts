@@ -503,11 +503,54 @@ router.post("/rooms/join", wrap(req => {const b=body(roomInput.extend({code:z.st
 router.get("/rooms/:code", wrap(req => {const token=String(req.query.token??"");return Rooms.view(Rooms.member(String(req.params.code),token),token);}));
 router.post("/rooms/:code/leave", wrap(req => {const b=body(z.object({token:z.string().uuid()}),req);const r=Rooms.member(String(req.params.code),b.token);if(r.started){try{Match.action(String(req.params.code),b.token,{type:"forfeit"});}catch(e){if(!(e instanceof Error)||e.message!=="bad_request:match_finished")throw e;}}return Rooms.leave(String(req.params.code),b.token);}));
 router.post("/rooms/:code/start", wrap(req => {const b=body(z.object({token:z.string().uuid()}),req);return Rooms.start(String(req.params.code),b.token);}));
-router.get("/draft/pool", wrap(() => ({ players: Draft.pool(), source: Q.snapshotMeta() })));
-router.post("/draft/create", wrap(req => {const b=body(z.object({name:z.string().max(24),solo:z.boolean()}),req);return Draft.create(b.name,b.solo);}));
-router.post("/draft/join", wrap(req => {const b=body(z.object({name:z.string().max(24),code:z.string().regex(/^[A-Fa-f0-9]{8}$/)}),req);return Draft.join(b.code,b.name);}));
-router.get("/draft/:code", wrap(req => Draft.read(String(req.params.code),String(req.query.token??""))));
-router.post("/draft/:code/action", wrap(req => {const b=body(z.object({token:z.string().uuid(),type:z.enum(["setup","start","bid","pause","resume","nominate","finish"]),team:z.string().max(4).optional(),retained:z.array(z.string().max(100)).max(6).optional(),lotId:z.string().max(100).optional(),expectedLot:z.string().max(100).optional(),expectedPrice:z.number().finite().nonnegative().optional(),rules:z.object({purse:z.number().int(),slots:z.number().int(),minSlots:z.number().int(),maxOverseas:z.number().int(),seconds:z.number().int()}).optional()}),req);return Draft.action(String(req.params.code),b.token,b);}));
+router.get("/draft/pool", wrap((req) => {
+  const vis = req.query.visibility as AU.VisibilityMode | undefined;
+  return { players: Draft.pool(vis), source: Q.snapshotMeta() };
+}));
+router.post("/draft/create", wrap(req => {
+  const b = body(z.object({
+    name: z.string().max(24),
+    solo: z.boolean(),
+    seasonMode: z.enum(["ipl-2027", "mega", "historical", "quick", "custom", "mystery"]).optional(),
+    visibility: z.enum(["competitive", "analyst", "mystery"]).optional(),
+    difficulty: z.enum(["casual", "pro", "championship"]).optional(),
+    team: z.string().max(4).optional(),
+  }), req);
+  return Draft.create(b.name, b.solo, { seasonMode: b.seasonMode, visibility: b.visibility, difficulty: b.difficulty, team: b.team });
+}));
+router.post("/draft/join", wrap(req => {
+  const b = body(z.object({
+    name: z.string().max(24),
+    code: z.string().regex(/^[A-Fa-f0-9]{8}$/),
+    spectator: z.boolean().optional(),
+  }), req);
+  return Draft.join(b.code, b.name, Boolean(b.spectator));
+}));
+router.get("/draft/:code", wrap(req => Draft.read(String(req.params.code), String(req.query.token ?? ""))));
+router.post("/draft/:code/action", wrap(req => {
+  const b = body(z.object({
+    token: z.string().uuid(),
+    type: z.enum(["setup", "start", "bid", "pass", "rtm", "accelerate", "pause", "resume", "nominate", "finish", "simulate-match", "simulate-tournament"]),
+    team: z.string().max(4).optional(),
+    retained: z.array(z.string().max(100)).max(6).optional(),
+    lotId: z.string().max(100).optional(),
+    expectedLot: z.string().max(100).optional(),
+    expectedPrice: z.number().finite().nonnegative().optional(),
+    opponent: z.string().max(4).optional(),
+    rules: z.object({
+      purse: z.number().int(),
+      slots: z.number().int(),
+      minSlots: z.number().int(),
+      maxOverseas: z.number().int(),
+      seconds: z.number().int(),
+      seasonMode: z.enum(["ipl-2027", "mega", "historical", "quick", "custom", "mystery"]).optional(),
+      visibility: z.enum(["competitive", "analyst", "mystery"]).optional(),
+      difficulty: z.enum(["casual", "pro", "championship"]).optional(),
+      rtmEnabled: z.boolean().optional(),
+    }).optional(),
+  }), req);
+  return Draft.action(String(req.params.code), b.token, b);
+}));
 router.post("/match/bot", wrap(req => {const b=body(z.object({game:z.enum(["cricket-grid","guess-cricketer"]),name:z.string().max(24)}),req);return Match.bot(b.game,b.name);}));
 router.get("/match/:code", wrap(req => Match.read(String(req.params.code),String(req.query.token??""))));
 router.post("/match/:code/action", wrap(req=>{const b=body(z.object({token:z.string().uuid(),type:z.enum(["forfeit","guess","hint","hand","shot","delivery","bowl","swing"]),value:z.union([z.string().max(30),z.number().int()]).optional(),playerId:z.string().max(100).optional(),cell:z.number().int().min(0).max(8).optional(),round:z.number().int().nonnegative().optional(),move:z.number().int().nonnegative().optional(),swingMs:z.number().finite().min(0).max(6000).optional(),aim:z.enum(["off","straight","leg"]).optional()}),req);return Match.action(String(req.params.code),b.token,b);}));

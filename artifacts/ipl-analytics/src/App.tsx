@@ -41,6 +41,7 @@ const InsightsPage = lazy(() => import("@/pages/section-pages").then((mod) => ({
 const MatchDetailPage = lazy(() => import("@/pages/match-detail"));
 const IntelligencePage = lazy(() => import("@/pages/intelligence"));
 const AuctionPage = lazy(() => import("@/pages/auction"));
+const AuctionRoomGame = lazy(() => import("@/pages/arcade/auction-room-game"));
 const PortalPage = lazy(() => import("@/pages/portal"));
 const ScoresPage = lazy(() => import("@/pages/scores"));
 const PlayerProfilePage = lazy(() => import("./pages/player"));
@@ -131,6 +132,9 @@ function Router() {
       <Route path="/intelligence" component={IntelligencePage} />
       {/* Top-level intelligence & coverage categories */}
       <Route path="/auction" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
+      <Route path="/auction-arena" component={AuctionRoomGame} />
+      <Route path="/arcade/auction-room" component={AuctionRoomGame} />
+      <Route path="/auction/live" component={AuctionPage} />
       <Route path="/tactics" component={() => <FeedCategoryPage params={{ category: "tactics" }} />} />
       <Route path="/venues" component={() => <FeedCategoryPage params={{ category: "venues" }} />} />
       <Route path="/storylines" component={() => <FeedCategoryPage params={{ category: "storylines" }} />} />

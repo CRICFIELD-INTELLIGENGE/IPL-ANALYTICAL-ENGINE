@@ -49,8 +49,24 @@ export function resolvePurse(claims: OfficialRelease["teams"][number]["purseClai
   const official = claims.filter(c => sources[c.source]?.official);
   const preferred = official.length ? official : claims;
   const distinct = new Set(preferred.map(c => c.valueLakh));
-  const status: Verification = !preferred.length ? "unavailable" : distinct.size > 1 ? "conflict" : official.length ? "verified" : "reported";
-  return { valueLakh: status === "conflict" || status === "unavailable" ? null : preferred[0].valueLakh, status, claims: claims.map(c => ({...c, source: sources[c.source]})), hasDisagreement: new Set(claims.map(c => c.valueLakh)).size > 1 };
+  let consensusLakh: number | null = null;
+  if (!official.length && distinct.size > 1) {
+    const counts = new Map<number, number>();
+    for (const c of preferred) counts.set(c.valueLakh, (counts.get(c.valueLakh) ?? 0) + 1);
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    if (sorted.length > 1 && sorted[0][1] > sorted[1][1]) {
+      consensusLakh = sorted[0][0];
+    }
+  }
+  const status: Verification = !preferred.length
+    ? "unavailable"
+    : distinct.size > 1
+      ? (consensusLakh !== null ? "reported" : "conflict")
+      : official.length
+        ? "verified"
+        : "reported";
+  const valueLakh = distinct.size === 1 ? preferred[0].valueLakh : consensusLakh;
+  return { valueLakh, status, claims: claims.map(c => ({...c, source: sources[c.source]})), hasDisagreement: new Set(claims.map(c => c.valueLakh)).size > 1 };
 }
 export function scoutLink(team: string, role: string, phase = "all", discipline = "batting") {
   const p = new URLSearchParams({team:team.toLowerCase(),preset:role === "finisher" ? "finisher" : discipline === "bowling" ? "pace" : "search",discipline,phase,minBalls:"60",recentSeasons:"3"});

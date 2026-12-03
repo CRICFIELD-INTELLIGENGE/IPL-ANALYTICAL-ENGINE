@@ -55,6 +55,7 @@ const updateSchema = z.discriminatedUnion("kind", [
     player: z.string().trim().min(1).max(80),
     decision: z.enum(["retained", "released"]),
     priceLakhs: lakhs.optional(),
+    verification: z.enum(["verified", "reported"]).optional(),
     sourceUrl,
   }).strict(),
 ]).superRefine((u, ctx) => {
@@ -135,14 +136,27 @@ router.get("/auction-2027", (_req, res) => {
   for (const team of TEAMS) {
     const room = buildOfficialRoom(team, officialRelease, ledger, null);
     for (const p of room.players) {
-      if (p.verification !== "verified" || (p.decision !== "retained" && p.decision !== "released")) continue;
-      const source = p.sources.find(s => s.official);
-      if (source) baseline.push({ kind: "retention", team, player: p.name, decision: p.decision, sourceUrl: source.url, recordedAt });
+      if (p.decision !== "retained" && p.decision !== "released") continue;
+      const source = p.sources.find(s => s.official) ?? p.sources[0];
+      if (source) {
+        baseline.push({
+          kind: "retention",
+          team,
+          player: p.name,
+          decision: p.decision,
+          verification: p.verification === "verified" ? "verified" : "reported",
+          sourceUrl: source.url,
+          recordedAt,
+        });
+      }
     }
     const purse = room.purse;
-    if (purse.status === "verified" && purse.valueLakh !== null) {
-      const claim = purse.claims.find(c => c.source.official && c.valueLakh === purse.valueLakh)!;
-      baseline.push({ kind: "purse", team, purseLakhs: purse.valueLakh, sourceUrl: claim.source.url, recordedAt });
+    if ((purse.status === "verified" || purse.status === "reported") && purse.valueLakh !== null) {
+      const claim = purse.claims.find(c => c.source.official && c.valueLakh === purse.valueLakh)
+        ?? purse.claims.find(c => c.valueLakh === purse.valueLakh);
+      if (claim) {
+        baseline.push({ kind: "purse", team, purseLakhs: purse.valueLakh, sourceUrl: claim.source.url, recordedAt });
+      }
     }
   }
   const updates = [...baseline, ...readLog()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
