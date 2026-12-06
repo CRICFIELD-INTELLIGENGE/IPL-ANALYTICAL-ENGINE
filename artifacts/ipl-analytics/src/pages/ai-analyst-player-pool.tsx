@@ -1,4 +1,3 @@
-import {PreseasonRecruitment} from "@/components/scout/preseason-recruitment";
 /**
  * PLAYER POOL GRAPH — Decision Intelligence OS, Phase 4 (Intelligence)
  * ─────────────────────────────────────────────────────────────────────────────
@@ -11,7 +10,8 @@ import {PreseasonRecruitment} from "@/components/scout/preseason-recruitment";
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Fingerprint, Network, Users } from "lucide-react";
+import { Fingerprint, Gavel, Network, Users } from "lucide-react";
+import { AuctionPlayerPool } from "@/components/auction/auction-player-pool";
 import { Layout } from "@/components/layout";
 import { Card, ErrorBanner, Loading, ModuleHeader, PlayerPicker, SectionTitle, Segmented, Tile } from "@/components/decision/module-shell";
 import { readParams, writeParams } from "@/lib/discovery-api";
@@ -22,29 +22,43 @@ const PALETTE = ["#60a5fa", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#f87171
 
 export default function PlayerPoolPage() {
   const p = readParams();
+  // Old links (?player=…) open the similarity graph; everything else opens the 2027 auction pool.
+  const [view, setView] = useState<"auction" | "graph">(p.get("view") === "graph" || (p.get("player") && !p.get("lot")) ? "graph" : "auction");
+  const lot = Number(p.get("lot")) || null;
+  return (
+    <Layout hideRightPanel>
+      <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
+        <ModuleHeader phase="IPL 2027 Auction" title="Player Pool" tagline="All 282 players on the official list: the jobs they really do, recent form, likely price and the teams they would help most." icon={<Gavel className="w-5 h-5 text-cyan-400" />}>
+          <Segmented label="View" value={view} onChange={(v) => { setView(v); writeParams({ view: v === "graph" ? "graph" : null }); }} options={[{ value: "auction", label: "2027 auction pool" }, { value: "graph", label: "Similarity graph" }]} />
+        </ModuleHeader>
+        {view === "auction"
+          ? <AuctionPlayerPool initialLot={lot} initialTeam={p.get("team")?.toUpperCase()} onLot={(n) => writeParams({ lot: n })} />
+          : <SimilarityGraph />}
+      </div>
+    </Layout>
+  );
+}
+
+function SimilarityGraph() {
+  const p = readParams();
   const [player, setPlayer] = useState<string>(p.get("player") ?? "JJ Bumrah");
   const [window, setWindow] = useState<"career" | "recent">(p.get("window") === "recent" ? "recent" : "career");
   const [side, setSide] = useState<Side | undefined>((p.get("side") as Side) || undefined);
   const q = useQuery({ queryKey: ["pool", player, window, side], queryFn: () => fetchPool(player, window, side), placeholderData: (prev) => prev, retry: 1 });
   const choose = (x: string | number) => { setPlayer(String(x)); setSide(undefined); writeParams({ player: x, side: null }); };
-
   return (
-    <Layout hideRightPanel>
-      <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
-        <ModuleHeader phase="Phase 4 · Intelligence" title="Player Pool Graph" tagline="Every IPL player connected by how they actually played — navigate by analogy, across eras." icon={<Network className="w-5 h-5 text-cyan-400" />}>
-          <div className="flex flex-wrap gap-2">
-            <Segmented label="Window" value={window} onChange={(v) => { setWindow(v); writeParams({ window: v }); }} options={[{ value: "career", label: "Career" }, { value: "recent", label: "Last 3 seasons" }]} />
-            <Segmented label="Side" value={q.data?.side ?? "batting"} onChange={(v) => { setSide(v); writeParams({ side: v }); }}
-              options={(["batting", "bowling"] as Side[]).map((s) => ({ value: s, label: s === "batting" ? "Batting" : "Bowling", disabled: q.data ? !q.data.sidesAvailable.includes(s) : false }))} />
-          </div>
-        </ModuleHeader>
-        <PreseasonRecruitment team={p.get("team")??undefined} player={player}/>
-        <PlayerPicker onPick={choose} quickPicks={QUICK} />
-        {q.isError && <ErrorBanner error={q.error} />}
-        {q.isLoading && <Loading label="Building the feature space…" />}
-        {q.data && <PoolView g={q.data} loading={q.isFetching} onPick={choose} />}
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-slate-500 dark:text-muted-foreground mr-auto">Every IPL player connected by how they actually played, across eras.</span>
+        <Segmented label="Window" value={window} onChange={(v) => { setWindow(v); writeParams({ window: v }); }} options={[{ value: "career", label: "Career" }, { value: "recent", label: "Last 3 seasons" }]} />
+        <Segmented label="Side" value={q.data?.side ?? "batting"} onChange={(v) => { setSide(v); writeParams({ side: v }); }}
+          options={(["batting", "bowling"] as Side[]).map((s) => ({ value: s, label: s === "batting" ? "Batting" : "Bowling", disabled: q.data ? !q.data.sidesAvailable.includes(s) : false }))} />
       </div>
-    </Layout>
+      <PlayerPicker onPick={choose} quickPicks={QUICK} />
+      {q.isError && <ErrorBanner error={q.error} />}
+      {q.isLoading && <Loading label="Building the feature space…" />}
+      {q.data && <PoolView g={q.data} loading={q.isFetching} onPick={choose} />}
+    </div>
   );
 }
 

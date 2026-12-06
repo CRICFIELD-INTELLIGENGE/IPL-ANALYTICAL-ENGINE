@@ -31,6 +31,9 @@ import {
 } from "@/lib/aggregates";
 import { resolveTeamCode, TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/team-context";
 import { loadScenario, saveScenario, type SquadRoleGroup } from "@/lib/squad-hq-scenario";
+import { OfficialAuctionList } from "@/components/auction/official-auction-list";
+import { fetchOfficialRoom } from "@/lib/retention-official-api";
+import type { NeedGroup } from "@/lib/auction-2027-registry";
 import lotSheet2026 from "@/data/auction-2026-lots.json";
 import {
   getReleased2027Info,
@@ -192,6 +195,9 @@ function buildAssessment(
 export default function ScoutLabPage() {
   const { selectedTeam } = useTeamTheme();
   const activeTeam: TeamCode = selectedTeam ?? "CSK";
+  const [scope, setScope] = useState<"official" | "pool">("official");
+  const officialRoomQuery = useQuery({ queryKey: ["retention-official", 2027, activeTeam], queryFn: () => fetchOfficialRoom(2027, activeTeam), staleTime: 300_000, retry: 1 });
+  const officialNeeds = officialRoomQuery.data?.needs;
   const [poolFilter, setPoolFilter] = useState<PoolFilter>("all");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [originFilter, setOriginFilter] = useState<OriginFilter>("all");
@@ -532,13 +538,15 @@ export default function ScoutLabPage() {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-300">
                 <Compass className="h-3.5 w-3.5" />
-                Scout Lab · IPL 2026 Auction &amp; Player Pool
+                Scout Lab · IPL 2027 Auction Pool
               </div>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
                 CRICFIELD <span className="text-cyan-400">SCOUT LAB</span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Eligible auction pool combining all 2027 released players, IPL 2026 acquisitions, and unauctioned players. Retained ({RETAINED_2027_COUNT}), retired/unavailable ({UNAVAILABLE_2027_COUNT}), and ineligible players are automatically excluded.
+                {scope === "official"
+                  ? "The official BCCI auction shortlist, filtered by your franchise's post-retention needs, recent T20 form, pressure performance and sample size."
+                  : <>Historical candidate pool from IPL 2026 records: 2027 released players, IPL 2026 acquisitions and unauctioned players. It is not the official auction list. Retained ({RETAINED_2027_COUNT}) and retired/unavailable ({UNAVAILABLE_2027_COUNT}) players are excluded.</>}
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <Link
@@ -562,7 +570,8 @@ export default function ScoutLabPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+            {/* Counts of the historical pool only; the official list shows its own totals. */}
+            <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0 ${scope === "official" ? "hidden" : ""}`}>
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-center">
                 <div className="font-mono text-xl font-black text-white">{counts.total}</div>
                 <div className="text-[10px] font-mono uppercase text-slate-400 mt-0.5">Eligible Pool</div>
@@ -582,6 +591,23 @@ export default function ScoutLabPage() {
             </div>
           </div>
         </section>
+
+        {/* Scope: the official 2027 auction pool, or the historical candidate pool built from IPL 2026 records */}
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Scouting scope">
+          {([["official", "Official 2027 Auction Pool"], ["pool", "Historical pool (IPL 2026 records)"]] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={scope === id} onClick={() => setScope(id)}
+              className={`rounded-xl border px-3 py-1.5 text-[11px] font-bold ${scope === id ? "border-cyan-400/60 bg-cyan-400/15 text-white" : "border-white/15 bg-white/[0.04] text-slate-300"}`}>{label}</button>
+          ))}
+          <Link href="/pressurelab" className="text-[11px] text-slate-400 underline">Global T20 discovery (all leagues) →</Link>
+        </div>
+        {scope === "official" && (
+          <OfficialAuctionList scoutMode title={`Official 2027 auction pool · scouting for ${activeTeam}`}
+            needs={(["batter", "wicketkeeper", "all-rounder", "pace", "spin", "bowler"] as NeedGroup[]).map((role) => {
+              const n = officialNeeds?.find((x) => x.role === role);
+              return { role, label: n ? `${activeTeam} need: ${role} (${n.remaining} left, ${n.departures} gone)` : role };
+            })} />
+        )}
+        {scope === "pool" && (<>
 
         {/* Controls & Filters */}
         <section className="rounded-2xl border border-white/10 bg-[#081322] p-4 space-y-3">
@@ -821,6 +847,8 @@ export default function ScoutLabPage() {
             No players matched your current Scout Lab filters.
           </div>
         )}
+
+        </>)}
 
         {/* Scout Assessment Modal */}
         {selected && (

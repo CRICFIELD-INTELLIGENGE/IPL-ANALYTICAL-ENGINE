@@ -39,6 +39,18 @@
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-2027"
     },
     {
+      "source": "/api/auction-2027/registry/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-2027/registry/:path*"
+    },
+    {
+      "source": "/api/auction-2027/scout/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-2027/scout/:path*"
+    },
+    {
+      "source": "/api/auction-2027/registry",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-2027/registry"
+    },
+    {
       "source": "/api/retention/2027/official",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/retention/2027/official"
     },

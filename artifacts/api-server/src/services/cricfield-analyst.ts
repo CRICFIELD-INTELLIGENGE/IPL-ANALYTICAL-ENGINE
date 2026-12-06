@@ -13,6 +13,7 @@ export const analystToolSchema = z.discriminatedUnion("name", [
   z.object({ name: z.literal("retention_forecast"), args: z.object({ team: z.enum(TEAMS) }).strict() }).strict(),
   z.object({ name: z.literal("retention_dilemmas"), args: z.object({ team: z.enum(TEAMS).optional() }).strict() }).strict(),
   z.object({ name: z.literal("retention_fans"), args: z.object({ team: z.enum(TEAMS) }).strict() }).strict(),
+  z.object({ name: z.literal("auction_pool"), args: z.object({ team: z.enum(TEAMS).optional(), role: z.enum(["BAT", "WK", "AR", "BOWL"]).optional(), need: z.enum(["batter", "wicketkeeper", "all-rounder", "pace", "spin", "bowler"]).optional(), player: z.string().trim().min(2).max(80).optional() }).strict() }).strict(),
   z.object({ name: z.literal("replacement_options"), args: z.object({ player: z.string().trim().min(2).max(80), team: z.enum(TEAMS) }).strict() }).strict(),
 ]);
 export type AnalystTool = z.infer<typeof analystToolSchema>;
@@ -30,11 +31,12 @@ const declarations = [
   { name: "retention_forecast", description: "Whether franchise decisions can be forecast, and any confirmed decisions. If the status says unavailable, say so and give no percentage.", parameters: { type: "object", properties: { team: { type: "string", enum: [...TEAMS] } }, required: ["team"] } },
   { name: "retention_dilemmas", description: "The hardest retention decisions: per franchise, or which franchises have the most.", parameters: { type: "object", properties: { team: { type: "string", enum: [...TEAMS] } } } },
   { name: "retention_fans", description: "Fan voting results for a franchise and where they differ from CRICFIELD Picks. These are votes, never probabilities.", parameters: { type: "object", properties: { team: { type: "string", enum: [...TEAMS] } }, required: ["team"] } },
+  { name: "auction_pool", description: "The official IPL 2027 auction list (282 shortlisted players): set, reserve price, recent T20 form with coverage status, pressure value where the sample allows. Give a team for its post-retention needs, purse and slots, a role or need to filter, or a player to look one up. Only players on this list can be bought at the 2027 auction.", parameters: { type: "object", properties: { team: { type: "string", enum: [...TEAMS] }, role: { type: "string", enum: ["BAT", "WK", "AR", "BOWL"] }, need: { type: "string", enum: ["batter", "wicketkeeper", "all-rounder", "pace", "spin", "bowler"] }, player: { type: "string" } } } },
   { name: "replacement_options", description: "Best same-role replacements if a franchise loses a player.", parameters: { type: "object", properties: { player: { type: "string" }, team: { type: "string", enum: [...TEAMS] } }, required: ["player", "team"] } },
 ];
 
 /** Prices, chances and fit may only be quoted from these tool results. */
-const VALUATION_RULE = "Never estimate a price, probability or value yourself: quote player_valuation, franchise_need, best_value, squad_scenario, replacement_options or the retention tools, and give the model version, season and uncertainty. Keep CRICFIELD Picks, the forecast and fan votes apart, and never present a recommendation index or a vote share as a chance of being retained. Respect each result's status: say provisional when it is provisional, and never turn a retention index into a percentage. If a result is unavailable, say so.";
+const VALUATION_RULE = "Never estimate a price, probability or value yourself: quote player_valuation, franchise_need, best_value, squad_scenario, replacement_options, auction_pool or the retention tools, and give the model version, season and uncertainty. For IPL 2027 auction targets, only recommend players on the official auction list (auction_pool, or shortlisted2027 in other results); give their reserve price and say when recent form is partial or unavailable. Keep CRICFIELD Picks, the forecast and fan votes apart, and never present a recommendation index or a vote share as a chance of being retained. Respect each result's status: say provisional when it is provisional, and never turn a retention index into a percentage. If a result is unavailable, say so.";
 export async function runAnalyst(question: string, options: { provider?: "cloudflare" | "openrouter" | "ollama" | "groq"; accountId?: string; key: string; model: string; runTool: (tool: AnalystTool) => Promise<{ source: string; data: unknown }>; fetcher?: typeof fetch }): Promise<AnalystReply> {
   if (options.provider === "ollama") {
     const named = /(?:value|worth|price|valuation|retain|retention|release).*?(?:of|for)?\s+([A-Z][\w'.-]+(?:\s+[A-Z][\w'.-]+)+)|([A-Z][\w'.-]+(?:\s+[A-Z][\w'.-]+)+)(?:'s)?\s+(?:estimated\s+)?(?:value|worth|price|valuation)/.exec(question);
@@ -44,6 +46,7 @@ export async function runAnalyst(question: string, options: { provider?: "cloudf
       : teamMatch && /likely|will .*(release|retain)|forecast/i.test(question) ? { name: "retention_forecast", args: { team: teamMatch } }
       : teamMatch && /should .*(retain|keep|release)|retain for/i.test(question) ? { name: "retention_picks", args: { team: teamMatch } }
       : /best (auction )?value|undervalued/i.test(question) ? { name: "best_value", args: {} }
+      : /auction (pool|list)|shortlist|reserve price|base price|which set/i.test(question) ? { name: "auction_pool", args: teamMatch ? { team: teamMatch } : {} }
       : /needs? a|squad gap|weakness/i.test(question) ? { name: "franchise_need", args: { need: /death/i.test(question) ? "death_bowler" : /powerplay/i.test(question) ? "powerplay_bowler" : /spin/i.test(question) ? "spinner" : undefined } }
       : named ? { name: "player_valuation", args: { player: (named[1] ?? named[2]).trim() } }
       : /auction|purse|retention/i.test(question)

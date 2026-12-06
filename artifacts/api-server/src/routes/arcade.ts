@@ -18,6 +18,8 @@ import { arcadePlayer, provenance, searchPlayers } from "../services/arcade/arca
 import * as P from "../services/arcade/puzzles";
 import * as S from "../services/arcade/arcade-store";
 import * as Q from "../services/arcade/squads";
+import { getRegistry } from "../services/auction-2027/registry";
+const officialPoolMeta = () => { const r = getRegistry(); return r ? { version: r.version, cutoff: r.cutoff, source: r.source, count: r.players.length, note: "Official auction eligibility and reserve prices. Bids, prices and results in this game are simulated." } : null; };
 
 const router = Router();
 export const ARCADE_GAMES = GAMES.filter(g => ["cup-chase","hand-cricket","super-over","cricket-grid","guess-cricketer","auction-room"].includes(g.id));
@@ -505,6 +507,8 @@ router.post("/rooms/:code/leave", wrap(req => {const b=body(z.object({token:z.st
 router.post("/rooms/:code/start", wrap(req => {const b=body(z.object({token:z.string().uuid()}),req);return Rooms.start(String(req.params.code),b.token);}));
 router.get("/draft/pool", wrap((req) => {
   const vis = req.query.visibility as AU.VisibilityMode | undefined;
+  // season=ipl-2027 serves the official BCCI shortlist (data/auction-2027/registry.json).
+  if (req.query.season === "ipl-2027") return { players: Draft.official2027Pool(vis), source: Q.snapshotMeta(), official: officialPoolMeta() };
   return { players: Draft.pool(vis), source: Q.snapshotMeta() };
 }));
 router.post("/draft/create", wrap(req => {

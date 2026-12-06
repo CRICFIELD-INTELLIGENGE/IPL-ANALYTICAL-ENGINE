@@ -5,6 +5,9 @@ import path from "node:path";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../lib/admin-auth";
+import { dossier, getRegistry, queryRegistry, registryBySrNo } from "../services/auction-2027/registry";
+import { normName } from "../services/intelligence/identity";
+import * as scoutLab from "../services/scout-lab/service";
 
 // IPL 2027 desk: an append-only, server-timestamped log of admin updates — official announcements,
 // retention decisions, verified purses and auction lots. Pulse, Feed and the retentions list all read it.
@@ -163,11 +166,106 @@ router.get("/auction-2027", (_req, res) => {
   res.set("cache-control", "no-store").json({ ...summarise(updates), retentionVersion: officialRelease.version });
 });
 
+// ── Official auction registry (282 shortlisted players, recent form, identity review) ──
+//   GET /api/auction-2027/registry?q&set&role&country&overseas&capped&coverage&identity&need&minMatches&pressure&sort&page&pageSize
+//   GET /api/auction-2027/registry/:listSrNo   full dossier: identity evidence, form windows, match log, pressure, model valuation
+const registryQuery = z.object({
+  q: z.string().trim().max(60).optional(),
+  set: z.string().regex(/^[A-Z0-9]{1,6}$/).optional(),
+  role: z.enum(["BAT", "WK", "AR", "BOWL"]).optional(),
+  country: z.string().max(40).optional(),
+  overseas: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+  capped: z.enum(["Capped", "Uncapped", "Associate"]).optional(),
+  coverage: z.enum(["current", "partial", "no_records", "identity_review", "unavailable"]).optional(),
+  identity: z.enum(["matched", "review", "ambiguous", "unmatched"]).optional(),
+  need: z.enum(["batter", "wicketkeeper", "all-rounder", "pace", "spin", "bowler"]).optional(),
+  minMatches: z.coerce.number().int().min(0).max(500).optional(),
+  pressure: z.enum(["batting", "bowling"]).optional(),
+  sort: z.enum(["list", "reserve", "runs", "wickets", "pressure", "recent", "value", "fit", "age"]).optional(),
+  job: z.enum(["Top order", "Middle order", "Finisher", "New ball", "Middle overs", "Death"]).optional(),
+  bowling: z.enum(["pace", "spin"]).optional(),
+  maxExpected: z.coerce.number().int().positive().max(5000).optional(),
+  fitTeam: z.enum(["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"]).optional(),
+  page: z.coerce.number().int().min(1).max(100).optional(),
+  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+}).strict();
+
+/** Desk results for list entries: a lot counts only when its number and player name both match the list. */
+export function lotStatuses() {
+  const out = new Map<number, { status: string; team: string | null; priceLakhs: number | null; sourceUrl: string; conflict?: string }>();
+  for (const l of getAuctionDeskSnapshot().lots) {
+    const p = registryBySrNo(l.lot);
+    if (!p) continue;
+    out.set(l.lot, normName(p.displayName) === normName(l.player)
+      ? { status: l.status, team: l.team ?? null, priceLakhs: l.priceLakhs ?? null, sourceUrl: l.sourceUrl }
+      : { status: "conflict", team: null, priceLakhs: null, sourceUrl: l.sourceUrl, conflict: `Lot ${l.lot} is recorded as ${l.player}, the official list has ${p.displayName}.` });
+  }
+  return out;
+}
+
+router.get("/auction-2027/registry", (req, res) => {
+  const parsed = registryQuery.safeParse(req.query);
+  if (!parsed.success) { res.status(400).json({ error: "invalid_request", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) }); return; }
+  const result = queryRegistry(parsed.data);
+  if (!result) { res.status(503).json({ error: "The official IPL 2027 auction registry has not been built on this server." }); return; }
+  const lots = lotStatuses();
+  res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" } })) });
+});
+
+router.get("/auction-2027/registry/:listSrNo", (req, res) => {
+  const n = Number(req.params.listSrNo);
+  const d = Number.isInteger(n) ? dossier(n) : null;
+  if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
+  res.set("cache-control", "public, max-age=60").json({ ...d, auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
+});
+
+// ── Scout Lab 3.0 (recruitment intelligence over the same registry) ──
+//   GET /api/auction-2027/scout/overview?team=      counts, franchise gaps, scarcity, set roadmap, method
+//   GET /api/auction-2027/scout/candidates?team=&…  registry filters + identityClass, feasible, minFfi; sort list|ffi|form|pressure|value|reserve|model|recent
+//   GET /api/auction-2027/scout/player/:n?team=     dossier: FFI for all 10 teams, feasibility, verdict, value, alternatives
+//   GET /api/auction-2027/scout/strategy?team=      Plan A/B/C per departed role group
+//   GET /api/auction-2027/scout/heatmap             FFI for all 282 × 10 pairs
+//   GET /api/auction-2027/scout/report              identity and form-coverage reports
+const teamParam = z.object({ team: z.enum(scoutLab.TEAMS).default("CSK") });
+const scoutQuery = registryQuery.omit({ sort: true }).extend({
+  team: z.enum(scoutLab.TEAMS).default("CSK"),
+  sort: z.enum(["list", "ffi", "form", "pressure", "value", "reserve", "model", "recent"]).optional(),
+  identityClass: z.enum(["verified", "high_confidence", "ambiguous", "unmatched"]).optional(),
+  feasible: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+  minFfi: z.coerce.number().int().min(0).max(100).optional(),
+  pageSize: z.coerce.number().int().min(1).max(300).optional(),
+}).strict();
+const scoutSend = (res: import("express").Response, body: unknown) => {
+  if (!body) { res.status(503).json({ error: "The official IPL 2027 auction registry has not been built on this server." }); return; }
+  res.set("cache-control", "public, max-age=60").json(body);
+};
+const bad = (res: import("express").Response, e: z.ZodError) => res.status(400).json({ error: "invalid_request", issues: e.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
+router.get("/auction-2027/scout/overview", (req, res) => { const q = teamParam.safeParse(req.query); if (!q.success) return void bad(res, q.error); scoutSend(res, scoutLab.overview(q.data.team, lotStatuses())); });
+router.get("/auction-2027/scout/candidates", (req, res) => { const q = scoutQuery.safeParse(req.query); if (!q.success) return void bad(res, q.error); const { team, ...rest } = q.data; scoutSend(res, scoutLab.candidates(team, rest, lotStatuses())); });
+router.get("/auction-2027/scout/strategy", (req, res) => { const q = teamParam.safeParse(req.query); if (!q.success) return void bad(res, q.error); scoutSend(res, scoutLab.strategy(q.data.team, lotStatuses())); });
+router.get("/auction-2027/scout/heatmap", (_req, res) => scoutSend(res, scoutLab.heatmap()));
+router.get("/auction-2027/scout/report", (_req, res) => scoutSend(res, scoutLab.report()));
+router.get("/auction-2027/scout/player/:listSrNo", (req, res) => {
+  const q = teamParam.safeParse(req.query); if (!q.success) return void bad(res, q.error);
+  const n = Number(req.params.listSrNo);
+  const d = Number.isInteger(n) ? scoutLab.playerDossier(n, q.data.team, lotStatuses()) : null;
+  if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
+  scoutSend(res, d);
+});
+
 router.post("/auction-2027/updates", requireAdmin, (req, res) => {
   const parsed = updateSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_request", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
     return;
+  }
+  if (parsed.data.kind === "lot" && getRegistry()) {
+    // Lot numbers follow the official list order; a lot must name the player the list has at that number.
+    const listed = registryBySrNo(parsed.data.lot);
+    if (!listed || normName(listed.displayName) !== normName(parsed.data.player)) {
+      res.status(400).json({ error: "invalid_request", issues: [{ path: "player", message: listed ? `Lot ${parsed.data.lot} is ${listed.displayName} on the official list.` : `Lot ${parsed.data.lot} is not on the official list.` }] });
+      return;
+    }
   }
   const update: Update = { ...parsed.data, recordedAt: new Date().toISOString() };
   appendLog(update);

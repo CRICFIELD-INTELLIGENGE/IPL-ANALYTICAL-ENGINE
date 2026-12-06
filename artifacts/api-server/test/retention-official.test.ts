@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { getRegistry } from "../src/services/auction-2027/registry";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -54,8 +55,13 @@ test("composition and nationality reconcile with the active squad, not the 2026 
 test("Scout handoffs use the existing team's role, discipline and phase contracts",()=>{
   for(const team of TEAMS)for(const n of room(team).needs){const url=new URL(n.scoutUrl,"http://localhost");assert.equal(url.pathname,"/pressurelab/results");assert.equal(url.searchParams.get("team"),team.toLowerCase());assert.equal(url.searchParams.get("recentSeasons"),"3");const bowling=url.searchParams.get("discipline")==="bowling";assert.ok((bowling?["powerplay_specialist","middle_specialist","death_specialist"]:["opener","middle_order","finisher"]).includes(url.searchParams.get("role")!));}
 });
-test("no auction eligibility is inferred from release, retirement or a historical contract",()=>{
-  for(const team of TEAMS){const r=room(team);assert.equal(r.auction.registeredPool.length,0);assert.ok(r.players.every(p=>p.auctionEligibility==="unverified"));}
+test("auction eligibility comes only from the official 2027 list, never from release, retirement or a historical contract",()=>{
+  const listed=new Set(getRegistry()!.players.map(p=>p.identity.canonicalId).filter(Boolean));
+  for(const team of TEAMS){const r=room(team);assert.equal(r.auction.registeredPool.length,282);
+    for(const p of r.players){
+      if(p.decision==="retained"||p.decision==="traded_in")assert.notEqual(p.auctionEligibility,"shortlisted",p.name);
+      else assert.equal(p.auctionEligibility,p.canonicalId&&listed.has(p.canonicalId)?"shortlisted":"not_shortlisted",p.name);
+    }}
 });
 test("only intact pre-announcement freezes score, with trades and reported rows excluded",()=>{
   const r=room("RR");const kept=r.players.find(p=>p.decision==="retained")!,gone=r.players.find(p=>p.decision==="released")!;

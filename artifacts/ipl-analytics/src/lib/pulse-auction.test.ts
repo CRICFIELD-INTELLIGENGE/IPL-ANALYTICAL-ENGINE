@@ -23,3 +23,17 @@ test("USD archive spending is conserved across historical franchise boards", () 
   assert.ok(model.teams.some(t => t.code === "Deccan Chargers"));
   assert.equal(model.teams.reduce((sum, t) => sum + (t.spentUsd ?? 0), 0), model.spentUsd);
 });
+
+test("2027 Player Pool is the official shortlist in list order, with recorded desk results overlaid", () => {
+  const list = JSON.parse(fs.readFileSync(new URL("../data/auction-2027-official-list.json", import.meta.url), "utf8")) as { players: { listSrNo: number; name: string; reservePriceLakh: number }[] };
+  const empty = buildPulseModel(2027, [], {}, {});
+  assert.equal(empty.rows.length, 282);
+  assert.deepEqual(empty.rows.map(r => r.lot), list.players.map(p => p.listSrNo));
+  assert.deepEqual(empty.rows.map(r => r.base), list.players.map(p => p.reservePriceLakh));
+  assert.ok(empty.rows.every(r => r.status === "shortlisted"), "nobody is shown as registered, sold or unsold without a record");
+  const desk = { lots: [{ lot: 1, player: list.players[0].name, status: "sold", team: "RCB", priceLakhs: 450, recordedAt: "2026-12-16T10:00:00Z", sourceUrl: "https://www.iplt20.com/x" }], teams: [], announcements: [], retentions: [], updatedAt: null, updates: 1 };
+  const withDesk = buildPulseModel(2027, [], {}, {}, desk as never);
+  assert.equal(withDesk.rows.length, 282);
+  assert.equal(withDesk.rows[0].status, "sold");
+  assert.equal(withDesk.rows[0].price, 450);
+});

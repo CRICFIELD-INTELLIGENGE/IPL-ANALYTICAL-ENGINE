@@ -1,5 +1,6 @@
 import publishedRelease from "@/data/retention-2027-published.json";
 import type { OfficialPlayer, OfficialRoom, RetentionSource } from "./retention-official-api";
+import officialList2027 from "@/data/auction-2027-official-list.json";
 
 interface PublishedRelease {
   version: string; season: number; announcedOn: string; reviewedAt: string;
@@ -99,8 +100,9 @@ export function publishedOfficialRoom(team: string, previous?: OfficialRoom | nu
     auction: {
       canInitialize: previous?.auction.canInitialize ?? false, purseLakh: record.purseLakh,
       retainedIds: squad.flatMap((p) => p.canonicalId ? [p.canonicalId] : []),
-      registeredPool: previous?.auction.registeredPool ?? [],
-      note: "Retention and auction registration are different records. Released players are not assumed registered.",
+      // Offline fallback: the bundled official list (ids are list numbers here; the API supplies warehouse ids).
+      registeredPool: previous?.auction.registeredPool?.length ? previous.auction.registeredPool : officialList2027.players.map((p) => ({ canonicalId: `ipl27:${p.listSrNo}`, source: officialList2027.source.pdfUrl, basePriceLakh: p.reservePriceLakh, listSrNo: p.listSrNo, name: p.name })),
+      note: previous?.auction.note ?? `Official auction list: ${officialList2027.players.length} shortlisted players (${officialList2027.source.title}). Released players are not assumed registered.`,
     },
   };
 }

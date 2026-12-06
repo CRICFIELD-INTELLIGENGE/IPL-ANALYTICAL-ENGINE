@@ -1,0 +1,4 @@
+{
+  "$comment": "Reviewer decisions for list entries the build could not link on its own. cricsheetId null = confirmed to have no warehouse record. Each entry must repeat the listed name; the build refuses a decision whose name differs from the list.",
+  "decisions": []
+}

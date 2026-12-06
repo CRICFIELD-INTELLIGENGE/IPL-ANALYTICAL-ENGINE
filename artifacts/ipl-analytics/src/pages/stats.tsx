@@ -275,6 +275,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   const [tacticalDeliveryType, setTacticalDeliveryType] = useState<string | undefined>(undefined);
   const [tacticalSubTab, setTacticalSubTab] = useState<"tactics" | "pitch" | "wagon" | "ledger" | undefined>(undefined);
   const [tacticalPlayer, setTacticalPlayer] = useState<string | undefined>(undefined);
+  const [tacticalPlayer2, setTacticalPlayer2] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (mobilePresentation) return;
     const timer = window.setTimeout(() => setDebouncedSearch(searchQuery), 220);
@@ -971,6 +972,8 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
       if (queryPlayer) {
         setTacticalPlayer(queryPlayer);
       }
+      const queryPlayer2 = params.get("p2");
+      if (queryPlayer2) setTacticalPlayer2(queryPlayer2);
       const queryTab = params.get("tab");
       if (queryTab) {
         if (queryTab === "scenario" || queryTab === "scenario-intelligence") {
@@ -1845,6 +1848,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
           initialSubTab={tacticalSubTab}
           initialDeliveryType={tacticalDeliveryType}
           initialPlayer={tacticalPlayer}
+          initialPlayer2={tacticalPlayer2}
         />
       )}
     </section>
@@ -4175,6 +4179,7 @@ function HeadToHeadView({
   initialSubTab,
   initialDeliveryType,
   initialPlayer,
+  initialPlayer2,
 }: {
   batters: any[];
   bowlers: any[];
@@ -4186,6 +4191,7 @@ function HeadToHeadView({
   initialSubTab?: "tactics" | "pitch" | "wagon" | "ledger";
   initialDeliveryType?: string;
   initialPlayer?: string;
+  initialPlayer2?: string;
 }) {
   const displayNames = usePlayerDisplayNames();
   const bios = usePlayerBios();
@@ -4236,7 +4242,7 @@ function HeadToHeadView({
   }, [batters, bowlers]);
 
   const [player1, setPlayer1] = useState(initialPlayer || "");
-  const [player2, setPlayer2] = useState("");
+  const [player2, setPlayer2] = useState(initialPlayer2 || "");
   const [search1, setSearch1] = useState("");
   const [search2, setSearch2] = useState("");
   const [search1Open, setSearch1Open] = useState(false);

@@ -1,10 +1,18 @@
+import { useState } from "react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { HUB_TEAMS } from "@/lib/ipl-2027";
 import { TEAM_REGISTRY } from "@/lib/team-context";
 import { publishedOfficialRoom, publishedRetentionSources } from "@/lib/retention-published";
-import { formatPurse } from "@/lib/retention-official-api";
+import { fetchOfficialRoom, formatPurse } from "@/lib/retention-official-api";
+import { fetchPicks } from "@/lib/retention-api";
+import { RETENTION_INDEX_VERSION } from "@/lib/retention-version";
+import { LIVE_SEASON } from "@/components/retention/retention-widgets";
+import { OfficialBoard, PredictionReality, type BoardFilters } from "@/components/retention/official-board";
+import { OfficialDecisionReview } from "@/components/retention/official-overview";
+import type { TeamCode } from "@/lib/team-context";
 
 export default function Ipl2027RetentionsPage() {
   return (
@@ -18,6 +26,7 @@ export default function Ipl2027RetentionsPage() {
           <p className="text-xs text-white/50">Player salaries and team salary-cap debits are separate values. Purses below follow the official team summary.</p>
           <div className="flex flex-wrap gap-3 text-xs">{publishedRetentionSources.map((source, i) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline">{["IPLT20 announcement", "Retained player salary list", "Released player list"][i]}<ExternalLink size={12} /></a>)}</div>
         </header>
+        <RetentionBoard />
         <nav aria-label="Jump to franchise" className="flex flex-wrap gap-2">{HUB_TEAMS.map((team) => <a href={`#retentions-${team}`} key={team} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-bold hover:bg-white/10">{team}</a>)}</nav>
         {HUB_TEAMS.map((team) => {
           const room = publishedOfficialRoom(team);
@@ -31,10 +40,35 @@ export default function Ipl2027RetentionsPage() {
               <div><h3 className="text-xs font-black uppercase tracking-widest text-rose-400">Released</h3><ul className="mt-3 space-y-2 text-sm text-white/80">{released.map((p) => <li key={p.id}>{p.name}{p.overseas ? " *" : ""}</li>)}</ul><p className="mt-4 text-xs text-white/50">* Overseas · (T) Traded in. These are retained squads ahead of the auction.</p></div>
             </div>
             {room.notes.filter((note) => note.includes("do not reconcile")).map((note) => <p className="text-xs text-amber-200" key={note}>{note}</p>)}
-            <div className="flex gap-4 text-sm"><Link href={`/retention-room/${team}`} className="text-primary underline">Open {team} Squad HQ</Link><Link href={`/tactics?team=${team}`} className="text-primary underline">Plan tactics</Link></div>
+            <div className="flex gap-4 text-sm"><Link href={`/squad-hq/${team}`} className="text-primary underline">Open {team} Squad HQ</Link><Link href={`/tactics?team=${team}`} className="text-primary underline">Plan tactics</Link></div>
           </section>;
         })}
       </article>
     </Layout>
+  );
+}
+
+/** Retention decisions, the official board and prediction-vs-reality for one franchise (moved here from Squad HQ). */
+function RetentionBoard() {
+  const [team, setTeam] = useState<TeamCode>("CSK");
+  const [view, setView] = useState<"board" | "dilemmas" | "comparison">("board");
+  const [filters, setFilters] = useState<BoardFilters>({ decision: "all", group: "all" });
+  const official = useQuery({ queryKey: ["retention-official", 2027, team], queryFn: () => fetchOfficialRoom(2027, team), staleTime: 300_000, initialData: () => publishedOfficialRoom(team), initialDataUpdatedAt: 0, retry: false });
+  const picks = useQuery({ queryKey: ["retention-picks", team, RETENTION_INDEX_VERSION], queryFn: () => fetchPicks(LIVE_SEASON, team), retry: false });
+  return (
+    <section aria-labelledby="retention-board-title" className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="retention-board-title" className="mr-auto text-lg font-black">Retention board</h2>
+        <select aria-label="Franchise" value={team} onChange={(e) => { setTeam(e.target.value as TeamCode); setFilters({ decision: "all", group: "all" }); }} className="rounded-lg border border-white/15 bg-[#0B1530] px-2.5 py-1.5 text-xs">
+          {HUB_TEAMS.map((t) => <option key={t} value={t}>{TEAM_REGISTRY[t].name}</option>)}
+        </select>
+        <div role="group" aria-label="View" className="flex rounded-lg border border-white/15 p-0.5 text-xs font-bold">
+          {([["board", "Official board"], ["dilemmas", "Dilemmas"], ["comparison", "Prediction vs reality"]] as const).map(([v, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-md px-2.5 py-1 ${view === v ? "bg-white text-black" : "text-white/70"}`}>{l}</button>)}
+        </div>
+      </div>
+      {view === "board" && official.data && <OfficialBoard key={team} data={official.data} picks={picks.data} filters={filters} setFilters={setFilters} />}
+      {view === "dilemmas" && official.data && <OfficialDecisionReview data={official.data} picks={picks.data} />}
+      {view === "comparison" && <PredictionReality key={team} team={team} />}
+    </section>
   );
 }

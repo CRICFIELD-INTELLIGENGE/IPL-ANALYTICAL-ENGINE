@@ -14,6 +14,9 @@ import { getProjectRoot } from "../decision/db";
 import { officialRelease, buildOfficialRoom } from "../retention/official";
 import { readLedger } from "../retention/ledger";
 import { TEAMS } from "../intelligence/schema";
+import { getRegistry, ROLE_OF, bowlingGroup } from "../auction-2027/registry";
+// RTM cards exist only at mega auctions; IPL 2027 is a mini auction in the 2025-27 cycle.
+const rtmDefault = (mode: A.SeasonMode) => mode === "mega";
 const fail = (s: string): never => {
   throw new Error(`bad_request:${s}`);
 };
@@ -150,6 +153,43 @@ export function pool(visibility?: A.VisibilityMode) {
     });
   return rows;
 }
+/**
+ * IPL 2027 mode: the official BCCI shortlist, in list order, at official reserve prices.
+ * Players with an IPL intelligence record keep their model rating and estimate; the rest get the
+ * squad pool's "no IPL record" floor and their reserve as value, so bots never invent a price for them.
+ */
+export function official2027Pool(visibility?: A.VisibilityMode) {
+  const reg = getRegistry();
+  if (!reg) fail("official_pool_unavailable");
+  const known = new Map(pool(visibility).map((p) => [p.id, p]));
+  return reg!.players.map((rp) => {
+    const role = ROLE_OF[rp.specialism];
+    const baseCr = rp.reservePriceLakh / 100;
+    const official = {
+      name: rp.displayName, role, overseas: rp.overseas, country: rp.country, age: rp.age, team: rp.team2026, baseCr,
+      listSrNo: rp.listSrNo, setNo: rp.setNo, setCode: rp.setCode, cappedStatus: rp.cappedStatus, identityStatus: rp.identity.status, coverage: rp.coverage.status,
+      availability: `Official 2027 shortlist · Set ${rp.setNo} (${rp.setCode})`,
+    };
+    const s = rp.identity.canonicalId ? known.get(rp.identity.canonicalId) : undefined;
+    if (s) return { ...s, ...official };
+    const id = rp.identity.canonicalId ?? `ipl27:${rp.listSrNo}`;
+    const hidden = visibility === "competitive";
+    return {
+      id, keeper: role === "WK", bowlingType: bowlingGroup(rp) ?? "none", hand: rp.battingHand === "LHB" ? ("L" as const) : rp.battingHand === "RHB" ? ("R" as const) : null,
+      rar: 0, rating: hidden ? 0 : 35, contractCr: null, marketCr: hidden ? 0 : baseCr, marketLow: hidden ? 0 : baseCr, marketHigh: hidden ? 0 : baseCr, evidence: false,
+      phase: { powerplay: null, middle: null, death: null }, photo: picture(rp.displayName), seasons: [] as number[], matches: 0,
+      confidence: "No IPL record", attributes: hidden ? undefined : A.computePlayerAttributes({ id, role, rating: 35, matches: 0 }),
+      ...official,
+    };
+  });
+}
+/** Players a draft can show: the official pool plus retained squads in IPL 2027 mode, the model pool otherwise. */
+function poolFor(d: Draft) {
+  if (d.seasonMode !== "ipl-2027") return pool();
+  const off = official2027Pool();
+  const ids = new Set(off.map((p) => p.id));
+  return [...off, ...pool().filter((p) => !ids.has(p.id))];
+}
 function addEvent(d: Draft, kind: string, text: string) {
   d.events.unshift({ id: randomUUID().slice(0, 8), at: Date.now(), kind, text });
   if (d.events.length > 60) d.events.length = 60;
@@ -194,12 +234,12 @@ export function create(
       seasonMode,
       visibility,
       difficulty,
-      rtmEnabled: seasonMode === "mega" || seasonMode === "ipl-2027",
+      rtmEnabled: rtmDefault(seasonMode),
     },
     seasonMode,
     visibility,
     difficulty,
-    rtmEnabled: seasonMode === "mega" || seasonMode === "ipl-2027",
+    rtmEnabled: rtmDefault(seasonMode),
     rtmLeft: Object.fromEntries(A.FRANCHISES.map((f) => [f.code, 2])),
     passed: [],
     events: [],
@@ -476,7 +516,8 @@ export function action(
       ...d.owners.flatMap((o) => o.retained),
       ...[...retainedByTeam.values()].flatMap((list) => list.map((p) => p.id)),
     ]);
-    let lots: A.Lot[] = ps
+    // IPL 2027: only officially shortlisted players are auctioned, in list order.
+    let lots: A.Lot[] = (d.seasonMode === "ipl-2027" ? official2027Pool() : ps)
       .filter((p) => !allRetainedIds.has(p.id))
       .map((p) => ({
         id: p.id,
@@ -529,9 +570,9 @@ export function action(
     addEvent(d, "start", `Auction started (${d.seasonMode.toUpperCase()} · ${lots.length} lots).`);
     open(d);
   } else if (b.type === "simulate-tournament") {
-    if (!d.state?.done) fail("auction_not_finished");
+    if (!d.state || !d.state.done) fail("auction_not_finished");
     const { cands } = squadPool();
-    const teams = d.state.bidders.map((bidder) => {
+    const teams = d.state!.bidders.map((bidder) => {
       const side = bestSide(
         bidder.squad.map((id) => cands.get(id)).filter((c): c is SquadCandidate => Boolean(c)),
         11,
@@ -541,11 +582,11 @@ export function action(
     d.tournament = A.simulateIplTournament(`${d.code}|tourney|${d.revision}`, teams);
     addEvent(d, "sim", `Tournament simulated: ${d.tournament.champion} won the championship!`);
   } else if (b.type === "simulate-match") {
-    if (!d.state?.done) fail("auction_not_finished");
+    if (!d.state || !d.state.done) fail("auction_not_finished");
     const myTeam = me?.team ?? d.owners[0].team;
     const oppCode = b.opponent && A.FRANCHISES.some((f) => f.code === b.opponent && f.code !== myTeam)
       ? b.opponent
-      : d.state.bidders.find((x) => x.code !== myTeam)!.code;
+      : d.state!.bidders.find((x) => x.code !== myTeam)!.code;
     const { cands } = squadPool();
     const strOf = (codeStr: string) => {
       const bidder = d.state!.bidders.find((x) => x.code === codeStr)!;
@@ -632,7 +673,7 @@ function view(d: Draft, token: string) {
   const s = d.state;
   const hideRatings = Boolean(s && !s.done && d.visibility === "competitive");
   const hideIdentity = Boolean(s && !s.done && d.visibility === "mystery");
-  const ps = pool();
+  const ps = poolFor(d);
   const byId = new Map(ps.map((p) => [p.id, p]));
   const paidByLot = new Map(d.log.map((l) => [l.lotId, l.priceCr]));
 

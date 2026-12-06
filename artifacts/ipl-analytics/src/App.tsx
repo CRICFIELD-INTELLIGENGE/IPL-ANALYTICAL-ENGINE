@@ -47,7 +47,11 @@ const PortalPage = lazy(() => import("@/pages/portal"));
 const ScoresPage = lazy(() => import("@/pages/scores"));
 const PlayerProfilePage = lazy(() => import("./pages/player"));
 const PlayerIntelligencePage = lazy(() => import("./pages/ai-analyst-intelligence"));
-const RetentionRoomPage = lazy(() => import("./pages/retention-room"));
+const SquadHqPage = lazy(() => import("./pages/squad-hq").then((m) => ({ default: () => <m.default /> })));
+/** /retention-room was the old name of Squad HQ; retention decisions now live on /retentions. */
+function LegacyRetentionRoom({ params }: { params: { team?: string } }) {
+  return <Redirect replace to={`/squad-hq${params.team ? `/${params.team.toUpperCase()}` : ""}${window.location.search}`} />;
+}
 /** The earlier room at /feed/squad merged into the Retention Room; old links keep their team. */
 function LegacyPressureLink() {
   const [path] = useLocation();
@@ -86,6 +90,8 @@ const DisclaimerPage = lazy(() => import("./pages/disclaimer"));
 const PrivacyPage = lazy(() => import("./pages/privacy"));
 const ScoutResultsPage = lazy(() => import("./pages/scout-results"));
 const ScoutLabPage = lazy(() => import("./pages/scout-lab"));
+// Scout Lab 3.0: IPL 2027 recruitment workspace over the official registry. The old pool page stays at /scout-lab/historical.
+const ScoutLabWorkspace = lazy(() => import("./pages/scout-lab-workspace"));
 // Phase 1: /pressurelab shows Pressure Intelligence; Scout Lab (/scout, /scout-lab) shows IPL 2026 Auctioned & Unauctioned Pool.
 const ScoutHomePage = lazy(() => import("@/pages/pressure-intelligence"));
 const ScoutPlayerPage = lazy(() => import("@/pages/scout-player"));
@@ -133,7 +139,7 @@ function Router() {
       <Route path="/editorials" component={IntelligencePage} />
       <Route path="/intelligence" component={IntelligencePage} />
       {/* Top-level intelligence & coverage categories */}
-      <Route path="/auction" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
+      <Route path="/auction" component={PulsePage} />
       <Route path="/auction-strategy" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
       <Route path="/auction-arena" component={AuctionRoomGame} />
       <Route path="/arcade/auction-room" component={AuctionRoomGame} />
@@ -150,10 +156,11 @@ function Router() {
       <Route path="/feed/:category" component={FeedCategoryPage} />
       <Route path="/feed" component={FeedPage} />
       <Route path="/stats"><StatsPage /></Route>
-      <Route path="/pulse"><Redirect replace to={"/auction" + window.location.search + window.location.hash} /></Route>
+      <Route path="/pulse" component={PulsePage} />
       {/* Pressure Lab: Global T20 Talent Intelligence */}
-      <Route path="/scout" component={ScoutLabPage} />
-      <Route path="/scout-lab" component={ScoutLabPage} />
+      <Route path="/scout"><ScoutLabWorkspace /></Route>
+      <Route path="/scout-lab"><ScoutLabWorkspace /></Route>
+      <Route path="/scout-lab/historical" component={ScoutLabPage} />
       <Route path="/scout/*"><LegacyPressureLink /></Route>
       <Route path="/pressurelab/results" component={ScoutResultsPage} />
       <Route path="/pressurelab" component={ScoutHomePage} />
@@ -177,7 +184,7 @@ function Router() {
         <Redirect to="/stats" />
       </Route>
       <Route path="/on-field/pulse">
-        <Redirect to="/auction" />
+        <Redirect to="/pulse" />
       </Route>
       <Route path="/on-field">
         <Redirect to="/editorials" />
@@ -220,10 +227,10 @@ function Router() {
         <Route path="/ai-analyst/auction-war-room" component={AuctionWarRoomPage} />
         <Route path="/ai-analyst/player-pool" component={PlayerPoolPage} />
         <Route path="/ai-analyst/squad-builder" component={PlayerIntelligencePage} />
-        <Route path="/squad-hq/:team" component={RetentionRoomPage} />
-        <Route path="/squad-hq" component={RetentionRoomPage} />
-        <Route path="/retention-room/:team" component={RetentionRoomPage} />
-        <Route path="/retention-room" component={RetentionRoomPage} />
+        <Route path="/squad-hq/:team" component={SquadHqPage} />
+        <Route path="/squad-hq" component={SquadHqPage} />
+        <Route path="/retention-room/:team" component={LegacyRetentionRoom} />
+        <Route path="/retention-room" component={LegacyRetentionRoom} />
         <Route path="/ai-analyst" component={AIAnalystPage} />
         <Route path="/players/:slug" component={PlayerProfilePage} />
         <Route path="/venues/:slug" component={VenueProfilePage} />

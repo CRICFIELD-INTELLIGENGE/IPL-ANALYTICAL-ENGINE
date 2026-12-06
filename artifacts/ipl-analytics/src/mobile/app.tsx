@@ -18,10 +18,12 @@ const MStats = lazy(() => import("./screens/stats"));
 const MPlayer = lazy(() => import("./screens/player"));
 const MTeams = lazy(() => import("./screens/teams"));
 // Phase 1: /scout shows Pressure Intelligence; the notebook screen (./screens/scout) is kept, unmounted.
+// Scout Lab 3.0 has its own mobile layout (stacked, bottom-sheet filters and dossier).
+const MScoutLab = lazy(() => import("@/pages/scout-lab-workspace").then(m => ({ default: () => <m.default mobile /> })));
 const MScout = lazy(() => import("@/components/pressure-intel/pressure-intelligence").then(m => ({ default: () => <m.PressureIntelligence mobile /> })));
 const MAi = lazy(() => import("./screens/ai"));
 const MJournal = lazy(() => import("./screens/journal"));
-const MRetentionRoom = lazy(() => import("./screens/retention-room"));
+const MSquadHq = lazy(() => import("@/pages/squad-hq").then(m => ({ default: () => <m.default mobile /> })));
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -102,6 +104,12 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
             <Route path="/pressurelab">
               <MScout />
             </Route>
+            <Route path="/scout">
+              <MScoutLab />
+            </Route>
+            <Route path="/scout-lab">
+              <MScoutLab />
+            </Route>
             <Route path="/auction">
               <MPulse />
             </Route>
@@ -111,10 +119,10 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
             <Route path="/reports">
               <MJournal />
             </Route>
-            <Route path="/retention-room" component={MRetentionRoom} />
-            <Route path="/retention-room/:team" component={MRetentionRoom} />
-            <Route path="/squad-hq" component={MRetentionRoom} />
-            <Route path="/squad-hq/:team" component={MRetentionRoom} />
+            <Route path="/retention-room" component={MSquadHq} />
+            <Route path="/retention-room/:team" component={MSquadHq} />
+            <Route path="/squad-hq" component={MSquadHq} />
+            <Route path="/squad-hq/:team" component={MSquadHq} />
             <Route>
               <Legacy legacy={legacy} />
             </Route>

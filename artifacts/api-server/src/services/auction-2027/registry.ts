@@ -1,0 +1,176 @@
+// IPL 2027 official auction registry — serving. Reads the published registry.json only; never
+// queries the warehouse at request time. Build: node --import tsx scripts/auction-2027/build-registry.ts
+//
+// Every consumer (Auction hub, AI Analyst, Scout Lab, Auction Room, Retention Room) reads the
+// official pool through this file, so they all see the same players, order and reserve prices.
+
+import fs from "node:fs";
+import path from "node:path";
+import { getProjectRoot } from "../decision/db";
+import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
+import { normName } from "../intelligence/identity";
+
+export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
+type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
+export type WindowKey = "last5" | "last10" | "last20" | "days30" | "days90" | "days180" | "season1" | "season3" | "career";
+type PressureRole = { status: "qualified"; adjustedPer100: number; interval90: [number, number]; pressureBalls: number; pressureMatches: number; rateLift: number | null; competitions: string[] } | { status: "insufficient_sample" | "no_sample"; pressureBalls: number; pressureMatches?: number };
+export interface RegistryPlayer {
+  listSrNo: number; setNo: number; setCode: string; displayName: string; firstName: string; surname: string; country: string; overseas: boolean;
+  stateAssociation: string | null; dob: string | null; age: number | null; specialism: string; battingHand: string | null; bowlingStyle: string | null;
+  testCaps: number | null; odiCaps: number | null; t20Caps: number | null; iplCaps: number | null; team2026: string | null; ipl2026Matches: number | null;
+  cappedStatus: string; reservePriceLakh: number; page: number;
+  identity: { status: "matched" | "review" | "ambiguous" | "unmatched"; method: string; cricsheetId: string | null; canonicalId: string | null; registerName: string | null; evidence: { kind: string; detail: string; supports: boolean | null }[]; candidates: { cricsheetId: string; registerName: string; sources: string[]; supports: number; conflicts: number }[]; note: string };
+  retentionConflict: string | null;
+  coverage: { status: CoverageStatus; ballByBall: boolean; scorecardOnlyMatches: number; daysSinceLastMatch: number | null; gaps: string[] };
+  form: null | { totalMatches: number; lastMatch: { date: string; competition: string; team: string; opponent: string } | null; windows: Record<WindowKey, Totals>; log: { matchId: number; date: string; competition: string; season: string; team: string; opponent: string; venue?: string | null; outcome?: string; batting: { runs: number; balls: number; out: boolean } | null; bowling: { balls: number; runs: number; wickets: number } | null; catches: number; stumpings: number }[] };
+  pressure: { status: "computed"; batting: PressureRole; bowling: PressureRole } | { status: "unavailable"; reason: string };
+  role?: RoleDna | null;
+  fit?: TeamFit | null;
+}
+type PhaseRow = { phase: string; batting: { balls: number; runs: number; outs: number; strikeRate: number; leagueStrikeRate: number } | null; bowling: { balls: number; runs: number; wickets: number; economy: number; leagueEconomy: number } | null };
+export type RoleDna = { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number }; phases: PhaseRow[] };
+export type TeamFit = { model: string; rar: number; soldLikelihood: number | null; teams: { team: string; runsPerMatch: number; rawRunsPerMatch?: number; entersBestSide: boolean; replaces: string[]; gapsClosed: string[]; overseasBlocked: boolean }[] };
+export interface Registry {
+  version: string; builtAt: string; season: number; cutoff: string;
+  source: { title: string; publisher: string; articleUrl: string; pdfUrl: string; pdfSha256: string; retrievedAt: string; parser: string };
+  warehouse: { name: string; lastIngest: string; latestMatchByCompetition: Record<string, string> };
+  pressure: { version: string; gate: { minBalls: number; minMatches: number }; scope: { batting: string; bowling: string }; note: string };
+  definitions: { windows: Record<WindowKey, string>; coverage: Record<CoverageStatus, string> };
+  summary: Record<string, unknown>;
+  roleDna?: { window: { from: string; to: string }; league: { battingStrikeRate: number[]; bowlingEconomy: number[] }; note: string };
+  teams2027?: Record<string, { retained: number; unrated: number; slots: number; overseasSlots: number; strength: number; gaps: string[] }>;
+  fitModel?: { snapshot: string; units: string; note: string };
+  players: RegistryPlayer[];
+}
+
+let cache: { mtime: number; registry: Registry; byCanonical: Map<string, RegistryPlayer>; byName: Map<string, RegistryPlayer[]> } | null = null;
+export function registryPath(): string {
+  if (process.env.AUCTION_REGISTRY_PATH) return path.resolve(process.env.AUCTION_REGISTRY_PATH);
+  const fp = path.join(getProjectRoot(), "artifacts", "api-server", "data", "auction-2027", "registry.json");
+  return fs.existsSync(fp) ? fp : path.join(process.cwd(), "data", "auction-2027", "registry.json");
+}
+/** The published registry, or null when it has not been built (callers must say so, never substitute another pool). */
+export function getRegistry(): Registry | null {
+  const fp = registryPath();
+  let mtime: number;
+  try { mtime = fs.statSync(fp).mtimeMs; } catch { return (cache = null); }
+  if (cache?.mtime === mtime) return cache.registry;
+  const registry = JSON.parse(fs.readFileSync(fp, "utf8")) as Registry;
+  const byName = new Map<string, RegistryPlayer[]>();
+  for (const p of registry.players) { const k = normName(p.displayName); byName.set(k, [...(byName.get(k) ?? []), p]); }
+  cache = { mtime, registry, byCanonical: new Map(registry.players.filter((p) => p.identity.canonicalId).map((p) => [p.identity.canonicalId!, p])), byName };
+  return registry;
+}
+export const registryByCanonical = (id: string) => (getRegistry(), cache?.byCanonical.get(id) ?? null);
+/** Exact (normalised) listed-name lookup; several hits are returned so callers can ask for clarification. */
+export const registryByName = (name: string) => (getRegistry(), cache?.byName.get(normName(name)) ?? []);
+export const registryBySrNo = (n: number) => getRegistry()?.players.find((p) => p.listSrNo === n) ?? null;
+
+export const ROLE_OF: Record<string, "BAT" | "WK" | "AR" | "BOWL"> = { BATTER: "BAT", WICKETKEEPER: "WK", "ALL-ROUNDER": "AR", BOWLER: "BOWL" };
+const SPIN = /spin|orthodox|unorthodox|chinaman|leg|off/i;
+export const bowlingGroup = (p: RegistryPlayer) => (!p.bowlingStyle ? null : SPIN.test(p.bowlingStyle) ? "spin" : "pace");
+
+/** Which official-room need groups this player can cover (same keys as buildOfficialRoom's composition). */
+export function needGroups(p: RegistryPlayer): string[] {
+  const g: string[] = [];
+  if (p.specialism === "BATTER") g.push("batter");
+  if (p.specialism === "WICKETKEEPER") g.push("wicketkeeper", "batter");
+  if (p.specialism === "ALL-ROUNDER") g.push("all-rounder");
+  if (p.specialism === "BOWLER" || p.specialism === "ALL-ROUNDER") { const b = bowlingGroup(p); if (b) g.push(b); g.push("bowler"); }
+  return g;
+}
+
+/** Compact row for lists of all 282 players (no match logs or evidence). */
+export function compactRow(p: RegistryPlayer) {
+  const w = p.form?.windows;
+  const pr = p.pressure.status === "computed" ? p.pressure : null;
+  const q = (r?: PressureRole) => (r?.status === "qualified" ? { value: r.adjustedPer100, balls: r.pressureBalls } : r ? { value: null, balls: r.pressureBalls } : null);
+  return {
+    listSrNo: p.listSrNo, setNo: p.setNo, setCode: p.setCode, name: p.displayName, country: p.country, overseas: p.overseas, age: p.age,
+    specialism: p.specialism, role: ROLE_OF[p.specialism], battingHand: p.battingHand, bowlingStyle: p.bowlingStyle, cappedStatus: p.cappedStatus,
+    reservePriceLakh: p.reservePriceLakh, team2026: p.team2026, iplCaps: p.iplCaps, t20Caps: p.t20Caps,
+    identity: p.identity.status, canonicalId: p.identity.canonicalId,
+    coverage: p.coverage.status, daysSinceLastMatch: p.coverage.daysSinceLastMatch, lastMatch: p.form?.lastMatch ?? null,
+    last10: w ? { matches: w.last10.matches, runs: w.last10.batting.runs, strikeRate: w.last10.batting.strikeRate, wickets: w.last10.bowling.wickets, economy: w.last10.bowling.economy } : null,
+    season1Matches: w?.season1.matches ?? null,
+    pressure: pr ? { batting: q(pr.batting), bowling: q(pr.bowling) } : null,
+    expectedLakh: modelValuation(p)?.marketLakh ?? null,
+    jobs: p.role?.jobs ?? null,
+    soldLikelihood: p.fit?.soldLikelihood ?? null,
+    fitTop: p.fit ? p.fit.teams.filter((t) => t.runsPerMatch > 0).slice(0, 3).map((t) => ({ team: t.team, runsPerMatch: t.runsPerMatch })) : null,
+    last10Series: p.form?.log.map((m) => ({ runs: m.batting?.runs ?? null, wickets: m.bowling ? m.bowling.wickets : null, outcome: m.outcome ?? null })) ?? null,
+  };
+}
+
+/** Model valuation from the published intelligence snapshot, when the player is in it. Always labelled an estimate. */
+export function modelValuation(p: RegistryPlayer) {
+  const s = p.identity.canonicalId ? getSnapshotPlayer(p.identity.canonicalId) : null;
+  if (!s) return null;
+  return { modelVersion: getSnapshot()?.version ?? null, label: "Model estimate, not a prediction of the auction result", marketLakh: s.market.lakh, lowLakh: s.market.low, highLakh: s.market.high, factors: s.market.factors };
+}
+
+export interface RegistryQuery {
+  q?: string; set?: string; role?: string; country?: string; overseas?: boolean; capped?: string; coverage?: string; identity?: string;
+  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; sort?: "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
+}
+/** The registry's filter semantics, shared by the registry list and Scout Lab. */
+export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
+  const q = query.q ? normName(query.q) : "";
+  return players.filter((p) =>
+    (!q || normName(p.displayName).includes(q)) &&
+    (!query.set || p.setCode === query.set || String(p.setNo) === query.set) &&
+    (!query.role || ROLE_OF[p.specialism] === query.role || p.specialism === query.role) &&
+    (!query.country || p.country === query.country) &&
+    (query.overseas == null || p.overseas === query.overseas) &&
+    (!query.capped || p.cappedStatus === query.capped) &&
+    (!query.coverage || p.coverage.status === query.coverage) &&
+    (!query.identity || p.identity.status === query.identity) &&
+    (!query.need || needGroups(p).includes(query.need)) &&
+    (!query.minMatches || (p.form?.windows.season3.matches ?? 0) >= query.minMatches) &&
+    (!query.pressure || (p.pressure.status === "computed" && p.pressure[query.pressure].status === "qualified")) &&
+    (!query.job || !!p.role?.jobs.main.includes(query.job)) &&
+    (!query.bowling || bowlingGroup(p) === query.bowling) &&
+    (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected));
+}
+export function queryRegistry(query: RegistryQuery) {
+  const r = getRegistry();
+  if (!r) return null;
+  let rows = filterPlayers(r.players, query);
+  const fitOf = (p: RegistryPlayer) => (query.fitTeam ? p.fit?.teams.find((t) => t.team === query.fitTeam)?.runsPerMatch : p.fit?.teams[0]?.runsPerMatch) ?? -99;
+  const last10 = (p: RegistryPlayer) => p.form?.windows.last10;
+  const pv = (p: RegistryPlayer) => { const x = p.pressure.status === "computed" ? p.pressure[query.pressure ?? "batting"] : null; return x?.status === "qualified" ? x.adjustedPer100 : -Infinity; };
+  const sorters: Record<string, (a: RegistryPlayer, b: RegistryPlayer) => number> = {
+    list: (a, b) => a.listSrNo - b.listSrNo,
+    reserve: (a, b) => b.reservePriceLakh - a.reservePriceLakh || a.listSrNo - b.listSrNo,
+    runs: (a, b) => (last10(b)?.batting.runs ?? -1) - (last10(a)?.batting.runs ?? -1) || a.listSrNo - b.listSrNo,
+    wickets: (a, b) => (last10(b)?.bowling.wickets ?? -1) - (last10(a)?.bowling.wickets ?? -1) || (last10(a)?.bowling.economy ?? 99) - (last10(b)?.bowling.economy ?? 99),
+    pressure: (a, b) => pv(b) - pv(a) || a.listSrNo - b.listSrNo,
+    value: (a, b) => (modelValuation(b)?.marketLakh ?? -1) - (modelValuation(a)?.marketLakh ?? -1) || a.listSrNo - b.listSrNo,
+    fit: (a, b) => fitOf(b) - fitOf(a) || a.listSrNo - b.listSrNo,
+    age: (a, b) => (a.age ?? 99) - (b.age ?? 99) || a.listSrNo - b.listSrNo,
+    recent: (a, b) => (a.coverage.daysSinceLastMatch ?? 1e9) - (b.coverage.daysSinceLastMatch ?? 1e9) || a.listSrNo - b.listSrNo,
+  };
+  rows = [...rows].sort(sorters[query.sort ?? "list"] ?? sorters.list);
+  const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 50)), page = Math.max(1, query.page ?? 1);
+  const facet = (f: (p: RegistryPlayer) => string) => Object.entries(r.players.reduce<Record<string, number>>((m, p) => ((m[f(p)] = (m[f(p)] ?? 0) + 1), m), {})).map(([value, count]) => ({ value, count }));
+  return {
+    meta: meta(r),
+    total: rows.length, page, pageSize, pages: Math.max(1, Math.ceil(rows.length / pageSize)),
+    facets: {
+      sets: [...new Map(r.players.map((p) => [p.setCode, { value: p.setCode, setNo: p.setNo }])).values()],
+      roles: facet((p) => ROLE_OF[p.specialism]), countries: facet((p) => p.country), capped: facet((p) => p.cappedStatus), coverage: facet((p) => p.coverage.status), identity: facet((p) => p.identity.status),
+    },
+    rows: rows.slice((page - 1) * pageSize, page * pageSize).map(compactRow),
+  };
+}
+
+export function meta(r: Registry) {
+  return { version: r.version, builtAt: r.builtAt, cutoff: r.cutoff, source: r.source, warehouse: r.warehouse, pressure: r.pressure, definitions: r.definitions, summary: r.summary, count: r.players.length, roleDna: r.roleDna ?? null, teams2027: r.teams2027 ?? null, fitModel: r.fitModel ?? null };
+}
+
+export function dossier(srNo: number) {
+  const r = getRegistry();
+  const p = r?.players.find((x) => x.listSrNo === srNo);
+  if (!r || !p) return null;
+  return { meta: meta(r), player: p, valuation: modelValuation(p) };
+}

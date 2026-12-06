@@ -17,9 +17,9 @@ export interface OfficialRoom {
   players:OfficialPlayer[];composition:{key:string;count:number}[];
   summary:{retained:number;released:number;tradedIn:number;tradedOut:number;indian:number;overseas:number;unknownNationality:number;slots:number;overseasSlots:number|null;reportedOverseasSlots:number;slotBasis:string;verifiedDecisions:number};
   purse:{valueLakh:number|null;status:Verification;claims:{valueLakh:number;source:RetentionSource}[];hasDisagreement:boolean};
-  needs:{role:string;remaining:number;departures:number;priority:string;evidence:{name:string;decision:string;verification:string}[];scoutUrl:string;note:string}[];
+  needs:{role:string;remaining:number;departures:number;priority:string;shortlisted?:number|null;evidence:{name:string;decision:string;verification:string}[];scoutUrl:string;note:string}[];
   notes:string[];sources:RetentionSource[];
-  auction:{canInitialize:boolean;purseLakh:number|null;retainedIds:string[];registeredPool:{canonicalId:string;source:string;basePriceLakh:number}[];note:string};
+  auction:{canInitialize:boolean;purseLakh:number|null;retainedIds:string[];registeredPool:{canonicalId:string;source:string;basePriceLakh:number;listSrNo?:number;name?:string}[];note:string};
 }
 export interface OfficialComparison {
   eligible:boolean;frozenAt:string|null;cutoff:string;counts:Record<string,number>;scored:number;accuracy:number|null;note:string;

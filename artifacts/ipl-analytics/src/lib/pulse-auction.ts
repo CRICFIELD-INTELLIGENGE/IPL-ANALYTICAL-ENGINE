@@ -6,7 +6,9 @@ import { useIpl2027Desk, type DeskSummary } from "./ipl-2027-desk";
 import foundation from "@/data/auction-2026-foundation.json";
 // Lot numbers, auction sets and the 79 unsold players for 2026 (Wikipedia sold tables + Olympics.com unsold list).
 import lotSheet2026 from "@/data/auction-2026-lots.json";
-import { isEligibleFor2027Auction, RELEASED_2027_PLAYERS } from "./ipl-2027-eligibility";
+import { isEligibleFor2027Auction } from "./ipl-2027-eligibility";
+// The official BCCI shortlist (written by api-server/scripts/auction-2027/build-registry.ts).
+import officialList2027 from "@/data/auction-2027-official-list.json";
 
 export const PULSE_TABS = ["Overview", "Live Auction", "Player Pool", "Franchises", "Retentions", "Results", "Transfers", "Knowledge Graph", "Live Blog", "Archive"] as const;
 export type PulseTab = (typeof PULSE_TABS)[number];
@@ -75,38 +77,22 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
       status: lot.status, lot: lot.lot, set: null, capped: null, recordedAt: lot.recordedAt, sourceUrl: safeSource(lot.sourceUrl),
     }));
 
-  const fallback2027Pool: PulseLot[] = [];
-  if (!historical && desk2027Rows.length === 0) {
-    const seen2027 = new Set<string>();
-    for (const rel of RELEASED_2027_PLAYERS) {
-      const key = normaliseAuctionName(rel.name);
-      if (seen2027.has(key)) continue;
-      const d = details(rel.name, rel.role, rel.country);
-      if (!isEligibleFor2027Auction(rel.name, d.country)) continue;
-      seen2027.add(key);
-      fallback2027Pool.push({
-        id: `2027-rel-${playerSlug(rel.name)}`, player: rel.name, season, team: null, teamName: `Released · ${rel.releasedFrom}`,
-        ...d, price: null, usd: null, base: null, baseUsd: null,
-        status: "registered", lot: null, set: "2027 Released", capped: null, recordedAt: null, sourceUrl: null,
-      });
-    }
-    for (const lot of lotSheet2026.lots ?? []) {
-      const key = normaliseAuctionName(lot.player);
-      if (seen2027.has(key)) continue;
-      const d = details(lot.player, lot.role, lot.country);
-      if (!isEligibleFor2027Auction(lot.player, d.country)) continue;
-      seen2027.add(key);
-      fallback2027Pool.push({
-        id: `2027-pool-${playerSlug(lot.player)}`, player: lot.player, season, team: null, teamName: null,
-        ...d, price: null, usd: null, base: lot.baseLakh, baseUsd: null,
-        status: "registered", lot: null, set: lot.status === "unsold" ? "2026 Unsold" : "2026 Pool", capped: lot.capped, recordedAt: null, sourceUrl: null,
-      });
-    }
-  }
+  // 2027: the official shortlist in list order; recorded desk results replace a row by lot number.
+  const deskByLot = new Map(desk2027Rows.map((r) => [r.lot, r]));
+  const official2027: PulseLot[] = historical ? [] : officialList2027.players.map((p) => {
+    const d = details(p.name, p.specialism, p.country), desk = deskByLot.get(p.listSrNo);
+    const base: PulseLot = {
+      id: `2027-lot-${p.listSrNo}`, player: p.name, season, team: null, teamName: p.team2026 ? `IPL 2026: ${p.team2026}` : null,
+      statsName: d.statsName, role: p.specialism, country: p.country, age: p.age, price: null, usd: null, base: p.reservePriceLakh, baseUsd: null,
+      status: "shortlisted", lot: p.listSrNo, set: `Set ${p.setNo} · ${p.setCode}`, capped: p.cappedStatus === "Capped", recordedAt: null, sourceUrl: officialList2027.source.pdfUrl,
+    };
+    return desk ? { ...base, team: desk.team, teamName: desk.teamName, price: desk.price, status: desk.status, recordedAt: desk.recordedAt, sourceUrl: desk.sourceUrl ?? base.sourceUrl } : base;
+  });
+  const officialLots = new Set(officialList2027.players.map((p) => p.listSrNo));
 
   const rows: PulseLot[] = historical
     ? [...archived, ...unsold].sort((a, b) => (a.lot ?? Infinity) - (b.lot ?? Infinity))
-    : desk2027Rows.length > 0 ? desk2027Rows : fallback2027Pool;
+    : [...official2027, ...desk2027Rows.filter((r) => r.lot == null || !officialLots.has(r.lot))];
   const purchases = rows.filter(row => row.status === "sold");
   const ranked = [...purchases].sort((a, b) => (lotValue(b) ?? -1) - (lotValue(a) ?? -1) || a.player.localeCompare(b.player));
   const teamKeys = historical && season !== 2026

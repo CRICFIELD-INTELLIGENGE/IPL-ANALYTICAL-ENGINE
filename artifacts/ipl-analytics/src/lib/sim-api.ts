@@ -297,3 +297,38 @@ export const fetchPlayerIntel = (key: string | number) => apiGet<PlayerIntel>(`/
 export const fetchTeamIntel = (key: string, season?: number) => apiGet<TeamIntel>(`/api/intel/team/${encodeURIComponent(key)}${qs({ season })}`);
 export const fetchVenueIntel = (key: string) => apiGet<VenueIntel>(`/api/intel/venue/${encodeURIComponent(key)}`);
 export const fetchMatchIntel = (id: string | number) => apiGet<MatchIntel>(`/api/intel/match/${encodeURIComponent(String(id))}`);
+
+/* ─── Tactical Board: Team vs Team Matchup Centre ─── */
+
+export interface MatchupLine { balls: number; runRate: number | null; ballsPerWicket: number | null; dotPct: number | null; boundaryPct: number | null }
+export interface Record3 { played: number; won: number; lost: number; noResult: number }
+export interface PhaseBattle {
+  key: string; label: string; overs: string;
+  batting: MatchupLine; bowling: MatchupLine; league: MatchupLine; meetings: MatchupLine;
+  projected: { runRate: number | null; ballsPerWicket: number | null };
+  edge: "batting" | "bowling" | "even" | "insufficient"; edgeRuns: number | null; spinSharePct: number | null;
+  byType: { type: "pace" | "spin"; bat: MatchupLine; bowl: MatchupLine; league: MatchupLine }[];
+  note: string;
+}
+export interface PlayerBattle { batter: string; bowler: string; bowlerStyle: string | null; balls: number; runs: number; outs: number; dotPct: number; strikeRate: number; batterCareerSR: number; edgePer100: number; winner: "batter" | "bowler" | "even"; confidence: "High" | "Medium" | "Low" }
+export interface StyleProjection { batter: string; bowler: string; style: string; balls: number; strikeRate: number; ballsPerOut: number | null; batterCareerSR: number; diffSR: number }
+export interface BattleSet { batterWins: PlayerBattle[]; bowlerWins: PlayerBattle[]; projections: StyleProjection[]; pairsWithHistory: number }
+export interface PressureSide { pressure: MatchupLine; calm: MatchupLine; ratio: number | null; leagueRatio: number | null }
+export interface PressureCard { batting: PressureSide; bowling: PressureSide; results: { chasing: Record3; defending: Record3; close: Record3 } }
+export interface TeamMatchup {
+  team: { short: string; name: string }; opponent: { short: string; name: string };
+  window: { from: number; to: number; label: string }; venue: { key: string; name: string } | null;
+  headToHead: {
+    allTime: Record3; window: Record3; atVenue: Record3 | null; teamBattingFirst: Record3; teamChasing: Record3;
+    bySeason: { season: number; won: number; lost: number; noResult: number }[];
+    lastMeetings: { date: string; season: number; venue: string | null; winner: string | null; margin: string | null; battedFirst: string | null }[];
+  };
+  phaseBattles: { ab: { batting: string; bowling: string; phases: PhaseBattle[] }; ba: { batting: string; bowling: string; phases: PhaseBattle[] } };
+  playerBattles: { lens: "season" | "2027"; note: string; ab: BattleSet; ba: BattleSet };
+  pressure: { team: PressureCard; opponent: PressureCard };
+  vulnerabilities: { team: string; side: "batting" | "bowling" | "results"; title: string; evidence: string; exploit: string | null; severity: "High" | "Medium"; balls: number }[];
+  method: Record<string, string>;
+}
+export type MatchupWindow = "1" | "3" | "5" | "all";
+export const fetchTeamMatchup = (team: string, opponent: string, venue: string | undefined, window: MatchupWindow, lens: "season" | "2027") =>
+  apiGet<TeamMatchup>(`/api/tactics/matchup${qs({ team, opponent, venue, window, lens })}`);

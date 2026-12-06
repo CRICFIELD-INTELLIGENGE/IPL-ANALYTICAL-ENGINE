@@ -11,6 +11,10 @@
     "intelligence:features": "tsx scripts/intelligence/01-build-features.ts",
     "intelligence:fit": "python scripts/intelligence/train.py",
     "intelligence:publish": "tsx scripts/intelligence/02-publish.ts",
+    "auction2027:build": "node --import tsx scripts/auction-2027/build-registry.ts",
+    "auction2027:refresh": "pnpm --filter @workspace/scripts run global:sync && node --import tsx scripts/auction-2027/build-registry.ts && node --import tsx scripts/auction-2027/scout-lab-report.ts",
+    "scoutlab:report": "node --import tsx scripts/auction-2027/scout-lab-report.ts",
+    "scoutlab:bench": "node --import tsx scripts/auction-2027/scout-lab-bench.ts",
     "intelligence:train": "pnpm run intelligence:features && pnpm run intelligence:fit && pnpm run intelligence:publish",
     "test": "tsx --import ./test/test-readonly-env.mjs --test test/*.test.ts"
   },

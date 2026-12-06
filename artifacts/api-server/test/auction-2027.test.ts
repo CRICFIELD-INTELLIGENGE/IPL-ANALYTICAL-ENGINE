@@ -49,7 +49,7 @@ test("updates are hidden without a token and refused with the wrong one", async 
 
 test("invalid updates are rejected", async () => {
   process.env["ADMIN_API_TOKEN"] = TOKEN;
-  assert.equal((await post({ kind: "lot", lot: 1, player: "A", status: "sold" }, TOKEN)).status, 400); // no team/price
+  assert.equal((await post({ kind: "lot", lot: 1, player: "Bevon Jacobs", status: "sold" }, TOKEN)).status, 400); // no team/price
   assert.equal((await post({ kind: "purse", team: "XYZ", purseLakhs: 1 }, TOKEN)).status, 400);
 });
 
@@ -57,9 +57,9 @@ test("log folds into current lots, corrections win, purse is tracked", async () 
   process.env["ADMIN_API_TOKEN"] = TOKEN;
   const sourceUrl = "https://example.org/auction";
   assert.equal((await post({ kind: "purse", team: "RCB", purseLakhs: 5000, sourceUrl }, TOKEN)).status, 201);
-  assert.equal((await post({ kind: "lot", lot: 1, player: "A", status: "sold", team: "RCB", priceLakhs: 900, sourceUrl }, TOKEN)).status, 201);
-  assert.equal((await post({ kind: "lot", lot: 1, player: "A", status: "sold", team: "RCB", priceLakhs: 1000, sourceUrl }, TOKEN)).status, 201); // correction
-  assert.equal((await post({ kind: "lot", lot: 2, player: "B", status: "unsold", sourceUrl }, TOKEN)).status, 201);
+  assert.equal((await post({ kind: "lot", lot: 1, player: "Bevon Jacobs", status: "sold", team: "RCB", priceLakhs: 900, sourceUrl }, TOKEN)).status, 201);
+  assert.equal((await post({ kind: "lot", lot: 1, player: "Bevon Jacobs", status: "sold", team: "RCB", priceLakhs: 1000, sourceUrl }, TOKEN)).status, 201); // correction
+  assert.equal((await post({ kind: "lot", lot: 2, player: "Daryl Mitchell", status: "unsold", sourceUrl }, TOKEN)).status, 201);
 
   const s = await (await fetch(`${base}/api/auction-2027`)).json();
   assert.equal(s.updates, 4);
@@ -73,7 +73,7 @@ test("log folds into current lots, corrections win, purse is tracked", async () 
 test("unsourced and contradictory updates are rejected without changing the log", async () => {
   process.env["ADMIN_API_TOKEN"] = TOKEN;
   const before = fs.readFileSync(process.env["AUCTION_LOG_PATH"]!, "utf8");
-  const lot = { kind: "lot", lot: 3, player: "C", status: "sold", team: "MI", priceLakhs: 100, sourceUrl: "https://example.org/auction" };
+  const lot = { kind: "lot", lot: 3, player: "Jake Fraser-McGurk", status: "sold", team: "MI", priceLakhs: 100, sourceUrl: "https://example.org/auction" };
   const { sourceUrl: _source, ...unsourced } = lot;
   for (const invalid of [
     unsourced,
@@ -102,4 +102,26 @@ test("announcements and retentions need a source; corrections keep first publica
   assert.equal(s.announcements[0].headline, "Corrected version");
   assert.ok(s.announcements[0].firstRecordedAt < s.announcements[0].recordedAt);
   assert.deepEqual(s.retentions.map((r: { decision: string }) => r.decision), ["released"]);
+});
+
+test("a lot must name the player the official list has at that number", async () => {
+  process.env["ADMIN_API_TOKEN"] = TOKEN;
+  const sourceUrl = "https://example.org/auction";
+  assert.equal((await post({ kind: "lot", lot: 1, player: "Daryl Mitchell", status: "unsold", sourceUrl }, TOKEN)).status, 400);
+  assert.equal((await post({ kind: "lot", lot: 283, player: "Nobody", status: "unsold", sourceUrl }, TOKEN)).status, 400);
+});
+
+test("registry endpoints page, filter and merge recorded results", async () => {
+  const page = await (await fetch(`${base}/api/auction-2027/registry?pageSize=10&page=2`)).json();
+  assert.equal(page.total, 282);
+  assert.deepEqual(page.rows.map((r: { listSrNo: number }) => r.listSrNo), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  const first = await (await fetch(`${base}/api/auction-2027/registry?q=bevon`)).json();
+  assert.equal(first.rows[0].auction.status, "sold"); // recorded by the corrections test above
+  assert.equal(first.rows[0].auction.priceLakhs, 1000);
+  const wk = await (await fetch(`${base}/api/auction-2027/registry?role=WK&pageSize=100`)).json();
+  assert.ok(wk.rows.length > 0 && wk.rows.every((r: { specialism: string }) => r.specialism === "WICKETKEEPER"));
+  assert.equal((await fetch(`${base}/api/auction-2027/registry?sort=bogus`)).status, 400);
+  const d = await (await fetch(`${base}/api/auction-2027/registry/1`)).json();
+  assert.equal(d.player.displayName, "Bevon Jacobs");
+  assert.equal((await fetch(`${base}/api/auction-2027/registry/999`)).status, 404);
 });

@@ -22,6 +22,8 @@ import { displayPlayerName, usePlayerDisplayNames } from "@/lib/aggregates";
 import { useTeamTheme } from "@/lib/team-context";
 import { CricFieldMascot } from "@/components/CricFieldMascot";
 import { FALLBACK_ACCENT, paletteForCode, withAlpha } from "@/lib/team-palette";
+import { Link } from "wouter";
+import { OfficialAuctionList } from "@/components/auction/official-auction-list";
 
 function formatMoney(amountInLakhs: number): { value: string; unit: string } {
   if (!amountInLakhs || isNaN(amountInLakhs)) return { value: "0.00", unit: "Cr" };
@@ -139,7 +141,7 @@ export default function AuctionPage() {
                  <CricFieldMascot team={preferredTeam || "default"} mood="cool" size={64} interactive className="mb-3 hover:scale-110 transition-transform" />
                  <div className="inline-flex items-center gap-2.5 px-4 py-2 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border border-amber-500/30 rounded-full mb-4 shadow-xl shadow-amber-500/10">
                     <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
-                    <span className="text-[11px] font-black text-amber-400 uppercase tracking-[0.3em]">Official IPL Mega Auction 2026 Command Center</span>
+                    <span className="text-[11px] font-black text-amber-400 uppercase tracking-[0.3em]">Practice Auction Simulator · simulated bids</span>
                  </div>
                  <h1 className="text-5xl md:text-7xl font-black uppercase tracking-tighter mb-4 italic leading-tight">
                    IPL <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-amber-300">AUCTION</span>
@@ -147,7 +149,12 @@ export default function AuctionPage() {
                  <p className="text-white/60 text-sm md:text-base max-w-2xl mx-auto font-medium leading-relaxed">
                    Pick your official IPL team, set your gameplay mode, and command a ₹120.00 Cr purse against 9 strategic AI bidding algorithms or real friends.
                  </p>
+                 <p className="text-white/40 text-xs max-w-2xl mx-auto mt-3">
+                   This practice room uses a fixed legacy player pool with game ratings, not the official 2027 list. For the official shortlist, sets and reserve prices with simulated bidding, play <Link href="/arcade/auction-room" className="underline text-amber-300">Auction Room · IPL 2027 mode</Link>.
+                 </p>
               </div>
+
+              <OfficialAuctionList title="Official IPL 2027 auction list" pageSize={10} />
 
               {/* GAMEPLAY MODE SELECTION CARDS (HIGH-IMPACT DESIGN) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -396,7 +403,7 @@ export default function AuctionPage() {
                  <Gavel className="w-5 h-5 text-amber-400" />
                  <div>
                    <span className="text-xs font-black uppercase tracking-wider text-white">
-                     <span className="inline-flex items-center gap-1.5"><CricFieldMascot team={userTeam?.name || preferredTeam || "default"} mood="cool" size={20} /> IPL Mega Auction Arena</span>
+                     <span className="inline-flex items-center gap-1.5"><CricFieldMascot team={userTeam?.name || preferredTeam || "default"} mood="cool" size={20} /> Practice Auction Arena</span>
                    </span>
                    {userTeam && (
                      <div className="text-[10px] text-white/50 font-bold flex items-center gap-1.5">

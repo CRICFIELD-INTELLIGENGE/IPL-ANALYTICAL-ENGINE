@@ -26,6 +26,11 @@ type Player = {
   baseCr: number;
   confidence: string;
   availability: string;
+  /** IPL 2027 mode: position, set and status on the official BCCI list. */
+  listSrNo?: number;
+  setNo?: number;
+  setCode?: string;
+  coverage?: string;
   bowlingType: string;
   phase: {
     powerplay: number | null;
@@ -227,12 +232,13 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
   const poolRequest = useRef<Promise<Player[]> | null>(null),
     poolCacheKey = useRef<string>("");
   const poolVis = draft?.state?.done ? "analyst" : (draft?.visibility ?? visibility);
+  const poolSeason = (draft?.seasonMode ?? seasonMode) === "ipl-2027" ? "ipl-2027" : "";
   function loadPool(force = false): Promise<Player[]> {
-    const cacheKey = `${poolVis}`;
+    const cacheKey = `${poolVis}|${poolSeason}`;
     if (!force && poolCacheKey.current === cacheKey && pool.length) return Promise.resolve(pool);
     if (poolRequest.current) return poolRequest.current;
     setPoolLoading(true);
-    poolRequest.current = api<{ players: Player[] }>(`/draft/pool?visibility=${encodeURIComponent(poolVis)}`, {
+    poolRequest.current = api<{ players: Player[] }>(`/draft/pool?visibility=${encodeURIComponent(poolVis)}${poolSeason ? `&season=${poolSeason}` : ""}`, {
       timeoutMs: 30000,
     })
       .then((r) => {
@@ -252,7 +258,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
   }
   useEffect(() => {
     if (draft?.code) void loadPool().catch((e) => setError(e.message));
-  }, [draft?.code, poolVis]);
+  }, [draft?.code, poolVis, poolSeason]);
   function receive(r: Draft, sentAt: number, epoch: number) {
     if (epoch !== generation.current) return;
     if (
@@ -514,7 +520,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
           </div>
           <div className="aw-mode-grid" role="radiogroup" aria-label="Select auction mode">
             {([
-              ["ipl-2027", "IPL 2027 Mock", "Uses actual retained cores & remaining purses (provisional pool)"],
+              ["ipl-2027", "IPL 2027 Mock", "Official 282-player shortlist in list order with official reserve prices, real retained cores & purses. Bids are simulated"],
               ["mega", "Mega Auction", "Equal ₹120 Cr purse, fresh pool, 2 RTM cards per franchise"],
               ["quick", "Quick Auction", "Curated 75-player fast draft for 15-minute sessions"],
               ["mystery", "Mystery Auction", "Hidden identities during bidding — scout by stats alone"],
@@ -609,7 +615,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
             </button>
           </form>
           <p className="aw-note">
-            Competitive mode enforces server-side rating hiding until the auction concludes. IPL 2027 Mock uses reported/verified retentions with a provisional player pool.
+            Competitive mode enforces server-side rating hiding until the auction concludes. IPL 2027 Mock auctions only the official BCCI shortlist (3 Dec 2026) in official order at reserve prices, with retained squads and purses from the official retention release. No RTM (mini auction). Every bid, price and result is simulated.
           </p>
         </section>
       ) : !state ? (
@@ -785,6 +791,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                   : "● LIVE AUCTION"}
             </span>
             <span className="aw-pill">{(draft.seasonMode ?? "mega").toUpperCase()}</span>
+            {draft.seasonMode === "ipl-2027" && <span className="aw-pill" title="Eligibility, order and reserve prices are official; bids, prices and results are simulated.">Official list · simulated bids</span>}
             <span className="aw-pill">{(draft.visibility ?? "competitive").toUpperCase()}</span>
             <span>
               Lot {Math.min(state.index + 1, state.lots.length)} /{" "}

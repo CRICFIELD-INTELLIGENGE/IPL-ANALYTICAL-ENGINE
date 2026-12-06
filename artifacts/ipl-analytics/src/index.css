@@ -3,6 +3,7 @@
 @variant dark (&:where(.dark, .dark *));
 
 :root {
+  --font-workspace: "Outfit", ui-sans-serif, sans-serif;
   --background: 228 60% 5%;
   --foreground: 0 0% 100%;
   --card: 226 48% 9%;
@@ -126,6 +127,18 @@ html, body, #root {
     background-color: var(--theme-bg-page, #050814);
     transition: background-color 0.3s ease, color 0.3s ease;
   }
+}
+
+.squad-hq {
+  font-family: var(--font-workspace);
+}
+
+.squad-hq :is(.font-display, .font-mono) {
+  font-family: inherit;
+}
+
+.squad-hq :is(.font-mono, table, .ret-composition) {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Dynamic Team Helper Utilities */

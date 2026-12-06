@@ -10,6 +10,7 @@
 //   GET  /api/replay/matches?q=                Phase 3 — Decision Replay: match search
 //   GET  /api/replay/:matchId                  Phase 3 — decision points of a chase
 //   GET  /api/opposition?team=&opponent=       Phase 3 — Opposition Exploit Map
+//   GET  /api/tactics/matchup?team=&opponent=  Tactical Board — Team vs Team Matchup Centre
 //   GET  /api/pool/:id?side=&window=           Phase 4 — Player Pool Graph
 //   GET  /api/squad-dna/teams                  Phase 4 — Squad DNA franchise list
 //   GET  /api/squad-dna/profile?team=&season=  Phase 4 — one team-season's DNA
@@ -33,6 +34,7 @@ import { simulateStrategy } from "../services/decision/strategy-sim";
 import { altMatchDetail, listAltMatches, simulateAlternate } from "../services/decision/alt-universe";
 import { buildReplay, chaseCurve, listReplayMatches } from "../services/decision/decision-replay";
 import { buildOppositionMap, profileVenue } from "../services/decision/opposition-map";
+import { buildTeamMatchup } from "../services/decision/team-matchup";
 import { poolGraph } from "../services/decision/player-pool";
 import { compareSquads, squadProfile, squadTeams } from "../services/decision/squad-dna";
 import { auctionBoard, auctionIntel, auctionPlayer } from "../services/decision/auction-war-room";
@@ -217,6 +219,19 @@ router.get("/opposition", (req: Request, res: Response): void => {
   }).safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.issues);
   try { res.json(buildOppositionMap(parsed.data)); } catch (err) { fail(res, err); }
+});
+
+/* ─── Tactical Board: Team vs Team Matchup Centre ────────────────────────── */
+
+router.get("/tactics/matchup", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    team: z.string().min(1), opponent: z.string().min(1), venue: z.string().optional(),
+    window: z.enum(["1", "3", "5", "all"]).default("3").transform((w) => (w === "all" ? "all" as const : (Number(w) as 1 | 3 | 5))),
+    lens: z.enum(["season", "2027"]).default("season"),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(buildTeamMatchup(parsed.data)); } catch (err) { fail(res, err); }
 });
 
 /* ─── Phase 4: Player Pool Graph ─────────────────────────────────────────── */

@@ -7,6 +7,7 @@ import { TEAMS, type Team } from "../intelligence/schema";
 import { readLedger, SQUAD_CHANGING, type LedgerEntry } from "./ledger";
 import { freezePayload, listFreezes } from "./store";
 import type { FrozenPayload } from "./service";
+import { getRegistry, registryByCanonical, needGroups } from "../auction-2027/registry";
 
 const sourceSchema = z.object({ publisher: z.string(), official: z.boolean(), url: z.string().url(), publishedOn: z.string() });
 const identitySchema = z.object({ canonicalId: z.string().nullable(), country: z.string().nullable(), overseas: z.boolean().nullable(), role: z.string().nullable(), bowlingStyle: z.string().nullable() });
@@ -118,7 +119,8 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
       availability:availability ? {...availability,sources:src(availability.sources),verification:verification(availability.sources,data)} : {status:"unknown",note:"Availability has not been verified.",sources:[],verification:"unavailable"},
       performance:p?.retentionV2 ? {seasons:p.retentionV2.seasons.filter(s=>s.season>=2024),projection:p.retentionV2.projection,phase:p.performance,dataCutoff:snapshot!.dataCutoff,modelVersion:snapshot!.version} : null,
       scoutUrl:scoutLink(team,scoutRole,phase,bowling ? "bowling" : "batting"),
-      auctionEligibility:data.auctionRegistrations.some(a=>a.canonicalId === id && data.sources[a.source]?.official) && (!availability || availability.status === "uncertain") ? "registered" : "unverified",
+      // The official 2027 shortlist (BCCI list of 3 Dec 2026) decides eligibility once it is published.
+      auctionEligibility:id && registryByCanonical(id) ? "shortlisted" : getRegistry() && (r.decision === "released" || r.decision === "traded_out") ? "not_shortlisted" : data.auctionRegistrations.some(a=>a.canonicalId === id && data.sources[a.source]?.official) && (!availability || availability.status === "uncertain") ? "registered" : "unverified",
     };
   });
   const squad = players.filter(p=>p.decision === "retained" || p.decision === "traded_in");
@@ -126,19 +128,23 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
   const outgoing = players.filter(p=>p.decision === "released" || p.decision === "traded_out");
   const needs = groups.filter(g=>outgoing.some(p=>p.group===g.key)).map(g=>{
     const lost = outgoing.filter(p=>p.group===g.key), evidence=lost.map(p=>({name:p.name,decision:p.decision,verification:p.verification}));
-    return {role:g.key,remaining:g.count,departures:lost.length,priority:g.count===0 ? "high" : "review",evidence,scoutUrl:lost[0].scoutUrl,note:`${lost.length} departure${lost.length===1?"":"s"}; ${g.count} player${g.count===1?"":"s"} remain in this role group. Review coverage before recruiting.`};
+    const shortlisted=getRegistry()?.players.filter(p=>needGroups(p).includes(g.key)).length ?? null;
+    return {role:g.key,remaining:g.count,departures:lost.length,priority:g.count===0 ? "high" : "review",evidence,scoutUrl:lost[0].scoutUrl,shortlisted,note:`${lost.length} departure${lost.length===1?"":"s"}; ${g.count} player${g.count===1?"":"s"} remain in this role group. Review coverage before recruiting.`};
   });
   const purse=resolvePurse(t.purseClaims,data.sources);
   const retainedAnywhere=new Set(data.teams.flatMap(t=>t.retained.map(name=>canonical(name,data))).filter(Boolean));
   const unavailable=new Set(data.availability.filter(a=>a.status!=="uncertain").map(a=>canonical(a.name,data)).filter(Boolean));
-  const registeredPool=data.auctionRegistrations.filter(p=>data.sources[p.source]?.official && !retainedAnywhere.has(p.canonicalId) && !unavailable.has(p.canonicalId));
+  const registry=getRegistry();
+  // Official shortlist when published; ids without a warehouse link use the list number so every lot is counted.
+  const registeredPool=registry ? registry.players.map(p=>({canonicalId:p.identity.canonicalId ?? `ipl27:${p.listSrNo}`,source:registry.source.pdfUrl,basePriceLakh:p.reservePriceLakh,listSrNo:p.listSrNo,name:p.displayName}))
+    : data.auctionRegistrations.filter(p=>data.sources[p.source]?.official && !retainedAnywhere.has(p.canonicalId) && !unavailable.has(p.canonicalId));
   const unknownNationality=squad.filter(p=>p.overseas===null).length;
   const verified=squad.every(p=>p.verification==="verified");
   return {season:data.season,team,version:data.version,announcedOn:data.announcedOn,reviewedAt:data.reviewedAt,
     status:verified && outgoing.every(p=>p.verification==="verified") ? "verified" : "partial",players,composition:groups,
     summary:{retained:squad.length,released:players.filter(p=>p.decision==="released").length,tradedIn:players.filter(p=>p.decision==="traded_in").length,tradedOut:players.filter(p=>p.decision==="traded_out").length,indian:squad.filter(p=>p.overseas===false).length,overseas:squad.filter(p=>p.overseas===true).length,unknownNationality,slots:25-squad.length,overseasSlots:unknownNationality ? null : 8-squad.filter(p=>p.overseas===true).length,reportedOverseasSlots:t.overseasSlots,slotBasis:"Maximum squad 25, overseas 8; current-cycle reported limits.",verifiedDecisions:players.filter(p=>p.verification==="verified").length},
     purse,needs,notes:[...t.notes,...data.notes],sources:[...new Map([...src([...t.retainedSources,...t.releasedSources,...t.purseClaims.map(p=>p.source)]),...players.flatMap(p=>p.sources)].map(s=>[s.url,s])).values()],
-    auction:{canInitialize:verified && purse.status==="verified" && !unknownNationality && squad.every(p=>p.canonicalId!==null) && registeredPool.length>0,purseLakh:purse.status==="verified"?purse.valueLakh:null,retainedIds:squad.filter(p=>p.verification==="verified" && p.canonicalId).map(p=>p.canonicalId!),registeredPool,note:"Released players enter an auction pool only after official registration is verified."},
+    auction:{canInitialize:verified && purse.status==="verified" && !unknownNationality && squad.every(p=>p.canonicalId!==null) && registeredPool.length>0,purseLakh:purse.status==="verified"?purse.valueLakh:null,retainedIds:squad.filter(p=>p.verification==="verified" && p.canonicalId).map(p=>p.canonicalId!),registeredPool,note:registry ? `Official auction list: ${registry.players.length} shortlisted players (${registry.source.title}).` : "Released players enter an auction pool only after official registration is verified."},
   };
 }
 export function officialRoom(season:number,team:Team) {

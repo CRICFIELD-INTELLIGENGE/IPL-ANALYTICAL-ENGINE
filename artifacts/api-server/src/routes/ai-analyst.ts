@@ -10,19 +10,52 @@ import { getPlayerSummary, searchPlayers } from "../services/decision/player-sum
 import { getAuctionDeskSnapshot } from "./auction-2027";
 import { fanResults, leagueSummary, liveRetentionSeason, teamDilemmas, teamForecast, teamPicks } from "../services/retention/service";
 import { getSnapshot, listPlayers, playerIntelligence, replacementOptions, simulateSquad } from "../services/intelligence/service";
+import { getRegistry, meta as registryMeta, queryRegistry, registryByCanonical, registryByName, type RegistryPlayer } from "../services/auction-2027/registry";
+import { officialRoom } from "../services/retention/official";
+import { TEAMS } from "../services/intelligence/schema";
+
+/** What the official IPL 2027 list says about a player, for any analyst answer that touches the auction. */
+function auction2027(p: RegistryPlayer | null) {
+  const r = getRegistry();
+  if (!r) return { listAvailable: false };
+  if (!p) return { listAvailable: true, shortlisted: false, note: "Not on the official IPL 2027 auction list, so not available to buy at that auction." };
+  const w = p.form?.windows;
+  return { listAvailable: true, shortlisted: true, listSrNo: p.listSrNo, set: `${p.setNo} (${p.setCode})`, reservePriceLakh: p.reservePriceLakh, capped: p.cappedStatus, coverage: p.coverage.status, coverageGaps: p.coverage.gaps, identity: p.identity.status, formCutoff: r.cutoff,
+    last10: w?.last10 ?? null, last12Months: w?.season1 ?? null, lastMatch: p.form?.lastMatch ?? null, pressure: p.pressure, registryVersion: r.version };
+}
+function auctionPool(args: { team?: (typeof TEAMS)[number]; role?: "BAT" | "WK" | "AR" | "BOWL"; need?: "batter" | "wicketkeeper" | "all-rounder" | "pace" | "spin" | "bowler"; player?: string }) {
+  const r = getRegistry();
+  if (!r) return { unavailable: true, message: "The official IPL 2027 auction registry has not been built." };
+  if (args.player) {
+    const hits = registryByName(args.player);
+    if (hits.length !== 1) return { clarificationRequired: hits.length > 1, candidates: hits.map((h) => ({ listSrNo: h.listSrNo, name: h.displayName, country: h.country })), message: hits.length ? undefined : "No player by that exact name on the official list." };
+    return { meta: registryMeta(r), player: { name: hits[0].displayName, country: hits[0].country, specialism: hits[0].specialism, ...auction2027(hits[0]) } };
+  }
+  const room = args.team ? officialRoom(r.season, args.team) : null;
+  const res = queryRegistry({ role: args.role, need: args.need, sort: args.need || args.role ? "recent" : "list", pageSize: 12 })!;
+  return { meta: { version: res.meta.version, cutoff: res.meta.cutoff, source: res.meta.source.title, summary: res.meta.summary }, matching: res.total, rows: res.rows,
+    team: room ? { team: args.team, purse: room.purse, slots: room.summary.slots, overseasSlots: room.summary.overseasSlots, needs: room.needs.map((n) => ({ role: n.role, remaining: n.remaining, departures: n.departures, shortlisted: n.shortlisted, note: n.note })), basis: "Post-retention, post-trade squad from the official retention release" } : undefined,
+    note: "Recent form comes only from ball-by-ball Cricsheet records up to the cutoff; coverage 'partial' or 'unavailable' means form is incomplete, not zero." };
+}
 
 const router = Router();
 let active = 0, calls = 0, day = "";
 export async function executeAnalystTool(tool: AnalystTool) {
   if (tool.name === "auction_records") return { source: "/api/auction-2027", data: getAuctionDeskSnapshot() };
+  if (tool.name === "auction_pool") return { source: "/api/auction-2027/registry", data: auctionPool(tool.args) };
   if (tool.name === "player_summary") {
     const matches = searchPlayers(tool.args.player, 5);
     return { source: "/api/players/search", data: matches.length === 1 ? getPlayerSummary(matches[0].playerId) : { clarificationRequired: true, candidates: matches } };
   }
   if (tool.name === "player_valuation") {
     const d = playerIntelligence(tool.args.player);
-    if ("error" in d) return { source: "/api/intelligence/players", data: d.error === "ambiguous" ? { clarificationRequired: true, candidates: d.candidates } : { unavailable: true, message: "No record for that player." } };
-    return { source: `/api/intelligence/players/${d.identity.canonicalId}`, data: { name: d.identity.name, modelVersion: d.modelVersion, targetSeason: d.targetSeason, dataCutoff: d.dataCutoff, current: d.current, performance: d.performance, market: d.market, value: d.value, retention: d.retention, bestFits: d.franchise?.teams.slice(0, 3), comparables: d.comparables?.slice(0, 3), simulation: d.seasonSimulation } };
+    if ("error" in d) {
+      // No IPL model record (e.g. an uncapped player): the official list may still know them.
+      const listed = d.error !== "ambiguous" ? registryByName(tool.args.player) : [];
+      if (listed.length === 1) return { source: "/api/auction-2027/registry", data: { name: listed[0].displayName, valuation: { unavailable: true, message: "No IPL model valuation for this player." }, auction2027: auction2027(listed[0]) } };
+      return { source: "/api/intelligence/players", data: d.error === "ambiguous" ? { clarificationRequired: true, candidates: d.candidates } : { unavailable: true, message: "No record for that player." } };
+    }
+    return { source: `/api/intelligence/players/${d.identity.canonicalId}`, data: { auction2027: auction2027(registryByCanonical(d.identity.canonicalId)), name: d.identity.name, modelVersion: d.modelVersion, targetSeason: d.targetSeason, dataCutoff: d.dataCutoff, current: d.current, performance: d.performance, market: d.market, value: d.value, retention: d.retention, bestFits: d.franchise?.teams.slice(0, 3), comparables: d.comparables?.slice(0, 3), simulation: d.seasonSimulation } };
   }
   if (tool.name === "best_value") {
     const r = listPlayers({ sort: "value", role: tool.args.role, maxLakh: tool.args.maxLakh, verdict: "Undervalued", limit: 8 });
@@ -36,7 +69,11 @@ export async function executeAnalystTool(tool: AnalystTool) {
     const ranked = [...teams].sort((a, b) => (phase ? a.composition.phaseCoverage[phase] - b.composition.phaseCoverage[phase] : a.strength - b.strength)).slice(0, 5);
     const role = tool.args.need === "wicketkeeper" ? "wicketkeeper" : tool.args.need === "batter" ? "batter" : tool.args.need === "all_rounder" ? "all-rounder" : tool.args.need ? "bowler" : undefined;
     const targets = tool.args.team ? listPlayers({ fitTeam: tool.args.team, sort: "fit", role, limit: 6 }) : null;
-    return { source: "/api/intelligence/teams", data: { modelVersion: s.version, targetSeason: s.targetSeason, teams: ranked.map((t) => ({ team: t.team, strength: t.strength, gaps: t.gaps, phaseCoverage: t.composition.phaseCoverage, spinners: t.composition.spinners, keepers: t.composition.keepers })), targets: targets?.rows, note: "Squads as of IPL 2026. Strength measures composition and has not been shown to predict results." } };
+    const room = tool.args.team ? officialRoom(2027, tool.args.team) : null;
+    return { source: "/api/intelligence/teams", data: { modelVersion: s.version, targetSeason: s.targetSeason, teams: ranked.map((t) => ({ team: t.team, strength: t.strength, gaps: t.gaps, phaseCoverage: t.composition.phaseCoverage, spinners: t.composition.spinners, keepers: t.composition.keepers })),
+      postRetention2027: room ? { slots: room.summary.slots, overseasSlots: room.summary.overseasSlots, purse: room.purse, needs: room.needs.map((n) => ({ role: n.role, remaining: n.remaining, departures: n.departures, shortlisted: n.shortlisted })) } : undefined,
+      targets: targets?.rows.map((t) => ({ ...t, shortlisted2027: Boolean(registryByCanonical(t.id)) })),
+      note: "Strength and phase coverage use IPL 2026 squads; postRetention2027 is the official post-retention squad. Strength measures composition and has not been shown to predict results. Only shortlisted2027 players can be bought at the 2027 auction." } };
   }
   if (tool.name === "retention_picks") {
     const d = teamPicks(liveRetentionSeason(), tool.args.team);
@@ -56,7 +93,10 @@ export async function executeAnalystTool(tool: AnalystTool) {
     return { source: `/api/retention/${d?.season}/franchises/${tool.args.team}/fan-results`, data: d ? { season: d.season, label: d.label, totalBallots: d.totalBallots, disagreements: d.disagreements, controversial: d.controversial, rankingsNote: d.rankingsNote } : { unavailable: true } };
   }
   if (tool.name === "squad_scenario") return { source: "/api/intelligence/squad/simulate", data: simulateSquad(tool.args.team, tool.args.moves) };
-  if (tool.name === "replacement_options") return { source: "/api/intelligence/players/replacements", data: replacementOptions(tool.args.player, tool.args.team) };
+  if (tool.name === "replacement_options") {
+    const listed = getRegistry() ? (id: string) => Boolean(registryByCanonical(id)) : undefined;
+    return { source: "/api/intelligence/players/replacements", data: { ...replacementOptions(tool.args.player, tool.args.team), availableAt2027Auction: listed ? replacementOptions(tool.args.player, tool.args.team, 5, listed) : { unavailable: true }, note: "availableAt2027Auction is limited to players on the official IPL 2027 auction list." } };
+  }
   const parsed = parseQuestion(tool.args.question);
   if (!parsed.understood || !parsed.query) return { source: "/api/ask", data: { understood: false, notes: parsed.notes, message: "Unsupported question; request clarification." } };
   const query = { ...parsed.query, limit: Math.min(parsed.query.limit, 10) };

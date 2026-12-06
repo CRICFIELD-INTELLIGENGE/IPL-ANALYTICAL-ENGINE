@@ -477,7 +477,7 @@ export function comparePlayers(a: string, b: string, team?: Team) {
 }
 
 /** Best pool players for the hole a released player would leave at a franchise. */
-export function replacementOptions(key: string, team: Team, limit = 5) {
+export function replacementOptions(key: string, team: Team, limit = 5, eligible?: (id: string) => boolean) {
   const s = getSnapshot();
   const target = pick(key);
   if (!s || !s.teams[team]) return { error: "team_unavailable", messages: [] as string[] };
@@ -485,7 +485,7 @@ export function replacementOptions(key: string, team: Team, limit = 5) {
   const squad = squadOf(s, team).filter((p) => p.id !== target.player.id);
   const base2 = bestSide(squad).strength;
   const pool = s.players
-    .filter((p) => p.team !== team && p.id !== target.player.id && (p.performance.sampleMatches ?? 0) >= 5 && p.role === target.player.role)
+    .filter((p) => p.team !== team && p.id !== target.player.id && (p.performance.sampleMatches ?? 0) >= 5 && p.role === target.player.role && (!eligible || eligible(p.id)))
     .sort((a, b) => (b.performance.rar ?? 0) - (a.performance.rar ?? 0)).slice(0, 25);
   const options = pool.map((p) => ({ ...playerRow(s, p), increment: round(bestSide([...squad, p.candidate]).strength - base2) }))
     .sort((a, b) => b.increment - a.increment).slice(0, limit);
