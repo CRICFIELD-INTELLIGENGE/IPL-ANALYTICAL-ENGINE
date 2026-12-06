@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, ArrowRight, CheckCircle2, Compass, Crosshair, Gavel, History, Search, Swords } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Compass, Crosshair, Gavel, History, Search } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { GAP_ORDER, isActive, NEED_TO_REGISTRY, needClass, projectedXi, tacticalCoverage, type RoleCoverage } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
-import { btn, COMPOSITION, Donut, GapBadge, h3, panel, Title } from "./hq-shared";
+import { btn, COMPOSITION, Donut, GAP_HEX, GapBadge, h3, panel, Title } from "./hq-shared";
 
 export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
   const active = useMemo(() => official?.players.filter(isActive) ?? [], [official]);
@@ -19,9 +19,9 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
 
   const strengths = coverage.filter((c) => c.cls === "Covered").sort((a, b) => (b.match.length + b.profile.length) / b.role.target - (a.match.length + a.profile.length) / a.role.target).slice(0, 3);
   const concerns = [
-    ...coverage.filter((c) => c.cls === "Critical" || c.cls === "High").map((c) => ({ key: c.role.key, text: `${c.role.label}: ${c.match.length + c.profile.length} with match evidence${c.secondary.length ? `, ${c.secondary.length} part-time` : ""} (target ${c.role.target})` })),
-    ...needs.filter((n) => n.cls === "Critical" || n.cls === "High").map((n) => ({ key: n.role, text: `${roleLabel(n.role)}: ${n.departures} left, ${n.remaining} remain` })),
-  ].slice(0, 3);
+    ...coverage.filter((c) => c.cls === "Critical" || c.cls === "High").map((c) => ({ key: c.role.key, label: c.role.label, value: `${c.match.length + c.profile.length}/${c.role.target}` })),
+    ...needs.filter((n) => n.cls === "Critical" || n.cls === "High").map((n) => ({ key: n.role, label: roleLabel(n.role), value: `−${n.departures}` })),
+  ].slice(0, 4);
   const top = [...active].sort((a, b) => (b.contractLakh ?? -1) - (a.contractLakh ?? -1)).slice(0, 6);
 
   return (
@@ -43,7 +43,6 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
               ))}
             </ul>
           </div>
-          <p className="mt-2 text-[11px] text-white/45">Select a segment to open the Official Squad filtered to that role.</p>
         </section>
 
         <section className={panel} aria-label="Tactical role coverage">
@@ -57,10 +56,6 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
           </div>
           {dna.isError && <p className="mt-2 text-[12px] text-amber-300">Role evidence could not be loaded, so tactical roles are not assessable.</p>}
           <ul className="mt-3 grid gap-x-5 gap-y-1.5 sm:grid-cols-2">{coverage.map((c) => <CoverageRow key={c.role.key} c={c} />)}</ul>
-          <p className="mt-2 text-[10px] leading-snug text-white/45">
-            Match data: a main job in men's T20 {dna.data ? `${dna.data.window.from} to ${dna.data.window.to}` : ""} (Scout Lab role thresholds). Profile: official role or published bowling style.
-            Targets are CricField planning assumptions for a 25-player squad. {unmatched.length ? `${unmatched.length} players have no match record: ${unmatched.map((p) => p.name).join(", ")}.` : ""}
-          </p>
         </section>
       </div>
 
@@ -69,16 +64,20 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
           <h3 className={h3}>Squad intelligence</h3>
           <div>
             <p className="flex items-center gap-1.5 text-[12px] font-bold text-emerald-300"><CheckCircle2 className="h-4 w-4" />Strengths</p>
-            <ul className="mt-1 space-y-1 text-[12px] text-white/80">
-              {strengths.map((c) => <li key={c.role.key}>{c.role.label}: {c.match.length + c.profile.length} ({[...c.match, ...c.profile].slice(0, 3).map((p) => p.name).join(", ")})</li>)}
-              {!strengths.length && <li className="text-white/50">No role meets its target depth on the evidence available.</li>}
+            <ul className="mt-1.5 space-y-1.5">
+              {strengths.map((c) => { const n = c.match.length + c.profile.length; return (
+                <li key={c.role.key} title={[...c.match, ...c.profile].map((p) => p.name).join(", ")} className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-[12px]">
+                  <span className="flex-1 font-bold">{c.role.label}</span>
+                  <span className="flex gap-0.5">{Array.from({ length: n }, (_, i) => <i key={i} className="h-2.5 w-1.5 rounded-sm bg-emerald-400" />)}</span>
+                </li>); })}
+              {!strengths.length && <li className="text-[12px] text-white/50">None at target depth</li>}
             </ul>
           </div>
           <div>
             <p className="flex items-center gap-1.5 text-[12px] font-bold text-rose-300"><AlertTriangle className="h-4 w-4" />Concerns</p>
-            <ul className="mt-1 space-y-1 text-[12px] text-white/80">
-              {concerns.map((c) => <li key={c.key + c.text}>{c.text}</li>)}
-              {!concerns.length && <li className="text-white/50">No critical or high gaps on current evidence.</li>}
+            <ul className="mt-1.5 space-y-1.5">
+              {concerns.map((c) => <li key={c.key + c.label} className="flex items-center gap-2 rounded-lg bg-rose-500/10 px-2.5 py-1.5 text-[12px]"><span className="flex-1 font-bold">{c.label}</span><span className="tabular-nums text-rose-200">{c.value}</span></li>)}
+              {!concerns.length && <li className="text-[12px] text-white/50">No critical gaps</li>}
             </ul>
           </div>
           <div>
@@ -91,14 +90,18 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
         </section>
 
         <section className={`${panel} lg:col-span-2`} aria-label="Key gaps">
-          <Title right={<span className="text-[11px] text-white/50">From official departures</span>}>Key gaps</Title>
+          <Title>Key gaps</Title>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {needs.map((n) => (
-              <article key={n.role} className="flex flex-col rounded-xl border border-white/10 bg-black/25 p-3">
+              <article key={n.role} className="flex flex-col rounded-xl border border-white/10 bg-black/25 p-3" style={{ borderLeft: `4px solid ${GAP_HEX[n.cls]}`, background: `linear-gradient(120deg, ${GAP_HEX[n.cls]}33, rgba(0,0,0,0.25) 65%)` }}>
                 <div className="flex items-start justify-between gap-2"><strong className="text-[12px] uppercase">{roleLabel(n.role)}</strong><GapBadge cls={n.cls} /></div>
-                <p className="mt-1 flex-1 text-[11px] leading-snug text-white/65">{n.remaining} remain after {n.departures} departure{n.departures === 1 ? "" : "s"}{n.evidence.length ? `: ${n.evidence.map((e) => e.name).join(", ")}` : ""}.</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <button type="button" className={btn} onClick={() => openNeed(n.role)}>Recruitment plan</button>
+                <div className="mt-2 flex items-end gap-4">
+                  <span><b className="block text-2xl font-black leading-none tabular-nums">{n.remaining}</b><span className="text-[10px] text-white/55">kept</span></span>
+                  <span><b className="block text-2xl font-black leading-none tabular-nums text-rose-300">{n.departures}</b><span className="text-[10px] text-white/55">left</span></span>
+                  <span className="ml-auto flex -space-x-2" title={n.evidence.map((e) => e.name).join(", ")}>{n.evidence.slice(0, 4).map((e) => <PlayerAvatar key={e.name} name={e.name} className="h-8 w-8 overflow-hidden rounded-full bg-gradient-to-b from-white/25 to-white/5 ring-2 ring-[#0A1229]" disableHover />)}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <button type="button" className={btn} onClick={() => openNeed(n.role)}>Plan</button>
                   <Link href={`/scout?team=${team}&mode=fit&role=${NEED_TO_REGISTRY[n.role] ?? ""}`} className={btn}><Search className="h-3 w-3" />Find targets</Link>
                 </div>
               </article>
@@ -123,13 +126,13 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
         </section>
 
         <section className={panel} aria-label="Projected XI">
-          <Title right={<span className="text-[10px] text-white/50">Official players only · rule-based, not a prediction</span>}>Projected XI</Title>
+          <Title>Projected XI</Title>
           <ol className="mt-3 grid gap-1.5 sm:grid-cols-2">
             {xi.map((s, i) => (
               <li key={i} className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] ${s.player ? "border-white/10 bg-black/20" : "border-dashed border-white/25 text-white/50"}`}>
                 <span className="w-5 text-right font-mono text-white/40">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate font-bold">{s.player ? s.player.name : "Vacant"}{s.player?.overseas && <span className="ml-1 text-[9px] text-white/50">OS</span>}</span>
-                <span className="shrink-0 text-[10px] text-white/50">{s.label}</span>
+                <span className="shrink-0 rounded-full bg-[var(--team-accent)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--team-accent)]">{s.label}</span>
               </li>
             ))}
           </ol>
@@ -152,7 +155,6 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
             </Link>
           ))}
         </div>
-        <p className="mt-2 flex items-center gap-1 text-[10px] text-white/40"><Swords className="h-3 w-3" />Scenarios from My Squad Builder are not yet sent to the Tactical Board.</p>
       </section>
     </div>
   );

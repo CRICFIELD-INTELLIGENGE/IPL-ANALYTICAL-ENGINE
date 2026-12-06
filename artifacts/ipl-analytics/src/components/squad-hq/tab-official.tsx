@@ -1,19 +1,18 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpDown, ArrowUpRight, ExternalLink, Globe2, Home, LogOut, UserCheck } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { playerSlug } from "@/lib/aggregates";
 import { decisionLabel, formatPurse, roleLabel, type OfficialPlayer } from "@/lib/retention-official-api";
 import { handOf, isActive, projectedXi, styleLabel, styleOf, type DnaEntry } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
-import { btn, COMPOSITION, panel, sel, Title } from "./hq-shared";
+import { btn, COMPOSITION, panel, sel, StatTile, Title } from "./hq-shared";
 import { TradeLedger } from "./trade-ledger";
 
 const DECISION_TONE: Record<string, string> = {
   retained: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300", traded_in: "border-sky-400/50 bg-sky-500/15 text-sky-300",
   released: "border-rose-400/40 bg-rose-500/10 text-rose-300", traded_out: "border-amber-400/40 bg-amber-500/10 text-amber-300",
 };
-const CONTRACT_LABEL: Record<string, string> = { official_retention: "Official retention price", verified: "Verified", carried_forward: "Carried forward", unavailable: "Not published" };
 type SortKey = "name" | "role" | "tactical" | "status" | "contract" | "form";
 const BOWL_FILTER: Record<string, (d?: DnaEntry) => boolean> = {
   pace: (d) => !!styleOf(d?.bowlingStyle?.value)?.pace, spin: (d) => !!styleOf(d?.bowlingStyle?.value)?.spin,
@@ -62,8 +61,14 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
   const xi = useMemo(() => projectedXi(players.filter(isActive), dna.data), [players, dna.data]);
   const active = players.filter(isActive);
   const committed = active.reduce((t, p) => t + (p.contractLakh ?? 0), 0);
-  const byContract = Object.entries(active.reduce<Record<string, number>>((m, p) => ({ ...m, [p.contractStatus]: (m[p.contractStatus] ?? 0) + 1 }), {}));
-  const counts = [["Retained", s?.retained != null ? s.retained - (s.tradedIn ?? 0) : null], ["Traded in", s?.tradedIn], ["Released", s?.released], ["Traded out", s?.tradedOut], ["Indian", s?.indian], ["Overseas", s?.overseas]] as const;
+  const counts = [
+    { label: "Retained", value: s?.retained != null ? s.retained - (s.tradedIn ?? 0) : null, icon: UserCheck, hue: "#34D399" },
+    { label: "Traded in", value: s?.tradedIn, icon: ArrowDownLeft, hue: "#38BDF8" },
+    { label: "Released", value: s?.released, icon: LogOut, hue: "#F43F5E" },
+    { label: "Traded out", value: s?.tradedOut, icon: ArrowUpRight, hue: "#FB923C" },
+    { label: "Indian", value: s?.indian, icon: Home, hue: "#A78BFA" },
+    { label: "Overseas", value: s?.overseas, icon: Globe2, hue: "#FACC15" },
+  ];
   const Th = ({ k, children, right }: { k: SortKey; children: string; right?: boolean }) => (
     <th scope="col" className={`py-2 pr-2 ${right ? "text-right" : ""}`} aria-sort={sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
       <button type="button" onClick={() => setSort((c) => ({ key: k, dir: c.key === k ? (c.dir === 1 ? -1 : 1) : k === "name" ? 1 : -1 }))} className="inline-flex items-center gap-1 uppercase hover:text-white">
@@ -77,9 +82,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
 
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {counts.map(([k, v]) => <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"><dt className="text-[11px] text-white/55">{k}</dt><dd className="text-xl font-black tabular-nums">{v ?? "—"}</dd></div>)}
-      </dl>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{counts.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value ?? "—"} hue={c.hue} />)}</div>
 
       <section className={panel} aria-label="Official roster">
         <Title right={
@@ -119,7 +122,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
                   <td className="py-1.5 pr-2 text-white/75">{handOf(d(p)?.battingHand?.value) ?? "—"}</td>
                   <td className="py-1.5 pr-2 text-white/75">{style(p)}</td>
                   <td className="py-1.5 pr-2"><span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${DECISION_TONE[p.decision] ?? ""}`}>{decisionLabel(p.decision)}</span>{p.verification !== "verified" && <span className="ml-1 text-[10px] text-amber-300">{p.verification}</span>}</td>
-                  <td className="py-1.5 pr-2 text-right tabular-nums">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)}<span className="block text-[9px] text-white/40">{CONTRACT_LABEL[p.contractStatus] ?? p.contractStatus}</span></td>
+                  <td className="py-1.5 pr-2 text-right tabular-nums">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)}</td>
                   <td className="py-1.5 pr-2 text-white/75">{form(p)}</td>
                   <td className="py-1.5 text-right"><Link href={`/players/${playerSlug(p.name)}`} className="text-[11px] font-bold text-white/60 hover:text-white">Profile →</Link></td>
                 </tr>
@@ -136,7 +139,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
                 <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${DECISION_TONE[p.decision] ?? ""}`}>{decisionLabel(p.decision)}</span>
               </div>
               <p className="mt-1.5 text-[11px] text-white/65">{tactical(p)} · Bat {handOf(d(p)?.battingHand?.value) ?? "—"} · {style(p)}</p>
-              <div className="mt-1 flex items-center justify-between text-[12px]"><span className="tabular-nums">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)} <span className="text-[10px] text-white/40">{CONTRACT_LABEL[p.contractStatus] ?? p.contractStatus}</span></span><Link href={`/players/${playerSlug(p.name)}`} className="text-[11px] font-bold text-white/60">Profile →</Link></div>
+              <div className="mt-1 flex items-center justify-between text-[12px]"><span className="tabular-nums">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)}</span><Link href={`/players/${playerSlug(p.name)}`} className="text-[11px] font-bold text-white/60">Profile →</Link></div>
             </li>
           ))}
         </ul>
@@ -150,14 +153,11 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
             <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Committed to {active.length} players</dt><dd className="text-lg font-black tabular-nums">{formatPurse(committed)}</dd></div>
             <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Purse remaining ({official?.purse.status ?? "—"})</dt><dd className="text-lg font-black tabular-nums">{formatPurse(official?.purse.valueLakh ?? null)}</dd></div>
           </dl>
-          <ul className="mt-2 space-y-0.5 text-[11px] text-white/60">{byContract.map(([k, n]) => <li key={k}>{n} × {CONTRACT_LABEL[k] ?? k}</li>)}</ul>
-          <ul className="mt-2 space-y-0.5 text-[11px]">{official?.purse.claims.map((c, i) => <li key={i}><strong>{formatPurse(c.valueLakh)}</strong> · <a href={c.source.url} target="_blank" rel="noreferrer" className="text-violet-300 hover:underline">{c.source.publisher} <ExternalLink className="inline h-3 w-3" /></a></li>)}</ul>
           {official?.purse.hasDisagreement && <p className="mt-1 text-[11px] text-amber-300">Sources disagree on the purse.</p>}
-          <p className="mt-2 text-[10px] text-white/40">Salaries and salary-cap debits are separate values; the purse follows the published team summary.</p>
         </section>
 
         <section className={panel} aria-label="Official XI preview">
-          <Title right={<span className="text-[10px] text-white/50">Official players only</span>}>XI preview</Title>
+          <Title>XI preview</Title>
           <ol className="mt-3 grid grid-cols-2 gap-1.5 text-[12px]">
             {xi.map((s, i) => <li key={i} className={`truncate rounded-md border px-2 py-1 ${s.player ? "border-white/10" : "border-dashed border-white/25 text-white/45"}`}><span className="mr-1 font-mono text-white/40">{i + 1}</span>{s.player?.name ?? `Vacant · ${s.label}`}</li>)}
           </ol>
@@ -167,13 +167,6 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
       <section className={panel} aria-label="Transaction history">
         <Title right={<Link href="/retentions" className={btn}>Retention board <ExternalLink className="h-3 w-3" /></Link>}>Transactions</Title>
         <div className="mt-3"><TradeLedger team={team} /></div>
-        {official && (
-          <details className="mt-3 text-[11px] text-white/60">
-            <summary className="cursor-pointer">Release sources (version {official.version}, announced {official.announcedOn})</summary>
-            <ul className="mt-1 space-y-0.5">{official.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer" className="text-violet-300 hover:underline">{s.publisher}</a>{s.official ? " · official" : ""} · {s.publishedOn}</li>)}</ul>
-            <ul className="mt-1 list-disc pl-4">{official.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-          </details>
-        )}
       </section>
     </div>
   );

@@ -25,11 +25,6 @@ export function TradeLedger({ team }: { team: TeamCode }) {
             <li key={m.player} className="text-xs text-white/85"><b className="text-white">{m.player}</b> {m.from} → {m.to}{m.feeLakh ? ` · ${money(m.feeLakh)}` : ""}
               <span className="block text-[10px] text-white/45">{m.rar === null ? "Unrated" : `${signed(m.rar)} runs/match`}{m.canonicalId ? "" : " · name not matched to one player"}</span></li>
           ))}</ul>
-          <details className="text-[11px]"><summary className="cursor-pointer text-white/55">Sources and history</summary>
-            <ul className="mt-1 space-y-0.5">{e.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer" className="text-violet-300 hover:underline">{s.publisher}</a>{s.official ? " · official" : ""} · {s.publishedOn}</li>)}</ul>
-            <ul className="mt-1 text-white/50">{e.history.map((h, i) => <li key={i}>{h.on}: {h.status}</li>)}</ul>
-            <p className="mt-1 text-white/40">Last checked {e.lastChecked}.</p>
-          </details>
         </article>
       ))}
     </div>

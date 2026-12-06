@@ -7,7 +7,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
+import { LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { HUB_EVENTS, HUB_TEAMS } from "@/lib/ipl-2027";
 import { usePulseAuction } from "@/lib/pulse-auction";
@@ -210,10 +210,6 @@ function Banner({ team, official, auctionBuys }: { team: TeamCode; official?: Of
           <img src={theme.logoImg} alt="" className="h-16 w-16 shrink-0 object-contain sm:h-24 sm:w-24" />
           <div className="min-w-0">
             <h2 className="text-2xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">{theme.name}</h2>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[11px] text-white/60">
-              <span className="rounded border border-emerald-400/50 px-1.5 py-0.5 font-bold text-emerald-300"><ClipboardList className="mr-1 inline h-3 w-3" />Official release</span>
-              <span>Last verified {day(official?.reviewedAt)}</span>
-            </p>
           </div>
         </div>
         <dl className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">

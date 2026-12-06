@@ -84,7 +84,6 @@ export default function BuilderTab({ team, official, scenarios, mobile }: TabPro
       </div>
 
       {compareId && <Compare a={s} b={scenarios.list.find((x) => x.id === compareId)} ctx={ctx} onClose={() => setCompareId("")} />}
-      <p className="text-[10px] text-white/40">A local simulation using the official squad, the published purse and the official auction list. It does not predict results. Saved scenarios stay on this device. Not yet sent to the Tactical Board.</p>
 
       {mobile && (
         <>

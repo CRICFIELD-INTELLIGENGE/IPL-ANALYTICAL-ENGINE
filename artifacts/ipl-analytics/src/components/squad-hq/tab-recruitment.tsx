@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { AlertTriangle, Layers, Plane, Plus, Search, Wallet } from "lucide-react";
 import { errorText } from "@/lib/discovery-api";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { crore, fetchCandidates, fetchOverview, fetchStrategy, type ScoutRow, type Target, type Team } from "@/lib/scout-lab-3";
 import { GAP_ORDER, groupOfRegistry, isActive, NEED_TO_REGISTRY, needClass, purchaseError, type Purchase } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
-import { btn, btnHi, GapBadge, h3, panel, Title } from "./hq-shared";
+import { btn, btnHi, GAP_HEX, GapBadge, h3, Meter, panel, Ring, StatTile, Title } from "./hq-shared";
 
 const budgetKey = (team: string) => `cf:squad-hq-budget:v1:${team}`;
 const scoutRole = (team: string, need: string) => `/scout?team=${team}&mode=fit&role=${NEED_TO_REGISTRY[need] ?? ""}`;
@@ -43,21 +43,19 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
   const purse = official?.purse.valueLakh ?? null;
 
   const indicators = [
-    ["Open slots", official ? `${Math.max(0, 25 - active.length)}` : "—"],
-    ["Overseas slots", official?.summary.overseasSlots != null ? `${official.summary.overseasSlots}` : "—"],
-    ["Purse", formatPurse(purse)],
-    ["Critical / high needs", `${needs.filter((n) => n.cls === "Critical" || n.cls === "High").length}`],
+    { label: "Open slots", value: official ? `${Math.max(0, 25 - active.length)}` : "—", icon: Layers, hue: "#38BDF8" },
+    { label: "Overseas slots", value: official?.summary.overseasSlots != null ? `${official.summary.overseasSlots}` : "—", icon: Plane, hue: "#A78BFA" },
+    { label: "Purse", value: formatPurse(purse), icon: Wallet, hue: "#34D399" },
+    { label: "Critical / high", value: `${needs.filter((n) => n.cls === "Critical" || n.cls === "High").length}`, icon: AlertTriangle, hue: "#F43F5E" },
   ];
 
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {indicators.map(([k, v]) => <div key={k} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"><dt className="text-[11px] text-white/55">{k}</dt><dd className="text-xl font-black tabular-nums">{v}</dd></div>)}
-      </dl>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{indicators.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value} hue={c.hue} />)}</div>
       {(strategy.isError || overview.isError) && <p role="alert" className="text-[12px] text-amber-300">Scout Lab is unavailable ({errorText(strategy.error ?? overview.error)}). Gaps below come from the official release; candidates, prices and plans need Scout Lab.</p>}
 
       <section className={panel} aria-label="Priority gap board">
-        <Title right={<span className="text-[10px] text-white/50">Departures from the official release · candidates from the 282-player registry</span>}>Priority gaps</Title>
+        <Title>Priority gaps</Title>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-[12px]">
             <thead><tr className="border-b border-white/10 text-left text-[10px] uppercase tracking-wider text-white/50">
@@ -86,11 +84,10 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <section className={panel} aria-label="Vacancy map">
           <h3 className={h3}>Vacancy map</h3>
-          <p className="mt-1 text-[10px] text-white/45">Squad depth by role, not fielding positions. Filled: kept. Dashed: departed.</p>
           <ul className="mt-3 space-y-2">
             {needs.map((n) => (
               <li key={n.role}>
-                <button type="button" onClick={() => select(n.role)} className={`w-full rounded-lg border p-2 text-left ${selected?.role === n.role ? "border-[var(--team-accent)]" : "border-white/10 hover:border-white/30"}`}>
+                <button type="button" onClick={() => select(n.role)} style={{ borderLeft: `3px solid ${GAP_HEX[n.cls]}` }} className={`w-full rounded-lg border p-2 text-left ${selected?.role === n.role ? "border-[var(--team-accent)] bg-white/[0.05]" : "border-white/10 hover:border-white/30"}`}>
                   <span className="flex items-center justify-between text-[12px]"><strong>{roleLabel(n.role)}</strong><GapBadge cls={n.cls} /></span>
                   <span className="mt-1.5 flex flex-wrap gap-1" aria-label={`${n.remaining} kept, ${n.departures} departed`}>
                     {Array.from({ length: n.remaining }, (_, i) => <i key={`k${i}`} className="h-3.5 w-3.5 rounded-sm bg-[var(--team-accent)]" />)}
@@ -119,7 +116,6 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
           ))}
         </div>
         {purse != null && allocated > purse && <p role="alert" className="mt-2 text-[12px] text-rose-300">Allocations exceed the purse by {crore(allocated - purse)}.</p>}
-        <p className="mt-2 text-[10px] text-white/45">Defaults to each need's Plan A cost (model price where one exists, else reserve). Saved on this device.</p>
       </section>
 
       {strategy.data && (
@@ -133,7 +129,6 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[10px] text-white/45">{strategy.data.note}</p>
         </section>
       )}
     </div>
@@ -168,11 +163,6 @@ function NeedDetail({ team, need, weights, scenarios, official, goBuilder }: {
   return (
     <section className={panel} aria-label={`${roleLabel(need.role)} shortlist`}>
       <Title right={<Link href={scoutRole(team, need.role)} className={btn}><Search className="h-3 w-3" />All candidates</Link>}>{roleLabel(need.role)}: shortlist</Title>
-      <ul className="mt-2 list-disc space-y-0.5 pl-4 text-[11px] text-white/65">
-        <li>Replaces {need.departures} departure{need.departures === 1 ? "" : "s"}{need.evidence.length ? ` (${need.evidence.map((e) => e.name).join(", ")})` : ""}; {need.remaining} remain.</li>
-        <li>Covers the {roleLabel(need.role).toLowerCase()} group in the official auction list and fits {team}'s overseas slots.</li>
-        <li>Ranked by Franchise Fit Index{weights ? ` (${Object.entries(weights).map(([k, w]) => `${k} ${w}%`).join(", ")})` : ""}.</li>
-      </ul>
       {q.isError && <p className="mt-2 text-[12px] text-amber-300">{errorText(q.error)}</p>}
       {!q.data && !q.isError && <p className="mt-2 text-[12px] text-white/55">Loading candidates…</p>}
       {msg && <p role="alert" className="mt-2 text-[12px] text-rose-300">{msg}</p>}
@@ -188,19 +178,15 @@ function NeedDetail({ team, need, weights, scenarios, official, goBuilder }: {
                   <button type="button" className={btnHi} disabled={owned} onClick={() => add(r)}><Plus className="h-3 w-3" />{owned ? "In plan" : "Add to My Squad"}</button>
                 </span>
               </div>
-              <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1 text-[11px] sm:grid-cols-6">
-                <div><dt className="text-white/45">FFI</dt><dd className="font-bold tabular-nums">{r.ffi.score ?? "—"}</dd></div>
-                <div><dt className="text-white/45">Form</dt><dd className="tabular-nums">{r.formScore ?? "—"}</dd></div>
-                <div><dt className="text-white/45">Pressure</dt><dd className="tabular-nums">{r.pressureScore ?? "—"}</dd></div>
-                <div><dt className="text-white/45">Confidence</dt><dd>{r.ffi.status === "full" ? "Full" : r.ffi.status === "partial" ? "Partial" : "Low"}</dd></div>
-                <div><dt className="text-white/45">Reserve</dt><dd className="tabular-nums">{crore(r.price.reserveLakh)}</dd></div>
-                <div><dt className="text-white/45">Price</dt><dd className="tabular-nums">{r.price.modelLakh != null && r.price.modelLakh > r.price.reserveLakh ? `${crore(r.price.reserveLakh)}–${crore(r.price.modelLakh)}` : r.price.modelLakh != null ? "At reserve (model lower)" : "Reserve (no model)"}</dd></div>
-              </dl>
-              <p className="mt-1.5 text-[11px] text-white/60">
-                {r.jobs?.main.length ? `Main job: ${r.jobs.main.join(", ")}. ` : "No main job in the role window. "}
-                {r.last10 ? `Last ${r.last10.matches}: ${r.last10.runs} runs${r.last10.strikeRate ? ` at SR ${r.last10.strikeRate.toFixed(0)}` : ""}, ${r.last10.wickets} wkts${r.last10.economy ? ` at ${r.last10.economy.toFixed(1)} rpo` : ""}.` : "No recent T20 record."}
-                {r.ffi.status !== "full" ? " FFI is partial: some components lack data." : ""}
-              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <Ring value={r.ffi.score} color={r.ffi.status === "full" ? "#22D3EE" : "#A78BFA"} label="Franchise fit" />
+                <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-1.5">
+                  <Meter label="Form" value={r.formScore} color="#34D399" />
+                  <Meter label="Pressure" value={r.pressureScore} color="#FB923C" />
+                </div>
+                <span className="shrink-0 rounded-lg bg-white/[0.06] px-2 py-1 text-right"><b className="block text-[13px] tabular-nums">{crore(Math.max(r.price.reserveLakh, r.price.modelLakh ?? 0))}</b><span className="text-[10px] text-white/50">reserve {crore(r.price.reserveLakh)}</span></span>
+              </div>
+              {!!r.jobs?.main.length && <div className="mt-2 flex flex-wrap gap-1">{r.jobs.main.map((j) => <span key={j} className="rounded-full bg-[var(--team-accent)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--team-accent)]">{j}</span>)}</div>}
             </li>
           );
         })}
