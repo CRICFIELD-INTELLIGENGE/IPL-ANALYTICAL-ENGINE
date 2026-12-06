@@ -87,7 +87,7 @@ export default function BuilderTab({ team, official, scenarios, mobile }: TabPro
 
       {mobile && (
         <>
-          <div className="fixed inset-x-0 bottom-[calc(var(--m-tabs,56px)+var(--m-safe-b,0px)+var(--m-tabs-bump,24px))] z-40 flex items-center gap-3 border-t border-white/15 bg-[#0B1226]/95 px-4 py-2.5 backdrop-blur">
+          <div className="fixed inset-x-0 bottom-[calc(var(--m-tabs,56px)+var(--m-safe-b,0px)+var(--m-tabs-bump,24px))] z-40 flex items-center gap-3 border-t border-white/15 bg-[#0a1629]/95 px-4 py-2.5 backdrop-blur">
             <span className="flex-1 text-[12px]"><strong className="tabular-nums">{left == null ? "—" : crore(left)}</strong> left · {sq.total}/25 · {sq.overseas}/8 OS</span>
             <button type="button" className={btnHi} onClick={() => setSheet(true)}><Plus className="h-3.5 w-3.5" />Add players</button>
           </div>
@@ -152,7 +152,7 @@ function PoolPanel({ team, rows, error, s, ctx, set }: { team: string; rows?: Sc
             </div>
             {pricing?.sr === r.listSrNo && (
               <form className="mt-1.5 flex flex-wrap items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); confirm(r); }}>
-                <label className="text-[11px] text-white/65">Price ₹<input autoFocus type="number" step={0.05} value={pricing.value} onChange={(e) => setPricing({ ...pricing, value: e.target.value, err: null })} className="mx-1 w-20 rounded border border-white/15 bg-[#0B1530] px-1.5 py-0.5 text-right tabular-nums" />Cr</label>
+                <label className="text-[11px] text-white/65">Price ₹<input autoFocus type="number" step={0.05} value={pricing.value} onChange={(e) => setPricing({ ...pricing, value: e.target.value, err: null })} className="mx-1 w-20 rounded border border-white/15 bg-[#081325] px-1.5 py-0.5 text-right tabular-nums" />Cr</label>
                 <button type="submit" className={btnHi}>Buy</button><button type="button" className={btn} onClick={() => setPricing(null)}>Cancel</button>
                 {pricing.err && <span role="alert" className="w-full text-[11px] text-rose-300">{pricing.err}</span>}
               </form>
@@ -204,7 +204,7 @@ function SquadPanel({ team, s, ctx, set, poolRows }: { team: string; s: Scenario
                 </div>
                 {purchase && edit?.sr === purchase.listSrNo && (
                   <form className="mt-1 flex flex-wrap items-center gap-1" onSubmit={(e) => { e.preventDefault(); savePrice(purchase.listSrNo); }}>
-                    <input autoFocus type="number" step={0.05} aria-label={`Price for ${m.name} in crore`} value={edit.value} onChange={(e) => setEdit({ ...edit, value: e.target.value, err: null })} className="w-20 rounded border border-white/15 bg-[#0B1530] px-1.5 py-0.5 text-right" />
+                    <input autoFocus type="number" step={0.05} aria-label={`Price for ${m.name} in crore`} value={edit.value} onChange={(e) => setEdit({ ...edit, value: e.target.value, err: null })} className="w-20 rounded border border-white/15 bg-[#081325] px-1.5 py-0.5 text-right" />
                     <button type="submit" className={btn}>Set</button><button type="button" className={btn} onClick={() => setEdit(null)}>Cancel</button>
                     {edit.err && <span role="alert" className="w-full text-[10px] text-rose-300">{edit.err}</span>}
                   </form>

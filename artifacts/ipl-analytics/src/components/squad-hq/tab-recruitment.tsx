@@ -110,7 +110,7 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
               <span className="flex-1">{roleLabel(n.role)}</span>
               <span className="text-white/50">₹</span>
               <input type="number" min={0} step={0.25} inputMode="decimal" aria-label={`${roleLabel(n.role)} budget in crore`} value={alloc(n.role) / 100}
-                onChange={(e) => setAlloc(n.role, Number(e.target.value) * 100)} className="w-20 rounded border border-white/15 bg-[#0B1530] px-2 py-1 text-right tabular-nums" />
+                onChange={(e) => setAlloc(n.role, Number(e.target.value) * 100)} className="w-20 rounded border border-white/15 bg-[#081325] px-2 py-1 text-right tabular-nums" />
               <span className="text-white/50">Cr</span>
             </label>
           ))}

@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { ComponentType, ReactNode } from "react";
 import { GAP_TONE, type DnaFile, type GapClass } from "@/lib/squad-hq-model";
 
-export const panel = "rounded-2xl border border-white/[0.08] bg-gradient-to-b from-[#111C3D] to-[#0A1229] p-4 min-w-0 shadow-[0_10px_30px_rgba(0,0,0,0.35)]";
-export const h3 = "text-[13px] font-black uppercase tracking-wide text-white";
-export const btn = "inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-[12px] font-bold text-white/85 hover:border-white/35 hover:text-white disabled:opacity-40 disabled:pointer-events-none";
-export const btnHi = "inline-flex items-center gap-1.5 rounded-lg bg-[var(--team-accent)] px-3 py-1.5 text-[12px] font-black text-black hover:brightness-110 disabled:opacity-40";
-export const sel = "rounded-lg border border-white/15 bg-[#0B1530] px-2.5 py-1.5 text-[12px] text-white";
+// Tactical Board palette: panel #0a1629/#0d1c33, line #1d3456, red #e3263d.
+export const panel = "rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] p-4 min-w-0 shadow-[0_6px_24px_#0005]";
+export const h3 = "text-[13px] font-extrabold uppercase tracking-[1px] text-[#e8eef7]";
+export const btn = "inline-flex items-center gap-1.5 rounded-md border border-[#2a4468] bg-[#081325]/60 px-2.5 py-1.5 text-[12px] font-bold text-[#dbe4f0] hover:border-[#3aa8ff]/60 hover:text-white disabled:opacity-40 disabled:pointer-events-none";
+export const btnHi = "inline-flex items-center gap-1.5 rounded-md bg-[#e3263d] px-3 py-1.5 text-[12px] font-extrabold text-white hover:bg-[#f0324a] disabled:opacity-40";
+export const sel = "rounded-md border border-[#2a4468] bg-[#081325] px-2.5 py-1.5 text-[12px] text-[#e8eef7]";
 
 export function useRoleDna() {
   return useQuery({
@@ -24,7 +25,7 @@ export function useRoleDna() {
 export function Title({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="flex items-center gap-2 text-[15px] font-black italic uppercase"><span className="h-4 w-1 -skew-x-12 bg-[var(--team-accent)]" />{children}</h3>
+      <h3 className="text-[15px] font-extrabold uppercase tracking-[1px] text-[#e8eef7]">{children}</h3>
       {right}
     </div>
   );
@@ -66,12 +67,12 @@ export const COMPOSITION = [
 
 export const GAP_HEX: Record<GapClass, string> = { Critical: "#F43F5E", High: "#FB923C", Upgrade: "#FACC15", Backup: "#38BDF8", Covered: "#34D399", "Insufficient evidence": "#64748B" };
 
-/** Coloured metric tile: icon disc + big number. */
+/** Tactical Board KPI card: icon + label head, big centred value. `hue` tints the icon. */
 export function StatTile({ icon: Icon, label, value, hue }: { icon: ComponentType<{ className?: string }>; label: string; value: ReactNode; hue: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border p-3" style={{ borderColor: `${hue}40`, background: `linear-gradient(135deg, ${hue}22, transparent 70%)` }}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${hue}2E`, color: hue }}><Icon className="h-5 w-5" /></span>
-      <div className="min-w-0"><div className="text-2xl font-black leading-none tabular-nums">{value}</div><div className="mt-1 truncate text-[11px] text-white/60">{label}</div></div>
+    <div className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-3 py-2.5 text-center">
+      <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><span style={{ color: hue }}><Icon className="h-5 w-5" /></span><span className="truncate">{label}</span></div>
+      <div className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white">{value}</div>
     </div>
   );
 }

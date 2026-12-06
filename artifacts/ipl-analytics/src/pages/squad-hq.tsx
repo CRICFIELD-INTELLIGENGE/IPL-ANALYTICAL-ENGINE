@@ -9,6 +9,7 @@ import { useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { TeamLogo } from "@/components/team-logo";
 import { HUB_EVENTS, HUB_TEAMS } from "@/lib/ipl-2027";
 import { usePulseAuction } from "@/lib/pulse-auction";
 import { isTeamCode, TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/team-context";
@@ -111,15 +112,17 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const props: TabProps = { team, official: official.data, url, setUrl, dna, scenarios, mobile };
 
   const content = (
-    <div className="squad-hq space-y-5 bg-[#040814] min-h-screen p-4 sm:p-6 text-white" style={{ "--team-accent": theme.accent } as React.CSSProperties}>
+    <div className="squad-hq mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
+      style={{ "--team-accent": theme.accent, background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
       <Header official={official.data} auctionHeld={auctionHeld} squadSize={(official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
 
-      <nav aria-label="Franchise" className="-mx-4 overflow-x-auto px-4 py-1 no-scrollbar">
+      <nav aria-label="Franchise" className="overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
         <div className="flex w-max items-center gap-2">
+          <span className="mr-1 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fa2bc]">Franchise</span>
           {HUB_TEAMS.map((t) => (
             <button key={t} type="button" aria-pressed={team === t} onClick={() => switchTeam(t)}
-              className={`flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-black transition-all ${team === t ? "border-[var(--team-accent)] bg-[#0B1226] ring-2 ring-[var(--team-accent)]/30" : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/30 hover:text-white"}`}>
-              <img src={TEAM_REGISTRY[t].logoImg} alt="" className="h-5 w-5 object-contain" /><span>{t}</span>
+              className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-extrabold transition-colors ${team === t ? "border-[#e3263d] bg-[#e3263d]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:border-[#3aa8ff]/60 hover:text-white"}`}>
+              <TeamLogo team={t} size="w-6 h-6" /><span>{t}</span>
             </button>
           ))}
         </div>
@@ -129,13 +132,13 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
       <nav aria-label="Squad HQ sections" className={`sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
-        <div role="tablist" className="flex overflow-x-auto no-scrollbar rounded-2xl border border-white/10 bg-[#0B1226]/95 p-1 backdrop-blur-xl shadow-xl">
+        <div role="tablist" className="flex overflow-x-auto no-scrollbar rounded-[10px] border border-[#1d3456] bg-[#0a1629]/95 p-1 shadow-[0_6px_24px_#0005] backdrop-blur-xl">
           {TABS.map(({ id, label, icon: Icon }) => {
             const on = url.tab === id;
             return (
               <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: id === "recruitment" ? url.need : undefined }, true)}
-                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-b-2 px-3 py-2.5 text-[13px] font-bold transition-all ${on ? "border-[var(--team-accent)] bg-white/[0.08] text-white" : "border-transparent text-white/65 hover:bg-white/[0.05] hover:text-white"}`}>
-                <Icon className={`h-4 w-4 ${on ? "text-[var(--team-accent)]" : ""}`} />{label}
+                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border-b-2 px-3 py-2.5 text-[13px] font-extrabold uppercase tracking-[0.5px] transition-colors ${on ? "border-[#e3263d] bg-[#0d1c33] text-white" : "border-transparent text-[#8fa2bc] hover:bg-[#0d1c33]/60 hover:text-white"}`}>
+                <Icon className={`h-4 w-4 ${on ? "text-[#ff5b6e]" : ""}`} />{label}
                 {id === "builder" && scenarios.dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="unsaved changes" />}
               </button>
             );
@@ -169,25 +172,27 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
   ];
   const current = steps.findIndex((s) => !s.done);
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.1fr]">
-      <div className="space-y-2">
-        <div className="flex items-center gap-4">
-          <span className="flex gap-1" aria-hidden="true"><i className="h-12 w-2 -skew-x-12 bg-[var(--team-accent)] sm:h-16" /><i className="h-12 w-2 -skew-x-12 bg-[var(--team-accent)] opacity-60 sm:h-16" /></span>
-          <h1 className="text-4xl font-black italic uppercase leading-none tracking-tight sm:text-6xl">The Squad <span className="text-[var(--team-accent)]">HQ</span></h1>
+    <header className="relative grid min-h-[200px] items-center gap-5 overflow-hidden rounded-xl border border-[#1d3456] p-5 sm:p-7 lg:grid-cols-[1fr_1.1fr]"
+      style={{ background: "radial-gradient(ellipse at 85% 10%, color-mix(in srgb, var(--team-accent) 22%, transparent), transparent 60%), linear-gradient(90deg, #050c18 0%, #0a1629 55%, #0d1f3a 100%)" }}>
+      <div className="flex items-center gap-5">
+        <span aria-hidden="true" className="hidden shrink-0 -rotate-[8deg] rounded-[50%] border-2 border-[#e3263d] px-4 py-2 text-center text-[13px] font-black italic leading-tight text-white sm:block">IPL<br />2027</span>
+        <div>
+          <h1 className="text-[clamp(34px,4.2vw,60px)] font-black italic uppercase leading-[0.95] tracking-[-1.5px]">The Squad <em className="text-[#e3263d]">HQ</em></h1>
+          <p className="mt-2 text-[15px] font-bold text-[#e8eef7] sm:text-[17px]">Official squads. Strategic recruitment. Smarter team building.</p>
+          <span aria-hidden="true" className="mt-2 block h-[3px] w-[90px] bg-[#e3263d]" />
         </div>
-        <p className="text-sm italic text-white/80 sm:text-base">Official squads. Strategic recruitment. Smarter team building.</p>
       </div>
       <ol aria-label="IPL 2027 journey" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {steps.map((s, i) => (
           <li key={s.label} aria-current={i === current ? "step" : undefined}
-            className={`rounded-xl border px-3 py-2 ${s.done ? "border-[var(--team-accent)]/60 bg-[var(--team-accent)]/10" : i === current ? "border-white/40 bg-white/[0.06]" : "border-white/10 bg-white/[0.02]"}`}>
-            <span className={`block text-[10px] font-mono ${s.done ? "text-[var(--team-accent)]" : "text-white/45"}`}>{s.done ? "✓ Done" : i === current ? "● Now" : `Step ${i + 1}`}</span>
+            className={`rounded-lg border px-3 py-2 ${s.done ? "border-[#39d06c]/60 bg-[#39d06c]/10" : i === current ? "border-[#e3263d] bg-[#e3263d]/10" : "border-[#2a4468] bg-[#081325]/60"}`}>
+            <span className={`block text-[10px] font-bold uppercase tracking-[1px] ${s.done ? "text-[#39d06c]" : i === current ? "text-[#ff5b6e]" : "text-[#8fa2bc]"}`}>{s.done ? "✓ Done" : i === current ? "● Now" : `Step ${i + 1}`}</span>
             <strong className="block text-[12px] leading-tight">{s.label}</strong>
-            <span className="block text-[10px] text-white/55">{s.when}</span>
+            <span className="block text-[10px] text-[#8fa2bc]">{s.when}</span>
           </li>
         ))}
       </ol>
-    </div>
+    </header>
   );
 }
 
@@ -203,23 +208,20 @@ function Banner({ team, official, auctionBuys }: { team: TeamCode; official?: Of
     { icon: Plane, k: "Overseas slots", v: official ? `${official.summary.overseasSlots ?? Math.max(0, 8 - overseas)}` : "—" },
   ];
   return (
-    <section aria-label={`${theme.name} summary`} className="relative overflow-hidden rounded-2xl border p-4 sm:p-5"
-      style={{ borderColor: `${theme.accent}55`, background: `radial-gradient(120% 140% at 0% 0%, ${theme.accent}30, transparent 55%), linear-gradient(100deg, #0B1530 0%, #081022 60%, #0B1530 100%)` }}>
+    <section aria-label={`${theme.name} summary`} className="relative overflow-hidden rounded-[10px] border border-[#1d3456] border-l-4 p-4 shadow-[0_6px_24px_#0005] sm:p-5"
+      style={{ borderLeftColor: theme.accent, background: `radial-gradient(120% 140% at 0% 0%, ${theme.accent}26, transparent 55%), linear-gradient(160deg, #0d1c33, #0a1629)` }}>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
         <div className="flex items-center gap-4">
-          <img src={theme.logoImg} alt="" className="h-16 w-16 shrink-0 object-contain sm:h-24 sm:w-24" />
+          <TeamLogo team={team} size="w-16 h-16 sm:w-24 sm:h-24" className="drop-shadow-[0_0_18px_rgba(250,204,21,0.25)]" />
           <div className="min-w-0">
             <h2 className="text-2xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">{theme.name}</h2>
           </div>
         </div>
         <dl className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
           {stats.map(({ icon: Icon, k, v, note }) => (
-            <div key={k} className="flex items-center gap-3 rounded-xl border border-white/15 bg-black/30 px-3 py-2.5">
-              <Icon className="h-5 w-5 shrink-0 text-white/80" />
-              <div className="min-w-0">
-                <dt className="text-[11px] text-white/60">{k}{note && <span className="ml-1 text-amber-300">· {note}</span>}</dt>
-                <dd className="text-lg font-black leading-tight tabular-nums sm:text-xl">{v}</dd>
-              </div>
+            <div key={k} className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-3 py-2.5 text-center">
+              <dt className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><Icon className="h-5 w-5 shrink-0 text-[#ff5b6e]" />{k}{note && <span className="text-amber-300">· {note}</span>}</dt>
+              <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums sm:text-[26px]">{v}</dd>
             </div>
           ))}
         </dl>

@@ -98,7 +98,7 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
                 <div className="mt-2 flex items-end gap-4">
                   <span><b className="block text-2xl font-black leading-none tabular-nums">{n.remaining}</b><span className="text-[10px] text-white/55">kept</span></span>
                   <span><b className="block text-2xl font-black leading-none tabular-nums text-rose-300">{n.departures}</b><span className="text-[10px] text-white/55">left</span></span>
-                  <span className="ml-auto flex -space-x-2" title={n.evidence.map((e) => e.name).join(", ")}>{n.evidence.slice(0, 4).map((e) => <PlayerAvatar key={e.name} name={e.name} className="h-8 w-8 overflow-hidden rounded-full bg-gradient-to-b from-white/25 to-white/5 ring-2 ring-[#0A1229]" disableHover />)}</span>
+                  <span className="ml-auto flex -space-x-2" title={n.evidence.map((e) => e.name).join(", ")}>{n.evidence.slice(0, 4).map((e) => <PlayerAvatar key={e.name} name={e.name} className="h-8 w-8 overflow-hidden rounded-full bg-gradient-to-b from-white/25 to-white/5 ring-2 ring-[#0a1629]" disableHover />)}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <button type="button" className={btn} onClick={() => openNeed(n.role)}>Plan</button>
