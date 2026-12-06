@@ -186,7 +186,9 @@ html:not(.dark) .cfm .mp-page,
   text-overflow: ellipsis;
 }
 
-.mp-page button.mp-upcoming-cta {
+.mp-page button.mp-upcoming-cta,
+.mp-page a.mp-upcoming-cta {
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;

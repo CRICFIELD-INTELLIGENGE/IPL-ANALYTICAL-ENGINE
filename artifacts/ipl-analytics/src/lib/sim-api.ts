@@ -133,6 +133,20 @@ export interface ReplayResult {
 export const fetchReplayMatches = (q?: string) => apiGet<{ matches: (MatchSummary & { maxSwing: number })[] }>(`/api/replay/matches${qs({ q })}`);
 export const fetchReplay = (matchId: string) => apiGet<ReplayResult>(`/api/replay/${encodeURIComponent(matchId)}`);
 
+/* ─── Dew & Ball Wear: second-innings effect at a ground ─── */
+
+export interface DewPhaseLine { balls: number; runRate: number | null; boundaryPct: number | null; ballsPerWicket: number | null; spinEconomy: number | null; spinBalls: number; paceEconomy: number | null; paceBalls: number }
+export interface DewGripLine { delta: number | null; leagueDelta: number | null; vsLeague: number | null; se: number | null; beyondNoise: boolean; balls: number }
+export interface DewImpactReport {
+  venue: string; key: string; seasons: [number, number];
+  matches: number; decided: number; chaseWins: number;
+  chaseWinPct: number | null; chaseWinCi: [number, number] | null; leagueChaseWinPct: number | null;
+  tossFieldPct: number | null; tossWinnerWonPct: number | null;
+  phases: { key: string; label: string; first: DewPhaseLine; second: DewPhaseLine; league: { first: DewPhaseLine; second: DewPhaseLine } }[];
+  grip: { spin: DewGripLine; pace: DewGripLine };
+}
+export const fetchDewImpact = (venue: string, years: number) => apiGet<DewImpactReport>(`/api/dew-impact${qs({ venue, years })}`);
+
 /* ─── Opposition Exploit Map ─── */
 
 type Vuln = "High" | "Med" | "Low" | "—";
@@ -218,7 +232,7 @@ export interface AuctionRow {
   age: number | null; reserve: number | null; capped: boolean | null; iplMatches: number;
   impact: number | null; iar: number | null; confidence: string; archetype: string | null;
   market: number; marketBasis: number; value: number | null; signal: Signal; maxBid: number | null; team: string | null;
-  marketRange?: { low: number; high: number } | null; valueGap?: number | null; verdict?: string | null; retentionPick?: { index: number; category: string } | null;
+  marketRange?: { low: number; high: number } | null; valueGap?: number | null; verdict?: string | null; retentionPick?: { index: number | null; category: string } | null;
   actual?: { soldTo: string | null; price: number | null; matches: number; impact: number | null; valueDelivered: number | null; verdict: string };
   lastSale?: { season: number; team: string; price: number } | null;
   contract?: string | null;

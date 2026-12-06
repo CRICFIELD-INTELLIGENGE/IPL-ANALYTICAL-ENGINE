@@ -279,3 +279,30 @@ export function composition(members: { group: string; overseas: boolean }[]) {
 }
 
 export function officialSquadSnapshot(room: OfficialRoom | undefined) { return room ? `${room.version}@${room.reviewedAt}` : null; }
+
+export interface PlanPick { listSrNo: number; name: string; overseas: boolean; ffi: number | null; priceLakh: number }
+
+/**
+ * Plans A, B and C for one need, rebuilt from the candidate pool for a budget (lakh): each plan takes up to `size`
+ * players by best fit, never reusing a player from an earlier plan, keeping money for the slots still open
+ * and staying within the overseas cap. Changing the budget changes the plans.
+ */
+export function budgetPlans(pool: PlanPick[], size: number, budgetLakh: number, overseasCap: number | null): [PlanPick[], PlanPick[], PlanPick[]] {
+  const ranked = [...pool].sort((a, b) => (b.ffi ?? -1) - (a.ffi ?? -1) || a.priceLakh - b.priceLakh);
+  const used = new Set<number>();
+  const build = () => {
+    const plan: PlanPick[] = [];
+    let left = budgetLakh, overseas = 0;
+    for (const c of ranked) {
+      if (plan.length >= size) break;
+      if (used.has(c.listSrNo) || (c.overseas && overseasCap != null && overseas >= overseasCap)) continue;
+      const rest = ranked.filter((x) => x !== c && !used.has(x.listSrNo) && !plan.includes(x)).map((x) => x.priceLakh).sort((a, b) => a - b);
+      const reserveForRest = rest.slice(0, size - plan.length - 1).reduce((t, x) => t + x, 0);
+      if (c.priceLakh + reserveForRest > left && plan.length + 1 < size) continue;
+      if (c.priceLakh > left) continue;
+      plan.push(c); used.add(c.listSrNo); left -= c.priceLakh; if (c.overseas) overseas++;
+    }
+    return plan;
+  };
+  return [build(), build(), build()];
+}

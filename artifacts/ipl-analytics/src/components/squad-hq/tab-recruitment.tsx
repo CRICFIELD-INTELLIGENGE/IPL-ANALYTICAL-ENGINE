@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Layers, Plane, Plus, Search, Wallet } from "lucide-react";
 import { errorText } from "@/lib/discovery-api";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
-import { crore, fetchCandidates, fetchOverview, fetchStrategy, type ScoutRow, type Target, type Team } from "@/lib/scout-lab-3";
-import { GAP_ORDER, groupOfRegistry, isActive, NEED_TO_REGISTRY, needClass, purchaseError, type Purchase } from "@/lib/squad-hq-model";
+import { crore, fetchCandidates, fetchOverview, fetchStrategy, type ScoutRow, type Team } from "@/lib/scout-lab-3";
+import { budgetPlans, GAP_ORDER, groupOfRegistry, isActive, NEED_TO_REGISTRY, needClass, purchaseError, type PlanPick, type Purchase } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, GAP_HEX, GapBadge, h3, Meter, panel, Ring, StatTile, Title } from "./hq-shared";
 
@@ -42,16 +42,30 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
   const allocated = needs.reduce((t, n) => t + alloc(n.role), 0);
   const purse = official?.purse.valueLakh ?? null;
 
+  // Plans A/B/C are rebuilt from each need's candidate pool whenever its budget changes.
+  const pools = useQueries({ queries: (strategy.data?.plans ?? []).map((p) => ({
+    queryKey: ["squad-hq-plan-pool", team, p.need],
+    queryFn: () => fetchCandidates(team as Team, { need: p.need, sort: "ffi", feasible: "true", pageSize: 40 }),
+    staleTime: 300_000, retry: 1,
+  })) });
+  const overseasCap = official?.summary.overseasSlots ?? null;
+  const plans = (strategy.data?.plans ?? []).map((p, i) => {
+    const pool = new Map<number, PlanPick>();
+    for (const t of [...p.planA, ...p.planB, ...p.planC]) pool.set(t.listSrNo, { listSrNo: t.listSrNo, name: t.name, overseas: t.overseas, ffi: t.ffi, priceLakh: t.priceLakh });
+    for (const r of pools[i]?.data?.rows ?? []) pool.set(r.listSrNo, { listSrNo: r.listSrNo, name: r.name, overseas: r.overseas, ffi: r.ffi.score, priceLakh: Math.max(r.price.reserveLakh, Math.round(r.price.modelLakh ?? r.price.reserveLakh)) });
+    return { need: p.need, picks: budgetPlans([...pool.values()], Math.max(1, p.planA.length), alloc(p.need), overseasCap) };
+  });
+
   const indicators = [
-    { label: "Open slots", value: official ? `${Math.max(0, 25 - active.length)}` : "—", icon: Layers, hue: "#38BDF8" },
-    { label: "Overseas slots", value: official?.summary.overseasSlots != null ? `${official.summary.overseasSlots}` : "—", icon: Plane, hue: "#A78BFA" },
-    { label: "Purse", value: formatPurse(purse), icon: Wallet, hue: "#34D399" },
-    { label: "Critical / high", value: `${needs.filter((n) => n.cls === "Critical" || n.cls === "High").length}`, icon: AlertTriangle, hue: "#F43F5E" },
+    { label: "Open slots", value: official ? `${Math.max(0, 25 - active.length)}` : "—", icon: Layers },
+    { label: "Overseas slots", value: official?.summary.overseasSlots != null ? `${official.summary.overseasSlots}` : "—", icon: Plane },
+    { label: "Purse", value: formatPurse(purse), icon: Wallet },
+    { label: "Critical / high", value: `${needs.filter((n) => n.cls === "Critical" || n.cls === "High").length}`, icon: AlertTriangle },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{indicators.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value} hue={c.hue} />)}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{indicators.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value} />)}</div>
       {(strategy.isError || overview.isError) && <p role="alert" className="text-[12px] text-amber-300">Scout Lab is unavailable ({errorText(strategy.error ?? overview.error)}). Gaps below come from the official release; candidates, prices and plans need Scout Lab.</p>}
 
       <section className={panel} aria-label="Priority gap board">
@@ -81,7 +95,7 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid gap-4 lg:grid-cols-2">
         <section className={panel} aria-label="Vacancy map">
           <h3 className={h3}>Vacancy map</h3>
           <ul className="mt-3 space-y-2">
@@ -122,10 +136,10 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
         <section className={panel} aria-label="Plans A, B and C">
           <Title right={<Link href={`/scout?team=${team}&mode=strategy`} className={btn}>Open in Scout Lab</Link>}>Plans A / B / C</Title>
           <div className="mt-3 space-y-3">
-            {strategy.data.plans.map((p) => (
+            {plans.map((p) => (
               <div key={p.need} className="grid gap-2 md:grid-cols-[140px_repeat(3,minmax(0,1fr))]">
-                <strong className="text-[12px] uppercase">{roleLabel(p.need)}</strong>
-                {(["planA", "planB", "planC"] as const).map((k) => <PlanCell key={k} label={k.slice(-1)} targets={p[k]} team={team} />)}
+                <strong className="text-[12px] uppercase">{roleLabel(p.need)} <span className="block text-[11px] font-normal normal-case text-white/50">Budget {crore(alloc(p.need))}</span></strong>
+                {p.picks.map((picks, i) => <PlanCell key={i} label={"ABC"[i]} targets={picks} team={team} />)}
               </div>
             ))}
           </div>
@@ -135,12 +149,12 @@ export default function RecruitmentTab({ team, official, url, setUrl, scenarios 
   );
 }
 
-function PlanCell({ label, targets, team }: { label: string; targets: Target[]; team: string }) {
+function PlanCell({ label, targets, team }: { label: string; targets: PlanPick[]; team: string }) {
   return (
     <div className="rounded-lg border border-white/10 bg-black/20 p-2 text-[11px]">
       <span className="font-mono text-white/45">Plan {label} · {crore(targets.reduce((t, x) => t + x.priceLakh, 0))}</span>
-      <ul className="mt-0.5">{targets.map((t) => <li key={t.listSrNo} className="truncate"><Link href={`/scout?team=${team}&p=${t.listSrNo}`} className="hover:underline">{t.name}</Link> <span className="text-white/45">{crore(t.priceLakh)} · FFI {t.ffi}</span></li>)}</ul>
-      {!targets.length && <span className="text-white/40">No feasible target</span>}
+      <ul className="mt-0.5">{targets.map((t) => <li key={t.listSrNo} className="truncate"><Link href={`/scout?team=${team}&p=${t.listSrNo}`} className="hover:underline">{t.name}</Link> <span className="text-white/45">{crore(t.priceLakh)} · FFI {t.ffi ?? "—"}</span></li>)}</ul>
+      {!targets.length && <span className="text-white/40">Nothing fits this budget</span>}
     </div>
   );
 }

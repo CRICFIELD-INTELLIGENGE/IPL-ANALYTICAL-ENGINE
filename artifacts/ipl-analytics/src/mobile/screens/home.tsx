@@ -116,6 +116,8 @@ export default function MobileHome() {
   const { theme, selectedTeam } = useTeamTheme();
   const [savedIds, setSavedIds] = useState<string[]>(readSavedStories);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [auctionSlide, setAuctionSlide] = useState(0);
+  const auctionRailRef = useRef<HTMLDivElement>(null);
   const [latestLimit, setLatestLimit] = useState(5);
   const railRef = useRef<HTMLDivElement | null>(null);
 
@@ -403,11 +405,18 @@ export default function MobileHome() {
 
       {/* SECTION 3 — IPL 2027 AUCTION DEADLINE BANNER */}
       <section className="ref-section" aria-label="IPL 2027 Auction" data-home-section="auction-banner">
-        <div className="ref-auction-card">
+        <div style={{ position: "relative" }}>
+        <div
+          ref={auctionRailRef}
+          onScroll={(e) => setAuctionSlide(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
+          className="no-scrollbar"
+          style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory" }}
+        >
+        <div className="ref-auction-card" style={{ flex: "0 0 100%", scrollSnapAlign: "start" }}>
           <img src="/auction-gavel.jpg" alt="" className="ref-auction-art" />
           <div className="ref-auction-copy">
             <span className="ref-auction-pill">
-              IPL 2027 Auction · {auctionEvent?.status === "reported" ? "Reported" : "Desk"}
+              IPL 2027 Auction
             </span>
             <div className="ref-auction-date">
               {auctionPastOrDone
@@ -420,7 +429,7 @@ export default function MobileHome() {
               {auctionPastOrDone
                 ? "Completed lots • Franchise spends • Squad balance"
                 : auctionCountdown.daysLeft != null && auctionCountdown.daysLeft > 0
-                  ? `${auctionCountdown.daysLeft}d away (reported target) • Player pool • Squad impact`
+                  ? `${auctionCountdown.daysLeft}d away • Player pool • Squad impact`
                   : "Auction day • Player pool • Squad impact"}
             </p>
           </div>
@@ -428,6 +437,25 @@ export default function MobileHome() {
             {auctionPastOrDone ? "View Results" : "Explore Auction Room"}{" "}
             <ArrowRight size={12} aria-hidden="true" />
           </Link>
+        </div>
+        <div className="ref-auction-card" style={{ flex: "0 0 100%", scrollSnapAlign: "start" }}>
+          <img src="/assets/auction-war-room-hero.png" alt="" className="ref-auction-art" />
+          <div className="ref-auction-copy">
+            <span className="ref-auction-pill">Mock Auction</span>
+            <div className="ref-auction-date">Run your IPL 2027 auction</div>
+            <p className="ref-auction-sub">Bid against rival franchises • Build your squad</p>
+          </div>
+          <Link href="/auction-arena" className="ref-auction-cta">
+            Play Mock Auction <ArrowRight size={12} aria-hidden="true" />
+          </Link>
+        </div>
+        </div>
+        <div className="ref-dots" role="tablist" aria-label="Auction slides" style={{ bottom: 8 }}>
+          {["Auction room", "Mock auction"].map((label, idx) => (
+            <button key={label} type="button" role="tab" aria-label={label} aria-selected={auctionSlide === idx}
+              onClick={() => auctionRailRef.current?.scrollTo({ left: idx * (auctionRailRef.current?.clientWidth ?? 0), behavior: "smooth" })} />
+          ))}
+        </div>
         </div>
       </section>
 

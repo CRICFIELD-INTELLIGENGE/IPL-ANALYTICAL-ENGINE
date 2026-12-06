@@ -2,6 +2,7 @@ import "./pulse.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, Check, ChevronDown, Gavel, Search } from "lucide-react";
+import { Link } from "wouter";
 import { Sheet } from "@/mobile/shell";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { PULSE_TABS, usePulseAuction, type PulseTab } from "@/lib/pulse-auction";
@@ -200,6 +201,16 @@ export default function MobilePulse() {
           >
             {active === 2027 ? "View 2026" : "Open 2027"}
           </button>
+        </div>
+        <div className="mp-upcoming-bar">
+          <div className="mp-upcoming-info">
+            <div className="mp-upcoming-kicker">
+              <Gavel className="w-3 h-3" />
+              <span>Mock Auction</span>
+            </div>
+            <div className="mp-upcoming-sub">Bid against rival franchises and build your squad</div>
+          </div>
+          <Link href="/auction-arena" className="mp-upcoming-cta">Play Mock Auction</Link>
         </div>
       </header>
 

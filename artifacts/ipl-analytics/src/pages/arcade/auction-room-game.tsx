@@ -9,6 +9,33 @@ import { api } from "@/lib/arcade/client";
 import "./auction-workspace.css";
 import { useSearch } from "wouter";
 import { OfficialAuctionReadiness } from "@/components/retention/auction-readiness";
+import { TEAM_REGISTRY, type TeamCode } from "@/lib/team-context";
+import { ArrowRight, BarChart3, Binoculars, ChevronRight, ClipboardList, Copy, Eye, FastForward, Gavel, Link2, Maximize2, Pause, Play, Target, Users, Volume2, VolumeX } from "lucide-react";
+import "./auction-arena.css";
+
+const ROLE_LABEL: Record<A.Role, string> = { BAT: "Batter", WK: "Wicketkeeper", AR: "All-rounder", BOWL: "Bowler" };
+
+/** Circular countdown for the live lot. */
+function BidRing({ deadline, paused, pauseLeft, offset, total }: { deadline: number; paused: boolean; pauseLeft: number; offset: number; total: number }) {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => redraw((v) => v + 1), 200);
+    return () => clearInterval(timer);
+  }, [paused, deadline]);
+  const ms = Math.max(0, paused ? pauseLeft : deadline - Date.now() - offset);
+  const seconds = Math.ceil(ms / 1000);
+  const r = 58, c = 2 * Math.PI * r, frac = Math.min(1, ms / 1000 / Math.max(1, total));
+  return (
+    <div className="ar-ring" role="timer" aria-label={paused ? "Auction paused" : `${seconds} seconds remaining`}>
+      <svg viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="9" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke={seconds <= 5 ? "#f43f5e" : "#facc15"} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${frac * c} ${c}`} transform="rotate(-90 70 70)" />
+      </svg>
+      <div><b>{paused ? "II" : `00:${String(seconds).padStart(2, "0")}`}</b><small>{paused ? "PAUSED" : "SECONDS"}</small></div>
+    </div>
+  );
+}
 type Player = {
   id: string;
   name: string;
@@ -224,7 +251,12 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     [watch, setWatch] = useState<string[]>([]),
     [scout, setScout] = useState<string | null>(null),
     [maxBase, setMaxBase] = useState("All"),
-    [retentionOpen, setRetentionOpen] = useState(true);
+    [retentionOpen, setRetentionOpen] = useState(false),
+    [side, setSide] = useState("Live Activity");
+  const openBoard = (t: string) => {
+    setTab(t);
+    document.getElementById("ar-board")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const generation = useRef(0),
     lock = useRef(false),
@@ -435,6 +467,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     )
       ? Math.min(safe, franchiseValue)
       : 0;
+  const hidden = draft?.visibility === "mystery" && !state?.done && (!scout || scout === lot?.id);
   const retainedIds = new Set(draft?.owners.flatMap((o) => o.retained) ?? []);
   const availableIds = new Set(
     state?.lots.slice(state.index + (state.done ? 0 : 1)).map((l) => l.id) ??
@@ -476,21 +509,23 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
   };
   return (
     <GameShell game="auction-room" theme="theme-auction aw-page" wide>
-      <header className="aw-banner">
-        <span>🔨</span>
+      <header className="aw-banner ar-hero">
+        <Gavel className="ar-hero-gavel" aria-hidden="true" />
         <div>
-          <small>CRICFIELD · FRANCHISE STRATEGY</small>
-          <h1>IPL MEGA AUCTION ROOM</h1>
-          <p>Choose. Retain. Bid. Build your legacy.</p>
+          <h1>THE <em>AUCTION ARENA</em></h1>
+          <p>Your Franchise. Your Purse. Your Legacy.</p>
         </div>
-        {draft && (
-          <div className="aw-room-code">
-            ROOM <strong>{draft.code}</strong>
-            <button onClick={() => navigator.clipboard?.writeText(draft.code)}>
-              Copy code
-            </button>
-          </div>
-        )}
+        <div className="ar-hero-right">
+          {draft?.state && !draft.state.done && <span className={`ar-live${draft.paused ? " paused" : ""}`}><i />{draft.paused ? "PAUSED" : "LIVE AUCTION"}</span>}
+          {draft?.state?.done && <span className="ar-live paused">AUCTION COMPLETE</span>}
+          <small>{draft?.seasonMode === "ipl-2027" || (!draft && seasonMode === "ipl-2027") ? `IPL 2027 · Mock Auction${draft?.state ? ` (${draft.state.lots.length} lots)` : ""}` : "Mock Auction"}</small>
+          {draft && !draft.state && (
+            <div className="aw-room-code">
+              ROOM <strong>{draft.code}</strong>
+              <button onClick={() => navigator.clipboard?.writeText(draft.code)}>Copy code</button>
+            </div>
+          )}
+        </div>
       </header>
       {error && (
         <div className="aw-error" role="alert">
@@ -782,66 +817,25 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
         </section>
       ) : (
         <>
-          <div className="aw-toolbar">
-            <span className="aw-live">
-              {state.done
-                ? "AUCTION COMPLETE"
-                : draft.paused
-                  ? "PAUSED"
-                  : "● LIVE AUCTION"}
+          <div className="ar-bar">
+            <span className="ar-chip">Room: <b>{draft.code}</b>
+              <button className="ar-icon-btn" aria-label="Copy room code" onClick={() => navigator.clipboard?.writeText(draft.code)}><Copy size={13} /></button>
             </span>
-            <span className="aw-pill">{(draft.seasonMode ?? "mega").toUpperCase()}</span>
-            {draft.seasonMode === "ipl-2027" && <span className="aw-pill" title="Eligibility, order and reserve prices are official; bids, prices and results are simulated.">Official list · simulated bids</span>}
-            <span className="aw-pill">{(draft.visibility ?? "competitive").toUpperCase()}</span>
-            <span>
-              Lot {Math.min(state.index + 1, state.lots.length)} /{" "}
-              {state.lots.length}
-            </span>
-            <span>
-              {draft.owners.length} human · {10 - draft.owners.length} AI
-              {draft.spectatorCount ? ` · ${draft.spectatorCount} watching` : ""}
-            </span>
-            <button
-              className="aw-ghost"
-              onClick={() => setMuted((m) => !m)}
-              aria-label={muted ? "Unmute auction sounds" : "Mute auction sounds"}
-            >
-              {muted ? "Sound: OFF" : "Sound: ON"}
-            </button>
-            <button
-              className="aw-ghost"
-              onClick={() => {
-                const url = `${window.location.origin}/arcade/auction-room?code=${draft.code}`;
-                navigator.clipboard?.writeText(url);
-              }}
-            >
-              Copy Invite Link
-            </button>
+            <span className="ar-chip">Mode: <b>{draft.seasonMode === "ipl-2027" ? "IPL 2027 Mock" : (draft.seasonMode ?? "mega").toUpperCase()}</b></span>
+            <span className="ar-chip"><Users size={13} /> Humans: <b>{draft.owners.length}/10</b></span>
+            {draft.spectatorCount ? <span className="ar-chip"><Eye size={13} /> Spectators: <b>{draft.spectatorCount}</b></span> : null}
+            <span className="ar-chip">{(draft.visibility ?? "competitive").toUpperCase()}</span>
+            <span className="ar-grow" />
             {draft.host && !state.done && (
               <>
-                <button
-                  onClick={() => void act(draft.paused ? "resume" : "pause")}
-                >
-                  {draft.paused ? "Resume" : "Pause"}
-                </button>
-                <button
-                  className="aw-ghost"
-                  onClick={() => void act("accelerate")}
-                >
-                  Accelerate
-                </button>
-                <button
-                  onClick={() => {
-                    if (
-                      window.confirm("End the auction and review the squads?")
-                    )
-                      void act("finish");
-                  }}
-                >
-                  End & review
-                </button>
+                <button className="ar-btn" onClick={() => void act(draft.paused ? "resume" : "pause")}>{draft.paused ? <Play size={14} /> : <Pause size={14} />}{draft.paused ? "Resume" : "Pause"}</button>
+                <button className="ar-btn" onClick={() => void act("accelerate")}><FastForward size={14} />Accelerate</button>
+                <button className="ar-btn" onClick={() => { if (window.confirm("End the auction and review the squads?")) void act("finish"); }}>End & review</button>
               </>
             )}
+            <button className="ar-btn" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/arcade/auction-room?code=${draft.code}`)}><Link2 size={14} />Invite</button>
+            <button className="ar-btn ar-sq" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Unmute auction sounds" : "Mute auction sounds"}>{muted ? <VolumeX size={15} /> : <Volume2 size={15} />}</button>
+            <button className="ar-btn ar-sq" aria-label="Full screen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}><Maximize2 size={15} /></button>
           </div>
           {banner && (
             <div className={`aw-gavel-banner ${banner.kind}`} role="status">
@@ -849,289 +843,209 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               <span>{banner.sub}</span>
             </div>
           )}
-          <div className="aw-layout">
-            <aside className="aw-panel aw-mine">
-              <h2>Your Franchise</h2>
-              <div className="aw-team">
+          <div className="ar-teams">
+            {state.bidders.map((b) => {
+              const t = TEAM_REGISTRY[b.code as TeamCode];
+              return (
+                <div key={b.code} className={`ar-team${b.code === draft.you ? " mine" : ""}${b.code === draft.leader ? " leading" : ""}`} style={{ "--tc": t?.accent ?? "#3aa8ff" } as React.CSSProperties}>
+                  <img src={`/${LOGO[b.code]}`} alt="" />
+                  <div>
+                    <strong>{b.code}</strong>
+                    <b>{money(b.purseCr)}</b>
+                    <small>({b.squad.length}/{draft.rules.slots})</small>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="ar-grid">
+            <aside className="ar-card ar-mine">
+              <div className="ar-mine-head">
                 <img src={`/${LOGO[draft.you]}`} alt="" />
-                <strong>
-                  {A.FRANCHISES.find((f) => f.code === draft.you)?.name}
-                </strong>
+                <div><small>MY FRANCHISE</small><strong>{A.FRANCHISES.find((f) => f.code === draft.you)?.name} ({draft.you})</strong></div>
               </div>
-              <div className="aw-budget">
-                <small>Purse remaining</small>
-                <strong>{money(me?.purseCr ?? 0)}</strong>
+              <div className="ar-mine-stats">
+                <div><small>Purse Remaining</small><b className="ar-gold">{money(me?.purseCr ?? 0)}</b></div>
+                <div><small>Squad</small><b>{me?.squad.length ?? 0}/{draft.rules.slots}</b></div>
+                <div><small>Overseas</small><b>{me?.overseas ?? 0}/{draft.rules.maxOverseas}</b></div>
               </div>
-              <div className="aw-mini-stats">
-                <span>
-                  Squad{" "}
-                  <b>
-                    {me?.squad.length}/{draft.rules.slots}
-                  </b>
-                </span>
-                <span>
-                  Overseas{" "}
-                  <b>
-                    {me?.overseas}/{draft.rules.maxOverseas}
-                  </b>
-                </span>
-                <span>
-                  Safe max <b>{money(safe)}</b>
-                </span>
+              <p className="ar-safe">Safe max bid <b>{money(safe)}</b></p>
+              <h3 className="ar-h">SQUAD REQUIREMENTS</h3>
+              <div className="ar-reqs">
+                {me && Object.entries(state.config.plan).map(([r, n]) => {
+                  const open = Math.max(0, n - me.roles[r as A.Role]);
+                  const tag = open === 0 ? ["Covered", "ok"] : open === 1 ? ["Required", "warn"] : [`Critical · ${open}`, "bad"];
+                  return <p key={r}><span>{ROLE_LABEL[r as A.Role]}</span><em className={`ar-tag ${tag[1]}`}>{tag[0]}</em></p>;
+                })}
               </div>
-              {me && (
-                <div className="aw-strength">
-                  <h3>Squad strength</h3>
-                  {[
-                    ["Batting", summary(me).bat / 7],
-                    ["Pace", summary(me).pace / 4],
-                    ["Spin", summary(me).spin / 2],
-                    ["Death-phase options", summary(me).death / 2],
-                  ].map(([label, value]) => (
-                    <label key={String(label)}>
-                      {label}
-                      <meter
-                        min={0}
-                        max={1}
-                        value={Math.min(1, Number(value))}
-                      />
-                    </label>
-                  ))}
-                  <small>
-                    Composition indicators. Finishing specialization needs
-                    stronger role evidence.
-                  </small>
-                </div>
-              )}
-              <h3>Squad needs</h3>
-              {me &&
-                Object.entries(state.config.plan).map(([r, n]) => (
-                  <p key={r}>
-                    {r}
-                    <b>{Math.max(0, n - me.roles[r as A.Role])} open roles</b>
-                  </p>
-                ))}
-              <button
-                className="aw-ghost"
-                onClick={() => setRetentionOpen(!retentionOpen)}
-              >
-                Your squad ({me?.squad.length})
-              </button>
+              <button className="ar-row" onClick={() => setRetentionOpen(!retentionOpen)}><Users size={16} />My Squad ({me?.squad.length ?? 0})<ChevronRight size={16} /></button>
               {retentionOpen && (
-                <div className="aw-squad">
+                <div className="ar-squad">
                   {me?.squad.map((id) => (
-                    <p key={id}>
-                      {byId.get(id)?.name ?? id}
-                      <small>
-                        {resultById.has(id)
-                          ? money(resultById.get(id)!.priceCr)
-                          : "Retained"}
-                      </small>
-                    </p>
+                    <p key={id}>{byId.get(id)?.name ?? id}<small>{resultById.has(id) ? money(resultById.get(id)!.priceCr) : "Retained"}</small></p>
                   ))}
                 </div>
               )}
+              <button className="ar-row" onClick={() => openBoard("Watchlist")}><Target size={16} />Target List <span className="ar-blue">({watch.length})</span><ChevronRight size={16} /></button>
+              <button className="ar-row" onClick={() => openBoard("Purchased")}><Gavel size={16} />Recent Purchases<ChevronRight size={16} /></button>
             </aside>
-            <main className="aw-center">
-              <section className="aw-panel aw-player-stage">
-                {player ? (
-                  <>
-                    <div className="aw-player">
-                      <div className="aw-photo">
-                        {draft.visibility === "mystery" && !state.done && (!scout || scout === lot?.id) ? (
-                          <span>?</span>
-                        ) : player.photo ? (
-                          <img src={player.photo} alt={player.name} />
-                        ) : (
-                          <span>
-                            {player.name
-                              .split(" ")
-                              .map((n) => n[0])
-                              .join("")}
-                          </span>
-                        )}
-                      </div>
-                      <div className="aw-player-copy">
-                        <span className="aw-note">
-                          {scout && scout !== lot?.id
-                            ? "SCOUTING PLAYER"
-                            : draft.visibility === "mystery" && !state.done
-                              ? "MYSTERY LOT · IDENTITY HIDDEN"
-                              : "ON THE PODIUM"}
-                        </span>
-                        <h2>
-                          {draft.visibility === "mystery" && !state.done && (!scout || scout === lot?.id)
-                            ? (lot?.name ?? "Mystery Lot")
-                            : player.name}
-                        </h2>
-                        <p>
-                          {player.country ?? "Country unverified"} ·{" "}
-                          {player.role} ·{" "}
-                          {player.overseas ? "Overseas" : "Indian"}
-                          {player.team && draft.visibility !== "mystery" ? ` · Prev: ${player.team}` : ""}
-                        </p>
-                        <div className="aw-tabs">
-                          {["Overview", "Three-year form", "Phase value"].map(
-                            (t) => (
-                              <button
-                                key={t}
-                                aria-pressed={detail === t}
-                                onClick={() => setDetail(t)}
-                              >
-                                {t}
-                              </button>
-                            ),
+
+            <section className="ar-card ar-lot">
+              {player ? (
+                <>
+                  <div className="ar-lot-top">
+                    <span className="ar-lotno">LOT {String(Math.min(state.index + 1, state.lots.length)).padStart(2, "0")} / {state.lots.length}</span>
+                    {player.setCode && <span className="ar-set">SET {player.setCode}</span>}
+                    {scout && scout !== lot?.id && <span className="ar-set">SCOUTING</span>}
+                    {player.overseas && <span className="ar-os">OVERSEAS</span>}
+                  </div>
+                  <div className="ar-lot-body">
+                    <div className="ar-photo">
+                      {hidden ? <span>?</span> : player.photo ? <img src={player.photo} alt={player.name} /> : <span>{player.name.split(" ").map((n) => n[0]).join("")}</span>}
+                    </div>
+                    <div className="ar-lot-copy">
+                      <h2>{hidden ? (lot?.name ?? "Mystery Lot") : <>{player.name.split(" ")[0]}<br /><em>{player.name.split(" ").slice(1).join(" ")}</em></>}</h2>
+                      <p className="ar-meta">{player.country ?? "Country unverified"} · {ROLE_LABEL[player.role]}{player.team && !hidden ? ` · Prev: ${player.team}` : ""}</p>
+                      <div className="ar-price-row">
+                        <div><small>Base Price</small><b className="ar-gold">{money(player.baseCr)}</b></div>
+                        <div className="ar-ratings">
+                          <small>CricField Ratings</small>
+                          {draft.visibility === "competitive" && !state.done ? (
+                            <p className="ar-hidden">Hidden until the hammer (Competitive)</p>
+                          ) : (
+                            <>
+                              <p><b>{player.rating}</b><span>Scout rating</span></p>
+                              <p><b className="ar-sm">{money(player.marketLow)}–{money(player.marketHigh)}</b><span>Model range</span></p>
+                            </>
                           )}
+                          <p><span>Evidence</span><b className="ar-green ar-sm">{player.confidence}</b></p>
                         </div>
-                        {detail === "Overview" ? (
-                          <div className="aw-player-metrics">
-                            {draft.visibility === "competitive" && !state.done ? (
-                              <>
-                                <div>
-                                  Base price<strong>{money(player.baseCr)}</strong>
-                                </div>
-                                <div>
-                                  Intelligence<strong>Hidden (Competitive)</strong>
-                                </div>
-                                <div>
-                                  Evidence<strong>{player.confidence}</strong>
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <div>
-                                  Scout rating<strong>{player.rating}/100</strong>
-                                </div>
-                                <div>
-                                  Model range
-                                  <strong>
-                                    {money(player.marketLow)}–
-                                    {money(player.marketHigh)}
-                                  </strong>
-                                </div>
-                                <div>
-                                  Evidence<strong>{player.confidence}</strong>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        ) : detail === "Three-year form" ? (
-                          <table>
-                            <thead>
-                              <tr>
-                                <th>Season</th>
-                                <th>Games</th>
-                                <th>Runs</th>
-                                <th>Wickets</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {player.seasons.map((s) => (
-                                <tr key={s.season}>
-                                  <td>{s.season}</td>
-                                  <td>{s.matches}</td>
-                                  <td>{s.batRuns}</td>
-                                  <td>{s.wickets}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        ) : (
-                          <div className="aw-player-metrics">
-                            {Object.entries(player.phase).map(
-                              ([phase, value]) => (
-                                <div key={phase}>
-                                  {phase}
-                                  <strong>
-                                    {value == null
-                                      ? "No evidence"
-                                      : value.toFixed(2)}
-                                  </strong>
-                                </div>
-                              ),
-                            )}
-                            <small>
-                              Phase values are snapshot model contributions, not
-                              economy rates.
-                            </small>
-                          </div>
-                        )}
                       </div>
                     </div>
-                    {lot && !state.done && (
-                      <div className="aw-bid-panel">
-                        <small>Current bid · {draft.visibility === "mystery" ? lot.name : byId.get(lot.id)?.name}</small>
-                        <strong>{money(draft.price)}</strong>
-                        <BidClock
-                          deadline={draft.deadline}
-                          paused={draft.paused}
-                          pauseLeft={draft.pauseLeft}
-                          offset={offset}
-                        />
-                        <p>Highest bidder: {draft.leader ?? "None"}</p>
-                        {!draft.spectator && (
+                  </div>
+                  <div className="ar-tabs">
+                    {["Overview", "Three-year form", "Phase value"].map((t) => (
+                      <button key={t} aria-pressed={detail === t} onClick={() => setDetail(t)}>{t}</button>
+                    ))}
+                  </div>
+                  {detail === "Overview" ? (
+                    <div className="ar-stats">
+                      {(() => {
+                        const s = player.seasons;
+                        const runs = s.reduce((a, x) => a + x.batRuns, 0), balls = s.reduce((a, x) => a + x.batBalls, 0);
+                        const wk = s.reduce((a, x) => a + x.wickets, 0), bb = s.reduce((a, x) => a + x.bowlBalls, 0), br = s.reduce((a, x) => a + x.bowlRuns, 0);
+                        const games = s.reduce((a, x) => a + x.matches, 0);
+                        if (!games) return <p className="ar-muted" style={{ gridColumn: "1 / -1", padding: "14px 0" }}>No IPL record in the last three seasons.</p>;
+                        return (
                           <>
-                            <button
-                              disabled={
-                                busy ||
-                                draft.paused ||
-                                draft.leader === draft.you ||
-                                !me ||
-                                !A.canBid(
-                                  me,
-                                  lot,
-                                  state.config,
-                                  draft.leader
-                                    ? A.nextPrice(draft.price)
-                                    : lot.baseCr,
-                                )
-                              }
-                              onClick={() =>
-                                void act("bid", {
-                                  expectedLot: lot.id,
-                                  expectedPrice: draft.price,
-                                })
-                              }
-                            >
-                              BID{" "}
-                              {money(
-                                draft.leader
-                                  ? A.nextPrice(draft.price)
-                                  : lot.baseCr,
-                              )}
-                            </button>
-                            {draft.rtmEnabled &&
-                              lot.team === draft.you &&
-                              draft.leader &&
-                              draft.leader !== draft.you &&
-                              (draft.rtmLeft?.[draft.you] ?? 0) > 0 && (
-                                <button
-                                  className="aw-rtm-btn"
-                                  disabled={busy || draft.paused || !me || !A.canBid(me, lot, state.config, draft.price)}
-                                  onClick={() => void act("rtm")}
-                                >
-                                  Use RTM ({draft.rtmLeft?.[draft.you]} left)
-                                </button>
-                              )}
-                            <button
-                              className="aw-ghost"
-                              disabled={busy || draft.paused || draft.passed?.includes(draft.you)}
-                              onClick={() => {
-                                setScout(null);
-                                void act("pass");
-                              }}
-                            >
-                              {draft.passed?.includes(draft.you) ? "Passed" : "Pass Lot"}
-                            </button>
+                            <div><small>Batting (last {s.length || 3} seasons)</small><b>{runs}</b><span>Runs · SR {balls ? ((runs / balls) * 100).toFixed(1) : "—"}</span></div>
+                            <div><small>Bowling</small><b>{wk}</b><span>Wkts · Econ {bb ? ((br / bb) * 6).toFixed(1) : "—"}</span></div>
+                            <div><small>IPL games</small><b>{games}</b><span>Matches</span></div>
                           </>
+                        );
+                      })()}
+                    </div>
+                  ) : detail === "Three-year form" ? (
+                    <table className="ar-table">
+                      <thead><tr><th>Season</th><th>Games</th><th>Runs</th><th>Wickets</th></tr></thead>
+                      <tbody>{player.seasons.map((s) => <tr key={s.season}><td>{s.season}</td><td>{s.matches}</td><td>{s.batRuns}</td><td>{s.wickets}</td></tr>)}</tbody>
+                    </table>
+                  ) : (
+                    <div className="ar-stats">
+                      {Object.entries(player.phase).map(([phase, value]) => (
+                        <div key={phase}><small>{phase}</small><b className="ar-sm">{value == null ? "No evidence" : value.toFixed(2)}</b><span>model contribution</span></div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <h2 className="ar-done">Auction finished. Review your squad below.</h2>
+              )}
+            </section>
+
+            <section className="ar-card ar-bid">
+              <h3 className="ar-h"><span className="ar-dot" />{state.done ? "AUCTION COMPLETE" : draft.paused ? "PAUSED" : "LIVE BID"}</h3>
+              {lot && !state.done ? (
+                <>
+                  <BidRing deadline={draft.deadline} paused={draft.paused} pauseLeft={draft.pauseLeft} offset={offset} total={draft.rules.seconds} />
+                  <small className="ar-muted">Current Bid</small>
+                  <strong className="ar-bidval">{money(draft.price)}</strong>
+                  <p className="ar-leading">Leading: {draft.leader ? <><img src={`/${LOGO[draft.leader]}`} alt="" /><b>{draft.leader}</b></> : <b>No bids yet</b>}</p>
+                  {!draft.spectator && (() => {
+                    const next = draft.leader ? A.nextPrice(draft.price) : lot.baseCr;
+                    const canBid = !busy && !draft.paused && draft.leader !== draft.you && !!me && A.canBid(me, lot, state.config, next);
+                    return (
+                      <>
+                        <button className="ar-bid-btn" disabled={!canBid} onClick={() => void act("bid", { expectedLot: lot.id, expectedPrice: draft.price })}>
+                          <Gavel size={20} /><span>Bid {money(next)}<small>{draft.leader ? `(+${money(next - draft.price)})` : "(opening bid)"}</small></span>
+                        </button>
+                        {draft.rtmEnabled && lot.team === draft.you && draft.leader && draft.leader !== draft.you && (draft.rtmLeft?.[draft.you] ?? 0) > 0 && (
+                          <button className="ar-pass-btn" disabled={busy || draft.paused || !me || !A.canBid(me, lot, state.config, draft.price)} onClick={() => void act("rtm")}>Use RTM ({draft.rtmLeft?.[draft.you]} left)</button>
                         )}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <h2>Auction finished. Review your squad below.</h2>
-                )}
-              </section>
+                        <button className="ar-pass-btn" disabled={busy || draft.paused || draft.passed?.includes(draft.you)} onClick={() => { setScout(null); void act("pass"); }}>
+                          {draft.passed?.includes(draft.you) ? "Passed" : "Pass"}
+                        </button>
+                      </>
+                    );
+                  })()}
+                </>
+              ) : <p className="ar-muted">No lot on the podium.</p>}
+            </section>
+
+            <aside className="ar-card ar-side">
+              <div className="ar-side-tabs">
+                {["Live Activity", "Standings", "Insight"].map((t) => (
+                  <button key={t} aria-pressed={side === t} onClick={() => setSide(t)}>{t}</button>
+                ))}
+              </div>
+              {side === "Live Activity" ? (
+                <div className="ar-feed">
+                  {(draft.events ?? []).slice(0, 10).map((ev) => {
+                    const code = A.FRANCHISES.find((f) => ev.text.startsWith(f.code))?.code;
+                    return <p key={ev.id}>{code ? <img src={`/${LOGO[code]}`} alt="" /> : <span className={`aw-ev-dot ${ev.kind}`} />}<span>{ev.text}</span></p>;
+                  })}
+                  {(!draft.events || draft.events.length === 0) && draft.bids.slice(-8).reverse().map((b, i) => (
+                    <p key={i}><img src={`/${LOGO[b.team]}`} alt="" /><span>{b.team} bid {money(b.price)}</span></p>
+                  ))}
+                  {!draft.events?.length && !draft.bids.length && <p className="ar-muted">Bids will appear here.</p>}
+                </div>
+              ) : side === "Standings" ? (
+                <div className="ar-feed">
+                  {state.bidders.slice().sort((a, b) => b.purseCr - a.purseCr).map((b) => (
+                    <p key={b.code} className={b.code === draft.you ? "mine" : ""}><img src={`/${LOGO[b.code]}`} alt="" /><span>{b.code}</span><b>{money(b.purseCr)}</b><small>{b.squad.length}/{draft.rules.slots}</small></p>
+                  ))}
+                </div>
+              ) : player && draft.visibility === "competitive" && !state.done ? (
+                <p className="ar-muted">Competitive mode: ratings, valuations and bid ceilings stay hidden until the auction ends.</p>
+              ) : player ? (
+                <div className="ar-insight">
+                  <p><span>Market model</span><b>{money(player.marketCr)}</b></p>
+                  <p><span>Franchise value</span><b>{money(franchiseValue)}</b></p>
+                  <p><span>Safe bid ceiling</span><b className="ar-gold">{money(safeAdvice)}</b></p>
+                  <small>{need > 0 ? `${need} ${ROLE_LABEL[player.role]} slot${need > 1 ? "s" : ""} open in your plan.` : "This role is already covered."}{player.overseas && me && me.overseas >= draft.rules.maxOverseas ? " Overseas quota is full." : ""}</small>
+                </div>
+              ) : null}
+            </aside>
+          </div>
+
+          <div className="ar-card ar-progress">
+            <strong>AUCTION PROGRESS</strong>
+            <div className="ar-track"><div style={{ width: `${Math.round(((state.done ? state.lots.length : state.index) / Math.max(1, state.lots.length)) * 100)}%` }} /></div>
+            <span>Lot {Math.min(state.index + 1, state.lots.length)} of {state.lots.length}</span>
+            {player?.setCode && <span>Set: {player.setCode}</span>}
+            <span>{Math.round(((state.done ? state.lots.length : state.index) / Math.max(1, state.lots.length)) * 100)}% Complete</span>
+          </div>
+
+          <div className="ar-links">
+            <a className="ar-link" href="/scout"><Binoculars size={22} /><span><b>Scout Insights</b><small>Deep analysis in Scout Lab</small></span><ArrowRight size={16} /></a>
+            <a className="ar-link" href={`/squad-hq/${draft.you}`}><Users size={22} /><span><b>My Squad</b><small>View & manage your squad</small></span><ArrowRight size={16} /></a>
+            <button className="ar-link" onClick={() => openBoard("Watchlist")}><Target size={22} /><span><b>Upcoming Targets</b><small>Your watchlist</small></span><ArrowRight size={16} /></button>
+            <button className="ar-link" onClick={() => openBoard("Pool")}><ClipboardList size={22} /><span><b>Full Auction Board</b><small>All sold & unsold players</small></span><ArrowRight size={16} /></button>
+            <button className="ar-link" onClick={() => setSide("Standings")}><BarChart3 size={22} /><span><b>Room Standings</b><small>Purse & squad status</small></span><ArrowRight size={16} /></button>
+          </div>
+
+          <div className="ar-board-wrap" id="ar-board">
+            <main>
               <section className="aw-panel aw-pool">
                 <div className="aw-tabs">
                   {["Pool", "Watchlist", "Purchased", "Replay"].map((t) => (
@@ -1310,98 +1224,6 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                 )}
               </section>
             </main>
-            <aside className="aw-right">
-              <section className="aw-panel">
-                <h2>Franchises & Purse</h2>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Team</th>
-                      <th>Purse</th>
-                      <th>Squad</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {state.bidders.map((b) => (
-                      <tr
-                        key={b.code}
-                        className={b.code === draft.you ? "active" : ""}
-                      >
-                        <td>
-                          <img
-                            className="aw-logo"
-                            src={`/${LOGO[b.code]}`}
-                            alt=""
-                          />
-                          {b.code}
-                        </td>
-                        <td>{money(b.purseCr)}</td>
-                        <td>
-                          {b.squad.length}/{draft.rules.slots}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-              <section className="aw-panel aw-advisor">
-                <h2>CRICFIELD Insight</h2>
-                {player && (
-                  draft.visibility === "competitive" && !state.done ? (
-                    <p className="aw-note">
-                      Competitive Mode active: Hidden player ratings, valuations, and bid ceilings are locked server-side until the auction concludes.
-                    </p>
-                  ) : (
-                    <>
-                      <h3>{draft.visibility === "mystery" && !state.done ? "Mystery Lot Clues" : player.name}</h3>
-                      <div className="aw-player-metrics">
-                        <div>
-                          Market model<strong>{money(player.marketCr)}</strong>
-                        </div>
-                        <div>
-                          Franchise value<strong>{money(franchiseValue)}</strong>
-                        </div>
-                        <div>
-                          Safe bid ceiling<strong>{money(safeAdvice)}</strong>
-                        </div>
-                      </div>
-                      <p>
-                        {need > 0
-                          ? `${need} ${player.role} roles remain in your plan.`
-                          : "This role is already covered."}{" "}
-                        {player.overseas &&
-                        me &&
-                        me.overseas >= draft.rules.maxOverseas
-                          ? "Your overseas quota is full."
-                          : ""}
-                      </p>
-                      <p className="aw-note">
-                        Advisor heuristic: market model × role need, capped by
-                        your mandatory-slot reserve. This is a game estimate.
-                      </p>
-                    </>
-                  )
-                )}
-                <h3>Live Activity Feed</h3>
-                <div className="aw-feed">
-                  {(draft.events ?? []).slice(0, 8).map((ev) => (
-                    <p key={ev.id}>
-                      <span className={`aw-ev-dot ${ev.kind}`} />
-                      {ev.text}
-                    </p>
-                  ))}
-                  {(!draft.events || draft.events.length === 0) && draft.bids
-                    .slice(-6)
-                    .reverse()
-                    .map((b, i) => (
-                      <p key={i}>
-                        {b.team}
-                        <b>{money(b.price)}</b>
-                      </p>
-                    ))}
-                </div>
-              </section>
-            </aside>
           </div>
           {state.done && (
             <section className="aw-panel aw-report">

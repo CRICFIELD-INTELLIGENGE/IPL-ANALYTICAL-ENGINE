@@ -498,13 +498,8 @@ function EventStatusCard({
           <div className="text-xs text-slate-600 dark:text-white/70 font-medium truncate">
             {active === 2026
               ? `${model.foundation?.eventDate ?? "Dec 16, 2025"} · ${venue ?? "Etihad Arena, Abu Dhabi"}`
-              : `${auction?.date ?? "Dec 16, 2026"} · ${auction?.status === "confirmed" ? "Confirmed" : "Reported, not yet confirmed"}`}
+              : `${auction?.date ?? "Dec 16, 2026"}`}
           </div>
-        </div>
-
-        {/* Feed Status Indicator */}
-        <div className="mt-3.5">
-          <FeedStatus active={active} pulse={pulse} />
         </div>
       </div>
 
@@ -515,30 +510,7 @@ function EventStatusCard({
           <Kpi k="Unsold" v={unsoldText(model)} tone="text-rose-600 dark:text-rose-400" />
           <Kpi k="Spent" v={spendText(model)} tone="text-amber-600 dark:text-amber-300" />
         </div>
-
-        {/* Verification Meta Footer */}
-        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-white/40 pt-1">
-          <span className="truncate">
-            Official BCCI Release
-          </span>
-          <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0 flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3" />
-            Verified
-          </span>
-        </div>
       </div>
-    </div>
-  );
-}
-
-function FeedStatus({ active, pulse }: { active: number; pulse: Pulse }) {
-  const [dot, text] = active !== 2027 ? ["bg-sky-500", "Archive · verified final results"]
-    : pulse.desk.isError ? ["bg-red-500", "Update source offline"]
-    : ["bg-amber-500", "Manual updates from official sources"];
-  return (
-    <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-white/60 bg-slate-100 dark:bg-white/[0.03] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/5">
-      <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-      <span className="truncate">{text}</span>
     </div>
   );
 }
@@ -564,10 +536,7 @@ function UpcomingBanner({ viewing, lots, open, back }: { viewing: boolean; lots:
             <h3 className="text-slate-900 dark:text-white font-black text-base sm:text-lg tracking-tight truncate">IPL 2027 Auction</h3>
           </div>
           <p className="text-xs text-slate-600 dark:text-white/70 font-medium">
-            {auction?.date ?? "Date TBA"}{auction?.status !== "confirmed" ? " (reported, not yet confirmed)" : ""} · Retentions due {retention?.date ?? "TBA"}
-          </p>
-          <p className="text-[11px] text-slate-500 dark:text-white/45 hidden sm:block truncate max-w-xl">
-            {lots ? `${lots} lots recorded so far.` : "Official results will populate live on auction day; IPL 2026 is shown as the reference auction."}
+            {auction?.date ?? "Date TBA"}
           </p>
         </div>
       </div>
@@ -1003,9 +972,6 @@ function Overview({ model, pulse, phase, go }: { model: PulseModel; pulse: Pulse
                     <span className="text-slate-500 dark:text-white/50 hidden sm:inline">· {model.foundation.venue}</span>
                   )}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400 dark:text-white/40">
-                  Official BCCI Release
-                </div>
               </div>
 
               {/* Primary Financial & Volume Metrics */}
@@ -1113,7 +1079,7 @@ function LiveAuction({ model, pulse, active }: { model: PulseModel; pulse: Pulse
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Section icon={Gavel} title={historical ? "Result snapshot" : model.onBlock ? "Current lot" : "Latest recorded lot"} note={!historical ? undefined : model.rows.some(r => r.lot != null) ? "Sorted by published lot number; this is a result snapshot, not a timestamped replay" : "Archive order, not the verified auction sequence"}>
-          <FeedStatus active={active} pulse={pulse} />
+
           {lot ? <LotCard lot={lot} model={model} /> : <div className="text-sm text-slate-600 dark:text-white/60">No lots recorded yet. The tracker fills in as official results are entered.</div>}
           {historical && model.rows.length > 1 && (
             <div className="flex items-center gap-2 text-xs">

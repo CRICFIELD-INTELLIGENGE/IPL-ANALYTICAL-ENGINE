@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OfficialPlayer } from "./retention-official-api";
 import {
-  checks, groupOfRegistry, handOf, loadScenarios, migrateV1, needClass, newScenario, projectedXi, purchaseError, scenariosKey, styleOf, tacticalCoverage,
+  budgetPlans, checks, groupOfRegistry, handOf, loadScenarios, migrateV1, needClass, newScenario, projectedXi, purchaseError, scenariosKey, styleOf, tacticalCoverage,
   type DnaFile, type ScenarioV2,
 } from "./squad-hq-model";
 
@@ -81,4 +81,22 @@ test("a v1 scenario migrates once and keeps its additions as unpriced", () => {
   assert.equal(migrateV1("DC", { team: "DC", additions: [] }, null), null);
   mem.set(scenariosKey("DC"), "not json");
   assert.deepEqual(loadScenarios("DC", null, st), []);
+});
+
+test("budgetPlans follow the budget and never reuse a player", () => {
+  const pool = [
+    { listSrNo: 1, name: "Star", overseas: true, ffi: 90, priceLakh: 800 },
+    { listSrNo: 2, name: "Good", overseas: false, ffi: 80, priceLakh: 300 },
+    { listSrNo: 3, name: "Fair", overseas: true, ffi: 70, priceLakh: 150 },
+    { listSrNo: 4, name: "Cheap", overseas: false, ffi: 60, priceLakh: 50 },
+  ];
+  const rich = budgetPlans(pool, 1, 1000, null);
+  assert.deepEqual(rich.map((p) => p.map((x) => x.name)), [["Star"], ["Good"], ["Fair"]]);
+  const poor = budgetPlans(pool, 1, 200, null);
+  assert.deepEqual(poor.map((p) => p.map((x) => x.name)), [["Fair"], ["Cheap"], []]);
+  const two = budgetPlans(pool, 2, 900, 1);
+  assert.deepEqual(two[0].map((x) => x.name), ["Star", "Cheap"]); // keeps 50 for the second slot; one overseas max
+  assert.deepEqual(two[1].map((x) => x.name), ["Good", "Fair"]);
+
+  assert.ok(two.every((p) => p.reduce((t, x) => t + x.priceLakh, 0) <= 900));
 });

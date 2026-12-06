@@ -17,9 +17,9 @@ export function TradeLedger({ team }: { team: TeamCode }) {
   if (!q.data) return <p className="text-xs text-white/60">Reading the ledger…</p>;
   if (!q.data.entries.length) return <p className="text-xs text-white/50">No reported trade involves {team}. Ledger updated {q.data.updatedAt ?? "—"}.</p>;
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-2">
       {q.data.entries.map((e) => (
-        <article key={e.id} className="min-w-0 space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
+        <article key={e.id} className="min-w-0 space-y-1.5 rounded-lg border border-[#2a4468] bg-[#081325]/60 p-2.5">
           <div className="flex flex-wrap items-center gap-2"><span className={`rounded-md px-2 py-0.5 text-[10px] font-black ${STATUS_TONE[e.status] ?? "bg-white/10"}`}>{e.status}</span><span className="text-[10px] text-white/50">{e.label}</span></div>
           <ul className="space-y-1">{e.moves.map((m) => (
             <li key={m.player} className="text-xs text-white/85"><b className="text-white">{m.player}</b> {m.from} → {m.to}{m.feeLakh ? ` · ${money(m.feeLakh)}` : ""}

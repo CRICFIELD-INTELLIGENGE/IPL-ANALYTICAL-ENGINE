@@ -5,9 +5,9 @@
  * Retention decisions, predictions and the retention board live on /retentions.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useRoute } from "wouter";
+import { Link, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
+import { ArrowRight, Gavel, LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { TeamLogo } from "@/components/team-logo";
 import { HUB_EVENTS, HUB_TEAMS } from "@/lib/ipl-2027";
@@ -113,7 +113,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
 
   const content = (
     <div className="squad-hq mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
-      style={{ "--team-accent": theme.accent, background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
+      style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
       <Header official={official.data} auctionHeld={auctionHeld} squadSize={(official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
 
       <nav aria-label="Franchise" className="overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
@@ -121,7 +121,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
           <span className="mr-1 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fa2bc]">Franchise</span>
           {HUB_TEAMS.map((t) => (
             <button key={t} type="button" aria-pressed={team === t} onClick={() => switchTeam(t)}
-              className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-extrabold transition-colors ${team === t ? "border-[#e3263d] bg-[#e3263d]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:border-[#3aa8ff]/60 hover:text-white"}`}>
+              className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-extrabold transition-colors ${team === t ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:border-[#3aa8ff]/60 hover:text-white"}`}>
               <TeamLogo team={t} size="w-6 h-6" /><span>{t}</span>
             </button>
           ))}
@@ -131,14 +131,26 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
       <Banner team={team} official={official.data} auctionBuys={auctionBuys} />
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
+      <Link href="/auction" className="group relative flex items-center gap-4 overflow-hidden rounded-[10px] border border-[#1d3456] bg-[#081322] p-4 shadow-[0_6px_24px_#0005] sm:gap-5 sm:p-5">
+        <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081322] via-[#081322]/80 to-transparent" />
+        <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/10 text-[var(--team-accent)] sm:flex"><Gavel className="h-6 w-6" /></div>
+        <div className="relative min-w-0 flex-1">
+          <span className="text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">Auction Game</span>
+          <h3 className="mt-0.5 text-[15px] font-extrabold leading-tight text-white sm:text-lg">Run {team}'s IPL 2027 auction</h3>
+          <p className="mt-0.5 hidden text-xs text-[#8fa2bc] sm:block">Bid against rival franchises and build your squad within the purse.</p>
+        </div>
+        <span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--team-accent)] px-3 py-2 text-[12px] font-extrabold uppercase text-[var(--team-ink,#fff)] group-hover:brightness-110">Play now <ArrowRight className="h-3.5 w-3.5" /></span>
+      </Link>
+
       <nav aria-label="Squad HQ sections" className={`sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
         <div role="tablist" className="flex overflow-x-auto no-scrollbar rounded-[10px] border border-[#1d3456] bg-[#0a1629]/95 p-1 shadow-[0_6px_24px_#0005] backdrop-blur-xl">
           {TABS.map(({ id, label, icon: Icon }) => {
             const on = url.tab === id;
             return (
               <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: id === "recruitment" ? url.need : undefined }, true)}
-                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border-b-2 px-3 py-2.5 text-[13px] font-extrabold uppercase tracking-[0.5px] transition-colors ${on ? "border-[#e3263d] bg-[#0d1c33] text-white" : "border-transparent text-[#8fa2bc] hover:bg-[#0d1c33]/60 hover:text-white"}`}>
-                <Icon className={`h-4 w-4 ${on ? "text-[#ff5b6e]" : ""}`} />{label}
+                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border-b-2 px-3 py-2.5 text-[13px] font-extrabold uppercase tracking-[0.5px] transition-colors ${on ? "border-[var(--team-accent)] bg-[#0d1c33] text-white" : "border-transparent text-[#8fa2bc] hover:bg-[#0d1c33]/60 hover:text-white"}`}>
+                <Icon className={`h-4 w-4 ${on ? "text-[var(--team-accent)]" : ""}`} />{label}
                 {id === "builder" && scenarios.dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="unsaved changes" />}
               </button>
             );
@@ -159,6 +171,17 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   return mobile ? content : <Layout hideRightPanel>{content}</Layout>;
 }
 
+/** Black or white text, whichever reads better on the team colour. */
+const luma = (hex: string) => { const n = parseInt(hex.slice(1, 7), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+const inkOn = (hex: string) => (luma(hex) > 150 ? "#000" : "#fff");
+/** Lifts a dark team colour (e.g. MI navy) toward white until it reads on the navy page; light colours pass through. */
+const vivid = (hex: string) => {
+  let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16));
+  const out = () => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+  for (let i = 0; i < 10 && luma(out()) < 120; i++) [r, g, b] = [r, g, b].map((v) => v + (255 - v) * 0.15);
+  return out();
+};
+
 const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
 function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom; auctionHeld: boolean; squadSize: number }) {
@@ -175,18 +198,18 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
     <header className="relative grid min-h-[200px] items-center gap-5 overflow-hidden rounded-xl border border-[#1d3456] p-5 sm:p-7 lg:grid-cols-[1fr_1.1fr]"
       style={{ background: "radial-gradient(ellipse at 85% 10%, color-mix(in srgb, var(--team-accent) 22%, transparent), transparent 60%), linear-gradient(90deg, #050c18 0%, #0a1629 55%, #0d1f3a 100%)" }}>
       <div className="flex items-center gap-5">
-        <span aria-hidden="true" className="hidden shrink-0 -rotate-[8deg] rounded-[50%] border-2 border-[#e3263d] px-4 py-2 text-center text-[13px] font-black italic leading-tight text-white sm:block">IPL<br />2027</span>
+        <span aria-hidden="true" className="hidden shrink-0 -rotate-[8deg] rounded-[50%] border-2 border-[var(--team-accent)] px-4 py-2 text-center text-[13px] font-black italic leading-tight text-white sm:block">IPL<br />2027</span>
         <div>
-          <h1 className="text-[clamp(34px,4.2vw,60px)] font-black italic uppercase leading-[0.95] tracking-[-1.5px]">The Squad <em className="text-[#e3263d]">HQ</em></h1>
+          <h1 className="text-[clamp(34px,4.2vw,60px)] font-black italic uppercase leading-[0.95] tracking-[-1.5px]">The Squad <em className="text-[var(--team-accent)]">HQ</em></h1>
           <p className="mt-2 text-[15px] font-bold text-[#e8eef7] sm:text-[17px]">Official squads. Strategic recruitment. Smarter team building.</p>
-          <span aria-hidden="true" className="mt-2 block h-[3px] w-[90px] bg-[#e3263d]" />
+          <span aria-hidden="true" className="mt-2 block h-[3px] w-[90px] bg-[var(--team-accent)]" />
         </div>
       </div>
       <ol aria-label="IPL 2027 journey" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {steps.map((s, i) => (
           <li key={s.label} aria-current={i === current ? "step" : undefined}
-            className={`rounded-lg border px-3 py-2 ${s.done ? "border-[#39d06c]/60 bg-[#39d06c]/10" : i === current ? "border-[#e3263d] bg-[#e3263d]/10" : "border-[#2a4468] bg-[#081325]/60"}`}>
-            <span className={`block text-[10px] font-bold uppercase tracking-[1px] ${s.done ? "text-[#39d06c]" : i === current ? "text-[#ff5b6e]" : "text-[#8fa2bc]"}`}>{s.done ? "✓ Done" : i === current ? "● Now" : `Step ${i + 1}`}</span>
+            className={`rounded-lg border px-3 py-2 ${s.done ? "border-[#39d06c]/60 bg-[#39d06c]/10" : i === current ? "border-[var(--team-accent)] bg-[var(--team-accent)]/10" : "border-[#2a4468] bg-[#081325]/60"}`}>
+            <span className={`block text-[10px] font-bold uppercase tracking-[1px] ${s.done ? "text-[#39d06c]" : i === current ? "text-[var(--team-accent)]" : "text-[#8fa2bc]"}`}>{s.done ? "✓ Done" : i === current ? "● Now" : `Step ${i + 1}`}</span>
             <strong className="block text-[12px] leading-tight">{s.label}</strong>
             <span className="block text-[10px] text-[#8fa2bc]">{s.when}</span>
           </li>
@@ -209,7 +232,7 @@ function Banner({ team, official, auctionBuys }: { team: TeamCode; official?: Of
   ];
   return (
     <section aria-label={`${theme.name} summary`} className="relative overflow-hidden rounded-[10px] border border-[#1d3456] border-l-4 p-4 shadow-[0_6px_24px_#0005] sm:p-5"
-      style={{ borderLeftColor: theme.accent, background: `radial-gradient(120% 140% at 0% 0%, ${theme.accent}26, transparent 55%), linear-gradient(160deg, #0d1c33, #0a1629)` }}>
+      style={{ borderLeftColor: vivid(theme.accent), background: `radial-gradient(120% 140% at 0% 0%, ${theme.accent}26, transparent 55%), linear-gradient(160deg, #0d1c33, #0a1629)` }}>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
         <div className="flex items-center gap-4">
           <TeamLogo team={team} size="w-16 h-16 sm:w-24 sm:h-24" className="drop-shadow-[0_0_18px_rgba(250,204,21,0.25)]" />
@@ -220,7 +243,7 @@ function Banner({ team, official, auctionBuys }: { team: TeamCode; official?: Of
         <dl className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
           {stats.map(({ icon: Icon, k, v, note }) => (
             <div key={k} className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-3 py-2.5 text-center">
-              <dt className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><Icon className="h-5 w-5 shrink-0 text-[#ff5b6e]" />{k}{note && <span className="text-amber-300">· {note}</span>}</dt>
+              <dt className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><Icon className="h-5 w-5 shrink-0 text-[var(--team-accent)]" />{k}{note && <span className="text-amber-300">· {note}</span>}</dt>
               <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums sm:text-[26px]">{v}</dd>
             </div>
           ))}

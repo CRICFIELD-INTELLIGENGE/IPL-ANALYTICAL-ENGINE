@@ -39,6 +39,7 @@ import {
 import { searchPlayers, type PlayerSearchHit } from "@/lib/discovery-api";
 import { playerSlug } from "@/lib/aggregates";
 import { CricfieldLogo } from "@/components/cricfield-logo";
+import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export const TABS: {
@@ -232,6 +233,7 @@ export function TopBar() {
   const { theme } = useTeamTheme();
   const [search, setSearch] = useState(false);
   const [teamMenu, setTeamMenu] = useState(false);
+  const [alerts, setAlerts] = useState(false);
   const title = TITLES.find(([re]) => re.test(path))?.[1];
   const root = ROOTS.has(path);
   const onNotifications =
@@ -285,16 +287,21 @@ export function TopBar() {
           >
             <Search size={19} />
           </button>
-          <Link
-            href="/account?tab=notifications"
+          <button
+            type="button"
             className="cfm-icon relative"
             aria-label="Notifications"
-            aria-current={onNotifications ? "page" : undefined}
-            style={onNotifications ? { color: "var(--m-accent)" } : undefined}
+            aria-expanded={alerts}
+            style={onNotifications || alerts ? { color: "var(--m-accent)" } : undefined}
+            onClick={() => {
+              setSearch(false);
+              setTeamMenu(false);
+              setAlerts(true);
+            }}
           >
             <Bell size={19} />
             <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#020617]" />
-          </Link>
+          </button>
           <button
             type="button"
             className="cfm-nav-team"
@@ -340,7 +347,31 @@ export function TopBar() {
       </header>
       {teamMenu && <MobileNavTeamPanel onClose={() => setTeamMenu(false)} />}
       {search && <SearchSheet onClose={() => setSearch(false)} />}
+      {alerts && <AlertsSheet onClose={() => setAlerts(false)} />}
     </>
+  );
+}
+
+/** Latest sourced IPL 2027 desk updates; alert settings stay on the account page. */
+function AlertsSheet({ onClose }: { onClose: () => void }) {
+  const items = HUB_EVENTS.filter((e) => e.date).slice().sort((a, b) => b.date!.localeCompare(a.date!));
+  return (
+    <Sheet title="Notifications" onClose={onClose}>
+      <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0", display: "grid", gap: 8 }}>
+        {items.map((e) => (
+          <li key={e.id} style={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "10px 12px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, fontWeight: 800 }}>
+              <span>{e.title}</span>
+              <span style={{ fontSize: 11, opacity: 0.6, whiteSpace: "nowrap" }}>{e.date}</span>
+            </div>
+            <p style={{ margin: "4px 0 0", fontSize: 12, opacity: 0.75 }}>{e.note}</p>
+          </li>
+        ))}
+      </ul>
+      <Link href="/account?tab=notifications" onClick={onClose} style={{ display: "block", marginTop: 12, fontSize: 12, fontWeight: 700, color: "var(--m-accent)" }}>
+        Manage alerts →
+      </Link>
+    </Sheet>
   );
 }
 

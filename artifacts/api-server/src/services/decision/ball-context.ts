@@ -151,6 +151,15 @@ export function getBallColumns(): BallColumns {
       SELECT d.match_id mid, SUM(d.total_runs) runs FROM deliveries d
       JOIN innings i ON i.innings_id = d.innings_id WHERE i.innings_number = 1 GROUP BY d.match_id`).map((r) => [r.mid, r.runs]),
   );
+  // The warehouse leaves margin_type/margin_value empty; derive them from innings totals (ties and super overs stay null).
+  const derivedMargin = new Map<string, { mt: string; mv: number }>();
+  for (const r of queryAll<{ mid: string; w: number | null; b1: number; r1: number; b2: number; r2: number; w2: number }>(`
+      SELECT m.match_id mid, m.winner_id w, i1.batting_team_id b1, i1.runs r1, i2.batting_team_id b2, i2.runs r2, i2.wickets w2
+      FROM matches m JOIN innings i1 ON i1.match_id = m.match_id AND i1.innings_number = 1
+      JOIN innings i2 ON i2.match_id = m.match_id AND i2.innings_number = 2 WHERE m.winner_id IS NOT NULL`)) {
+    if (r.w === r.b2) derivedMargin.set(r.mid, { mt: "wickets", mv: 10 - r.w2 });
+    else if (r.w === r.b1 && r.r1 > r.r2) derivedMargin.set(r.mid, { mt: "runs", mv: r.r1 - r.r2 });
+  }
   const matches: MatchInfo[] = queryAll<{
     mid: string; season: string; date: string; venue: number; t1: number; t2: number; winner: number | null;
     mt: string | null; mv: number | null; tw: number | null; td: string | null;
@@ -163,8 +172,8 @@ export function getBallColumns(): BallColumns {
     team1: m.t1,
     team2: m.t2,
     winner: m.winner,
-    marginType: m.mt,
-    marginValue: m.mv,
+    marginType: m.mt ?? derivedMargin.get(m.mid)?.mt ?? null,
+    marginValue: m.mv ?? derivedMargin.get(m.mid)?.mv ?? null,
     tossWinner: m.tw,
     tossDecision: m.td,
     knockout: knockouts.has(m.mid),

@@ -826,7 +826,7 @@ export function teamSeasonSquad(teamIds: number[], season: number): TeamSeasonSq
   const squad: TeamSeasonSquad = {
     battingOrder: [...pos.entries()].map(([playerId, e]) => ({ playerId, avgPosition: e.sum / e.n, innings: e.n }))
       .sort((a, b) => a.avgPosition - b.avgPosition),
-    bowlers: [...bowl.entries()].map(([playerId, e]) => ({ playerId, overs: Math.round((e.balls / 6) * 10) / 10, matches: e.matches.size }))
+    bowlers: [...bowl.entries()].map(([playerId, e]) => ({ playerId, overs: Math.floor(e.balls / 6) + (e.balls % 6) / 10 /* cricket notation: 58 balls = 9.4 */, matches: e.matches.size }))
       .sort((a, b) => b.overs - a.overs),
   };
   squadCache.set(key, squad);

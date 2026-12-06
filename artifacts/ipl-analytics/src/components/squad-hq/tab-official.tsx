@@ -62,12 +62,12 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
   const active = players.filter(isActive);
   const committed = active.reduce((t, p) => t + (p.contractLakh ?? 0), 0);
   const counts = [
-    { label: "Retained", value: s?.retained != null ? s.retained - (s.tradedIn ?? 0) : null, icon: UserCheck, hue: "#34D399" },
-    { label: "Traded in", value: s?.tradedIn, icon: ArrowDownLeft, hue: "#38BDF8" },
-    { label: "Released", value: s?.released, icon: LogOut, hue: "#F43F5E" },
-    { label: "Traded out", value: s?.tradedOut, icon: ArrowUpRight, hue: "#FB923C" },
-    { label: "Indian", value: s?.indian, icon: Home, hue: "#A78BFA" },
-    { label: "Overseas", value: s?.overseas, icon: Globe2, hue: "#FACC15" },
+    { label: "Retained", value: s?.retained != null ? s.retained - (s.tradedIn ?? 0) : null, icon: UserCheck },
+    { label: "Traded in", value: s?.tradedIn, icon: ArrowDownLeft },
+    { label: "Released", value: s?.released, icon: LogOut },
+    { label: "Traded out", value: s?.tradedOut, icon: ArrowUpRight },
+    { label: "Indian", value: s?.indian, icon: Home },
+    { label: "Overseas", value: s?.overseas, icon: Globe2 },
   ];
   const Th = ({ k, children, right }: { k: SortKey; children: string; right?: boolean }) => (
     <th scope="col" className={`py-2 pr-2 ${right ? "text-right" : ""}`} aria-sort={sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
@@ -82,7 +82,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{counts.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value ?? "—"} hue={c.hue} />)}</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{counts.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value ?? "—"} />)}</div>
 
       <section className={panel} aria-label="Official roster">
         <Title right={
@@ -154,6 +154,10 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
             <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Purse remaining ({official?.purse.status ?? "—"})</dt><dd className="text-lg font-black tabular-nums">{formatPurse(official?.purse.valueLakh ?? null)}</dd></div>
           </dl>
           {official?.purse.hasDisagreement && <p className="mt-1 text-[11px] text-amber-300">Sources disagree on the purse.</p>}
+          <div className="mt-4 border-t border-[#1d3456] pt-3">
+            <Title right={<Link href="/retentions" className={btn}>Retention board <ExternalLink className="h-3 w-3" /></Link>}>Transactions</Title>
+            <div className="mt-2"><TradeLedger team={team} /></div>
+          </div>
         </section>
 
         <section className={panel} aria-label="Official XI preview">
@@ -163,11 +167,6 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
           </ol>
         </section>
       </div>
-
-      <section className={panel} aria-label="Transaction history">
-        <Title right={<Link href="/retentions" className={btn}>Retention board <ExternalLink className="h-3 w-3" /></Link>}>Transactions</Title>
-        <div className="mt-3"><TradeLedger team={team} /></div>
-      </section>
     </div>
   );
 }

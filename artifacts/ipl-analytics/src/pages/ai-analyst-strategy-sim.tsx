@@ -120,7 +120,7 @@ export default function StrategySimPage() {
                       <button key={b.playerId} aria-pressed={on}
                         onClick={() => setAttack((a) => { const cur = a ?? []; return on ? cur.filter((x) => x !== b.playerId) : cur.length < 8 ? [...cur, b.playerId] : cur; })}
                         className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${on ? "border-blue-400/60 bg-blue-500/20 text-white" : "border-white/10 bg-white/5 text-muted-foreground hover:text-white"}`}>
-                        {b.name} <span className="text-[10px] opacity-70">· {b.type} · {b.overs} ov</span>
+                        {b.name} <span className="text-[10px] opacity-70">{b.type !== "—" && `· ${b.type} `}· {b.overs} ov</span>
                       </button>
                     );
                   })}

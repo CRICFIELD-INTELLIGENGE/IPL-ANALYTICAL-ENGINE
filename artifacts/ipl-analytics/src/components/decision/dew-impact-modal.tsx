@@ -1,281 +1,163 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Droplets, Wind, Thermometer, Shield, ArrowRight, X, Sparkles,
-  Sliders, CheckCircle2, RotateCcw, AlertTriangle, CloudRain, Activity
-} from "lucide-react";
-import { Link } from "wouter";
+// Dew & Ball Wear — how a ground plays in the chase against the first innings.
+// There is no weather data in the warehouse, so dew is read from its effects:
+// chase results, second-innings scoring and the death-overs economy gap.
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Droplets, Loader2, X } from "lucide-react";
+import { fetchCatalog, fetchDewImpact, type DewGripLine, type DewImpactReport, type DewPhaseLine } from "@/lib/sim-api";
 
 interface DewImpactModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const VENUES = [
-  { id: "wankhede", name: "Wankhede Stadium, Mumbai", baseHumidity: 78, dewSeverity: "High", parShift: 16.4, coastal: true },
-  { id: "chepauk", name: "MA Chidambaram, Chennai", baseHumidity: 82, dewSeverity: "Severe", parShift: 14.8, coastal: true },
-  { id: "eden", name: "Eden Gardens, Kolkata", baseHumidity: 74, dewSeverity: "Moderate", parShift: 12.2, coastal: false },
-  { id: "chinnaswamy", name: "M. Chinnaswamy, Bengaluru", baseHumidity: 65, dewSeverity: "Low-Moderate", parShift: 9.6, coastal: false },
-  { id: "ahmedabad", name: "Narendra Modi Stadium, Ahmedabad", baseHumidity: 58, dewSeverity: "Low", parShift: 7.2, coastal: false },
-];
+const WINDOWS = [3, 5, 10, 20];
+const fmt = (x: number | null | undefined, d = 2) => (x === null || x === undefined ? "—" : x.toFixed(d));
+const signed = (x: number | null) => (x === null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(2)}`);
+
+function tossRead(r: DewImpactReport): { text: string; tone: string } {
+  const ci = r.chaseWinCi, lg = r.leagueChaseWinPct;
+  if (!ci || lg === null || r.decided < 8) return { text: "Too few decided matches here to call the toss.", tone: "text-white/70" };
+  if (ci[0] > lg) return { text: "Chasing sides win clearly more here than across the league.", tone: "text-emerald-300" };
+  if (ci[1] < lg) return { text: "Batting first wins clearly more here than across the league.", tone: "text-amber-300" };
+  return { text: "No clear toss edge: the chase record here is within normal variation of the league.", tone: "text-white/80" };
+}
+
+function gripRead(label: string, g: DewGripLine): string {
+  if (g.vsLeague === null || g.se === null || g.balls < 120) return `${label}: too little death-overs bowling here to judge (${Math.floor(g.balls / 6)} overs in the lighter innings).`;
+  const dir = g.vsLeague > 0 ? "dearer" : "cheaper";
+  const size = Math.abs(g.vsLeague).toFixed(2);
+  return g.beyondNoise
+    ? `${label} go ${size} runs an over ${dir} in the chase here than the league pattern, beyond sample noise.`
+    : `${label}: ${size} runs an over ${dir} in the chase than the league pattern, within sample noise (±${(2 * g.se).toFixed(2)}).`;
+}
+
+function PhaseRow({ label, a, b, pick }: { label: string; a: DewPhaseLine; b: DewPhaseLine; pick: (l: DewPhaseLine) => number | null }) {
+  const x = pick(a), y = pick(b);
+  return (
+    <td className="py-1.5 px-2 text-right tabular-nums" title={label}>
+      {fmt(x, 1)} <span className="text-white/40">→</span> {fmt(y, 1)}
+    </td>
+  );
+}
 
 export function DewImpactModal({ open, onOpenChange }: DewImpactModalProps) {
-  const [selectedVenueId, setSelectedVenueId] = useState("chepauk");
-  const [tossDecision, setTossDecision] = useState<"chase" | "defend">("chase");
-  const [humidity, setHumidity] = useState(82);
-  const [phase, setPhase] = useState<"pp" | "middle" | "death">("death");
+  const catalog = useQuery({ queryKey: ["decision-catalog"], queryFn: fetchCatalog, staleTime: 60 * 60_000, retry: 1, enabled: open });
+  const venues = (catalog.data?.venues ?? []).filter((v) => v.lastSeason >= (catalog.data?.latestSeason ?? 0) - 1);
+  const [venue, setVenue] = useState("");
+  const [years, setYears] = useState(5);
+  useEffect(() => { if (!venue && venues.length) setVenue(venues[0].key); }, [venue, venues]);
+  const report = useQuery({ queryKey: ["dew-impact", venue, years], queryFn: () => fetchDewImpact(venue, years), enabled: open && !!venue, retry: 1 });
 
-  const venue = VENUES.find((v) => v.id === selectedVenueId) || VENUES[1];
-
-  // Dynamic calculations based on humidity, phase, and venue
-  const dewProbability = Math.min(98, Math.max(15, Math.round(humidity * 1.15 - 5)));
-  const gripIndex = phase === "pp" ? 0.92 : phase === "middle" ? 0.76 : Math.max(0.28, Number((1 - (humidity / 100) * 0.72).toFixed(2)));
-  const boundaryRiskMultiplier = Number((1 + (humidity / 100) * (phase === "death" ? 0.42 : phase === "middle" ? 0.22 : 0.08)).toFixed(2));
-  const parDelta = Number(((venue.parShift * (humidity / 80)) * (tossDecision === "chase" ? 1 : -0.85)).toFixed(1));
-  const spinTurnLossDeg = Number(((humidity / 80) * (phase === "death" ? 2.8 : 1.4)).toFixed(1));
-  const yorkerMarginReductionMm = Math.round((humidity / 80) * (phase === "death" ? 44 : 22));
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onOpenChange(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onOpenChange]);
 
   if (!open) return null;
+  const r = report.data;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          transition={{ duration: 0.25 }}
-          className="relative w-full max-w-4xl bg-gradient-to-b from-[#0B1224] via-[#070B18] to-[#04060E] border border-sky-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden"
-        >
-          {/* Ambient glow decoration */}
-          <div className="absolute top-0 right-0 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md overflow-y-auto" onClick={() => onOpenChange(false)}>
+      <div role="dialog" aria-modal="true" aria-labelledby="dew-title" onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-4xl bg-gradient-to-b from-[#0B1224] to-[#04060E] border border-sky-500/30 rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <button onClick={() => onOpenChange(false)} aria-label="Close"
+          className="absolute top-4 right-4 p-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 hover:text-white">
+          <X className="w-4 h-4" />
+        </button>
 
-          {/* Close button */}
-          <button
-            onClick={() => onOpenChange(false)}
-            className="absolute top-5 right-5 p-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition-colors text-white/60 hover:text-white cursor-pointer z-10"
-            title="Close simulator"
-          >
-            <X className="w-4 h-4" />
-          </button>
+        <h2 id="dew-title" className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 pr-10">
+          <Droplets className="w-6 h-6 text-sky-400" /> Dew &amp; Ball Wear
+        </h2>
+        <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-2xl">
+          How a ground plays in the chase compared with the first innings, from every full-length IPL match there.
+        </p>
 
-          {/* Header */}
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 font-mono text-[9px] font-black uppercase tracking-wider">
-              VENUE & BALL DECAY · PHASE 4 · 12
-            </span>
-            <span className="text-[10px] font-mono text-white/40">Real-Time Telemetry Matrix</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
-            <Droplets className="w-7 h-7 text-sky-400 animate-pulse" />
-            Dew & Ball Wear Impact Matrix
-          </h2>
-          <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-2xl leading-relaxed">
-            Simulate pitch degradation, seam wear, and dew boundary risk across innings phases to optimize toss decisions and over splits.
-          </p>
-
-          {/* 3 Core Highlight Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5">
-            <div className="p-3.5 rounded-2xl bg-black/40 border border-sky-500/25 flex flex-col justify-between">
-              <span className="text-[9px] font-mono uppercase tracking-wider text-white/40">DEW PROBABILITY</span>
-              <div className="text-2xl font-black text-sky-400 mt-1">
-                {dewProbability}%
-                <span className="text-[10px] text-white/40 font-normal ml-1.5 font-mono">Live Sensor</span>
-              </div>
-              <span className="text-[10px] text-white/60 mt-1 font-medium">Relative humidity sync active</span>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-black/40 border border-teal-500/25 flex flex-col justify-between">
-              <span className="text-[9px] font-mono uppercase tracking-wider text-white/40">INNINGS DELTA</span>
-              <div className="text-2xl font-black text-teal-400 mt-1">
-                {parDelta > 0 ? `+${parDelta}` : parDelta}
-                <span className="text-[10px] text-white/40 font-normal ml-1.5 font-mono">Par Score</span>
-              </div>
-              <span className="text-[10px] text-white/60 mt-1 font-medium">
-                {tossDecision === "chase" ? "Chasing advantage gained" : "Defending penalty incurred"}
-              </span>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-black/40 border border-amber-500/25 flex flex-col justify-between">
-              <span className="text-[9px] font-mono uppercase tracking-wider text-white/40">GRIP INDEX</span>
-              <div className="text-2xl font-black text-amber-400 mt-1">
-                {gripIndex}
-                <span className="text-[10px] text-white/40 font-normal ml-1.5 font-mono">/ 1.00</span>
-              </div>
-              <span className="text-[10px] text-white/60 mt-1 font-medium">
-                {phase === "death" ? "Overs 14–20 Wet Seam" : phase === "middle" ? "Overs 7–13 Ball Soft" : "Overs 1–6 Dry Seam"}
-              </span>
-            </div>
-          </div>
-
-          {/* Interactive Simulation Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-            {/* Left Column Controls */}
-            <div className="space-y-3.5">
-              {/* Venue Selector */}
-              <div>
-                <label className="text-[10px] font-mono font-bold text-white/50 uppercase tracking-wider block mb-1.5">
-                  Stadium & Microclimate Zone
-                </label>
-                <select
-                  value={selectedVenueId}
-                  onChange={(e) => {
-                    setSelectedVenueId(e.target.value);
-                    const v = VENUES.find((item) => item.id === e.target.value);
-                    if (v) setHumidity(v.baseHumidity);
-                  }}
-                  className="w-full bg-slate-900/90 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-400"
-                >
-                  {VENUES.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.dewSeverity} Dew)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Toss Decision Selector */}
-              <div>
-                <label className="text-[10px] font-mono font-bold text-white/50 uppercase tracking-wider block mb-1.5">
-                  Toss Decision Optimization
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setTossDecision("chase")}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                      tossDecision === "chase"
-                        ? "bg-teal-500/20 text-teal-300 border-teal-500/40 shadow-sm"
-                        : "bg-white/[0.03] text-white/50 border-white/5 hover:text-white"
-                    }`}
-                  >
-                    Bowl First (Chase Dew)
-                  </button>
-                  <button
-                    onClick={() => setTossDecision("defend")}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                      tossDecision === "defend"
-                        ? "bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-sm"
-                        : "bg-white/[0.03] text-white/50 border-white/5 hover:text-white"
-                    }`}
-                  >
-                    Bat First (Set Target)
-                  </button>
-                </div>
-              </div>
-
-              {/* Humidity Slider */}
-              <div>
-                <div className="flex items-center justify-between text-[10px] font-mono mb-1">
-                  <span className="text-white/50 uppercase">Relative Humidity Sensor</span>
-                  <span className="text-sky-400 font-bold">{humidity}% RH</span>
-                </div>
-                <input
-                  type="range"
-                  min="40"
-                  max="95"
-                  value={humidity}
-                  onChange={(e) => setHumidity(Number(e.target.value))}
-                  className="w-full accent-sky-400 cursor-pointer"
-                />
-                <div className="flex justify-between text-[8px] font-mono text-white/30 mt-0.5">
-                  <span>Dry (40%)</span>
-                  <span>Average (65%)</span>
-                  <span>Heavy Moisture (95%)</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Phase Telemetry & Seam Degradation */}
-            <div className="space-y-3.5 flex flex-col justify-between">
-              <div>
-                <label className="text-[10px] font-mono font-bold text-white/50 uppercase tracking-wider block mb-1.5">
-                  Innings Phase & Seam State
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: "pp", label: "Overs 1–6", sub: "Powerplay" },
-                    { id: "middle", label: "Overs 7–13", sub: "Middle Spin" },
-                    { id: "death", label: "Overs 14–20", sub: "Heavy Dew" },
-                  ].map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setPhase(p.id as any)}
-                      className={`p-2 rounded-xl text-center border transition-all cursor-pointer ${
-                        phase === p.id
-                          ? "bg-sky-500/20 text-white border-sky-400/50 shadow-sm"
-                          : "bg-white/[0.03] text-white/50 border-white/5 hover:text-white"
-                      }`}
-                    >
-                      <div className="text-[11px] font-black">{p.label}</div>
-                      <div className="text-[8px] text-white/40 font-mono mt-0.5">{p.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Live Degradation Matrix Box */}
-              <div className="p-3.5 rounded-2xl bg-black/60 border border-white/10 space-y-2">
-                <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider">
-                  Live Ball Decay Telemetry
-                </div>
-                <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-white/5">
-                  <div>
-                    <span className="text-[8px] uppercase font-mono text-white/40 block">Boundary Multiplier</span>
-                    <span className="text-xs font-black text-rose-400">×{boundaryRiskMultiplier}</span>
-                  </div>
-                  <div>
-                    <span className="text-[8px] uppercase font-mono text-white/40 block">Spin Deviation Loss</span>
-                    <span className="text-xs font-black text-amber-400">−{spinTurnLossDeg}°</span>
-                  </div>
-                  <div>
-                    <span className="text-[8px] uppercase font-mono text-white/40 block">Yorker Error Margin</span>
-                    <span className="text-xs font-black text-sky-400">−{yorkerMarginReductionMm}mm</span>
-                  </div>
-                </div>
-
-                <div className="mt-2 pt-2 border-t border-white/5 text-[10px] text-white/70 flex items-start gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                  <span>
-                    {phase === "death"
-                      ? "Tactical directive: Wet seam reduces ball drag. Pivot spinners to defensive hard lengths; reserve express cross-seam for overs 17–19."
-                      : "Tactical directive: Grip window still stable. Exploit full length and wrist spin drift before dew settles after 8:45 PM IST."}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Actions */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 pt-4 border-t border-white/10">
-            <div className="flex items-center gap-2 text-xs font-mono text-white/50">
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-sky-300">#DewFactor</span>
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-teal-300">#TossOptimization</span>
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-amber-300">#GripIndex</span>
-            </div>
-
-            <div className="flex items-center gap-2.5 w-full sm:w-auto">
-              <button
-                onClick={() => onOpenChange(false)}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-white/15 text-white/70 hover:text-white hover:bg-white/5 text-xs font-bold transition-all cursor-pointer"
-              >
-                Close Matrix
-              </button>
-              <Link
-                href="/ai-analyst/strategy-sim"
-                onClick={() => onOpenChange(false)}
-                className="flex-1 sm:flex-none"
-              >
-                <button className="w-full px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-black font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2 cursor-pointer">
-                  <span>Open Full Strategy Sim</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+        <div className="flex flex-wrap gap-3 mt-4">
+          <label className="text-[11px] text-white/60 flex flex-col gap-1 min-w-0 flex-1 sm:flex-none sm:w-72">
+            Ground
+            <select value={venue} onChange={(e) => setVenue(e.target.value)}
+              className="bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 text-sm text-white">
+              {venues.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+          </label>
+          <div className="text-[11px] text-white/60 flex flex-col gap-1">
+            Seasons
+            <div className="flex gap-1">
+              {WINDOWS.map((w) => (
+                <button key={w} aria-pressed={years === w} onClick={() => setYears(w)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs border ${years === w ? "border-sky-400/60 bg-sky-500/20 text-white" : "border-white/10 bg-white/5 text-white/60 hover:text-white"}`}>
+                  {w === 20 ? "All" : `Last ${w}`}
                 </button>
-              </Link>
+              ))}
             </div>
           </div>
-        </motion.div>
+        </div>
+
+        {(catalog.isLoading || report.isLoading) && <div className="py-12 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-sky-400" /></div>}
+        {(catalog.isError || report.isError) && <p className="py-8 text-sm text-rose-300">Could not load this ground. Try another, or reload.</p>}
+
+        {r && (
+          <div className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 rounded-2xl bg-black/40 border border-sky-500/25">
+                <div className="text-[10px] uppercase tracking-wider text-white/40">Chasing side won</div>
+                <div className="text-2xl font-black text-sky-300 mt-1">{fmt(r.chaseWinPct, 0)}%</div>
+                <div className="text-[11px] text-white/60 mt-1">{r.chaseWins} of {r.decided} · league {fmt(r.leagueChaseWinPct, 0)}%</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-black/40 border border-teal-500/25">
+                <div className="text-[10px] uppercase tracking-wider text-white/40">Toss winners chose to field</div>
+                <div className="text-2xl font-black text-teal-300 mt-1">{fmt(r.tossFieldPct, 0)}%</div>
+                <div className="text-[11px] text-white/60 mt-1">Toss winner won {fmt(r.tossWinnerWonPct, 0)}% of games</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-black/40 border border-amber-500/25">
+                <div className="text-[10px] uppercase tracking-wider text-white/40">Death spin, chase vs first innings</div>
+                <div className="text-2xl font-black text-amber-300 mt-1">{signed(r.grip.spin.delta)}</div>
+                <div className="text-[11px] text-white/60 mt-1">runs an over · league {signed(r.grip.spin.leagueDelta)}</div>
+              </div>
+            </div>
+
+            <ul className="space-y-1.5 text-sm">
+              {(() => { const t = tossRead(r); return <li className={t.tone}>{t.text}</li>; })()}
+              <li className={r.grip.spin.beyondNoise ? "text-amber-300" : "text-white/80"}>{gripRead("Spinners at the death", r.grip.spin)}</li>
+              <li className={r.grip.pace.beyondNoise ? "text-amber-300" : "text-white/80"}>{gripRead("Pacers at the death", r.grip.pace)}</li>
+            </ul>
+
+            <div className="overflow-x-auto rounded-xl border border-white/10">
+              <table className="w-full text-xs text-white/85 min-w-[560px]">
+                <thead>
+                  <tr className="text-[10px] uppercase tracking-wider text-white/45 border-b border-white/10">
+                    <th className="text-left py-2 px-2 font-semibold">1st → 2nd innings</th>
+                    <th className="text-right py-2 px-2 font-semibold">Run rate</th>
+                    <th className="text-right py-2 px-2 font-semibold">Boundary %</th>
+                    <th className="text-right py-2 px-2 font-semibold">Balls / wicket</th>
+                    <th className="text-right py-2 px-2 font-semibold">Spin econ</th>
+                    <th className="text-right py-2 px-2 font-semibold">Pace econ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.phases.map((p) => (
+                    <tr key={p.key} className="border-b border-white/5 last:border-0">
+                      <td className="py-1.5 px-2">{p.label}</td>
+                      <PhaseRow label="Run rate" a={p.first} b={p.second} pick={(l) => l.runRate} />
+                      <PhaseRow label="Boundary %" a={p.first} b={p.second} pick={(l) => l.boundaryPct} />
+                      <PhaseRow label="Balls per wicket" a={p.first} b={p.second} pick={(l) => l.ballsPerWicket} />
+                      <PhaseRow label="Spin economy" a={p.first} b={p.second} pick={(l) => l.spinEconomy} />
+                      <PhaseRow label="Pace economy" a={p.first} b={p.second} pick={(l) => l.paceEconomy} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-[11px] text-white/45">
+              {r.venue} · {r.seasons[0]}–{r.seasons[1]} · {r.matches} matches. No weather data: dew is read from how the chase plays, so other causes (pitch wear, chasing tactics) are in the same numbers.
+            </p>
+          </div>
+        )}
       </div>
-    </AnimatePresence>
+    </div>
   );
 }

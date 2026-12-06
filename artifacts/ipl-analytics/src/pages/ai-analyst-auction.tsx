@@ -166,7 +166,7 @@ function Row({ r, view, withFit, open, onToggle }: { r: AuctionRow; view: Auctio
         <td className="py-2 px-2 text-xs min-w-[150px]">
           {r.lastSale ? <div>{r.lastSale.season} {r.lastSale.team} · {money(r.lastSale.price)}</div> : <div className="text-muted-foreground">No auction fee on record</div>}
           {r.contract && <div className={`text-[11px] ${/kept/i.test(r.contract) ? "text-emerald-300" : /risk/i.test(r.contract) ? "text-rose-300" : "text-amber-200"}`} title="Provisional retention index, not a probability">{r.contract}</div>}
-          {r.retentionPick && <div className="text-[11px] text-muted-foreground">CRICFIELD Pick {r.retentionPick.index.toFixed(0)}/100 · {r.retentionPick.category}</div>}
+          {r.retentionPick?.index != null && <div className="text-[11px] text-muted-foreground">CRICFIELD Pick {r.retentionPick.index.toFixed(0)}/100 · {r.retentionPick.category}</div>}
         </td>
       )}
     </tr>

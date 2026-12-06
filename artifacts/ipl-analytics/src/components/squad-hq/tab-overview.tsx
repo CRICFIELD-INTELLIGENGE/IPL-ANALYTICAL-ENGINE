@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, ArrowRight, CheckCircle2, Compass, Crosshair, Gavel, History, Search } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Compass, Crosshair, Gauge, Gavel, Search } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { GAP_ORDER, isActive, NEED_TO_REGISTRY, needClass, projectedXi, tacticalCoverage, type RoleCoverage } from "@/lib/squad-hq-model";
@@ -147,7 +147,7 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
             { href: `/auction?team=${team}`, icon: Compass, t: "Auction Intelligence", d: "Plan, lots and price model" },
             { href: `/auction-arena`, icon: Gavel, t: "Auction Arena", d: "Play the auction" },
             { href: `/tactics?team=${team}`, icon: Crosshair, t: "Tactical Board", d: "Match-ups and line-ups" },
-            { href: `/retentions`, icon: History, t: "Retentions", d: "Decisions, trades and sources" },
+            { href: `/pressurelab`, icon: Gauge, t: "Pressure Lab", d: "Who performs under pressure" },
           ].map(({ href, icon: Icon, t, d }) => (
             <Link key={t} href={href} className="group flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-3 hover:border-white/30">
               <Icon className="h-5 w-5 shrink-0 text-[var(--team-accent)]" />

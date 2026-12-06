@@ -10,6 +10,7 @@
 //   GET  /api/replay/matches?q=                Phase 3 — Decision Replay: match search
 //   GET  /api/replay/:matchId                  Phase 3 — decision points of a chase
 //   GET  /api/opposition?team=&opponent=       Phase 3 — Opposition Exploit Map
+//   GET  /api/dew-impact?venue=&years=         Dew & Ball Wear — second-innings effect at a ground
 //   GET  /api/tactics/matchup?team=&opponent=  Tactical Board — Team vs Team Matchup Centre
 //   GET  /api/pool/:id?side=&window=           Phase 4 — Player Pool Graph
 //   GET  /api/squad-dna/teams                  Phase 4 — Squad DNA franchise list
@@ -34,6 +35,7 @@ import { simulateStrategy } from "../services/decision/strategy-sim";
 import { altMatchDetail, listAltMatches, simulateAlternate } from "../services/decision/alt-universe";
 import { buildReplay, chaseCurve, listReplayMatches } from "../services/decision/decision-replay";
 import { buildOppositionMap, profileVenue } from "../services/decision/opposition-map";
+import { buildDewImpact } from "../services/decision/dew-impact";
 import { buildTeamMatchup } from "../services/decision/team-matchup";
 import { poolGraph } from "../services/decision/player-pool";
 import { compareSquads, squadProfile, squadTeams } from "../services/decision/squad-dna";
@@ -70,7 +72,7 @@ function fail(res: Response, err: unknown): void {
   const msg = err instanceof Error ? err.message : String(err);
   const known: Record<string, number> = {
     unknown_team: 404, same_team: 400, squad_unavailable: 422, innings_not_found: 404,
-    innings_already_over: 422, unknown_bowling_type: 400,
+    innings_already_over: 422, unknown_bowling_type: 400, unknown_venue: 404,
   };
   if (!known[msg]) logger.error({ errorType: err instanceof Error ? err.name : "Error" }, "Decision request failed");
   res.status(known[msg] ?? 500).json({ error: known[msg] ? msg : "internal_error" });
@@ -219,6 +221,13 @@ router.get("/opposition", (req: Request, res: Response): void => {
   }).safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.issues);
   try { res.json(buildOppositionMap(parsed.data)); } catch (err) { fail(res, err); }
+});
+
+router.get("/dew-impact", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ venue: z.string().min(1), years: z.coerce.number().int().min(1).max(20).default(5) }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(buildDewImpact(parsed.data.venue, parsed.data.years)); } catch (err) { fail(res, err); }
 });
 
 /* ─── Tactical Board: Team vs Team Matchup Centre ────────────────────────── */

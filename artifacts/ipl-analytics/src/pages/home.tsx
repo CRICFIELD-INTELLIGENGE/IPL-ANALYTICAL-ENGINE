@@ -283,7 +283,7 @@ export default function HomePage() {
       .filter((t) => typeof t.purse.valueLakh === "number" && t.purse.valueLakh > 0)
       .slice()
       .sort((a, b) => (b.purse.valueLakh ?? 0) - (a.purse.valueLakh ?? 0))
-      .slice(0, 3);
+      .slice(0, 4);
   }, [officialLeagueQuery.data]);
   const maxPurseLakh = purseTop3[0]?.purse.valueLakh ?? 12000;
 
@@ -342,8 +342,8 @@ export default function HomePage() {
     : auctionFinished
     ? "Complete"
     : auctionEvent?.status === "confirmed"
-    ? "Confirmed · Dec 16"
-    : "Reported · Dec 16";
+    ? "Dec 16"
+    : "Dec 16";
 
   return (
     <Layout hideRightPanel>
@@ -572,6 +572,26 @@ export default function HomePage() {
             </div>
           </section>
 
+          {/* AUCTION GAME (desktop): below Explore IPL 2027 coverage */}
+          <Link
+            href="/auction-arena"
+            className="hidden lg:flex relative overflow-hidden rounded-[24px] border border-white/10 bg-[#081322] shadow-2xl group items-center gap-5 p-6 min-h-[150px]"
+          >
+            <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081322] via-[#081322]/80 to-transparent" />
+            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#00D2FF]/40 bg-[#00D2FF]/10 text-[#00D2FF]">
+              <Gavel size={26} />
+            </div>
+            <div className="relative min-w-0 flex-1">
+              <span className="text-[10px] font-mono font-black uppercase tracking-wider text-[#00D2FF]">Auction Game</span>
+              <h3 className="mt-1 text-xl font-black text-white leading-tight">Run your franchise's IPL 2027 auction</h3>
+              <p className="mt-1 text-xs text-slate-300">Bid against rival franchises and build your squad within the purse.</p>
+            </div>
+            <span className="relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#00D2FF] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-950 transition-all group-hover:bg-[#00D2FF]/90">
+              Play now <ArrowRight size={14} />
+            </span>
+          </Link>
+
           {/* ═════════════════════════════════════════════════════════════════════
               SECTION 3: FEATURED EDITORIAL, RETENTION TRACKER & AUCTION PURSE WATCH
           ═════════════════════════════════════════════════════════════════════ */}
@@ -704,10 +724,6 @@ export default function HomePage() {
                         <span className="font-mono font-bold text-white">{officialRoom.summary.overseas}</span>
                       </div>
                     </div>
-
-                    <p className="text-[10px] font-mono text-slate-500">
-                      Official records · Updated {officialRoom.reviewedAt}
-                    </p>
                   </div>
                 ) : (
                   <div className="mt-5 rounded-xl border border-white/10 bg-[#0D1B2E] p-4 text-xs text-slate-400 space-y-1.5">
@@ -742,7 +758,7 @@ export default function HomePage() {
 
                 {officialLeagueQuery.isPending ? (
                   <div className="space-y-3 mt-4">
-                    {[1, 2, 3].map((i) => (
+                    {[1, 2, 3, 4].map((i) => (
                       <div key={i} className="h-16 rounded-2xl bg-white/5 animate-pulse" />
                     ))}
                   </div>
@@ -786,11 +802,6 @@ export default function HomePage() {
                         </div>
                       );
                     })}
-                    {officialLeagueQuery.data?.reviewedAt && (
-                      <p className="text-[10px] font-mono text-slate-500 pt-1">
-                        Verified purse ledger · {officialLeagueQuery.data.reviewedAt}
-                      </p>
-                    )}
                   </div>
                 ) : (
                   <div className="mt-4 rounded-2xl border border-white/10 bg-[#0D1B2E] p-4 text-xs text-slate-400 space-y-1.5">

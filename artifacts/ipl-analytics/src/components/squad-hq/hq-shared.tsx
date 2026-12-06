@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import type { ComponentType, ReactNode } from "react";
 import { GAP_TONE, type DnaFile, type GapClass } from "@/lib/squad-hq-model";
 
-// Tactical Board palette: panel #0a1629/#0d1c33, line #1d3456, red #e3263d.
+// Tactical Board palette (panel #0a1629/#0d1c33, line #1d3456); accents follow the selected team.
 export const panel = "rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] p-4 min-w-0 shadow-[0_6px_24px_#0005]";
 export const h3 = "text-[13px] font-extrabold uppercase tracking-[1px] text-[#e8eef7]";
 export const btn = "inline-flex items-center gap-1.5 rounded-md border border-[#2a4468] bg-[#081325]/60 px-2.5 py-1.5 text-[12px] font-bold text-[#dbe4f0] hover:border-[#3aa8ff]/60 hover:text-white disabled:opacity-40 disabled:pointer-events-none";
-export const btnHi = "inline-flex items-center gap-1.5 rounded-md bg-[#e3263d] px-3 py-1.5 text-[12px] font-extrabold text-white hover:bg-[#f0324a] disabled:opacity-40";
+export const btnHi = "inline-flex items-center gap-1.5 rounded-md bg-[var(--team-accent)] px-3 py-1.5 text-[12px] font-extrabold text-[var(--team-ink,#fff)] hover:brightness-110 disabled:opacity-40";
 export const sel = "rounded-md border border-[#2a4468] bg-[#081325] px-2.5 py-1.5 text-[12px] text-[#e8eef7]";
 
 export function useRoleDna() {
@@ -67,11 +67,11 @@ export const COMPOSITION = [
 
 export const GAP_HEX: Record<GapClass, string> = { Critical: "#F43F5E", High: "#FB923C", Upgrade: "#FACC15", Backup: "#38BDF8", Covered: "#34D399", "Insufficient evidence": "#64748B" };
 
-/** Tactical Board KPI card: icon + label head, big centred value. `hue` tints the icon. */
-export function StatTile({ icon: Icon, label, value, hue }: { icon: ComponentType<{ className?: string }>; label: string; value: ReactNode; hue: string }) {
+/** Tactical Board KPI card: icon + label head, big centred value; the icon takes the team colour. */
+export function StatTile({ icon: Icon, label, value }: { icon: ComponentType<{ className?: string }>; label: string; value: ReactNode }) {
   return (
     <div className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-3 py-2.5 text-center">
-      <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><span style={{ color: hue }}><Icon className="h-5 w-5" /></span><span className="truncate">{label}</span></div>
+      <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><span className="text-[var(--team-accent)]"><Icon className="h-5 w-5" /></span><span className="truncate">{label}</span></div>
       <div className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white">{value}</div>
     </div>
   );
