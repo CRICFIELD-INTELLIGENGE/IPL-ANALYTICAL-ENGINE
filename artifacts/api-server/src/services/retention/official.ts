@@ -2,6 +2,7 @@
 // snapshot, ballots or frozen predictions. Statistics still come from getSnapshot.
 import { z } from "zod";
 import releaseJson from "../../../data/retention/official-2027.json";
+import squadRolesJson from "../../../data/retention/squad-roles-2027.json";
 import { getSnapshot, type Snapshot, type SnapshotPlayer } from "../intelligence/service";
 import { TEAMS, type Team } from "../intelligence/schema";
 import { readLedger, SQUAD_CHANGING, type LedgerEntry } from "./ledger";
@@ -76,13 +77,18 @@ export function scoutLink(team: string, role: string, phase = "all", discipline 
 }
 const canonical = (name: string, data: OfficialRelease) => data.identities[name]?.canonicalId ?? data.aliases[name] ?? null;
 const verification = (ids: string[], data: OfficialRelease): Verification => ids.some(id=>data.sources[id]?.official) ? "verified" : "reported";
+// Official iplt20.com squad grouping and bowling style per player (see the file's description).
+const squadRoles = squadRolesJson.players as Record<string, { role: string | null; bowlingStyle: string | null }>;
 function group(p?: SnapshotPlayer, role?: string | null, style?: string | null) {
-  const r = p?.role ?? role;
+  const r = role ?? p?.role;
   if (r === "wicketkeeper" || /keeper/i.test(r ?? "")) return "wicketkeeper";
   if (r === "all-rounder" || /allround|all.round/i.test(r ?? "")) return "all-rounder";
   if (r === "batter" || /batsman/i.test(r ?? "")) return "batter";
-  if (p?.candidate.bowlingType === "spin" || /spin|break|orthodox/i.test(style ?? "")) return "spin";
-  if (p?.candidate.bowlingType === "pace" || /pace|fast|medium/i.test(style ?? "")) return "pace";
+  // The listed bowling style wins; the model's bowlingType only fills in when no style is known.
+  if (/spin|break|orthodox|googly|chinaman/i.test(style ?? "")) return "spin";
+  if (/pace|fast|medium/i.test(style ?? "")) return "pace";
+  if (p?.candidate.bowlingType === "spin") return "spin";
+  if (p?.candidate.bowlingType === "pace") return "pace";
   return r === "bowler" ? "bowler" : "unknown";
 }
 
@@ -104,7 +110,10 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
     const decision = trade && r.decision === "retained" ? "traded_in" : r.decision;
     const sources = trade ? trade.sources : src(r.ids);
     const availability = data.availability.find(a=>canonical(a.name,data) === id && id !== null || a.name === r.name);
-    const g = group(p,identity?.role,identity?.bowlingStyle);
+    const official = squadRoles[r.name];
+    // iplt20.com lists only first-choice keepers as keepers; keep the model's keeper tag so keeping cover isn't undercounted.
+    const role = official?.role === "batter" && p?.role === "wicketkeeper" ? "wicketkeeper" : official?.role ?? p?.role ?? identity?.role ?? null;
+    const g = group(p, role, official?.bowlingStyle ?? identity?.bowlingStyle);
     const battingSlot = p?.candidate.battingSlot;
     const phaseBalls = p?.retentionV2?.seasons.reduce((a,s)=>a.map((v,i)=>v+(s.phaseBallsBowled[i]??0)),[0,0,0]) ?? [0,0,0];
     const bowling = g === "pace" || g === "spin" || g === "bowler";
@@ -113,7 +122,7 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
     return {
       id:id ?? `unresolved:${r.name}`,canonicalId:id,name:r.name,identityStatus:id ? "matched" : "unresolved",team,decision,
       verification:trade ? "verified" as Verification : verification(r.ids,data),announcedOn:trade?.announcedOn ?? data.announcedOn,sources,
-      role:p?.role ?? identity?.role ?? null,group:g,country:identity?.country ?? null,overseas:identity?.overseas ?? p?.overseas ?? null,
+      role,group:g,country:identity?.country ?? null,overseas:identity?.overseas ?? p?.overseas ?? null,
       contractLakh:t.contracts?.[r.name] ?? trade?.feeLakh ?? (decision === "retained" || decision === "traded_in" ? p?.contractLakh ?? null : null),contractStatus:t.contracts?.[r.name] != null || trade?.feeLakh != null ? "verified" : (decision === "retained" || decision === "traded_in") && p?.contractLakh != null ? "carried_forward" : "unavailable",historicalContractLakh:p?.contractLakh ?? null,
       trade:trade ? {from:trade.from,to:trade.to,feeLakh:trade.feeLakh} : null,
       availability:availability ? {...availability,sources:src(availability.sources),verification:verification(availability.sources,data)} : {status:"unknown",note:"Availability has not been verified.",sources:[],verification:"unavailable"},

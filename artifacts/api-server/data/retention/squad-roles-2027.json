@@ -1,0 +1,1924 @@
+{
+ "description": "Player role and bowling style for the 2027 retention room. role = the group the player is listed under on iplt20.com squad pages (season 2026; the 2027 tab was empty on 2026-12-07). bowlingStyle = official-2027 identities, else Hammer XI (copied from iplt20 profiles).",
+ "fetchedOn": "2026-12-07",
+ "sources": {
+  "roles": "https://www.iplt20.com/teams/<team>/squad?season=2026",
+  "styles": [
+   "data/retention/official-2027.json identities",
+   "data/auction-2027/external/hammer-xi/hub-2027.raw.json"
+  ]
+ },
+ "players": {
+  "Ruturaj Gaikwad": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ruturaj Gaikwad",
+   "iplTeam2026": "CSK"
+  },
+  "Sanju Samson": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Sanju Samson",
+   "iplTeam2026": "CSK"
+  },
+  "Ayush Mhatre": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ayush Mhatre",
+   "iplTeam2026": "CSK"
+  },
+  "Urvil Patel": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Urvil Patel",
+   "iplTeam2026": "CSK"
+  },
+  "Dewald Brevis": {
+   "role": "batter",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Dewald Brevis",
+   "iplTeam2026": "CSK"
+  },
+  "Liam Livingstone": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak, Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Liam Livingstone",
+   "iplTeam2026": "SRH"
+  },
+  "Jack Edwards": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Jack Edwards",
+   "iplTeam2026": "SRH"
+  },
+  "Akeal Hosein": {
+   "role": "bowler",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Akeal Hosein",
+   "iplTeam2026": "CSK"
+  },
+  "Noor Ahmad": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Wrist spin",
+   "styleSource": "official-2027 identities",
+   "iplName": "Noor Ahmad",
+   "iplTeam2026": "CSK"
+  },
+  "Kartik Sharma": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Kartik Sharma",
+   "iplTeam2026": "CSK"
+  },
+  "Shivam Dube": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shivam Dube",
+   "iplTeam2026": "CSK"
+  },
+  "Gurjapneet Singh": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Gurjapneet Singh",
+   "iplTeam2026": "CSK"
+  },
+  "Anshul Kamboj": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Anshul Kamboj",
+   "iplTeam2026": "CSK"
+  },
+  "Sarfaraz Khan": {
+   "role": "batter",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sarfaraz Khan",
+   "iplTeam2026": "CSK"
+  },
+  "Jamie Overton": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jamie Overton",
+   "iplTeam2026": "CSK"
+  },
+  "Mukesh Choudhary": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mukesh Choudhary",
+   "iplTeam2026": "CSK"
+  },
+  "Rahul Chahar": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rahul Chahar",
+   "iplTeam2026": "CSK"
+  },
+  "Ramakrishna Ghosh": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ramakrishna Ghosh",
+   "iplTeam2026": "CSK"
+  },
+  "Shreyas Gopal": {
+   "role": "all-rounder",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shreyas Gopal",
+   "iplTeam2026": "CSK"
+  },
+  "MS Dhoni": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mahendra Singh Dhoni",
+   "iplTeam2026": "CSK"
+  },
+  "Prashant Veer": {
+   "role": "batter",
+   "bowlingStyle": "LEFT ARM Slow Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Prashant Veer",
+   "iplTeam2026": "CSK"
+  },
+  "Spencer Johnson": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Spencer Johnson",
+   "iplTeam2026": "CSK"
+  },
+  "Akash Madhwal": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Akash Madhwal",
+   "iplTeam2026": "CSK"
+  },
+  "Aman Khan": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Aman Khan",
+   "iplTeam2026": "CSK"
+  },
+  "Dian Forrester": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Dian Forrester",
+   "iplTeam2026": "CSK"
+  },
+  "Kuldip Yadav": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kuldip Yadav",
+   "iplTeam2026": "CSK"
+  },
+  "Macneil Noronha": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Macneil Noronha",
+   "iplTeam2026": "CSK"
+  },
+  "Matt Henry": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Matt Henry",
+   "iplTeam2026": "CSK"
+  },
+  "Matthew Short": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Matt Short",
+   "iplTeam2026": "CSK"
+  },
+  "Zak Foulkes": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Zak Foulkes",
+   "iplTeam2026": "CSK"
+  },
+  "Khaleel Ahmed": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Khaleel Ahmed",
+   "iplTeam2026": "CSK"
+  },
+  "Nathan Ellis": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nathan Ellis",
+   "iplTeam2026": "CSK"
+  },
+  "Ashutosh Sharma": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ashutosh Sharma",
+   "iplTeam2026": "DC"
+  },
+  "Madhav Tiwari": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Madhav Tiwari",
+   "iplTeam2026": "DC"
+  },
+  "Vipraj Nigam": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Vipraj Nigam",
+   "iplTeam2026": "DC"
+  },
+  "Auqib Nabi": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Auqib Nabi",
+   "iplTeam2026": "DC"
+  },
+  "Mukesh Kumar": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mukesh Kumar",
+   "iplTeam2026": "DC"
+  },
+  "Zeeshan Ansari": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Zeeshan Ansari",
+   "iplTeam2026": "SRH"
+  },
+  "Axar Patel": {
+   "role": "all-rounder",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Axar Patel",
+   "iplTeam2026": "DC"
+  },
+  "Prithvi Shaw": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Prithvi Shaw",
+   "iplTeam2026": "DC"
+  },
+  "David Miller": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "David Miller",
+   "iplTeam2026": "DC"
+  },
+  "Rishabh Pant": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Rishabh Pant",
+   "iplTeam2026": "LSG"
+  },
+  "KL Rahul": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "KL Rahul",
+   "iplTeam2026": "DC"
+  },
+  "Sameer Rizvi": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sameer Rizvi",
+   "iplTeam2026": "DC"
+  },
+  "Kyle Jamieson": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kyle Jamieson",
+   "iplTeam2026": "DC"
+  },
+  "Tripurana Vijay": {
+   "role": "bowler",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Tripurana Vijay",
+   "iplTeam2026": "DC"
+  },
+  "Lungi Ngidi": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Lungi Ngidi",
+   "iplTeam2026": "DC"
+  },
+  "Tristan Stubbs": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Tristan Stubbs",
+   "iplTeam2026": "DC"
+  },
+  "Mitchell Starc": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mitchell Starc",
+   "iplTeam2026": "DC"
+  },
+  "Nitish Rana": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium, Right arm Offbreak, Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nitish Rana",
+   "iplTeam2026": "DC"
+  },
+  "Abishek Porel": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Abishek Porel",
+   "iplTeam2026": "DC"
+  },
+  "Pathum Nissanka": {
+   "role": "batter",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Pathum Nissanka",
+   "iplTeam2026": "DC"
+  },
+  "Karun Nair": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Karun Nair",
+   "iplTeam2026": "DC"
+  },
+  "Sahil Parakh": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Sahil Parakh",
+   "iplTeam2026": "DC"
+  },
+  "Ajay Mandal": {
+   "role": "all-rounder",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ajay Mandal",
+   "iplTeam2026": "DC"
+  },
+  "Rehan Ahmed": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Rehan Ahmed",
+   "iplTeam2026": "DC"
+  },
+  "Dushmantha Chameera": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Dushmantha Chameera",
+   "iplTeam2026": "DC"
+  },
+  "Kuldeep Yadav": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Wrist spin",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kuldeep Yadav",
+   "iplTeam2026": "DC"
+  },
+  "T Natarajan": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Thangarasu Natarajan",
+   "iplTeam2026": "DC"
+  },
+  "Anuj Rawat": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Anuj Rawat",
+   "iplTeam2026": "GT"
+  },
+  "Kagiso Rabada": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kagiso Rabada",
+   "iplTeam2026": "GT"
+  },
+  "Rahul Tewatia": {
+   "role": "batter",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rahul Tewatia",
+   "iplTeam2026": "GT"
+  },
+  "Ashok Sharma": {
+   "role": "bowler",
+   "bowlingStyle": "RIGHT ARM Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ashok Sharma",
+   "iplTeam2026": "GT"
+  },
+  "Kumar Kushagra": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Kumar Kushagra",
+   "iplTeam2026": "GT"
+  },
+  "Rashid Khan": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rashid Khan",
+   "iplTeam2026": "GT"
+  },
+  "Glenn Phillips": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Glenn Phillips",
+   "iplTeam2026": "GT"
+  },
+  "Manav Suthar": {
+   "role": "bowler",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Manav Suthar",
+   "iplTeam2026": "GT"
+  },
+  "Sai Sudharsan": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Sai Sudharsan",
+   "iplTeam2026": "GT"
+  },
+  "Gurnoor Brar": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Gurnoor Brar",
+   "iplTeam2026": "GT"
+  },
+  "Mohammed Siraj": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mohammed Siraj",
+   "iplTeam2026": "GT"
+  },
+  "Shubman Gill": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shubman Gill",
+   "iplTeam2026": "GT"
+  },
+  "Harshal Patel": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Harshal Patel",
+   "iplTeam2026": "SRH"
+  },
+  "Arshad Khan": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Arshad Khan",
+   "iplTeam2026": "GT"
+  },
+  "Tom Banton": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Tom Banton",
+   "iplTeam2026": "GT"
+  },
+  "Jason Holder": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jason Holder",
+   "iplTeam2026": "GT"
+  },
+  "Nishant Sindhu": {
+   "role": "batter",
+   "bowlingStyle": "Slow left-arm orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nishant Sindhu",
+   "iplTeam2026": "GT"
+  },
+  "Washington Sundar": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Washington Sundar",
+   "iplTeam2026": "GT"
+  },
+  "Jayant Yadav": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jayant Yadav",
+   "iplTeam2026": "GT"
+  },
+  "Prasidh Krishna": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Prasidh Krishna",
+   "iplTeam2026": "GT"
+  },
+  "Jos Buttler": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Jos Buttler",
+   "iplTeam2026": "GT"
+  },
+  "R Sai Kishore": {
+   "role": "bowler",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sai Kishore",
+   "iplTeam2026": "GT"
+  },
+  "Shahrukh Khan": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Shahrukh Khan",
+   "iplTeam2026": "GT"
+  },
+  "Ishant Sharma": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ishant Sharma",
+   "iplTeam2026": "GT"
+  },
+  "Luke Wood": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Luke Wood",
+   "iplTeam2026": "GT"
+  },
+  "Kulwant Khejroliya": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kulwant Khejroliya",
+   "iplTeam2026": "GT"
+  },
+  "Connor Esterhuizen": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Connor Esterhuizen",
+   "iplTeam2026": "GT"
+  },
+  "Prithviraj Yarra": {
+   "role": null,
+   "bowlingStyle": "Left-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": null,
+   "iplTeam2026": null
+  },
+  "Anukul Roy": {
+   "role": "all-rounder",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Anukul Roy",
+   "iplTeam2026": "KKR"
+  },
+  "Angkrish Raghuvanshi": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Angkrish Raghuvanshi",
+   "iplTeam2026": "KKR"
+  },
+  "Cameron Green": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Cameron Green",
+   "iplTeam2026": "KKR"
+  },
+  "Finn Allen": {
+   "role": "batter",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Finn Allen",
+   "iplTeam2026": "KKR"
+  },
+  "Harshit Rana": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Harshit Rana",
+   "iplTeam2026": "KKR"
+  },
+  "Kartik Tyagi": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kartik Tyagi",
+   "iplTeam2026": "KKR"
+  },
+  "Manish Pandey": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Manish Pandey",
+   "iplTeam2026": "KKR"
+  },
+  "Prashant Solanki": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Prashant Solanki",
+   "iplTeam2026": "KKR"
+  },
+  "Ramandeep Singh": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ramandeep Singh",
+   "iplTeam2026": "KKR"
+  },
+  "Rinku Singh": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rinku Singh",
+   "iplTeam2026": "KKR"
+  },
+  "Rovman Powell": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rovman Powell",
+   "iplTeam2026": "KKR"
+  },
+  "Sarthak Ranjan": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Sarthak Ranjan",
+   "iplTeam2026": "KKR"
+  },
+  "Saurabh Dubey": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Saurabh Dubey",
+   "iplTeam2026": "KKR"
+  },
+  "Sunil Narine": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sunil Narine",
+   "iplTeam2026": "KKR"
+  },
+  "Tim Seifert": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Tim Seifert",
+   "iplTeam2026": "KKR"
+  },
+  "Vaibhav Arora": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Vaibhav Arora",
+   "iplTeam2026": "KKR"
+  },
+  "Varun Chakaravarthy": {
+   "role": "bowler",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile, listed as Varun Chakravarthy)",
+   "iplName": "Varun Chakaravarthy",
+   "iplTeam2026": "KKR"
+  },
+  "Ajinkya Rahane": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ajinkya Rahane",
+   "iplTeam2026": "KKR"
+  },
+  "Akash Deep": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Akash Deep",
+   "iplTeam2026": "KKR"
+  },
+  "Blessing Muzarabani": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Blessing Muzarabani",
+   "iplTeam2026": "KKR"
+  },
+  "Daksh Kamra": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Daksh Kamra",
+   "iplTeam2026": "KKR"
+  },
+  "Luvnith Sisodia": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Left-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Luvnith Sisodia",
+   "iplTeam2026": "KKR"
+  },
+  "Matheesha Pathirana": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Matheesha Pathirana",
+   "iplTeam2026": "KKR"
+  },
+  "Mustafizur Rahman": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mustafizur Rahman",
+   "iplTeam2026": "KKR"
+  },
+  "Navdeep Saini": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Navdeep Saini",
+   "iplTeam2026": "KKR"
+  },
+  "Rachin Ravindra": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rachin Ravindra",
+   "iplTeam2026": "KKR"
+  },
+  "Rahul Tripathi": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rahul Tripathi",
+   "iplTeam2026": "KKR"
+  },
+  "Tejasvi Singh": {
+   "role": null,
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": null,
+   "iplTeam2026": null
+  },
+  "Umran Malik": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Umran Malik",
+   "iplTeam2026": "KKR"
+  },
+  "Abdul Samad": {
+   "role": "batter",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Abdul Samad",
+   "iplTeam2026": "LSG"
+  },
+  "Aiden Markram": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Aiden Markram",
+   "iplTeam2026": "LSG"
+  },
+  "Akash Singh": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Akash Singh",
+   "iplTeam2026": "LSG"
+  },
+  "Akshat Raghuwanshi": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile, listed as Akshat Raghuvanshi)",
+   "iplName": "Akshat Raghuwanshi",
+   "iplTeam2026": "LSG"
+  },
+  "Arjun Tendulkar": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Arjun Tendulkar",
+   "iplTeam2026": "LSG"
+  },
+  "Arshin Kulkarni": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Arshin Kulkarni",
+   "iplTeam2026": "LSG"
+  },
+  "Ayush Badoni": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ayush Badoni",
+   "iplTeam2026": "LSG"
+  },
+  "Digvesh Rathi": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Digvesh Singh Rathi",
+   "iplTeam2026": "LSG"
+  },
+  "Josh Inglis": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Josh Inglis",
+   "iplTeam2026": "LSG"
+  },
+  "Mayank Yadav": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mayank Yadav",
+   "iplTeam2026": "LSG"
+  },
+  "Mitchell Marsh": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mitch Marsh",
+   "iplTeam2026": "LSG"
+  },
+  "Mohsin Khan": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mohsin Khan",
+   "iplTeam2026": "LSG"
+  },
+  "Mukul Choudhary": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Mukul Choudhary",
+   "iplTeam2026": "LSG"
+  },
+  "Nicholas Pooran": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nicholas Pooran",
+   "iplTeam2026": "LSG"
+  },
+  "Prince Yadav": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Prince Yadav",
+   "iplTeam2026": "LSG"
+  },
+  "Sam Curran": {
+   "role": "all-rounder",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sam Curran",
+   "iplTeam2026": "RR"
+  },
+  "Shahbaz Ahmed": {
+   "role": "all-rounder",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shahbaz Ahmed",
+   "iplTeam2026": "LSG"
+  },
+  "Avesh Khan": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Avesh Khan",
+   "iplTeam2026": "LSG"
+  },
+  "Matthew Breetzke": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Matthew Breetzke",
+   "iplTeam2026": "LSG"
+  },
+  "Wanindu Hasaranga": {
+   "role": "all-rounder",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Wanindu Hasaranga",
+   "iplTeam2026": "LSG"
+  },
+  "George Linde": {
+   "role": "all-rounder",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "George Linde",
+   "iplTeam2026": "LSG"
+  },
+  "Anrich Nortje": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Anrich Nortje",
+   "iplTeam2026": "LSG"
+  },
+  "Naman Tiwari": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Naman Tiwari",
+   "iplTeam2026": "LSG"
+  },
+  "Himmat Singh": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Himmat Singh",
+   "iplTeam2026": "LSG"
+  },
+  "Mohammed Shami": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mohammad Shami",
+   "iplTeam2026": "LSG"
+  },
+  "Manimaran Siddharth": {
+   "role": "bowler",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Manimaran Siddharth",
+   "iplTeam2026": "LSG"
+  },
+  "Rohit Sharma": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rohit Sharma",
+   "iplTeam2026": "MI"
+  },
+  "Suryakumar Yadav": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium, Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Suryakumar Yadav",
+   "iplTeam2026": "MI"
+  },
+  "Jasprit Bumrah": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jasprit Bumrah",
+   "iplTeam2026": "MI"
+  },
+  "Tilak Varma": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Tilak Varma",
+   "iplTeam2026": "MI"
+  },
+  "Naman Dhir": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Naman Dhir",
+   "iplTeam2026": "MI"
+  },
+  "Arshdeep Singh": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Arshdeep Singh",
+   "iplTeam2026": "PBKS"
+  },
+  "Corbin Bosch": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Corbin Bosch",
+   "iplTeam2026": "MI"
+  },
+  "Mitchell Santner": {
+   "role": "all-rounder",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mitch Santner",
+   "iplTeam2026": "MI"
+  },
+  "Sherfane Rutherford": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sherfane Rutherford",
+   "iplTeam2026": "MI"
+  },
+  "Will Jacks": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Will Jacks",
+   "iplTeam2026": "MI"
+  },
+  "Ryan Rickelton": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ryan Rickelton",
+   "iplTeam2026": "MI"
+  },
+  "Quinton de Kock": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Quinton de Kock",
+   "iplTeam2026": "MI"
+  },
+  "Shardul Thakur": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shardul Thakur",
+   "iplTeam2026": "MI"
+  },
+  "Ashwani Kumar": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ashwani Kumar",
+   "iplTeam2026": "MI"
+  },
+  "Raj Angad Bawa": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Raj Bawa",
+   "iplTeam2026": "MI"
+  },
+  "Raghu Sharma": {
+   "role": "bowler",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Raghu Sharma",
+   "iplTeam2026": "MI"
+  },
+  "Trent Boult": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Trent Boult",
+   "iplTeam2026": "MI"
+  },
+  "Deepak Chahar": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Deepak Chahar",
+   "iplTeam2026": "MI"
+  },
+  "AM Ghazanfar": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "AM Ghazanfar",
+   "iplTeam2026": "MI"
+  },
+  "Atharva Ankolekar": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Atharva Ankolekar",
+   "iplTeam2026": "MI"
+  },
+  "Keshav Maharaj": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Keshav Maharaj",
+   "iplTeam2026": "MI"
+  },
+  "Mohammed Izhar": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Mohammed Izhar",
+   "iplTeam2026": "MI"
+  },
+  "Danish Malewar": {
+   "role": "batter",
+   "bowlingStyle": "RIGHT ARM Leg Spin",
+   "styleSource": "official-2027 identities",
+   "iplName": "Danish Malewar",
+   "iplTeam2026": "MI"
+  },
+  "Mayank Markande": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mayank Markande",
+   "iplTeam2026": "MI"
+  },
+  "Mayank Rawat": {
+   "role": "batter",
+   "bowlingStyle": "RIGHT ARM Off Spin",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mayank Rawat",
+   "iplTeam2026": "MI"
+  },
+  "Krish Bhagat": {
+   "role": "batter",
+   "bowlingStyle": "RIGHT ARM Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Krish Bhagat",
+   "iplTeam2026": "MI"
+  },
+  "Mahipal Lomror": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Mahipal Lomror",
+   "iplTeam2026": "MI"
+  },
+  "Robin Minz": {
+   "role": "batter",
+   "bowlingStyle": "Slow left-arm orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Robin Minz",
+   "iplTeam2026": "MI"
+  },
+  "Ruchit Ahir": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ruchit Ahir",
+   "iplTeam2026": "MI"
+  },
+  "Hardik Pandya": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Hardik Pandya",
+   "iplTeam2026": "MI"
+  },
+  "Shreyas Iyer": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak, Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shreyas Iyer",
+   "iplTeam2026": "PBKS"
+  },
+  "Marcus Stoinis": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Marcus Stoinis",
+   "iplTeam2026": "PBKS"
+  },
+  "Marco Jansen": {
+   "role": "all-rounder",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Marco Jansen",
+   "iplTeam2026": "PBKS"
+  },
+  "Shashank Singh": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium, Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shashank Singh",
+   "iplTeam2026": "PBKS"
+  },
+  "Prabhsimran Singh": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Prabhsimran Singh",
+   "iplTeam2026": "PBKS"
+  },
+  "Priyansh Arya": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Priyansh Arya",
+   "iplTeam2026": "PBKS"
+  },
+  "Yuzvendra Chahal": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Yuzvendra Chahal",
+   "iplTeam2026": "PBKS"
+  },
+  "Azmatullah Omarzai": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Azmatullah Omarzai",
+   "iplTeam2026": "PBKS"
+  },
+  "Vishnu Vinod": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Vishnu Vinod",
+   "iplTeam2026": "PBKS"
+  },
+  "Xavier Bartlett": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Xavier Bartlett",
+   "iplTeam2026": "PBKS"
+  },
+  "Vijaykumar Vyshak": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Vijaykumar Vyshak",
+   "iplTeam2026": "PBKS"
+  },
+  "Yash Thakur": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Yash Thakur",
+   "iplTeam2026": "PBKS"
+  },
+  "Cooper Connolly": {
+   "role": "batter",
+   "bowlingStyle": "LEFT ARM Slow Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Cooper Connolly",
+   "iplTeam2026": "PBKS"
+  },
+  "Musheer Khan": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Musheer Khan",
+   "iplTeam2026": "PBKS"
+  },
+  "Ben Dwarshuis": {
+   "role": "bowler",
+   "bowlingStyle": "LEFT ARM Fast Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ben Dwarshuis",
+   "iplTeam2026": "PBKS"
+  },
+  "Harpreet Brar": {
+   "role": "bowler",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Harpreet Brar",
+   "iplTeam2026": "PBKS"
+  },
+  "Suryansh Shedge": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Suryansh Shedge",
+   "iplTeam2026": "PBKS"
+  },
+  "Harnoor Singh": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Harnoor Singh",
+   "iplTeam2026": "PBKS"
+  },
+  "Nehal Wadhera": {
+   "role": "batter",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nehal Wadhera",
+   "iplTeam2026": "PBKS"
+  },
+  "Lockie Ferguson": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Lockie Ferguson",
+   "iplTeam2026": "PBKS"
+  },
+  "Pyla Avinash": {
+   "role": null,
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": null,
+   "iplTeam2026": null
+  },
+  "Mitchell Owen": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Mitch Owen",
+   "iplTeam2026": "PBKS"
+  },
+  "Pravin Dubey": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile, listed as Praveen Dubey)",
+   "iplName": "Pravin Dubey",
+   "iplTeam2026": "PBKS"
+  },
+  "Vishal Nishad": {
+   "role": "bowler",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Vishal Nishad",
+   "iplTeam2026": "PBKS"
+  },
+  "Aman Rao Perala": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile, listed as Aman Rao)",
+   "iplName": "Aman Rao",
+   "iplTeam2026": "RR"
+  },
+  "Brijesh Sharma": {
+   "role": "bowler",
+   "bowlingStyle": "RIGHT ARM Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Brijesh Sharma",
+   "iplTeam2026": "RR"
+  },
+  "Dasun Shanaka": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Dasun Shanaka",
+   "iplTeam2026": "RR"
+  },
+  "Dhruv Jurel": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Dhruv Jurel",
+   "iplTeam2026": "RR"
+  },
+  "Donovan Ferreira": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Donovan Ferreira",
+   "iplTeam2026": "RR"
+  },
+  "Jofra Archer": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jofra Archer",
+   "iplTeam2026": "RR"
+  },
+  "Lhuan-dre Pretorius": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Lhuan-dré Pretorius",
+   "iplTeam2026": "RR"
+  },
+  "Nandre Burger": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nandre Burger",
+   "iplTeam2026": "RR"
+  },
+  "Ravi Bishnoi": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ravi Bishnoi",
+   "iplTeam2026": "RR"
+  },
+  "Ravindra Jadeja": {
+   "role": "all-rounder",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Ravindra Jadeja",
+   "iplTeam2026": "RR"
+  },
+  "Riyan Parag": {
+   "role": "all-rounder",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Riyan Parag",
+   "iplTeam2026": "RR"
+  },
+  "Sandeep Sharma": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sandeep Sharma",
+   "iplTeam2026": "RR"
+  },
+  "Shubham Dubey": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shubham Dubey",
+   "iplTeam2026": "RR"
+  },
+  "Sushant Mishra": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm medium-fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sushant Mishra",
+   "iplTeam2026": "RR"
+  },
+  "Vaibhav Sooryavanshi": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Vaibhav Sooryavanshi",
+   "iplTeam2026": "RR"
+  },
+  "Yash Raj Punja": {
+   "role": "bowler",
+   "bowlingStyle": "RIGHT ARM Leg Spin",
+   "styleSource": "official-2027 identities",
+   "iplName": "Yash Punja",
+   "iplTeam2026": "RR"
+  },
+  "Yashasvi Jaiswal": {
+   "role": "batter",
+   "bowlingStyle": "Legbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Yashasvi Jaiswal",
+   "iplTeam2026": "RR"
+  },
+  "Adam Milne": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Adam Milne",
+   "iplTeam2026": "RR"
+  },
+  "Emanjot Singh Chahal": {
+   "role": "all-rounder",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile, listed as Emanjot Chahal)",
+   "iplName": "Emanjot Singh Chahal",
+   "iplTeam2026": "RR"
+  },
+  "Kuldeep Sen": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kuldeep Sen",
+   "iplTeam2026": "RR"
+  },
+  "Kwena Maphaka": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kwena Maphaka",
+   "iplTeam2026": "RR"
+  },
+  "Ravi Singh": {
+   "role": "batter",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ravi Singh",
+   "iplTeam2026": "RR"
+  },
+  "Shimron Hetmyer": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Shimron Hetmyer",
+   "iplTeam2026": "RR"
+  },
+  "Tushar Deshpande": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Tushar Deshpande",
+   "iplTeam2026": "RR"
+  },
+  "Vignesh Puthur": {
+   "role": "batter",
+   "bowlingStyle": "Left arm Wrist spin",
+   "styleSource": "official-2027 identities",
+   "iplName": "Vignesh Puthur",
+   "iplTeam2026": "RR"
+  },
+  "Yudhvir Singh Charak": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Yudhvir Singh Charak",
+   "iplTeam2026": "RR"
+  },
+  "Rajat Patidar": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rajat Patidar",
+   "iplTeam2026": "RCB"
+  },
+  "Virat Kohli": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Virat Kohli",
+   "iplTeam2026": "RCB"
+  },
+  "Jitesh Sharma": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Jitesh Sharma",
+   "iplTeam2026": "RCB"
+  },
+  "Bhuvneshwar Kumar": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Bhuvneshwar Kumar",
+   "iplTeam2026": "RCB"
+  },
+  "Krunal Pandya": {
+   "role": "all-rounder",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Krunal Pandya",
+   "iplTeam2026": "RCB"
+  },
+  "Josh Hazlewood": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Josh Hazlewood",
+   "iplTeam2026": "RCB"
+  },
+  "Phil Salt": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Phil Salt",
+   "iplTeam2026": "RCB"
+  },
+  "Tim David": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Tim David",
+   "iplTeam2026": "RCB"
+  },
+  "Romario Shepherd": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Romario Shepherd",
+   "iplTeam2026": "RCB"
+  },
+  "Devdutt Padikkal": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Devdutt Padikkal",
+   "iplTeam2026": "RCB"
+  },
+  "Nuwan Thushara": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nuwan Thushara",
+   "iplTeam2026": "RCB"
+  },
+  "Venkatesh Iyer": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Venkatesh Iyer",
+   "iplTeam2026": "RCB"
+  },
+  "Jacob Duffy": {
+   "role": "bowler",
+   "bowlingStyle": "RIGHT ARM Fast Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jacob Duffy",
+   "iplTeam2026": "RCB"
+  },
+  "Jordan Cox": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Jordan Cox",
+   "iplTeam2026": "RCB"
+  },
+  "Rasikh Dar": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Rasikh Dar",
+   "iplTeam2026": "RCB"
+  },
+  "Suyash Sharma": {
+   "role": "bowler",
+   "bowlingStyle": "Legbreak Googly",
+   "styleSource": "official-2027 identities",
+   "iplName": "Suyash Sharma",
+   "iplTeam2026": "RCB"
+  },
+  "Vicky Ostwal": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm orthodox",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Vicky Ostwal",
+   "iplTeam2026": "RCB"
+  },
+  "Abhinandan Singh": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Abhinandan Singh",
+   "iplTeam2026": "RCB"
+  },
+  "Kanishk Chouhan": {
+   "role": "bowler",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Kanishk Chouhan",
+   "iplTeam2026": "RCB"
+  },
+  "Yash Dayal": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Yash Dayal",
+   "iplTeam2026": "RCB"
+  },
+  "Jacob Bethell": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jacob Bethell",
+   "iplTeam2026": "RCB"
+  },
+  "Richard Gleeson": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Richard Gleeson",
+   "iplTeam2026": "RCB"
+  },
+  "Mangesh Yadav": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Mangesh Yadav",
+   "iplTeam2026": "RCB"
+  },
+  "Vihaan Malhotra": {
+   "role": "batter",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Vihaan Malhotra",
+   "iplTeam2026": "RCB"
+  },
+  "Satvik Deswal": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm wrist-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Satvik Deswal",
+   "iplTeam2026": "RCB"
+  },
+  "Swapnil Singh": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Swapnil Singh",
+   "iplTeam2026": "RCB"
+  },
+  "Pat Cummins": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Pat Cummins",
+   "iplTeam2026": "SRH"
+  },
+  "Abhishek Sharma": {
+   "role": "batter",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Abhishek Sharma",
+   "iplTeam2026": "SRH"
+  },
+  "Ishan Kishan": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Off-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Ishan Kishan",
+   "iplTeam2026": "SRH"
+  },
+  "Heinrich Klaasen": {
+   "role": "wicketkeeper",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Heinrich Klaasen",
+   "iplTeam2026": "SRH"
+  },
+  "Nitish Kumar Reddy": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Nitish Kumar Reddy",
+   "iplTeam2026": "SRH"
+  },
+  "Brydon Carse": {
+   "role": "all-rounder",
+   "bowlingStyle": "Right-arm fast",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Brydon Carse",
+   "iplTeam2026": "SRH"
+  },
+  "Salil Arora": {
+   "role": "wicketkeeper",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Salil Arora",
+   "iplTeam2026": "SRH"
+  },
+  "Aniket Verma": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Medium fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Aniket Verma",
+   "iplTeam2026": "SRH"
+  },
+  "Harsh Dubey": {
+   "role": "bowler",
+   "bowlingStyle": "Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Harsh Dubey",
+   "iplTeam2026": "SRH"
+  },
+  "Smaran Ravichandran": {
+   "role": "batter",
+   "bowlingStyle": null,
+   "styleSource": null,
+   "iplName": "Ravichandran Smaran",
+   "iplTeam2026": "SRH"
+  },
+  "Praful Hinge": {
+   "role": "bowler",
+   "bowlingStyle": "RIGHT ARM Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Praful Hinge",
+   "iplTeam2026": "SRH"
+  },
+  "Sakib Hussain": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Sakib Hussain",
+   "iplTeam2026": "SRH"
+  },
+  "Shivang Kumar": {
+   "role": "batter",
+   "bowlingStyle": "LEFT ARM Slow Unorthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shivang Kumar",
+   "iplTeam2026": "SRH"
+  },
+  "Krains Fuletra": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm wrist-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Krains Fuletra",
+   "iplTeam2026": "SRH"
+  },
+  "Eshan Malinga": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Eshan Malinga",
+   "iplTeam2026": "SRH"
+  },
+  "Travis Head": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak",
+   "styleSource": "official-2027 identities",
+   "iplName": "Travis Head",
+   "iplTeam2026": "SRH"
+  },
+  "Jaydev Unadkat": {
+   "role": "bowler",
+   "bowlingStyle": "Left arm Medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Jaydev Unadkat",
+   "iplTeam2026": "SRH"
+  },
+  "Gerald Coetzee": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast",
+   "styleSource": "official-2027 identities",
+   "iplName": "Gerald Coetzee",
+   "iplTeam2026": "SRH"
+  },
+  "Dilshan Madushanka": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm fast-medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Dilshan Madushanka",
+   "iplTeam2026": "SRH"
+  },
+  "David Payne": {
+   "role": "bowler",
+   "bowlingStyle": "Left-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "David Payne",
+   "iplTeam2026": "SRH"
+  },
+  "Amit Kumar": {
+   "role": "bowler",
+   "bowlingStyle": "Leg-spin",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Amit Kumar",
+   "iplTeam2026": "SRH"
+  },
+  "Kamindu Mendis": {
+   "role": "batter",
+   "bowlingStyle": "Right arm Offbreak, Slow Left arm Orthodox",
+   "styleSource": "official-2027 identities",
+   "iplName": "Kamindu Mendis",
+   "iplTeam2026": "SRH"
+  },
+  "Onkar Tarmale": {
+   "role": "bowler",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "Onkar Tarmale",
+   "iplTeam2026": "SRH"
+  },
+  "RS Ambrish": {
+   "role": "batter",
+   "bowlingStyle": "Right-arm fast-medium",
+   "styleSource": "hammer-xi (iplt20 profile)",
+   "iplName": "RS Ambrish",
+   "iplTeam2026": "SRH"
+  },
+  "Shivam Mavi": {
+   "role": "bowler",
+   "bowlingStyle": "Right arm Fast medium",
+   "styleSource": "official-2027 identities",
+   "iplName": "Shivam Mavi",
+   "iplTeam2026": "SRH"
+  }
+ }
+}

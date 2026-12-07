@@ -48,7 +48,8 @@ export function publishedOfficialRoom(team: string, previous?: OfficialRoom | nu
       identityStatus: identity?.canonicalId ? "matched" : "unresolved",
       announcedOn: release.announcedOn,
       sources: decision === "released" ? [release.sources.releasedPdf] : [release.sources.iplt20, release.sources.retainedPdf],
-      role: identity?.role ?? prior?.role ?? null,
+      // The API role comes from iplt20.com squad pages; the bundled identity role is only an offline fallback.
+      role: prior?.role ?? identity?.role ?? null,
       group: prior?.group && prior.group !== "unknown" ? prior.group : roleGroup(identity?.role, identity?.bowlingStyle),
       country: identity?.country ?? prior?.country ?? null,
       overseas: identity?.overseas ?? prior?.overseas ?? null,
