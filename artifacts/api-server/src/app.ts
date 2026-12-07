@@ -14,6 +14,20 @@ import { getScoutDbPath } from "./services/scout/db";
 
 const app: Express = express();
 app.disable("x-powered-by");
+// vercel.json rewrites keep the original path but append ?__warehouseRoute=… (and ?path=… for `:path*`
+// captures). Drop them before routing, or strict query schemas reject the request with invalid_request.
+app.use((req, _res, next) => {
+  const q = req.url.indexOf("?");
+  if (q < 0 || !req.url.includes("__warehouseRoute=")) return next();
+  const params = new URLSearchParams(req.url.slice(q + 1));
+  params.delete("__warehouseRoute");
+  params.delete("path");
+  const rest = params.toString();
+  req.url = req.url.slice(0, q) + (rest ? `?${rest}` : "");
+  // Vercel may pre-set req.query as an own property, which would shadow Express's getter.
+  if (Object.prototype.hasOwnProperty.call(req, "query")) Object.defineProperty(req, "query", { value: Object.fromEntries(params), writable: true, configurable: true, enumerable: true });
+  next();
+});
 app.use(securityHeaders);
 
 // Hybrid hosting (laptop behind Cloudflare Tunnel): with ANALYTICS_GATE_KEY set, only the keyed, read-only
