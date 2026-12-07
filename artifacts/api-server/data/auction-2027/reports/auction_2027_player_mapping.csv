@@ -1,0 +1,283 @@
+list_sr_no,set,name,country,dob,specialism,reserve_lakh,identity_status,method,cricsheet_id,register_name,evidence,coverage,last_match,last_competition
+1,BA1,Bevon Jacobs,New Zealand,06/05/2002,BATTER,200,matched,initials_surname+corroboration (others rejected),972f217b,BJ Jacobs,t20i_country:agrees; t20i_caps:agrees,current,2026-11-01,Men's T20 Internationals
+2,BA1,Daryl Mitchell,New Zealand,20/05/1991,BATTER,200,matched,register_name+initials_surname+corroboration (others rejected),eade4650,DJ Mitchell,t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-11-01,Men's T20 Internationals
+3,BA1,Jake Fraser-McGurk,Australia,11/04/2002,BATTER,200,matched,register_name+initials_surname+corroboration,9b6e1b3f,J Fraser-McGurk,t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-01-17,Big Bash League
+4,BA1,Karun Nair,India,06/12/1991,BATTER,75,matched,register_name+initials_surname+corroboration,944533a5,KK Nair,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+5,BA1,Pathum Nissanka,Sri Lanka,18/05/1998,BATTER,75,matched,register_name+initials_surname+corroboration,8ee36b18,P Nissanka,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-09-19,Men's T20 Internationals
+6,BA1,Shimron Hetmyer,West Indies,26/12/1996,BATTER,200,matched,initials_surname+corroboration,48a1d7b7,SO Hetmyer,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-10-17,Men's T20 Internationals
+7,BA1,Sineth Jayawardena,Sri Lanka,25/12/2004,BATTER,75,matched,register_name+corroboration (others rejected),e4bf3570,Sineth Jayawardena,t20i_country:agrees; t20i_caps:agrees,current,2026-10-13,Men's T20 Internationals
+8,AL1,Ben Stokes,England,04/06/1991,ALL-ROUNDER,200,matched,register_name+initials_surname+corroboration,e087956b,BA Stokes,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,partial,2023-04-03,Indian Premier League
+9,AL1,Deepak Hooda,India,19/04/1995,ALL-ROUNDER,75,matched,initials_surname+corroboration,73ad96ed,DJ Hooda,t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+10,AL1,Dian Forrester,South Africa,07/06/2000,ALL-ROUNDER,75,matched,register_name+initials_surname+corroboration (others rejected),23393635,Dian Forrester,t20i_country:agrees; t20i_caps:agrees,current,2026-07-12,Major League Cricket
+11,AL1,Duan Jansen,South Africa,01/05/2000,ALL-ROUNDER,100,matched,register_name+initials_surname+corroboration (others rejected),8dc152d1,Duan Jansen,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-09-06,Men's T20 Internationals
+12,AL1,Nathan Smith,New Zealand,15/07/1998,ALL-ROUNDER,100,matched,initials_surname+corroboration (others rejected),05b1aef8,NG Smith,t20i_country:agrees; t20i_caps:agrees,current,2026-11-01,Men's T20 Internationals
+13,AL1,Rachin Ravindra,New Zealand,18/11/1999,ALL-ROUNDER,200,matched,register_name+initials_surname+corroboration,ba5e1069,R Ravindra,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-07-18,Major League Cricket
+14,AL1,Shamar Springer,West Indies,26/11/1997,ALL-ROUNDER,75,matched,initials_surname+corroboration,4175d211,SK Springer,t20i_country:agrees; t20i_caps:agrees,current,2026-10-17,Men's T20 Internationals
+15,AL1,Wanindu Hasaranga,Sri Lanka,29/07/1997,ALL-ROUNDER,200,matched,register_name+intelligence_snapshot+corroboration,a97c8ec2,PWH de Silva,t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-09-19,Men's T20 Internationals
+16,WK1,Connor Esterhuizen,South Africa,31/05/2001,WICKETKEEPER,75,matched,register_name+initials_surname+corroboration (others rejected),ef9acbcc,C Esterhuizen,t20i_country:agrees; t20i_caps:agrees,current,2026-09-06,Men's T20 Internationals
+17,WK1,Kusal Mendis,Sri Lanka,02/02/1995,WICKETKEEPER,100,matched,register_name+corroboration,5d1e7582,BKG Mendis,t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-10-13,Men's T20 Internationals
+18,WK1,Rahul Tripathi,India,02/03/1991,WICKETKEEPER,75,matched,initials_surname+corroboration,77255a9e,RA Tripathi,t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-16,Syed Mushtaq Ali Trophy
+19,WK1,Shai Hope,West Indies,10/11/1993,WICKETKEEPER,200,matched,register_name+initials_surname+corroboration,1fc6ef83,SD Hope,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-10-17,Men's T20 Internationals
+20,FA1,Akash Deep,India,15/12/1996,BOWLER,100,matched,register_name+intelligence_snapshot+corroboration,0a67aec0,Akash Deep,state_association:agrees; ipl_caps:agrees,partial,2025-05-22,Indian Premier League
+21,FA1,Anrich Nortje,South Africa,16/11/1993,BOWLER,200,matched,register_name+initials_surname+corroboration,acdc62f5,A Nortje,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-04-01,Indian Premier League
+22,FA1,Avesh Khan,India,13/12/1996,BOWLER,200,matched,register_name+intelligence_snapshot+corroboration (others rejected),eef2536f,Avesh Khan,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+23,FA1,Deepak Chahar,India,07/08/1992,BOWLER,200,matched,initials_surname+corroboration,23eeb873,DL Chahar,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+24,FA1,Jaydev Unadkat,India,18/10/1991,BOWLER,100,matched,register_name+initials_surname+corroboration,1e66c162,JD Unadkat,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+25,FA1,Matheesha Pathirana,Sri Lanka,18/12/2002,BOWLER,200,matched,initials_surname+corroboration,64839cb3,M Pathirana,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-05-16,Indian Premier League
+26,FA1,Trent Boult,New Zealand,22/07/1989,BOWLER,200,matched,register_name+initials_surname+corroboration,a818c1be,TA Boult,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-07-15,Major League Cricket
+27,FA1,Tushar Deshpande,India,15/05/1995,BOWLER,100,matched,initials_surname+corroboration,46a9bea1,TU Deshpande,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+28,SP1,Allah Mohammad Ghazanfar,Afghanistan,20/03/2006,BOWLER,150,matched,initials_surname+corroboration,9ca68676,AM Ghazanfar,ipl_2026_team:agrees; ipl_caps:agrees,partial,2026-09-16,Caribbean Premier League
+29,SP1,Arab Gul,Afghanistan,01/09/2005,BOWLER,75,review,exact_name+initials,,,,identity_review,,
+30,SP1,Maheesh Theekshana,Sri Lanka,01/08/2000,BOWLER,100,matched,initials_surname+corroboration,f24c6701,M Theekshana,t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-10-11,Men's T20 Internationals
+31,SP1,Mujeeb Ur Rahman,Afghanistan,28/03/2001,BOWLER,200,matched,register_name+intelligence_snapshot+corroboration,7d92277a,Mujeeb Ur Rahman,ipl_caps:agrees,partial,2026-09-06,Caribbean Premier League
+32,UBA1,Himmat Singh,India,08/11/1996,BATTER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),ebcfef83,Himmat Singh,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+33,UBA1,Mahipal Lomror,India,16/11/1999,BATTER,40,matched,intelligence_snapshot+initials_surname+corroboration,da934ee8,MK Lomror,state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+34,UBA1,Nitish Rana,India,27/12/1993,BATTER,50,matched,register_name+initials_surname+corroboration,fb2d1dda,N Rana,ipl_2026_team:agrees; t20i_country:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+35,UBA1,Pukhraj Mann,India,07/06/2001,BATTER,30,matched,register_name+corroboration,4a9a8c3d,Pukhraj Mann,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+36,UBA1,Sahil Parakh,India,07/06/2007,BATTER,30,matched,intelligence_snapshot+initials_surname+corroboration,926c7443,SU Parakh,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+37,UBA1,Shahrukh Khan,India,27/05/1995,BATTER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),7dcb9bc9,M Shahrukh Khan,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+38,UBA1,Uday Saharan,India,08/09/2004,BATTER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+39,UBA1,Yash Dhull,India,11/11/2002,BATTER,30,matched,initials_surname+corroboration,dd7e9b3b,YV Dhull,state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+40,UAL1,Khilan Patel,India,26/11/2006,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),de85a35e,,state_association:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+41,UAL1,Krish Bhagat,India,06/11/2004,ALL-ROUNDER,30,matched,register_name+intelligence_snapshot+corroboration,e48a4814,Krish Bhagat,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+42,UAL1,M Hemanth Reddy,India,28/10/2002,ALL-ROUNDER,30,matched,register_name+corroboration,82eb91c3,,state_association:agrees,partial,2026-12-06,Syed Mushtaq Ali Trophy
+43,UAL1,Manvanth Kumar,India,11/01/2004,ALL-ROUNDER,30,review,exact_name+initials,,,t20i_country:conflicts,identity_review,,
+44,UAL1,Nehal Wadhera,India,04/09/2000,ALL-ROUNDER,30,matched,initials_surname+corroboration,d1a60072,N Wadhera,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+45,UAL1,Prashant Veer,India,24/11/2005,ALL-ROUNDER,30,matched,initials_surname+corroboration,e148e6bd,PR Veer,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+46,UAL1,Sukhdeep Singh Bajwa,India,11/11/2000,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+47,UAL1,Vikalp Tiwari,India,24/09/2009,ALL-ROUNDER,30,matched,register_name+corroboration,16e94e65,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+48,UWK1,Abishek Porel,India,17/10/2002,WICKETKEEPER,40,matched,register_name+intelligence_snapshot+corroboration,ad3b6e95,Abishek Porel,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+49,UWK1,Bipin Saurabh,India,20/11/1999,WICKETKEEPER,30,matched,register_name+corroboration,4cb5e3d1,Bipin Saurabh,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+50,UWK1,Mohammed Azharuddeen,India,22/03/1994,WICKETKEEPER,30,matched,register_name+corroboration,4ae89f36,Mohammed Azharuddeen,state_association:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+51,UWK1,Ravi Singh,India,25/05/2001,WICKETKEEPER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),548516a6,Ravi Singh,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+52,UWK1,SDNV Prasad,India,01/11/2003,WICKETKEEPER,30,matched,register_name+initials_surname+corroboration,5b7c8d40,,state_association:agrees,partial,2026-12-06,Syed Mushtaq Ali Trophy
+53,UWK1,Siddharth Joon,India,11/08/2006,WICKETKEEPER,30,unmatched,exact_name+initials,,,,unavailable,,
+54,UWK1,Tejasvi Dahiya,India,18/04/2002,WICKETKEEPER,30,matched,intelligence_snapshot+initials_surname+corroboration,f12fe2a1,T Dahiya,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+55,UWK1,Yash Dalal,India,20/07/2005,WICKETKEEPER,30,unmatched,exact_name+initials,,,,unavailable,,
+56,UFA1,Abhilash Shetty,India,06/06/1998,BOWLER,30,matched,register_name+corroboration (others rejected),6b3fb8f8,,state_association:agrees,partial,2026-11-22,Syed Mushtaq Ali Trophy
+57,UFA1,Mohammed Izhar,India,01/01/2004,BOWLER,30,matched,register_name+corroboration,6a0fd443,,state_association:agrees,partial,2026-11-16,Syed Mushtaq Ali Trophy
+58,UFA1,Money Grewal,India,04/10/2000,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+59,UFA1,Naman Tiwari,India,08/11/2005,BOWLER,30,review,exact_name+initials,,,t20i_country:conflicts,identity_review,,
+60,UFA1,Onkar Tarmale,India,22/08/2002,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+61,UFA1,Pratyush Kumar,India,10/09/2007,BOWLER,30,matched,register_name+corroboration (others rejected),87657dc6,,state_association:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+62,UFA1,Raj Limbani,India,02/02/2005,BOWLER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+63,UFA1,Satyanarayana Raju,India,10/07/1999,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+64,USP1,Badal Rawat,India,10/01/2009,BOWLER,30,matched,register_name+corroboration,5b437ef5,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+65,USP1,Bailapudi Yeswanth,India,19/03/2005,BOWLER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+66,USP1,Gurdeep Singh Sodhi,India,23/11/2000,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+67,USP1,Kartik Chadha,India,08/01/2004,BOWLER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+68,USP1,Kumar Kartikeya,India,26/12/1997,BOWLER,30,matched,initials_surname+corroboration,f6d8a7ab,K Kartikeya,state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+69,USP1,Mayank Markande,India,11/11/1997,BOWLER,30,matched,register_name+initials_surname+corroboration,a9fd84fb,M Markande,ipl_2026_team:agrees; t20i_country:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-04-12,Indian Premier League
+70,USP1,Satvik Deswal,India,23/03/2007,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+71,USP1,Shivam Shukla,India,11/12/1995,BOWLER,30,matched,register_name+corroboration (others rejected),4de4c0e9,Shivam Shukla,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+72,AL2,Dan Lawrence,England,12/07/1997,ALL-ROUNDER,200,review,exact_name+initials,,,,identity_review,,
+73,AL2,James Coles,England,02/04/2004,ALL-ROUNDER,75,review,exact_name+initials,,,,identity_review,,
+74,AL2,Keemo Paul,West Indies,21/02/1998,ALL-ROUNDER,150,matched,register_name+initials_surname+corroboration,75224f22,KMA Paul,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-10-17,Men's T20 Internationals
+75,AL2,Michael Bracewell,New Zealand,14/02/1991,ALL-ROUNDER,200,matched,initials_surname+corroboration,e38bce7a,MG Bracewell,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-11-01,Men's T20 Internationals
+76,AL2,Nikhil Chaudhary,Australia,04/05/1996,ALL-ROUNDER,100,matched,register_name+corroboration,1f84183a,Nikhil Chaudhary,t20i_country:agrees; t20i_caps:n/a,current,2026-08-20,Caribbean Premier League
+77,AL2,Tom Curran,England,12/03/1995,ALL-ROUNDER,200,matched,register_name+initials_surname+corroboration,e86754b2,TK Curran,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-07-15,T20 Blast
+78,AL2,Wiaan Mulder,South Africa,19/02/1998,ALL-ROUNDER,200,matched,register_name+corroboration,c96f6ac5,PWA Mulder,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-07-05,Major League Cricket
+79,AL2,Will Sutherland,Australia,27/10/1999,ALL-ROUNDER,75,review,exact_name+initials,,,,identity_review,,
+80,FA2,Kuldeep Sen,India,22/10/1996,BOWLER,75,matched,register_name+initials_surname+corroboration,2e78f685,KR Sen,state_association:agrees; ipl_caps:agrees,partial,2024-04-16,Indian Premier League
+81,FA2,Mahli Beardman,Australia,31/08/2005,BOWLER,200,matched,initials_surname+corroboration,b5a12740,M Beardman,t20i_country:agrees; t20i_caps:agrees,current,2026-01-29,Men's T20 Internationals
+82,FA2,Riley Meredith,Australia,21/06/1996,BOWLER,150,matched,register_name+initials_surname+corroboration,64775749,RP Meredith,t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-07-18,T20 Blast
+83,FA2,Shamar Joseph,West Indies,31/08/1999,BOWLER,75,matched,initials_surname+corroboration (others rejected),97290faf,S Joseph,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-10-17,Men's T20 Internationals
+84,FA2,Shivam Mavi,India,26/11/1998,BOWLER,75,matched,register_name+intelligence_snapshot+corroboration,c38d3503,Shivam Mavi,t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+85,FA2,Sonny Baker,England,13/03/2003,BOWLER,200,matched,initials_surname+corroboration,78c12883,S Baker,t20i_country:agrees; t20i_caps:agrees,current,2026-09-19,Men's T20 Internationals
+86,FA2,Spencer Johnson,Australia,16/12/1995,BOWLER,200,matched,intelligence_snapshot+initials_surname+corroboration (others rejected),83c3e8e3,SH Johnson,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-06-21,Men's T20 Internationals
+87,FA2,Umran Malik,India,22/11/1999,BOWLER,75,matched,register_name+intelligence_snapshot+corroboration,81c08fa3,Umran Malik,t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-14,Syed Mushtaq Ali Trophy
+88,UBA2,Aaryavir Sehwag,India,19/10/2007,BATTER,30,unmatched,exact_name+initials,,,,unavailable,,
+89,UBA2,Abhinav Manohar,India,16/09/1994,BATTER,30,matched,register_name+initials_surname+corroboration,0890552f,A Manohar,state_association:agrees; ipl_caps:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+90,UBA2,Ashwin Hebbar,India,15/11/1995,BATTER,30,matched,register_name+corroboration,b11d8647,Ashwin Hebbar,state_association:agrees,partial,2026-12-06,Syed Mushtaq Ali Trophy
+91,UBA2,Atharva Taide,India,26/04/2000,BATTER,30,matched,register_name+intelligence_snapshot+corroboration,1ac746c8,Atharva Taide,state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+92,UBA2,Balasubramaniam Sachin,India,30/08/2003,BATTER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+93,UBA2,Kodimela Himateja,India,06/09/2001,BATTER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+94,UBA2,Shikhar Mohan,India,18/05/2005,BATTER,30,review,exact_name+initials,,,,identity_review,,
+95,UBA2,Vihaan Malhotra,India,01/01/2007,BATTER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+96,UAL2,Emanjot Singh Chahal,India,17/08/2004,ALL-ROUNDER,30,matched,register_name+corroboration,1a4900b4,,state_association:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+97,UAL2,Karan Lal,India,19/10/2000,ALL-ROUNDER,30,matched,register_name+corroboration,72147266,Karan Lal,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+98,UAL2,Mangesh Yadav,India,10/10/2002,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),721906a8,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+99,UAL2,Md Kounain Quraishi,India,29/09/2002,ALL-ROUNDER,30,matched,register_name+corroboration,26d4bd85,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+100,UAL2,Nachiket Bhute,India,01/11/1999,ALL-ROUNDER,30,matched,register_name+initials_surname+corroboration,5f06c5a8,NN Bhute,state_association:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+101,UAL2,Samant Jakhar,India,28/01/2004,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+102,UAL2,Sanvir Singh,India,12/10/1996,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),b0f2baf4,Sanvir Singh,state_association:agrees; ipl_caps:agrees,partial,2026-11-30,Syed Mushtaq Ali Trophy
+103,UAL2,Yudhvir Singh,India,13/09/1997,ALL-ROUNDER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),4885bbe6,Yudhvir Singh,state_association:agrees; ipl_caps:agrees,partial,2026-11-20,Syed Mushtaq Ali Trophy
+104,UWK2,Andries Gous,USA,24/11/1993,WICKETKEEPER,50,review,exact_name+initials,,,t20i_country:agrees,identity_review,,
+105,UWK2,Aryan Juyal,India,11/11/2001,WICKETKEEPER,30,matched,register_name+corroboration,5f2732f7,Aryan Juyal,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+106,UWK2,Harvansh Pangalia,India,03/11/2006,WICKETKEEPER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+107,UWK2,Harvik Desai,India,04/10/1999,WICKETKEEPER,30,review,exact_name+initials,,,,identity_review,,
+108,UWK2,Kunal Chandela,India,07/07/1994,WICKETKEEPER,30,matched,register_name+corroboration,d38c03d4,Kunal Chandela,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+109,UWK2,Kunal Singh Rathore,India,09/10/2002,WICKETKEEPER,30,matched,initials_surname+corroboration,e3851766,KS Rathore,state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+110,UWK2,Robin Minz,India,13/09/2002,WICKETKEEPER,30,matched,initials_surname+corroboration,bafd0398,R Minz,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-16,Syed Mushtaq Ali Trophy
+111,UWK2,Ruchit Ahir,India,28/10/2000,WICKETKEEPER,30,review,exact_name+initials,,,,identity_review,,
+112,UFA2,Chetan Sakariya,India,28/02/1998,BOWLER,30,matched,register_name+initials_surname+corroboration,2cdce1be,C Sakariya,t20i_country:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+113,UFA2,Harsh Raj,India,09/11/2004,BOWLER,30,matched,register_name+corroboration,18582dcd,,state_association:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+114,UFA2,Ishant Sharma,India,02/09/1988,BOWLER,50,matched,register_name+initials_surname+corroboration,5bb1a1c4,I Sharma,t20i_country:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-30,Syed Mushtaq Ali Trophy
+115,UFA2,M Nidheesh,India,05/09/1991,BOWLER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+116,UFA2,Rishabh Rajput,India,30/12/2004,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+117,UFA2,Safvan Patel,India,03/10/1998,BOWLER,30,review,exact_name+initials,,,t20i_country:conflicts,identity_review,,
+118,UFA2,Simarjeet Singh,India,17/01/1998,BOWLER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),30df8c66,Simarjeet Singh,state_association:agrees; ipl_caps:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+119,UFA2,Vivek Shelar,India,11/03/2000,BOWLER,30,matched,register_name+corroboration,386a79ff,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+120,USP2,Amit Kumar,India,02/11/2002,BOWLER,30,matched,register_name+corroboration (others rejected),d0487eb9,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+121,USP2,Jhathavedh Subramanyan,India,16/09/1999,BOWLER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+122,USP2,Karthik B Nair,India,04/08/1996,BOWLER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+123,USP2,Mohit Rathee,India,13/01/1999,BOWLER,30,matched,register_name+intelligence_snapshot+corroboration,9a5f2863,Mohit Rathee,ipl_caps:agrees,partial,2023-04-09,Indian Premier League
+124,USP2,Rahul Bhutra,India,30/03/2002,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+125,USP2,Rohan Bhutra,India,30/03/2002,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+126,USP2,Vignesh Puthur,India,02/03/2001,BOWLER,30,review,exact_name+initials,,,state_association:n/a; ipl_caps:agrees,identity_review,,
+127,USP2,Vishal Nishad,India,01/04/2005,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+128,AL3,Daniel Sams,Australia,27/10/1992,ALL-ROUNDER,150,matched,register_name+initials_surname+corroboration,caf69bf7,DR Sams,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-09-16,Caribbean Premier League
+129,AL3,David Wiese,South Africa,18/05/1985,ALL-ROUNDER,150,matched,register_name+initials_surname+corroboration,aa8d28ae,D Wiese,t20i_country:agrees; t20i_caps:n/a; t20i_country:n/a; ipl_caps:agrees,current,2026-07-26,Lanka Premier League
+130,AL3,Matthew Forde,West Indies,29/04/2002,ALL-ROUNDER,125,review,exact_name+initials,,,t20i_country:agrees; t20i_caps:n/a,identity_review,,
+131,AL3,Mohammad Nabi,Afghanistan,01/01/1985,ALL-ROUNDER,100,matched,register_name+corroboration,62af8546,Mohammad Nabi,ipl_caps:agrees,partial,2026-09-08,Caribbean Premier League
+132,AL3,Nqobani Mokoena,South Africa,05/05/2006,ALL-ROUNDER,75,matched,register_name+initials_surname+corroboration,201facae,N Mokoena,t20i_country:agrees; t20i_caps:agrees,current,2026-09-06,Men's T20 Internationals
+133,AL3,Roston Chase,West Indies,22/03/1992,ALL-ROUNDER,75,matched,register_name+initials_surname+corroboration,3feda4fa,RL Chase,t20i_country:agrees; t20i_caps:agrees,current,2026-10-17,Men's T20 Internationals
+134,FA3,Adam Milne,New Zealand,13/04/1992,BOWLER,200,matched,register_name+cricbuzz_profile+initials_surname+corroboration,350bb1b1,AF Milne,profile_country:agrees; ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-11-01,Men's T20 Internationals
+135,FA3,Blessing Muzarabani,Zimbabwe,02/10/1996,BOWLER,75,matched,register_name+intelligence_snapshot+initials_surname+corroboration,449f4e3c,B Muzarabani,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:n/a; ipl_caps:agrees,current,2026-09-06,Men's T20 Internationals
+136,FA3,Dilshan Madushanka,Sri Lanka,18/09/2000,BOWLER,75,matched,intelligence_snapshot+initials_surname+corroboration (others rejected),de7d833e,D Madushanka,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-09-19,Men's T20 Internationals
+137,FA3,Fazalhaq Farooqi,Afghanistan,22/09/2000,BOWLER,200,matched,register_name+intelligence_snapshot+corroboration,e9c7f0d0,Fazalhaq Farooqi,ipl_caps:agrees,partial,2026-07-25,Lanka Premier League
+138,FA3,Gerald Coetzee,South Africa,02/10/2000,BOWLER,200,matched,register_name+intelligence_snapshot+initials_surname+corroboration,3204c99f,G Coetzee,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-03-25,Men's T20 Internationals
+139,FA3,Ottneil Baartman,South Africa,18/03/1993,BOWLER,100,matched,initials_surname+corroboration,6b9eb501,OEG Baartman,t20i_country:agrees; t20i_caps:agrees,current,2026-07-10,Major League Cricket
+140,FA3,Umesh Yadav,India,25/10/1987,BOWLER,100,matched,register_name+initials_surname+corroboration,cc1e8c68,UT Yadav,t20i_country:agrees; t20i_caps:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+141,FA3,Will O'Rourke,New Zealand,06/08/2001,BOWLER,200,matched,initials_surname+corroboration,cb9b8664,W O'Rourke,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,partial,2025-07-24,Men's T20 Internationals
+142,UBA3,Ajay Mandal,India,25/02/1996,BATTER,30,matched,register_name+corroboration (others rejected),31ee319e,Ajay Mandal,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+143,UBA3,Aman Mokhade,India,16/01/2001,BATTER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+144,UBA3,Ankit Kumar,India,01/11/1997,BATTER,30,matched,register_name+corroboration (others rejected),9765545f,Ankit Kumar,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+145,UBA3,Anmolpreet Singh,India,28/03/1998,BATTER,30,matched,register_name+corroboration (others rejected),1399b39c,Anmolpreet Singh,state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+146,UBA3,Jay Jain,India,31/01/2003,BATTER,30,unmatched,exact_name+initials,,,,unavailable,,
+147,UBA3,Manan Vohra,India,18/07/1993,BATTER,30,matched,register_name+initials_surname+corroboration,c03e2850,M Vohra,state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+148,UBA3,Paul Walter,England,28/05/1994,BATTER,50,review,exact_name+initials,,,,identity_review,,
+149,UBA3,Rahul Kumar,India,01/05/2007,BATTER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+150,UAL3,Arjun Rajput,India,25/09/2007,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),ba87f6ab,,state_association:agrees,partial,2026-11-16,Syed Mushtaq Ali Trophy
+151,UAL3,Ayush Vartak,India,29/10/2004,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+152,UAL3,Deepesh Devendran,India,04/01/2008,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+153,UAL3,Kartik Yadav,India,11/11/2006,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),3f906330,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+154,UAL3,Mohit Ulva,India,30/12/2007,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+155,UAL3,R S Ambrish,India,28/05/2007,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+156,UAL3,Tripuresh Singh,India,13/04/2002,ALL-ROUNDER,30,matched,register_name+corroboration,3c29632a,Tripuresh Singh,state_association:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+157,UAL3,Varun Bisht,India,05/01/2004,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+158,UWK3,Abhishek Pathak,India,17/02/1997,WICKETKEEPER,30,unmatched,exact_name+initials,,,,unavailable,,
+159,UWK3,Aditya Raval,India,16/02/2005,WICKETKEEPER,30,unmatched,exact_name+initials,,,,unavailable,,
+160,UWK3,Ashish Siwach,India,22/12/2006,WICKETKEEPER,30,unmatched,exact_name+initials,,,,unavailable,,
+161,UWK3,Athish SR,India,17/07/2004,WICKETKEEPER,30,unmatched,exact_name+initials,,,,unavailable,,
+162,UWK3,Dinesh Bana,India,15/09/2004,WICKETKEEPER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+163,UWK3,Hardik Tamore,India,20/10/1997,WICKETKEEPER,30,matched,register_name+corroboration,3082eac3,Hardik Tamore,state_association:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+164,UWK3,Rituraj Sharma,India,27/11/2002,WICKETKEEPER,30,review,exact_name+initials,,,,identity_review,,
+165,UWK3,Tushar Raheja,India,07/02/2001,WICKETKEEPER,30,matched,register_name+corroboration,cd649e47,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+166,UFA3,Jakeem Pollard,West Indies,26/02/2008,BOWLER,40,review,exact_name+initials,,,,identity_review,,
+167,UFA3,KM Asif,India,24/07/1993,BOWLER,30,matched,register_name+initials_surname+corroboration,798cc28e,KM Asif,state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+168,UFA3,Kuldip Yadav,India,15/10/1996,BOWLER,30,matched,intelligence_snapshot+initials_surname+corroboration,030f3089,K Yadav,state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+169,UFA3,Navpreet Singh,India,18/03/2002,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+170,UFA3,Pranav Ragavendra,India,25/02/2008,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+171,UFA3,Sahil Bhaskar,India,30/08/2004,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+172,UFA3,Sayan Ghosh,India,16/09/1992,BOWLER,30,matched,register_name+corroboration (others rejected),d4b8ea98,Sayan Ghosh,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+173,UFA3,Tom Balkin,Australia,08/01/2004,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+174,USP3,Aniket Rahal,India,30/12/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+175,USP3,Jassinder Singh,India,14/12/1996,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+176,USP3,Jikku Bright,India,16/01/1997,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+177,USP3,Jishan Adil,India,02/09/2000,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+178,USP3,Khairullah Nikmal,Afghanistan,20/03/2008,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+179,USP3,Mayur Patel,India,01/01/2002,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+180,USP3,Ramesh Kumar,India,01/01/1999,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+181,USP3,Tejpreet Singh,India,11/08/2000,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+182,AL4,Chris Green,Australia,01/10/1993,ALL-ROUNDER,75,matched,register_name+initials_surname+corroboration (others rejected),19b9f399,CJ Green,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-09-16,Caribbean Premier League
+183,AL4,Dunith Wellalage,Sri Lanka,09/01/2003,ALL-ROUNDER,100,matched,initials_surname+corroboration,736123bb,DN Wellalage,t20i_country:agrees; t20i_caps:agrees,current,2026-10-09,Men's T20 Internationals
+184,AL4,Eathan Bosch,South Africa,27/04/1998,ALL-ROUNDER,75,matched,register_name+initials_surname+corroboration,28d6c44d,E Bosch,t20i_country:agrees; t20i_caps:agrees,current,2026-09-06,Men's T20 Internationals
+185,AL4,Jason Smith,South Africa,11/10/1994,ALL-ROUNDER,75,matched,register_name+initials_surname+corroboration (others rejected),91cd48e0,JF Smith,t20i_country:agrees; t20i_caps:agrees,current,2026-03-25,Men's T20 Internationals
+186,AL4,Zak Foulkes,New Zealand,05/06/2002,ALL-ROUNDER,100,matched,initials_surname+corroboration,30f92334,ZGF Foulkes,t20i_country:agrees; t20i_caps:agrees,current,2026-03-25,Men's T20 Internationals
+187,FA4,Billy Stanlake,Australia,04/11/1994,BOWLER,125,matched,register_name+initials_surname+corroboration,6834d1f2,B Stanlake,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-01-23,Big Bash League
+188,FA4,Dushmantha Chameera,Sri Lanka,11/01/1992,BOWLER,100,matched,register_name+intelligence_snapshot+corroboration,327b58d3,PVD Chameera,ipl_2026_team:agrees; t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-10-09,Men's T20 Internationals
+189,FA4,Kwena Maphaka,South Africa,08/04/2006,BOWLER,75,matched,register_name+initials_surname+corroboration,107c26fb,KT Maphaka,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-09-06,Men's T20 Internationals
+190,FA4,Lizaad Williams,South Africa,01/10/1993,BOWLER,75,matched,initials_surname+corroboration,a1d95bd8,LB Williams,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-08-08,Lanka Premier League
+191,FA4,Matthew Fisher,New Zealand,10/11/1999,BOWLER,100,matched,initials_surname+corroboration (others rejected),7068c81e,MJ Fisher,t20i_country:agrees; t20i_caps:agrees,current,2026-10-30,Men's T20 Internationals
+192,UBA4,Aarya Desai,India,03/04/2003,BATTER,30,matched,register_name+corroboration (others rejected),8053c798,Aarya Desai,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+193,UBA4,Adarsh Singh,India,03/12/2005,BATTER,30,matched,register_name+corroboration (others rejected),fe04825d,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+194,UBA4,Danish Malewar,India,08/10/2003,BATTER,30,matched,initials_surname+corroboration,9e6032fa,DV Malewar,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+195,UBA4,Parth Choudhary,India,15/03/2005,BATTER,30,review,exact_name+initials,,,,identity_review,,
+196,UBA4,Rohan Kunnummal,India,10/05/1998,BATTER,30,matched,register_name+corroboration,a6004ded,Rohan Kunnummal,state_association:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+197,UBA4,Sachin Yadav,India,14/10/2004,BATTER,30,review,exact_name+initials,,,,identity_review,,
+198,UBA4,Salman Nizar,India,30/06/1997,BATTER,30,matched,register_name+corroboration,47ff3985,Salman Nizar,state_association:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+199,UBA4,Yajas Sharma,India,21/08/2005,BATTER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+200,UAL4,Aman Bhadoriya,India,15/10/2001,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+201,UAL4,Arjun Azad,India,08/08/2001,ALL-ROUNDER,30,matched,register_name+corroboration,05f904a0,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+202,UAL4,Aryaman Singh,India,30/04/2002,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),29d8f4f5,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+203,UAL4,Maxwell Swaminathan,India,18/01/1999,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+204,UAL4,Pugazhendi Akash,India,28/11/2003,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+205,UAL4,Ritik Tada,India,10/10/2002,ALL-ROUNDER,30,matched,register_name+corroboration,21b7d47e,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+206,UAL4,Sunny Sandhu,India,15/10/2003,ALL-ROUNDER,30,matched,register_name+corroboration,59de09fb,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+207,UAL4,Yash Kadam,India,29/12/1999,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+208,UFA4,Anshuman Hooda,India,04/01/2001,BOWLER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+209,UFA4,Arbind Rai,India,26/10/2001,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+210,UFA4,Atif Mushtaq,India,20/03/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+211,UFA4,Ishant Bhardwaj,India,13/10/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+212,UFA4,JJ Basson,South Africa,07/04/2008,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+213,UFA4,Rakshan Readdi,India,29/09/2000,BOWLER,30,matched,register_name+corroboration,adee5bbd,Rakshan Readdi,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+214,UFA4,Vidwath Kaverappa,India,25/02/1999,BOWLER,30,matched,initials_surname+corroboration,d4d929b0,V Kaverappa,state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+215,UFA4,Vijay Kumar,India,24/12/2005,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+216,FA5,Blair Tickner,New Zealand,13/10/1993,BOWLER,100,matched,cricbuzz_profile+initials_surname+corroboration,48ad3373,BM Tickner,profile_country:agrees; t20i_country:agrees; t20i_caps:agrees,current,2026-11-01,Men's T20 Internationals
+217,FA5,Jayden Seales,West Indies,10/09/2001,BOWLER,150,matched,register_name+initials_surname+corroboration,ded9ff1e,JNT Seales,t20i_country:agrees; t20i_caps:agrees,current,2026-09-20,Caribbean Premier League
+218,FA5,Matthew Potts,England,29/10/1998,BOWLER,75,matched,initials_surname+corroboration,894b2d25,MJ Potts,t20i_country:agrees; t20i_caps:agrees,current,2026-07-12,T20 Blast
+219,FA5,Reece Topley,England,21/02/1994,BOWLER,75,matched,initials_surname+corroboration,8db7f47f,RJW Topley,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-07-15,T20 Blast
+220,FA5,Richard Gleeson,England,02/12/1987,BOWLER,150,matched,register_name+intelligence_snapshot+initials_surname+corroboration (others rejected),402f8494,RJ Gleeson,t20i_country:agrees; t20i_caps:agrees; ipl_caps:agrees,current,2026-07-12,T20 Blast
+221,UBA5,Anirudh Singh,India,15/10/2002,BATTER,30,review,exact_name+initials,,,,identity_review,,
+222,UBA5,Anmol Sharma,India,10/12/2000,BATTER,30,review,exact_name+initials,,,,identity_review,,
+223,UBA5,Matthew de Villiers,South Africa,21/11/2000,BATTER,30,review,exact_name+initials,,,,identity_review,,
+224,UBA5,Musaif Ajaz,India,03/08/2002,BATTER,30,unmatched,exact_name+initials,,,,unavailable,,
+225,UBA5,Rahul Raj Namala,India,10/05/2000,BATTER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+226,UAL5,Atharva Ankolekar,India,26/09/2000,ALL-ROUNDER,30,matched,register_name+corroboration,d6cd318e,Atharva Ankolekar,state_association:agrees,partial,2026-12-02,Syed Mushtaq Ali Trophy
+227,UAL5,Daksh Kamra,India,09/01/2003,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+228,UAL5,Dev Lakra,India,27/01/2003,ALL-ROUNDER,30,matched,register_name+corroboration,e41832f1,Dev Lakra,state_association:agrees,partial,2023-11-04,Syed Mushtaq Ali Trophy
+229,UAL5,Eden Apple Tom,India,02/07/2005,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+230,UAL5,Jordan Thompson,England,09/10/1996,ALL-ROUNDER,50,review,exact_name+initials,,,,identity_review,,
+231,UAL5,Madhav Singh Pathania,India,02/10/2000,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+232,UAL5,Sairaj Patil,India,31/10/1996,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),79b35258,Sairaj Patil,state_association:agrees,partial,2026-12-04,Syed Mushtaq Ali Trophy
+233,UAL5,Swapnil Singh,India,22/01/1991,ALL-ROUNDER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),983f2f61,Swapnil Singh,state_association:n/a; ipl_caps:agrees,partial,2024-05-22,Indian Premier League
+234,UFA5,Divansh Rawat,India,18/09/2005,BOWLER,50,review,exact_name+initials,,,,identity_review,,
+235,UFA5,Ganesh Suthar,India,24/10/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+236,UFA5,Jitender Rana,India,29/05/1998,BOWLER,30,matched,register_name+corroboration,773340d5,,state_association:agrees,partial,2026-11-20,Syed Mushtaq Ali Trophy
+237,UFA5,Lalit Yadav,India,17/12/1995,BOWLER,30,matched,register_name+initials_surname+corroboration (others rejected),e0c30d35,LM Yadav,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+238,UFA5,Manit Jasrotia,India,19/11/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+239,UFA5,Parush Mandal,India,24/08/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+240,UBA6,Dheeraj Kumar,India,04/09/1999,BATTER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+241,UBA6,S Sooraj Varma,India,24/11/2002,BATTER,30,unmatched,exact_name+initials,,,,unavailable,,
+242,UBA6,Shubham Khajuria,India,13/09/1995,BATTER,30,matched,register_name+corroboration,d8a90827,Shubham Khajuria,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+243,UBA6,Sumeir Zaveri,India,09/11/2002,BATTER,30,unmatched,exact_name+initials,,,,unavailable,,
+244,UBA6,Yash Bhatia,India,09/01/2005,BATTER,30,review,exact_name+initials,,,,identity_review,,
+245,UAL6,Aman Khan,India,23/11/1996,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),378daa89,Aman Hakim Khan,state_association:agrees; ipl_caps:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+246,UAL6,Atit Sheth,India,03/02/1996,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+247,UAL6,Chiragvir Dhindsa,India,30/01/2001,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+248,UAL6,Hrithik Shokeen,India,14/08/2000,ALL-ROUNDER,30,matched,initials_surname+corroboration,0c9652b0,HR Shokeen,state_association:agrees; ipl_caps:agrees,partial,2023-10-23,Syed Mushtaq Ali Trophy
+249,UAL6,Mayank Rawat,India,04/12/1999,ALL-ROUNDER,30,matched,register_name+intelligence_snapshot+corroboration (others rejected),2b801189,Mayank Rawat,ipl_2026_team:agrees; state_association:agrees; ipl_caps:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+250,UAL6,Praveen Dubey,India,01/07/1993,ALL-ROUNDER,30,matched,initials_surname+corroboration,ed5a5510,P Dubey,state_association:agrees; ipl_caps:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+251,UAL6,Tanush Kotian,India,16/10/1998,ALL-ROUNDER,30,matched,register_name+corroboration,5724e517,Tanush Kotian,state_association:agrees; ipl_caps:agrees,partial,2024-12-15,Syed Mushtaq Ali Trophy
+252,UAL6,Yuvraj Chaudhary,India,06/10/2001,ALL-ROUNDER,30,matched,register_name+corroboration,1730e08e,Yuvraj Chaudhary,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+253,UFA6,Ajay Yadav,India,09/09/2000,BOWLER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+254,UFA6,Gideon Peters,South Africa,06/08/1999,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+255,UFA6,Harsh Tanna,India,09/11/1998,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+256,UFA6,Irfan Umair,India,27/07/1996,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+257,UFA6,Sayed Irfan Aftab,India,20/11/2003,BOWLER,30,unmatched,exact_name+initials,,,,unavailable,,
+258,UFA6,Sunil Kumar,India,11/03/1997,BOWLER,30,review,exact_name+initials,,,,identity_review,,
+259,UAL7,Divyansh Joshi,India,24/09/2001,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+260,UAL7,Kartik Siddhu,India,24/09/2005,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+261,UAL7,R Rajkumar,India,21/09/1993,ALL-ROUNDER,30,matched,register_name+initials_surname+corroboration,bf944ed9,,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+262,UAL7,Rajandeep Singh,India,05/09/2002,ALL-ROUNDER,30,matched,register_name+corroboration (others rejected),9813ef6c,,state_association:agrees,partial,2026-11-24,Syed Mushtaq Ali Trophy
+263,UAL7,Sammar Gajjar,India,14/08/2003,ALL-ROUNDER,30,matched,register_name+initials_surname+corroboration (others rejected),ba19f1be,Sammar Gajjar,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+264,UAL7,Shubhang Hegde,India,30/03/2001,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:agrees,identity_review,,
+265,UAL7,Vanshaj Sharma,India,11/08/2003,ALL-ROUNDER,30,review,exact_name+initials,,,,identity_review,,
+266,UAL7,Yash Dabas,India,08/12/2004,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+267,UAL8,Amshi de Silva,USA,11/11/2001,ALL-ROUNDER,40,review,exact_name+initials,,,,identity_review,,
+268,UAL8,Aryan Pandey,India,23/01/2004,ALL-ROUNDER,30,review,exact_name+initials,,,,identity_review,,
+269,UAL8,Ashwanth Valthapa,India,16/06/2001,ALL-ROUNDER,30,review,exact_name+initials,,,t20i_country:conflicts,identity_review,,
+270,UAL8,Harsh Tyagi,India,23/12/1999,ALL-ROUNDER,30,matched,register_name+corroboration,4a15018a,Harsh Tyagi,state_association:agrees,partial,2024-12-13,Syed Mushtaq Ali Trophy
+271,UAL8,Luckyraj Vaghela,India,14/04/2002,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+272,UAL8,Mopada Ravikiran,India,20/07/2002,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+273,UAL8,Rohit Kumar,India,19/11/2001,ALL-ROUNDER,30,review,exact_name+initials,,,,identity_review,,
+274,UAL8,Yash Rathod,India,16/05/2000,ALL-ROUNDER,30,matched,register_name+initials_surname+corroboration,5e941faa,YV Rathod,state_association:agrees,partial,2026-11-26,Syed Mushtaq Ali Trophy
+275,UAL9,Ankit Dabas,India,14/11/1992,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+276,UAL9,Irfan ul-Haq,India,08/04/1996,ALL-ROUNDER,30,review,exact_name+initials,,,state_association:n/a,identity_review,,
+277,UAL9,Jitender Pal,India,20/12/1999,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+278,UAL9,Jonty Sidhu,India,09/12/1997,ALL-ROUNDER,30,matched,register_name+corroboration,b3309131,Jonty Sidhu,state_association:agrees,partial,2021-01-19,Syed Mushtaq Ali Trophy
+279,UAL9,Pavan Shankar,India,27/12/1998,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+280,UAL9,Rohan Rana,India,12/01/2002,ALL-ROUNDER,30,unmatched,exact_name+initials,,,,unavailable,,
+281,UAL9,Siddhant Bansal,India,15/03/1999,ALL-ROUNDER,30,review,exact_name+initials,,,,identity_review,,
+282,UAL9,Sumit Sharma,India,09/07/2000,ALL-ROUNDER,30,review,exact_name+initials,,,,identity_review,,

@@ -1,0 +1,45 @@
+{
+ "registryVersion": "auction27.7d0124239e",
+ "cutoff": "2026-12-07",
+ "players": 282,
+ "identity": {
+  "matched": 160,
+  "review": 73,
+  "unmatched": 49
+ },
+ "coverage": {
+  "current": 53,
+  "partial": 107,
+  "identity_review": 73,
+  "unavailable": 49
+ },
+ "withMatchInLast180Days": 140,
+ "playersByCompetitionLast180Days": {
+  "t20i": 30,
+  "smat": 91,
+  "cpl": 15,
+  "mlc": 9,
+  "blast": 9,
+  "lpl": 10
+ },
+ "warehouseLatestMatch": {
+  "bbl": "2026-01-25",
+  "blast": "2026-07-18",
+  "bpl": "2026-01-23",
+  "cpl": "2026-09-20",
+  "ilt20": "2026-01-04",
+  "ipl": "2026-05-31",
+  "lpl": "2026-08-08",
+  "mlc": "2026-07-18",
+  "npl": "2026-11-03",
+  "psl": "2026-05-03",
+  "sa20": "2026-01-25",
+  "smat": "2026-12-06",
+  "supersmash": "2026-01-31",
+  "t20i": "2026-11-01"
+ },
+ "sources": {
+  "used": "Cricsheet ball-by-ball (ODC-BY 1.0) via global.db",
+  "notUsed": "Hammer XI (hammer-xi.onrender.com): no data licence or terms published, robots.txt disallows /api/; its stats come from Cricsheet IPL, which CricField already ingests. Its SMAT aggregates have no named source."
+ }
+}

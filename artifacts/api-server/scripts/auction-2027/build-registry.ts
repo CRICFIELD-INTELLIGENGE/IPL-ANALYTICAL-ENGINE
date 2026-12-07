@@ -338,7 +338,10 @@ function priFor(registerName: string) {
 const lastDate = Object.fromEntries(all<{ code: string; d: string }>("SELECT c.code, MAX(m.start_date) d FROM matches m JOIN competitions c USING (competition_id) GROUP BY c.code").map((r) => [r.code, r.d]));
 function gapsFor(r: OfficialRow): string[] {
   const g: string[] = [];
-  if (r.country === "India") g.push(`Syed Mushtaq Ali Trophy after the 2024-25 season is not in the warehouse (last match ${lastDate.smat}): Cricsheet has not published it and BCCI's scorecard API is disallowed by bcci.tv/robots.txt.`);
+  // shortcut: date check assumes the 2026-27 SMAT is the latest season; revisit after it ends.
+  if (r.country === "India") g.push(lastDate.smat >= "2026-10-01"
+    ? "Syed Mushtaq Ali Trophy 2025-26 is not on Cricsheet, so that season is missing."
+    : `Syed Mushtaq Ali Trophy after the 2024-25 season is not in the warehouse (last match ${lastDate.smat}): Cricsheet has not published it and BCCI's scorecard API is disallowed by bcci.tv/robots.txt.`);
   if (r.country === "Afghanistan") g.push("Afghanistan T20Is are withheld from Cricsheet's archive, so they are missing here.");
   if (r.country === "USA") g.push("Minor League Cricket and other US domestic T20s are not ingested.");
   return g;
