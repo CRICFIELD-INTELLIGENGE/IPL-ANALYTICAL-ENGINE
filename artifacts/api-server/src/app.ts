@@ -16,16 +16,25 @@ const app: Express = express();
 app.disable("x-powered-by");
 // vercel.json rewrites keep the original path but append ?__warehouseRoute=… (and ?path=… for `:path*`
 // captures). Drop them before routing, or strict query schemas reject the request with invalid_request.
+// On Vercel req.url is the original URL; the params live only in req.query, which Vercel pre-sets as an
+// own property that shadows Express's getter. Handle both places.
 app.use((req, _res, next) => {
+  const own = Object.prototype.hasOwnProperty.call(req, "query") ? (req as { query?: Record<string, unknown> }).query : undefined;
+  const inOwn = !!own && typeof own === "object" && "__warehouseRoute" in own;
   const q = req.url.indexOf("?");
-  if (q < 0 || !req.url.includes("__warehouseRoute=")) return next();
-  const params = new URLSearchParams(req.url.slice(q + 1));
-  params.delete("__warehouseRoute");
-  params.delete("path");
-  const rest = params.toString();
-  req.url = req.url.slice(0, q) + (rest ? `?${rest}` : "");
-  // Vercel may pre-set req.query as an own property, which would shadow Express's getter.
-  if (Object.prototype.hasOwnProperty.call(req, "query")) Object.defineProperty(req, "query", { value: Object.fromEntries(params), writable: true, configurable: true, enumerable: true });
+  const inUrl = q >= 0 && req.url.includes("__warehouseRoute=");
+  if (!inOwn && !inUrl) return next();
+  if (inUrl) {
+    const params = new URLSearchParams(req.url.slice(q + 1));
+    params.delete("__warehouseRoute");
+    params.delete("path");
+    const rest = params.toString();
+    req.url = req.url.slice(0, q) + (rest ? `?${rest}` : "");
+  }
+  if (own) {
+    const { __warehouseRoute: _r, path: _p, ...clean } = own;
+    Object.defineProperty(req, "query", { value: clean, writable: true, configurable: true, enumerable: true });
+  }
   next();
 });
 app.use(securityHeaders);

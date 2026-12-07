@@ -1,19 +1,30 @@
 // vercel.json rewrites append ?__warehouseRoute=…&path=…; strict query schemas must not see them.
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import type { AddressInfo } from "node:net";
 import app from "../src/app";
 
-test("Vercel rewrite params are stripped before strict query validation", async () => {
-  const server = app.listen(0);
+async function withServer(handler: http.RequestListener, fn: (base: string) => Promise<void>) {
+  const server = http.createServer(handler).listen(0);
   try {
-    const { port } = server.address() as AddressInfo;
-    const base = `http://127.0.0.1:${port}/api/auction-2027/scout/candidates?team=CSK&pageSize=5`;
-    const ok = await fetch(`${base}&__warehouseRoute=/api/auction-2027/scout/candidates&path=candidates`);
-    assert.equal(ok.status, 200);
-    const bad = await fetch(`${base}&bogus=1`);
-    assert.equal(bad.status, 400, "unknown keys are still rejected");
+    await fn(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/auction-2027/scout/candidates`);
   } finally {
     server.close();
   }
-});
+}
+
+test("rewrite params in the URL are stripped; unknown keys still rejected", () =>
+  withServer(app, async (base) => {
+    assert.equal((await fetch(`${base}?team=CSK&pageSize=5&__warehouseRoute=/x&path=candidates`)).status, 200);
+    assert.equal((await fetch(`${base}?team=CSK&pageSize=5&bogus=1`)).status, 400);
+  }));
+
+test("rewrite params only in a pre-set req.query (as on Vercel) are stripped", () =>
+  withServer((req, res) => {
+    const url = new URL(req.url ?? "/", "http://x");
+    Object.defineProperty(req, "query", { value: { ...Object.fromEntries(url.searchParams), __warehouseRoute: "/x", path: "candidates" }, writable: true, configurable: true, enumerable: true });
+    app(req as any, res as any);
+  }, async (base) => {
+    assert.equal((await fetch(`${base}?team=CSK&pageSize=5`)).status, 200);
+  }));
