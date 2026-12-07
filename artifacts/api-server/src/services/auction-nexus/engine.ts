@@ -1,0 +1,163 @@
+// Auction Nexus — multi-agent Monte Carlo auction simulator. Pure: no I/O, so tests can build small markets.
+// Ten rule-based franchise agents bid in an English auction on the official set sequence.
+// Policy parameters are stated assumptions (no bid logs exist to fit them); see METHOD in build script.
+
+export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
+export type TeamCode = (typeof TEAMS)[number];
+
+export interface Lot {
+  id: number;            // official list serial number
+  name: string;
+  set: string;           // official set code, e.g. BA1
+  setNo: number;         // official set sequence
+  overseas: boolean;
+  reserve: number;       // lakh
+  groups: string[];      // need groups the player can fill (batter, wicketkeeper, all-rounder, pace, spin, bowler)
+  prior: { median: number; sigma: number }; // value if wanted, lakh, lognormal
+  fit: Partial<Record<TeamCode, { rpm: number; enters: boolean }>>;
+}
+export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number> }
+export interface Observed { id: number; team: TeamCode | null; price: number | null } // null team = unsold
+export interface Config {
+  runs: number; seed: number;
+  minSquad: number; maxSquad: number; maxOverseas: number; minBid: number;
+  valueScale: number; teamSigma: number; accelerated: boolean; shuffleWithinSet: boolean;
+}
+export const DEFAULT_CONFIG: Config = { runs: 1000, seed: 2027, minSquad: 18, maxSquad: 25, maxOverseas: 8, minBid: 30, valueScale: 1, teamSigma: 0.25, accelerated: true, shuffleWithinSet: true };
+
+/** Bid ladder (lakh). shortcut: commonly reported IPL increments, unverified for 2027; update if the auction rules say otherwise. */
+export const increment = (p: number) => (p < 100 ? 5 : p < 200 ? 10 : p < 500 ? 20 : 25);
+export const nextBid = (p: number) => p + increment(p);
+
+export function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const gauss = (r: () => number) => Math.sqrt(-2 * Math.log(r() || 1e-12)) * Math.cos(2 * Math.PI * r());
+
+/** English auction: highest value wins and pays one ladder step above the runner-up (or reserve if alone). */
+export function settle(reserve: number, values: number[]): { winner: number; price: number; bidders: number } | null {
+  let w = -1, s = -1;
+  values.forEach((v, i) => { if (v < reserve) return; if (w < 0 || v > values[w]) { s = w; w = i; } else if (s < 0 || v > values[s]) s = i; });
+  if (w < 0) return null;
+  let price = reserve;
+  if (s >= 0) { let p = reserve; while (nextBid(p) <= values[s]) p = nextBid(p); price = nextBid(p) <= values[w] ? nextBid(p) : p; }
+  // Competing bidders: teams still willing at 80% of the hammer price, not everyone who would open at reserve.
+  return { winner: w, price, bidders: values.filter((v) => v >= Math.max(reserve, 0.8 * price)).length };
+}
+
+export interface Sale { id: number; team: TeamCode | null; price: number | null; bidders: number; position: number; posInSet: number; setSize: number; round: "main" | "accelerated" | "observed" }
+export interface RunResult { sales: Sale[]; teams: Record<TeamCode, { purse: number; squad: number; overseas: number; bought: number[] }>; violations: string[] }
+
+/** One complete auction. Agents see only the current state: no future draws, no rival values. */
+export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => number, observed: Observed[] = []): RunResult {
+  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, bought: [] as number[] }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; bought: number[] }>;
+  const sales: Sale[] = [];
+  const done = new Set<number>();
+  const byId = new Map(lots.map((l) => [l.id, l]));
+  const buy = (t: TeamCode, l: Lot, price: number) => {
+    const s = st[t]; s.purse -= price; s.squad++; if (l.overseas) s.overseas++; s.bought.push(l.id);
+    for (const g of l.groups) if (s.need[g] > 0) { s.need[g]--; break; } // one player covers one role, not every role he could play
+  };
+  // Verified results first: the live auction prefix is fixed, the rest is simulated.
+  for (const o of observed) {
+    const l = byId.get(o.id); if (!l) continue; done.add(o.id);
+    if (o.team && o.price != null) buy(o.team, l, o.price);
+    sales.push({ id: o.id, team: o.team, price: o.price, bidders: 0, position: sales.length, posInSet: 0, setSize: 0, round: "observed" });
+  }
+  // Each run draws its own read of every player's value (scouting uncertainty).
+  const v = new Map(lots.map((l) => [l.id, l.prior.median * Math.exp(cfg.valueScale * l.prior.sigma * gauss(r))]));
+  const leagueAvg = () => { let p = 0, n = 0; for (const t of TEAMS) { const s = st[t]; const open = cfg.maxSquad - s.squad; if (open > 0) { p += s.purse; n += open; } } return n ? p / n : 1; };
+  const open = lots.filter((l) => !done.has(l.id));
+  const sets = [...new Set(open.map((l) => l.setNo))].sort((a, b) => a - b);
+  const remaining = new Set(open.map((l) => l.id));
+
+  const values = (l: Lot, accelerated: boolean) => {
+    const avg = leagueAvg();
+    return TEAMS.map((t) => {
+      const s = st[t];
+      if (s.squad >= cfg.maxSquad || (l.overseas && s.overseas >= cfg.maxOverseas)) return 0;
+      const mustKeep = cfg.minBid * Math.max(0, cfg.minSquad - s.squad - 1);
+      const maxBid = s.purse - mustKeep;
+      if (maxBid < l.reserve) return 0;
+      const fit = l.fit[t];
+      const needed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      const needTotal = Object.values(s.need).reduce((a, b) => a + Math.max(0, b), 0);
+      const spare = cfg.maxSquad - s.squad > needTotal; // slots beyond the role gaps: best-available depth
+      const belowMin = s.squad < cfg.minSquad;
+      if (!needed && !fit?.enters && !spare && !belowMin && !accelerated) return 0;
+      let m = needed ? 1 : 0.6;
+      if (fit?.enters) m *= 1.3;
+      // Alternatives: how many comparable players are still to come in this player's role.
+      const g = l.groups.find((x) => (s.need[x] ?? 0) > 0) ?? l.groups[0];
+      let alts = 0; for (const id of altsOf(lots).get(l.id)?.get(g) ?? []) if (remaining.has(id)) alts++;
+      const need = Math.max(1, s.need[g] ?? 0);
+      m *= alts >= 2 * need ? 0.85 : alts < need ? 1.15 : 1;
+      m *= Math.sqrt((s.purse / Math.max(1, cfg.maxSquad - s.squad)) / avg); // budget pressure
+      const val = v.get(l.id)! * m * Math.exp(cfg.teamSigma * gauss(r));
+      return Math.min(val, maxBid);
+    });
+  };
+  const auctionLot = (l: Lot, position: number, posInSet: number, setSize: number, round: Sale["round"]) => {
+    remaining.delete(l.id);
+    const res = settle(l.reserve, values(l, round === "accelerated"));
+    if (!res) { sales.push({ id: l.id, team: null, price: null, bidders: 0, position, posInSet, setSize, round }); return false; }
+    const t = TEAMS[res.winner]; buy(t, l, res.price);
+    sales.push({ id: l.id, team: t, price: res.price, bidders: res.bidders, position, posInSet, setSize, round });
+    return true;
+  };
+  let pos = sales.length;
+  for (const sn of sets) {
+    const inSet = open.filter((l) => l.setNo === sn);
+    const order = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
+    order.forEach((l, i) => auctionLot(l, pos++, i, order.length, "main"));
+  }
+  // shortcut: one accelerated pass over unsold players in list order; the real list is picked by franchises.
+  if (cfg.accelerated) {
+    const unsold = sales.filter((s) => s.round === "main" && s.team === null).map((s) => byId.get(s.id)!);
+    for (const l of unsold) {
+      if (!TEAMS.some((t) => st[t].squad < cfg.maxSquad)) break;
+      const i = sales.findIndex((s) => s.id === l.id && s.round === "main");
+      const before = sales.length;
+      if (auctionLot(l, pos++, 0, 1, "accelerated")) sales.splice(i, 1); else sales.splice(before, 1); // keep one row per player
+    }
+  }
+  return { sales, teams: Object.fromEntries(TEAMS.map((t) => [t, { purse: st[t].purse, squad: st[t].squad, overseas: st[t].overseas, bought: st[t].bought }])) as RunResult["teams"], violations: validate(lots, start, cfg, sales, st) };
+}
+
+const ALTS = new WeakMap<Lot[], Map<number, Map<string, number[]>>>();
+/** Comparable players per role: same need group, prior value at least 80% of this player's. Static, so built once. */
+function altsOf(lots: Lot[]) {
+  let m = ALTS.get(lots);
+  if (!m) {
+    m = new Map(lots.map((l) => [l.id, new Map(l.groups.map((g) => [g, lots.filter((o) => o.id !== l.id && o.groups.includes(g) && o.prior.median >= 0.8 * l.prior.median).map((o) => o.id)]))]));
+    ALTS.set(lots, m);
+  }
+  return m;
+}
+function shuffle<T>(a: T[], r: () => number) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+
+/** Hard constraints every published run must pass. */
+export function validate(lots: Lot[], start: TeamStart[], cfg: Config, sales: Sale[], st: Record<TeamCode, { purse: number; squad: number; overseas: number }>): string[] {
+  const out: string[] = [];
+  const byId = new Map(lots.map((l) => [l.id, l]));
+  const seen = new Set<number>();
+  const spend: Record<string, number> = {};
+  for (const s of sales) {
+    if (seen.has(s.id)) out.push(`player ${s.id} auctioned twice`); seen.add(s.id);
+    const l = byId.get(s.id);
+    if (!l) { out.push(`unknown player ${s.id}`); continue; }
+    if (s.team && s.price != null) {
+      if (s.round !== "observed" && s.price < l.reserve) out.push(`player ${s.id} sold below reserve`);
+      spend[s.team] = (spend[s.team] ?? 0) + s.price;
+    }
+  }
+  for (const t of start) {
+    const e = st[t.team];
+    if (e.purse < 0) out.push(`${t.team} overspent`);
+    if (Math.abs(t.purse - (spend[t.team] ?? 0) - e.purse) > 1e-6) out.push(`${t.team} purse does not reconcile`);
+    if (e.squad > cfg.maxSquad) out.push(`${t.team} squad over ${cfg.maxSquad}`);
+    if (e.overseas > cfg.maxOverseas) out.push(`${t.team} overseas over ${cfg.maxOverseas}`);
+  }
+  return out;
+}

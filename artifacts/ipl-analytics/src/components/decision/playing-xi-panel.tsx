@@ -137,6 +137,7 @@ export function PlayingXiPanel({
   });
 
   const team = franchises?.franchises.find((f) => f.teamId === teamId);
+  const matchesLabel = result?.season === "2027" ? "Matches in 2026" : "Matches this season";
   const benchSelectable = useMemo(() => result?.bench.filter((c) => !excluded.includes(c.playerId)) ?? [], [result, excluded]);
   const benchExcluded = useMemo(() => result?.bench.filter((c) => excluded.includes(c.playerId)) ?? [], [result, excluded]);
 
@@ -159,7 +160,7 @@ export function PlayingXiPanel({
                     key={f.teamId}
                     onClick={() => setTeamId(f.teamId)}
                     disabled={demo}
-                    title={`${f.name} · ${f.squadSize} players used in ${franchises.season}`}
+                    title={franchises.season === "2027" ? `${f.name} · ${f.squadSize} players in the official 2027 squad` : `${f.name} · ${f.squadSize} players used in ${franchises.season}`}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
                       f.teamId === teamId ? "bg-violet-500/25 border-violet-400/60 text-white" : "bg-white/5 border-white/10 text-muted-foreground hover:border-white/25"
                     }`}
@@ -185,7 +186,7 @@ export function PlayingXiPanel({
               aria-label="Squad season"
               className="h-8 rounded-lg bg-white/5 border border-white/10 px-2 text-xs"
             >
-              {(franchises?.seasons ?? []).map((s) => <option key={s} value={s} className="bg-background">{s} squad</option>)}
+              {(franchises?.seasons ?? []).map((s) => <option key={s} value={s} className="bg-background">{s === "2027" ? "2027 squad (retained)" : `${s} squad`}</option>)}
             </select>
           </div>
 
@@ -262,7 +263,7 @@ export function PlayingXiPanel({
                 <div className="space-y-1.5">
                   {result.xi.map((c, i) => (
                     <PlayerRow
-                      key={c.playerId} c={c} index={i + 1} where="xi" demo={demo}
+                      key={c.playerId} c={c} index={i + 1} where="xi" demo={demo} matchesLabel={matchesLabel}
                       expanded={expanded === c.playerId}
                       onExpand={() => setExpanded((e) => (e === c.playerId ? null : c.playerId))}
                       onDragStart={(e) => onDragStart(e, c.playerId, "xi")}
@@ -295,7 +296,7 @@ export function PlayingXiPanel({
                   <div className="space-y-1.5">
                     {benchSelectable.map((c) => (
                       <PlayerRow
-                        key={c.playerId} c={c} where="bench" demo={demo}
+                        key={c.playerId} c={c} where="bench" demo={demo} matchesLabel={matchesLabel}
                         expanded={expanded === c.playerId}
                         onExpand={() => setExpanded((e) => (e === c.playerId ? null : c.playerId))}
                         onDragStart={(e) => onDragStart(e, c.playerId, "bench")}
@@ -377,7 +378,7 @@ function ImpactPick({ label, c, metric }: { label: string; c: XiCandidate; metri
 }
 
 function PlayerRow({
-  c, index, where, demo, expanded, onExpand, onDragStart, isLocked, onLock, onExclude, onOverride,
+  c, index, where, demo, expanded, onExpand, onDragStart, isLocked, onLock, onExclude, onOverride, matchesLabel,
 }: {
   c: XiCandidate;
   index?: number;
@@ -390,6 +391,7 @@ function PlayerRow({
   onLock: () => void;
   onExclude: () => void;
   onOverride: (patch: { overseas?: boolean; keeper?: boolean }) => void;
+  matchesLabel: string;
 }) {
   const role = ROLE_STYLE[c.role];
   return (
@@ -445,7 +447,7 @@ function PlayerRow({
                 <Line k="Bowling impact" v={signed(c.impact.bowling)} />
                 <Line k="Pitch adjustment" v={signed(c.impact.pitchAdjustment)} />
                 <Line k="Balls faced / match" v={c.ballsFacedPerMatch.toFixed(1)} />
-                <Line k="Matches this season" v={String(c.matchesThisSeason)} />
+                <Line k={matchesLabel} v={String(c.matchesThisSeason)} />
               </div>
               <div className="space-y-1.5">
                 <div className="text-muted-foreground">{c.fullName ?? c.name} · {c.country ?? "country unknown"}{c.bowlingStyle ? ` · ${c.bowlingStyle}` : ""}</div>

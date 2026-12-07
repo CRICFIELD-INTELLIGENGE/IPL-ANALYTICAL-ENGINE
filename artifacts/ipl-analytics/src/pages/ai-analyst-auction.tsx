@@ -63,7 +63,8 @@ export default function AuctionWarRoomPage() {
     <Layout hideRightPanel>
       <div className="space-y-6 pb-16 max-w-7xl mx-auto w-full min-w-0">
         <ModuleHeader phase="Phase 4 · Intelligence" title="Auction Valuation" tagline="Expected price, performance against price, comparable sales and franchise fit, kept as separate questions." icon={<Gavel className="w-5 h-5 text-green-400" />}>
-          <Segmented label="Board" value={view} onChange={(v) => { setView(v); setOpen(null); }} options={[{ value: "live", label: `Next auction` }, { value: "backtest", label: "2026 auction backtest" }]} />
+          <Link href="/ai-analyst/auction-nexus" className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-400/20">Auction Nexus · simulate the auction →</Link>
+          <Segmented label="Board" value={view} onChange={(v) => { setView(v); setOpen(null); }} options={[{ value: "live", label: "2027 auction list" }, { value: "backtest", label: "2026 auction backtest" }]} />
         </ModuleHeader>
 
         <RetentionFeedCard />
@@ -89,7 +90,7 @@ export default function AuctionWarRoomPage() {
                   {s} <span className="tabular-nums opacity-70">{b.counts[s]}</span>
                 </button>
               ))}
-              <span className="text-[11px] text-muted-foreground self-center ml-1">{view === "live" ? `Valued on data to ${b.asOf}, for the ${b.target} auction` : `Valued on data to ${b.asOf} — before the ${b.target} auction`}</span>
+              <span className="text-[11px] text-muted-foreground self-center ml-1">{view === "live" ? (b.listed ? `${b.listed.withRecord} of the ${b.listed.onList} listed players have an IPL record to value · data to ${b.asOf}` : `Valued on data to ${b.asOf}, for the ${b.target} auction`) : `Valued on data to ${b.asOf} — before the ${b.target} auction`}</span>
             </div>
           )}
         </Card>
@@ -165,8 +166,7 @@ function Row({ r, view, withFit, open, onToggle }: { r: AuctionRow; view: Auctio
       ) : (
         <td className="py-2 px-2 text-xs min-w-[150px]">
           {r.lastSale ? <div>{r.lastSale.season} {r.lastSale.team} · {money(r.lastSale.price)}</div> : <div className="text-muted-foreground">No auction fee on record</div>}
-          {r.contract && <div className={`text-[11px] ${/kept/i.test(r.contract) ? "text-emerald-300" : /risk/i.test(r.contract) ? "text-rose-300" : "text-amber-200"}`} title="Provisional retention index, not a probability">{r.contract}</div>}
-          {r.retentionPick?.index != null && <div className="text-[11px] text-muted-foreground">CRICFIELD Pick {r.retentionPick.index.toFixed(0)}/100 · {r.retentionPick.category}</div>}
+          {r.listing && <div className="text-[11px] text-sky-300">List #{r.listing.srNo} · set {r.listing.set}{r.listing.releasedBy ? ` · released by ${r.listing.releasedBy}` : ""}</div>}
         </td>
       )}
     </tr>

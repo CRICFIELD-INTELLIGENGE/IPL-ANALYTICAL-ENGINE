@@ -158,3 +158,11 @@ export function readTextLoose(fp: string): string | null {
   const utf8 = buf.toString("utf8");
   return utf8.includes("�") ? buf.toString("latin1") : utf8;
 }
+
+let csIndex: Map<string, number> | null = null;
+/** Warehouse player id by Cricsheet id (the official 2027 lists identify players by Cricsheet id). */
+export function warehouseIdByCricsheet(): Map<string, number> {
+  csIndex ??= new Map(queryAll<{ player_id: number; cricsheet_id: string | null }>("SELECT player_id, cricsheet_id FROM players")
+    .filter((r) => r.cricsheet_id).map((r) => [r.cricsheet_id!, r.player_id]));
+  return csIndex;
+}

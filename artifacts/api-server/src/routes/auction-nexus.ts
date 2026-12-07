@@ -1,0 +1,38 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Router, type IRouter } from "express";
+import { z } from "zod";
+import { registryPath } from "../services/auction-2027/registry";
+import { buildInputs, readObserved, simulate } from "../services/auction-nexus/build";
+import { DEFAULT_CONFIG } from "../services/auction-nexus/engine";
+
+// Auction Nexus — precomputed Monte Carlo of the 2027 auction (built by `pnpm nexus:build`).
+//   GET /api/auction-nexus            the published snapshot (10,000 runs)
+//   GET /api/auction-nexus/simulate   a small fresh run: ?runs=50..500&seed=int (bounded, cached)
+const router: IRouter = Router();
+let cached: { mtime: number; body: string } | null = null;
+
+router.get("/auction-nexus", (_req, res) => {
+  const fp = path.join(path.dirname(registryPath()), "nexus.json");
+  if (!fs.existsSync(fp)) return res.status(503).json({ error: "Auction Nexus has not been built yet" });
+  const mtime = fs.statSync(fp).mtimeMs;
+  if (!cached || cached.mtime !== mtime) cached = { mtime, body: fs.readFileSync(fp, "utf8") };
+  return res.type("json").set("Cache-Control", "public, max-age=300").send(cached.body);
+});
+
+const simQuery = z.object({ runs: z.coerce.number().int().min(50).max(500).default(200), seed: z.coerce.number().int().min(0).max(2 ** 31 - 1).default(1) });
+const runsCache = new Map<string, unknown>();
+router.get("/auction-nexus/simulate", (req, res) => {
+  const p = simQuery.safeParse(req.query);
+  if (!p.success) return res.status(400).json({ error: "runs must be 50–500 and seed a non-negative integer" });
+  const key = `${p.data.runs}:${p.data.seed}`;
+  if (!runsCache.has(key)) {
+    const { lots, teams } = buildInputs();
+    const sim = simulate(lots, teams, { ...DEFAULT_CONFIG, runs: p.data.runs, seed: p.data.seed }, readObserved());
+    if (runsCache.size > 50) runsCache.delete(runsCache.keys().next().value!);
+    runsCache.set(key, { runs: sim.runs, market: sim.market, teams: sim.teams, players: sim.players.map((x) => ({ id: x.id, sold: x.sold, price: x.price, buyers: x.buyers.slice(0, 2), heat: x.heat })) });
+  }
+  return res.json({ seed: p.data.seed, ...(runsCache.get(key) as object) });
+});
+
+export default router;

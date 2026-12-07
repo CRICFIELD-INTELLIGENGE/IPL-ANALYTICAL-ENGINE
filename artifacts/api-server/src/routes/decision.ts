@@ -22,7 +22,7 @@ import { getPlayerSummary, resolvePlayerId, searchPlayers } from "../services/de
 import { scanPlayer } from "../services/decision/weakness-detector";
 import { getPressureGenome, getPressureLeaders } from "../services/decision/pressure-genome";
 import { getDailyFeed, getInsightPool, type InsightCategory } from "../services/decision/insight-feed";
-import { latestSeason, listFranchises, optimizePlayingXi } from "../services/decision/playing-xi";
+import { listFranchises, optimizePlayingXi, SQUAD_SEASON } from "../services/decision/playing-xi";
 import { getHistoryOverview } from "../services/decision/history";
 import { parseQuestion } from "../services/decision/nl-parser";
 import { METRICS, runStatQuery, type MetricId } from "../services/decision/stats-engine";
@@ -48,6 +48,7 @@ const seasonSchema = z
   .string()
   .regex(/^\d{4}$/, "season must be a 4-digit year")
   .refine((s) => getSeasons().includes(s), { message: "no data for that season" });
+const squadSeasonSchema = z.string().regex(/^d{4}$/).refine((s) => s === SQUAD_SEASON || getSeasons().includes(s), { message: "no data for that season" });
 
 router.get("/players/:id/summary", (req: Request, res: Response): void => {
   if (!requireWarehouse(res)) return;
@@ -62,18 +63,18 @@ router.get("/players/:id/summary", (req: Request, res: Response): void => {
 
 router.get("/optimizer/franchises", (req: Request, res: Response): void => {
   if (!requireWarehouse(res)) return;
-  const parsed = seasonSchema.optional().safeParse(req.query.season || undefined);
+  const parsed = squadSeasonSchema.optional().safeParse(req.query.season || undefined);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_request", issues: parsed.error.issues });
     return;
   }
-  const season = parsed.data ?? latestSeason();
-  res.json({ season, seasons: getSeasons().slice().reverse(), franchises: listFranchises(season) });
+  const season = parsed.data ?? SQUAD_SEASON;
+  res.json({ season, seasons: [SQUAD_SEASON, ...getSeasons().slice().reverse()], franchises: listFranchises(season) });
 });
 
 const playingXiSchema = z.object({
   teamId: z.number().int().positive(),
-  season: seasonSchema.optional(),
+  season: squadSeasonSchema.optional(),
   squadPlayerIds: z.array(z.number().int().positive()).max(40).optional(),
   pitch: z.enum(["balanced", "batting", "pace", "spin"]).default("balanced"),
   maxOverseas: z.number().int().min(0).max(11).default(4),

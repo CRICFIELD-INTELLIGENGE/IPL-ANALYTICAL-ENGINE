@@ -1,0 +1,237 @@
+// Auction Nexus — builds agent inputs from the official 2027 state, backtests the price prior,
+// runs the Monte Carlo and aggregates it into one versioned snapshot (data/auction-2027/nexus.json).
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
+import { officialRoom } from "../retention/official";
+import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
+
+const MEGA = new Set([2014, 2018, 2022, 2025]);
+const TEAM_ALIASES: Record<string, TeamCode> = {
+  "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Delhi Daredevils": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR",
+  "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Kings XI Punjab": "PBKS",
+  "Royal Challengers Bangalore": "RCB", "Royal Challengers Bengaluru": "RCB", "Rajasthan Royals": "RR", "Sunrisers Hyderabad": "SRH",
+};
+type Sold = { season: number; player: string; team: TeamCode | null; country: string | null; capped: boolean; base: number; sold: number };
+
+function dataDir() { return path.dirname(registryPath()); }
+function history(): Sold[] {
+  const fp = path.join(dataDir(), "..", "player-auctions.json");
+  const rows = JSON.parse(fs.readFileSync(fp, "utf8")) as { season: number; player: string; teamCanonical: string; country: string | null; category: string | null; soldLakh: number | null; baseLakh: number | null }[];
+  return rows.filter((r) => r.soldLakh && r.baseLakh).map((r) => ({ season: r.season, player: r.player, team: TEAM_ALIASES[r.teamCanonical] ?? null, country: r.country, capped: r.category === "Capped", base: r.baseLakh!, sold: r.soldLakh! }));
+}
+
+// ---- Price prior: sold price / reserve, by reserve band, capped status and nationality -------------
+const band = (b: number) => (b <= 30 ? "30" : b < 100 ? "40-75" : b < 200 ? "100-150" : "200");
+const cellKey = (b: number, capped: boolean, overseas: boolean) => `${band(b)}|${capped ? "C" : "U"}|${overseas ? "O" : "I"}`;
+const q = (a: number[], p: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
+type Cells = Map<string, number[]>;
+function fitCells(rows: Sold[]): Cells {
+  const m: Cells = new Map();
+  for (const r of rows) { const k = cellKey(r.base, r.capped, !!r.country && r.country !== "India"); (m.get(k) ?? m.set(k, []).get(k)!).push(Math.log(r.sold / r.base)); }
+  return m;
+}
+/** Log-multipliers for a cell; falls back to the reserve band alone when the cell is thin. */
+function cellLogs(cells: Cells, b: number, capped: boolean, overseas: boolean) {
+  const own = cells.get(cellKey(b, capped, overseas)) ?? [];
+  if (own.length >= 8) return own;
+  return [...cells.entries()].filter(([k]) => k.startsWith(band(b) + "|")).flatMap(([, v]) => v);
+}
+
+/** Chronological backtest on mini auctions: train on every earlier auction, predict the next one. */
+export function backtest(rows: Sold[]) {
+  const years = [...new Set(rows.map((r) => r.season))].filter((y) => !MEGA.has(y) && y >= 2016).sort();
+  const res = { prior: [] as number[], reserve: [] as number[], covered: 0, n: 0, byYear: [] as { year: number; n: number; maeLakh: number; reserveMaeLakh: number; coverage80: number }[] };
+  for (const y of years) {
+    const cells = fitCells(rows.filter((r) => r.season < y));
+    const test = rows.filter((r) => r.season === y);
+    let ae = 0, re = 0, cov = 0;
+    for (const r of test) {
+      const logs = cellLogs(cells, r.base, r.capped, !!r.country && r.country !== "India");
+      if (!logs.length) continue;
+      const med = r.base * Math.exp(q(logs, 0.5)), lo = r.base * Math.exp(q(logs, 0.1)), hi = r.base * Math.exp(q(logs, 0.9));
+      ae += Math.abs(med - r.sold); re += Math.abs(r.base - r.sold); if (r.sold >= lo && r.sold <= hi) cov++;
+      res.prior.push(Math.abs(med - r.sold)); res.reserve.push(Math.abs(r.base - r.sold)); res.n++; res.covered += r.sold >= lo && r.sold <= hi ? 1 : 0;
+    }
+    res.byYear.push({ year: y, n: test.length, maeLakh: Math.round(ae / test.length), reserveMaeLakh: Math.round(re / test.length), coverage80: +(cov / test.length).toFixed(2) });
+  }
+  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  return {
+    method: "Sold price ÷ reserve, by reserve band × capped × overseas, trained only on earlier auctions. Sold players only: the record has no unsold history before 2026.",
+    tested: res.n, maeLakh: Math.round(mean(res.prior)), medianAeLakh: Math.round(q(res.prior, 0.5)),
+    reserveBaselineMaeLakh: Math.round(mean(res.reserve)), reserveBaselineMedianAeLakh: Math.round(q(res.reserve, 0.5)),
+    coverage80: +(res.covered / res.n).toFixed(2), byYear: res.byYear,
+  };
+}
+
+// ---- Franchise DNA: what each franchise actually bought in mini auctions --------------------------
+export function franchiseDna(rows: Sold[]) {
+  const mini = rows.filter((r) => !MEGA.has(r.season) && r.team);
+  return Object.fromEntries(TEAMS.map((t) => {
+    const mine = mini.filter((r) => r.team === t);
+    const seasons = [...new Set(mine.map((r) => r.season))];
+    const spend = mine.reduce((a, r) => a + r.sold, 0);
+    const overseasSpend = mine.filter((r) => r.country && r.country !== "India").reduce((a, r) => a + r.sold, 0);
+    const withCountry = mine.filter((r) => r.country !== null);
+    const topShare = seasons.map((y) => { const s = mine.filter((r) => r.season === y); const tot = s.reduce((a, r) => a + r.sold, 0); return tot ? Math.max(...s.map((r) => r.sold)) / tot : 0; });
+    return [t, {
+      auctions: seasons.length, buys: mine.length, spendCr: +(spend / 100).toFixed(1),
+      medianPriceLakh: Math.round(q(mine.map((r) => r.sold), 0.5)),
+      overseasSpendShare: withCountry.length ? +(overseasSpend / Math.max(1, withCountry.reduce((a, r) => a + r.sold, 0))).toFixed(2) : null,
+      topBuyShare: topShare.length ? +q(topShare, 0.5).toFixed(2) : null,
+      uncappedBuyShare: mine.length ? +(mine.filter((r) => !r.capped).length / mine.length).toFixed(2) : null,
+      premiumBuys: mine.filter((r) => r.sold >= 1000).length,
+    }];
+  })) as Record<TeamCode, { auctions: number; buys: number; spendCr: number; medianPriceLakh: number; overseasSpendShare: number | null; topBuyShare: number | null; uncappedBuyShare: number | null; premiumBuys: number }>;
+}
+
+// ---- Inputs -------------------------------------------------------------------------------------
+export function buildInputs() {
+  const reg = getRegistry();
+  if (!reg) throw new Error("Auction registry missing");
+  const rows = history();
+  const cells = fitCells(rows.filter((r) => r.season <= 2026)); // everything before the 2027 auction
+  const lots: Lot[] = reg.players.map((p: RegistryPlayer) => {
+    const mv = modelValuation(p);
+    const logs = cellLogs(cells, p.reservePriceLakh, p.cappedStatus === "Capped", p.overseas);
+    const prior = mv && mv.marketLakh > 0
+      ? { median: Math.max(p.reservePriceLakh, mv.marketLakh), sigma: Math.max(0.25, Math.log(Math.max(mv.highLakh, mv.marketLakh + 1) / Math.max(1, mv.lowLakh)) / 2.56), source: "model" as const }
+      : { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const };
+    const fit: Lot["fit"] = {};
+    for (const f of p.fit?.teams ?? []) if ((TEAMS as readonly string[]).includes(f.team)) fit[f.team as TeamCode] = { rpm: f.runsPerMatch, enters: f.entersBestSide };
+    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, _source: prior.source } as Lot & { _source: "model" | "history" };
+  });
+  const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
+  // Target depth per role = the league median of last season's count (retained + departed) in that role.
+  const roles = [...new Set(rooms.flatMap(({ r }) => r.needs.map((n) => n.role)))];
+  const target = Object.fromEntries(roles.map((g) => [g, Math.round(q(rooms.map(({ r }) => { const n = r.needs.find((x) => x.role === g); return n ? n.remaining + n.departures : 0; }), 0.5))]));
+  const teams: TeamStart[] = rooms.map(({ t, r }) => {
+    if (r.purse.valueLakh == null) throw new Error(`${t} purse not verified`);
+    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])) };
+  });
+  return { reg, rows, lots, teams, target, roles };
+}
+
+export function readObserved(): Observed[] {
+  const fp = path.join(dataDir(), "live-results.json");
+  if (!fs.existsSync(fp)) return [];
+  const raw = JSON.parse(fs.readFileSync(fp, "utf8")) as { results: { srNo: number; team: string | null; priceLakh: number | null; source: string }[] };
+  return raw.results.map((r) => ({ id: r.srNo, team: (r.team as TeamCode) ?? null, price: r.priceLakh }));
+}
+
+// ---- Monte Carlo + aggregation --------------------------------------------------------------------
+export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed: Observed[] = []) {
+  const r = rng(cfg.seed);
+  const t0 = Date.now();
+  const runs: RunResult[] = [];
+  const invalid: string[] = [];
+  for (let i = 0; i < cfg.runs; i++) {
+    const res = runOnce(lots, teams, cfg, r, observed);
+    if (res.violations.length) invalid.push(...res.violations.slice(0, 3)); else runs.push(res);
+  }
+  const ms = Date.now() - t0;
+  const n = runs.length;
+  const idx = new Map(lots.map((l, i) => [l.id, i]));
+  const P = lots.map(() => ({ sold: 0, prices: [] as number[], buyers: {} as Record<string, number>, bidders: 0, wars: 0, early: [] as number[], late: [] as number[], earlyN: 0, lateN: 0, accel: 0 }));
+  const T = Object.fromEntries(TEAMS.map((t) => [t, { spend: [] as number[], squad: [] as number[], buys: {} as Record<number, number>, groups: {} as Record<string, number> }]));
+  const half = (k: number) => k < n / 2;
+  const halfSold = [lots.map(() => 0), lots.map(() => 0)];
+  runs.forEach((run, k) => {
+    for (const s of run.sales) {
+      const a = P[idx.get(s.id)!];
+      const early = s.setSize > 1 && s.posInSet < s.setSize / 2;
+      if (s.round === "main") { if (early) a.earlyN++; else a.lateN++; }
+      if (!s.team || s.price == null) continue;
+      a.sold++; a.prices.push(s.price); a.buyers[s.team] = (a.buyers[s.team] ?? 0) + 1; a.bidders += s.bidders; if (s.bidders >= 3) a.wars++;
+      if (s.round === "accelerated") a.accel++;
+      if (s.round === "main") (early ? a.early : a.late).push(s.price);
+      halfSold[half(k) ? 0 : 1][idx.get(s.id)!]++;
+      const tt = T[s.team]; tt.buys[s.id] = (tt.buys[s.id] ?? 0) + 1;
+      const g = lots[idx.get(s.id)!].groups[0]; tt.groups[g] = (tt.groups[g] ?? 0) + 1;
+    }
+    for (const t of TEAMS) { const st = teams.find((x) => x.team === t)!; T[t].spend.push(st.purse - run.teams[t].purse); T[t].squad.push(run.teams[t].squad); }
+  });
+  // Convergence: sale rates from the first and second half of the runs should agree.
+  const h = Math.floor(n / 2);
+  const drift = Math.max(...lots.map((_, i) => Math.abs(halfSold[0][i] / Math.max(1, h) - halfSold[1][i] / Math.max(1, n - h))));
+  const players = lots.map((l, i) => {
+    const a = P[i]; const sold = a.sold / n;
+    const buyers = Object.entries(a.buyers).sort((x, y) => y[1] - x[1]).map(([team, c]) => ({ team, share: +(c / n).toFixed(3) }));
+    const med = (x: number[]) => (x.length >= 20 ? Math.round(q(x, 0.5)) : null);
+    return {
+      id: l.id, sold: +sold.toFixed(3), unsold: +(1 - sold).toFixed(3),
+      price: a.prices.length >= 20 ? { p10: Math.round(q(a.prices, 0.1)), p50: Math.round(q(a.prices, 0.5)), p90: Math.round(q(a.prices, 0.9)), mean: Math.round(a.prices.reduce((x, y) => x + y, 0) / a.prices.length) } : null,
+      buyers: buyers.slice(0, 4), bidders: a.sold ? +(a.bidders / a.sold).toFixed(2) : 0, war: +(a.wars / n).toFixed(3), accelerated: +(a.accel / n).toFixed(3),
+      order: { earlyPrice: med(a.early), latePrice: med(a.late), earlySold: a.earlyN ? +(a.early.length / a.earlyN).toFixed(3) : null, lateSold: a.lateN ? +(a.late.length / a.lateN).toFixed(3) : null },
+      prior: l.prior,
+    };
+  });
+  // Heat: mean percentile of sale rate, competing bidders and price over reserve. Relative, not a probability.
+  const pct = (vals: number[]) => { const s = [...vals].sort((x, y) => x - y); return vals.map((v) => (s.filter((x) => x < v).length + 0.5 * s.filter((x) => x === v).length) / s.length); };
+  const a1 = pct(players.map((p) => p.sold)), a2 = pct(players.map((p) => p.bidders)), a3 = pct(players.map((p, i) => (p.price ? p.price.p50 / lots[i].reserve : 0)));
+  const withHeat = players.map((p, i) => {
+    const heat = Math.round(100 * (a1[i] + a2[i] + a3[i]) / 3);
+    const sens = p.order.earlyPrice && p.order.latePrice && p.price ? +((p.order.latePrice - p.order.earlyPrice) / p.price.p50).toFixed(3) : null; // share of the median price
+    return { ...p, heat, tier: p.sold < 0.05 ? "Low demand" : heat >= 95 ? "Hotcake" : heat >= 75 ? "High demand" : heat >= 50 ? "Selective" : "Low demand", orderSensitivity: sens };
+  });
+  const teamOut = Object.fromEntries(TEAMS.map((t) => {
+    const x = T[t]; const st = teams.find((s) => s.team === t)!;
+    return [t, {
+      spend: { p10: Math.round(q(x.spend, 0.1)), p50: Math.round(q(x.spend, 0.5)), p90: Math.round(q(x.spend, 0.9)) },
+      purseLeft: Math.round(st.purse - q(x.spend, 0.5)),
+      squad: { p50: Math.round(q(x.squad, 0.5)), full: +(x.squad.filter((s) => s >= DEFAULT_CONFIG.maxSquad).length / n).toFixed(2) },
+      targets: Object.entries(x.buys).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, c]) => ({ id: +id, share: +(c / n).toFixed(3) })),
+      roleBuys: Object.fromEntries(Object.entries(x.groups).map(([g, c]) => [g, +(c / n).toFixed(2)])),
+    }];
+  }));
+  // Projected squads: real, internally consistent runs — the most typical one and the spend extremes.
+  const typicality = runs.map((run) => run.sales.reduce((acc, s) => acc + (s.team ? Math.log((P[idx.get(s.id)!].buyers[s.team] ?? 1) / n) : Math.log(Math.max(1e-3, 1 - P[idx.get(s.id)!].sold / n))), 0));
+  const total = runs.map((run) => TEAMS.reduce((a, t) => a + (teams.find((s) => s.team === t)!.purse - run.teams[t].purse), 0));
+  const order = total.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+  const pick = (i: number, label: string) => ({ label, run: i, totalSpend: Math.round(total[i]), teams: Object.fromEntries(TEAMS.map((t) => [t, { purseLeft: runs[i].teams[t].purse, squad: runs[i].teams[t].squad, buys: runs[i].sales.filter((s) => s.team === t).map((s) => ({ id: s.id, price: s.price! })) }])) });
+  const typical = typicality.indexOf(Math.max(...typicality));
+  const scenarios = n ? [pick(typical, "Most typical"), pick(order[Math.floor(0.1 * (n - 1))][1], "Low spend"), pick(order[Math.floor(0.9 * (n - 1))][1], "High spend")] : [];
+  return {
+    runs: { requested: cfg.runs, valid: n, invalid: cfg.runs - n, invalidSamples: invalid.slice(0, 5), ms, convergence: { maxSaleRateDrift: +drift.toFixed(3), maxStdError: +Math.max(...players.map((p) => Math.sqrt(p.sold * (1 - p.sold) / Math.max(1, n)))).toFixed(3) } },
+    players: withHeat, teams: teamOut, scenarios,
+    market: { expectedSold: Math.round(players.reduce((a, p) => a + p.sold, 0)), expectedSpendLakh: Math.round(q(total, 0.5)) },
+  };
+}
+
+export function buildNexus(opts: { runs?: number; seed?: number } = {}) {
+  const { reg, rows, lots, teams, target, roles } = buildInputs();
+  const observed = readObserved();
+  const cfg: Config = { ...DEFAULT_CONFIG, runs: opts.runs ?? 10000, seed: opts.seed ?? 2027 };
+  const sim = simulate(lots, teams, cfg, observed);
+  const bt = backtest(rows);
+  const dna = franchiseDna(rows);
+  const sets = [...new Set(lots.map((l) => l.setNo))].sort((a, b) => a - b).map((sn) => {
+    const ls = lots.filter((l) => l.setNo === sn);
+    const ps = ls.map((l) => sim.players.find((p) => p.id === l.id)!);
+    return { setNo: sn, code: ls[0].set, players: ls.map((l) => l.id), expectedSold: +ps.reduce((a, p) => a + p.sold, 0).toFixed(1), expectedSpendLakh: Math.round(ps.reduce((a, p) => a + p.sold * (p.price?.p50 ?? 0), 0)) };
+  });
+  const out = {
+    version: "nexus27." + crypto.createHash("sha256").update(JSON.stringify([reg.version, cfg, observed, teams])).digest("hex").slice(0, 10),
+    builtAt: new Date().toISOString(), registryVersion: reg.version, cutoff: reg.cutoff,
+    status: observed.length ? "live" : "pre-auction", observed: observed.length,
+    config: cfg, rules: { minSquad: cfg.minSquad, maxSquad: cfg.maxSquad, maxOverseas: cfg.maxOverseas, increments: "5L to ₹1 Cr, 10L to ₹2 Cr, 20L to ₹5 Cr, 25L above" },
+    market: { candidates: lots.length, sets: sets.length, slots: teams.reduce((a, t) => a + (cfg.maxSquad - t.squad), 0), overseasSlots: teams.reduce((a, t) => a + (cfg.maxOverseas - t.overseas), 0), purseLakh: teams.reduce((a, t) => a + t.purse, 0), ...sim.market },
+    roleTargets: target, roles,
+    teams: TEAMS.map((t) => { const s = teams.find((x) => x.team === t)!; return { team: t, purseLakh: s.purse, squad: s.squad, overseas: s.overseas, slots: cfg.maxSquad - s.squad, overseasSlots: cfg.maxOverseas - s.overseas, need: s.need, dna: dna[t], sim: sim.teams[t] }; }),
+    players: sim.players.map((p) => { const l = lots.find((x) => x.id === p.id)! as Lot & { _source: string }; const rp = reg.players.find((x) => x.listSrNo === p.id)!; return { ...p, name: l.name, set: l.set, setNo: l.setNo, reserve: l.reserve, overseas: l.overseas, country: rp.country, role: rp.specialism, capped: rp.cappedStatus, age: rp.age, groups: l.groups, valueSource: l._source, fit: l.fit }; }),
+    sets, scenarios: sim.scenarios, runs: sim.runs, backtest: bt,
+  };
+  return out;
+}
+
+export function writeNexus(out: ReturnType<typeof buildNexus>) {
+  const dir = dataDir();
+  fs.writeFileSync(path.join(dir, "nexus.json"), JSON.stringify(out));
+  // Static copy for the site: production serves these pages without the API.
+  const pub = path.join(dir, "..", "..", "..", "ipl-analytics", "public", "data");
+  if (fs.existsSync(pub)) fs.writeFileSync(path.join(pub, "auction-nexus.json"), JSON.stringify(out));
+  // The first pre-auction build is frozen and never overwritten: it is what Prediction vs Reality is scored on.
+  const frozen = path.join(dir, "nexus-preauction.json");
+  if (out.status === "pre-auction" && !fs.existsSync(frozen)) fs.writeFileSync(frozen, JSON.stringify(out));
+}

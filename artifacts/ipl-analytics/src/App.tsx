@@ -76,6 +76,7 @@ const DecisionReplayPage = lazy(() => import("./pages/ai-analyst-decision-replay
 const SquadDnaPage = lazy(() => import("./pages/ai-analyst-squad-dna"));
 const AuctionWarRoomPage = lazy(() => import("./pages/ai-analyst-auction"));
 const PlayerPoolPage = lazy(() => import("./pages/ai-analyst-player-pool"));
+const AuctionNexusPage = lazy(() => import("./pages/ai-analyst-auction-nexus"));
 const DugoutPage = lazy(() => import("./pages/dugout"));
 const ArticleDetailPage = lazy(() => import("./pages/article-detail"));
 const PhotoPipelineDashboard = lazy(() => import("./pages/photo-pipeline-dashboard"));
@@ -225,6 +226,7 @@ function Router() {
         <Route path="/ai-analyst/decision-replay" component={DecisionReplayPage} />
         <Route path="/ai-analyst/squad-dna" component={SquadDnaPage} />
         <Route path="/ai-analyst/auction-war-room" component={AuctionWarRoomPage} />
+        <Route path="/ai-analyst/auction-nexus" component={AuctionNexusPage} />
         <Route path="/ai-analyst/player-pool" component={PlayerPoolPage} />
         <Route path="/ai-analyst/squad-builder" component={PlayerIntelligencePage} />
         <Route path="/squad-hq/:team" component={SquadHqPage} />

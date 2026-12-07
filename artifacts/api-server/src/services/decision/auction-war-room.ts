@@ -5,8 +5,8 @@
 //   backtest  The real 2026 auction list (369 players), valued with data up
 //             to 2025, then checked against what each player actually sold
 //             for and actually delivered in IPL 2026.
-//   live      Every player active in 2026, valued with data up to 2026 for
-//             the next auction, with a retain / release read on their contract.
+//   live      Players on the official 2027 auction list with an IPL record, valued with
+//             data up to 2026, with their list set and reserve price.
 //
 // For each player:
 //   impact   runs per match above an average IPL player (impact model, as of the view's season)
@@ -21,7 +21,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { getProjectRoot, parseCsv, readTextLoose } from "./db";
+import { getProjectRoot, parseCsv, readTextLoose, warehouseIdByCricsheet } from "./db";
+import { getRegistry } from "../auction-2027/registry";
 import { estimateImpact, round } from "./impact-model";
 import { getBaselines, getPlayerMeta, getRoster, getSeasonLines, getSeasons } from "./player-profiles";
 import { getPoolSpace, similarPlayers, type PoolSide, type Space } from "./player-pool";
@@ -317,6 +318,24 @@ export interface AuctionRow {
   lastSale?: { season: number; team: string; price: number } | null;
   contract?: string | null;
   fit?: { score: number; reasons: string[] } | null;
+  /** Live board: the player's place on the official 2027 auction list. */
+  listing?: { srNo: number; set: string; releasedBy: string | null } | null;
+}
+
+type RegistryFit = { team: string; runsPerMatch: number; entersBestSide: boolean; replaces: string[] };
+type Listing = { srNo: number; set: string; reserveLakh: number; releasedBy: string | null; fit: RegistryFit[] };
+
+/** Official 2027 list entries with a confirmed IPL identity, by warehouse id. Fit is measured against each team's 2027 retained core. */
+function auctionListing(): { byId: Map<number, Listing>; listed: number } {
+  const reg = getRegistry(), byCs = warehouseIdByCricsheet();
+  const byId = new Map<number, Listing>();
+  for (const p of reg?.players ?? []) {
+    const cs = p.identity?.status === "matched" ? p.identity.cricsheetId : null;
+    const id = cs ? byCs.get(cs) : undefined;
+    const fit = p.fit?.teams ?? [];
+    if (id !== undefined) byId.set(id, { srNo: p.listSrNo, set: p.setCode, reserveLakh: p.reservePriceLakh, releasedBy: p.team2026 ?? null, fit });
+  }
+  return { byId, listed: reg?.players.length ?? 0 };
 }
 
 interface Board { view: AuctionView; asOf: number; target: number; model: Model; rows: AuctionRow[] }
@@ -555,6 +574,8 @@ export interface AuctionBoardResult {
     trainedOn: string;
   };
   team: { short: string; name: string; season: number; gaps: { label: string; score: number; importance: number }[] } | null;
+  /** Live board: players on the official 2027 list, and how many of them have an IPL record to value. */
+  listed: { onList: number; withRecord: number } | null;
   counts: Record<Signal, number>;
   total: number;
   rows: AuctionRow[];
@@ -645,7 +666,20 @@ export function auctionBoard(q: AuctionQuery): AuctionBoardResult {
   const live = q.view === "live";
   const shortTeam = q.team ? resolveFranchise(q.team)?.short : undefined;
   const needs = q.team ? teamNeeds(q.team, board.asOf) : null;
-  let rows = live ? board.rows.map((r) => liveRow(r, shortTeam)) : board.rows.map((r) => ({ ...r, fit: needs ? fitFor(r.playerId, r.role, board.asOf, needs) : undefined }));
+  const list = live ? auctionListing() : null;
+  let rows: AuctionRow[] = live
+    ? board.rows.flatMap((r) => {
+      const l = r.playerId !== null ? list!.byId.get(r.playerId) : undefined;
+      // Retentions are announced, so the old retain/release read is replaced by the player's place on the list.
+      if (!l) return [];
+      const tf = shortTeam ? l.fit.find((x) => x.team === shortTeam) : undefined;
+      return [{
+        ...liveRow(r, shortTeam), reserve: l.reserveLakh, contract: null, retentionPick: null,
+        listing: { srNo: l.srNo, set: l.set, releasedBy: l.releasedBy },
+        ...(shortTeam ? { fit: tf ? { score: round(tf.runsPerMatch, 2), reasons: tf.entersBestSide && tf.replaces[0] ? [`Replaces ${tf.replaces[0]} in the 2027 best XII`] : tf.entersBestSide ? ["Enters the 2027 best XII"] : ["Would not make the 2027 best XII"] } : null } : {}),
+      }];
+    })
+    : board.rows.map((r) => ({ ...r, fit: needs ? fitFor(r.playerId, r.role, board.asOf, needs) : undefined }));
   const counts: Record<Signal, number> = { BUY: 0, HOLD: 0, AVOID: 0, SCOUT: 0 };
   if (q.role) rows = rows.filter((r) => r.role === q.role);
   if (q.overseas === "only") rows = rows.filter((r) => r.overseas);
@@ -673,6 +707,7 @@ export function auctionBoard(q: AuctionQuery): AuctionBoardResult {
     },
     team: needs ? { short: needs.short, name: needs.name, season: needs.season, gaps: needs.gaps.map(({ label, score, importance }) => ({ label, score, importance })) } : null,
     counts, total: rows.length, rows,
+    listed: list ? { onList: list.listed, withRecord: list.byId.size } : null,
     backtest: q.view === "backtest" ? backtestSummary(board) : null,
     teams: getFranchiseRefs().filter((f) => getRoster(String(board.asOf)).some((r) => f.teamIds.includes(r.teamId))).map((f) => ({ short: f.short, name: f.name })),
   };

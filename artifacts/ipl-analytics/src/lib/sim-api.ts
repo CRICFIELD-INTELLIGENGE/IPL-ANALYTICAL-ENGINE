@@ -237,6 +237,7 @@ export interface AuctionRow {
   lastSale?: { season: number; team: string; price: number } | null;
   contract?: string | null;
   fit?: { score: number; reasons: string[] } | null;
+  listing?: { srNo: number; set: string; releasedBy: string | null } | null;
 }
 
 export interface BacktestSummary {
@@ -254,6 +255,7 @@ export interface AuctionBoard {
   counts: Record<Signal, number>;
   total: number;
   rows: AuctionRow[];
+  listed?: { onList: number; withRecord: number } | null;
   backtest: BacktestSummary | null;
   teams: { short: string; name: string }[];
 }

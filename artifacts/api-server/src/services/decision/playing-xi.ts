@@ -18,7 +18,7 @@
 // marginal value to *this* XI, which is what the UI explains.
 
 import solver, { type LpModel } from "javascript-lp-solver";
-import { queryAll } from "./db";
+import { queryAll, warehouseIdByCricsheet } from "./db";
 import { estimateImpact, round, type Confidence } from "./impact-model";
 import {
   getPlayerMeta,
@@ -27,6 +27,8 @@ import {
   type BowlingType,
   type PlayingRole,
 } from "./player-profiles";
+import { officialRoom } from "../retention/official";
+import { TEAMS, type Team } from "../intelligence/schema";
 
 export type PitchType = "balanced" | "batting" | "pace" | "spin";
 
@@ -139,8 +141,34 @@ export function latestSeason(): string {
   return getSeasons().at(-1) ?? "2026";
 }
 
+// shortcut: the one official retention release on file (official-2027.json); move to the next season when its release lands.
+/** Squad season built from the official retained lists (trades included), not from matches played. */
+export const SQUAD_SEASON = "2027";
+
+/** The official 2027 squad: warehouse ids we can rate, and the names with no IPL record to rate them on. */
+export function officialSquad(teamId: number): { ids: number[]; unrated: string[] } | null {
+  const short = teamRows().get(teamId)?.shortName;
+  if (!short || !(TEAMS as readonly string[]).includes(short)) return null;
+  const room = officialRoom(Number(SQUAD_SEASON), short as Team);
+  if (!room) return null;
+  const byCs = warehouseIdByCricsheet(), meta = getPlayerMeta();
+  const ids: number[] = [], unrated: string[] = [];
+  for (const p of room.players) {
+    if (p.decision !== "retained" && p.decision !== "traded_in") continue;
+    const id = p.canonicalId?.startsWith("cs:") ? byCs.get(p.canonicalId.slice(3)) : undefined;
+    if (id !== undefined && meta.has(id)) ids.push(id); else unrated.push(p.name);
+  }
+  return { ids, unrated };
+}
+
 export function listFranchises(season: string): Franchise[] {
   const teams = teamRows();
+  if (season === SQUAD_SEASON) {
+    return listFranchises(latestSeason()).flatMap((f) => {
+      const sq = officialSquad(f.teamId);
+      return sq ? [{ ...f, squadSize: sq.ids.length + sq.unrated.length }] : [];
+    });
+  }
   const counts = new Map<number, number>();
   for (const r of getRoster(season)) counts.set(r.teamId, (counts.get(r.teamId) ?? 0) + 1);
   return [...counts]
@@ -163,10 +191,13 @@ const isPacer = (c: XiCandidate) => c.bowlingCapacity > 0 && c.bowlingType === "
 function buildCandidates(req: PlayingXiRequest, season: string): XiCandidate[] {
   const meta = getPlayerMeta();
   const seasonMatches = new Map<number, number>();
-  for (const r of getRoster(season)) {
-    if (r.teamId === req.teamId) seasonMatches.set(r.playerId, r.matches);
+  const official = season === SQUAD_SEASON ? officialSquad(req.teamId) : null;
+  // A 2027 squad is rated on form to the last season played; its matches are that season's, for any team.
+  const rateSeason = official ? latestSeason() : season;
+  for (const r of getRoster(rateSeason)) {
+    if (official ? official.ids.includes(r.playerId) : r.teamId === req.teamId) seasonMatches.set(r.playerId, (seasonMatches.get(r.playerId) ?? 0) + r.matches);
   }
-  const ids = req.squadPlayerIds?.length ? req.squadPlayerIds : [...seasonMatches.keys()];
+  const ids = req.squadPlayerIds?.length ? req.squadPlayerIds : official ? official.ids : [...seasonMatches.keys()];
   const overrides = new Map(req.overrides.map((o) => [o.playerId, o]));
   const locked = new Set(req.lockedIds);
 
@@ -174,7 +205,7 @@ function buildCandidates(req: PlayingXiRequest, season: string): XiCandidate[] {
     .filter((id) => meta.has(id))
     .map((id) => {
       const m = meta.get(id)!;
-      const est = estimateImpact(id, season);
+      const est = estimateImpact(id, rateSeason);
       const ov = overrides.get(id);
       const keeper = ov?.keeper ?? m.keeper;
       const role: PlayingRole = keeper ? "wicketkeeper" : est.usage.role === "wicketkeeper" ? "batter" : est.usage.role;
@@ -283,11 +314,15 @@ function diagnose(cands: XiCandidate[], b: Bounds): string {
 
 export function optimizePlayingXi(req: PlayingXiRequest): PlayingXiResult {
   const t0 = Date.now();
-  const season = req.season ?? latestSeason();
+  const season = req.season ?? SQUAD_SEASON;
   const team = teamRows().get(req.teamId);
   const warnings: string[] = [];
 
   const all = buildCandidates(req, season);
+  if (season === SQUAD_SEASON) {
+    const unrated = officialSquad(req.teamId)?.unrated ?? [];
+    if (unrated.length) warnings.push(`No IPL record to rate yet: ${unrated.join(", ")}.`);
+  }
   const excluded = new Set(req.excludedIds);
   const cands = all.filter((c) => !excluded.has(c.playerId) || c.locked);
 
