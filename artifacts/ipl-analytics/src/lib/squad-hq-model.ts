@@ -149,6 +149,142 @@ export function projectedXi(players: OfficialPlayer[], dna: DnaFile | undefined)
   return out;
 }
 
+/**
+ * Derives a concise, accurate skill + role label for a player from their Role DNA and official role group.
+ * Travels with the player when fans drag/swap them across Projected XI positions.
+ */
+export function playerSkillLabel(p: OfficialPlayer, dna: DnaFile | undefined): string {
+  const d = dna?.players[p.id];
+  const main = d?.jobs?.main ?? [];
+  const also = d?.jobs?.also ?? [];
+  const hasJob = (name: string) => main.includes(name) || also.includes(name);
+  const k = styleOf(d?.bowlingStyle?.value);
+
+  if (p.group === "wicketkeeper") {
+    if (main.includes("Opener")) return "WK · Opener";
+    if (main.includes("Finisher")) return "WK · Finisher";
+    if (main.includes("Top order")) return "WK · Top order";
+    return "Wicketkeeper";
+  }
+
+  if (p.group === "all-rounder") {
+    if (k?.spin) return main.includes("Finisher") ? "Spin AR · Finisher" : "Spin AR";
+    if (k?.pace) return main.includes("Finisher") ? "Pace AR · Finisher" : "Pace AR";
+    return "All-rounder";
+  }
+
+  if (p.group === "batter") {
+    if (main.includes("Opener")) return "Opener";
+    if (main.includes("Top order")) return "Top order";
+    if (main.includes("Finisher")) return "Finisher";
+    if (main.includes("Middle order")) return "Middle order";
+    if (hasJob("Opener")) return "Opener";
+    if (hasJob("Finisher")) return "Finisher";
+    if (hasJob("Top order")) return "Top order";
+    if (hasJob("Middle order")) return "Middle order";
+    return "Batter";
+  }
+
+  const bowlKind = k?.spin || p.group === "spin" ? "spin" : k?.pace || p.group === "pace" ? "pace" : "bowler";
+  if (main.includes("Death")) return bowlKind === "spin" ? "Death spin" : "Death pace";
+  if (main.includes("New ball")) return bowlKind === "spin" ? "Powerplay spin" : "New-ball pace";
+  if (main.includes("Middle overs")) return bowlKind === "spin" ? "Middle-overs spin" : "Middle-overs pace";
+  if (bowlKind === "spin") return "Spin bowler";
+  if (bowlKind === "pace") return "Pace bowler";
+  return "Bowler";
+}
+
+function battingOrderRank(p: OfficialPlayer, dna: DnaFile | undefined): number {
+  const d = dna?.players[p.id];
+  const main = d?.jobs?.main ?? [];
+  const contractCr = (p.contractLakh ?? 0) / 100;
+  let base = 50;
+  if (p.group === "batter" || p.group === "wicketkeeper") {
+    if (main.includes("Opener")) base = 92;
+    else if (main.includes("Top order")) base = 82;
+    else if (main.includes("Middle order")) base = 70;
+    else if (main.includes("Finisher")) base = 58;
+    else base = p.group === "batter" ? 74 : 66;
+  } else if (p.group === "all-rounder") {
+    base = main.includes("Finisher") ? 52 : main.includes("Middle order") ? 56 : 44;
+  } else {
+    base = 16;
+  }
+  return base + Math.min(6, contractCr * 0.25);
+}
+
+/**
+ * Full-squad Projected XI for Squad HQ Overview:
+ * - Scores players by 2027 contract tier + role-DNA ball volume
+ * - Fills primary role-DNA matches first, then secondary/role-group fallbacks so valid squads have 0 vacant slots
+ * - Respects max 4 overseas, places wicketkeeper first, orders 1-11 by batting order, and attaches each player's true skill/role label
+ */
+export function accurateProjectedXi(players: OfficialPlayer[], dna: DnaFile | undefined): XiSlot[] {
+  const cov = new Map(tacticalCoverage(players, dna).map((c) => [c.role.key, c]));
+  const used = new Set<string>();
+  let overseas = 0;
+
+  const score = (p: OfficialPlayer) => {
+    const d = dna?.players[p.id];
+    const contractCr = (p.contractLakh ?? 0) / 100;
+    const vol = (d?.batBalls ?? 0) + (d?.bowlBalls ?? 0);
+    return contractCr * 100 + Math.min(250, vol * 0.15);
+  };
+
+  const canUse = (p: OfficialPlayer) => !used.has(p.id) && !(p.overseas && overseas >= XI_OVERSEAS_MAX);
+
+  const fallbackGroups: Record<string, string[]> = {
+    opener: ["batter", "wicketkeeper"],
+    top: ["batter", "wicketkeeper", "all-rounder"],
+    middle: ["batter", "all-rounder", "wicketkeeper"],
+    wk: ["wicketkeeper"],
+    finisher: ["all-rounder", "batter", "wicketkeeper"],
+    "pace-ar": ["all-rounder", "pace", "bowler"],
+    "spin-ar": ["all-rounder", "spin", "bowler"],
+    pp: ["pace", "bowler", "all-rounder"],
+    mid: ["spin", "pace", "bowler", "all-rounder"],
+    death: ["pace", "bowler", "all-rounder"],
+  };
+
+  const pickBest = (candidates: OfficialPlayer[]): OfficialPlayer | null => {
+    const eligible = candidates.filter(canUse).sort((a, b) => score(b) - score(a));
+    return eligible[0] ?? null;
+  };
+
+  const fill = (s: typeof SLOTS[number]): XiSlot => {
+    const primary = s.roles.flatMap((r) => { const c = cov.get(r); return c ? [...c.match, ...c.profile] : []; });
+    let pick = pickBest(primary);
+
+    if (!pick) {
+      const secondary = s.roles.flatMap((r) => cov.get(r)?.secondary ?? []);
+      pick = pickBest(secondary);
+    }
+
+    if (!pick) {
+      const allowedGroups = new Set(s.roles.flatMap((r) => fallbackGroups[r] ?? []));
+      pick = pickBest(players.filter((p) => allowedGroups.has(p.group)));
+    }
+
+    if (!pick) {
+      pick = pickBest(players);
+    }
+
+    if (pick) {
+      used.add(pick.id);
+      if (pick.overseas) overseas++;
+    }
+    return { label: pick ? playerSkillLabel(pick, dna) : s.label, player: pick };
+  };
+
+  const order = [4, ...SLOTS.keys()].filter((i, k, a) => a.indexOf(i) === k);
+  const out: XiSlot[] = new Array(SLOTS.length);
+  for (const i of order) out[i] = fill(SLOTS[i]);
+
+  const filled = out.filter((s) => s.player !== null).sort((a, b) => battingOrderRank(b.player!, dna) - battingOrderRank(a.player!, dna));
+  const vacant = out.filter((s) => s.player === null);
+  return [...filled, ...vacant];
+}
+
 // ── Scenario v2 ──
 export interface Purchase { listSrNo: number; name: string; priceLakh: number; reserveLakh: number; overseas: boolean; group: string; setCode: string }
 export interface ScenarioV2 {

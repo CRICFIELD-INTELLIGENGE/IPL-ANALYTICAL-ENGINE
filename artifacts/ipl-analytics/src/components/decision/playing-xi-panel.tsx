@@ -11,7 +11,6 @@
  */
 
 import { Link } from "wouter";
-import { SquadIntelligencePanel } from "@/components/intelligence/intel-components";
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -335,10 +334,9 @@ export function PlayingXiPanel({
             <b>Impact</b> = runs above an average IPL player per match from ball-by-ball data: batting (runs vs. league
             rate, minus the cost of getting out) plus bowling (runs saved plus wickets above expectation). Seasons are
             weighted ×0.55 per year back and small samples are pulled toward a below-average prior. <b>Marginal</b> = how
-            much the XI's total drops if that player is removed and the solver picks the best replacement.
+            much the XI's total drops if that player is removed and the solver picks the best replacement.{" "}
+            <Link href="/squad-hq" className="text-violet-300 hover:underline">Open Squad HQ for 2027 retained squads</Link>.
           </p>
-          <SquadIntelligencePanel team={franchises?.franchises.find((f) => f.teamId === teamId)?.shortName ?? null} />
-          <p className="text-[10px] text-muted-foreground"><Link href="/ai-analyst/squad-builder" className="text-violet-300 hover:underline">Open the full Squad Builder and model record</Link>. Impact above is match-day selection against an average player; the panel uses runs above replacement for the 2027 squad.</p>
         </div>
   );
 }

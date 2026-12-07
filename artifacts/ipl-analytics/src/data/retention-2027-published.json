@@ -71,7 +71,7 @@
       "country": "Australia",
       "overseas": true,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Medium fast"
     },
     "Akeal Hosein": {
       "canonicalId": "cs:4d7f517e",
@@ -106,7 +106,7 @@
       "country": "India",
       "overseas": false,
       "role": "bowler",
-      "bowlingStyle": null
+      "bowlingStyle": "Left arm Fast medium"
     },
     "Anshul Kamboj": {
       "canonicalId": "cs:fcc21ace",
@@ -148,7 +148,7 @@
       "country": "India",
       "overseas": false,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Medium fast"
     },
     "Shreyas Gopal": {
       "canonicalId": "cs:7a8bd078",
@@ -260,7 +260,7 @@
       "country": "India",
       "overseas": false,
       "role": "bowler",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Medium fast"
     },
     "Mukesh Kumar": {
       "canonicalId": "cs:2cffab74",
@@ -330,7 +330,7 @@
       "country": "India",
       "overseas": false,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Offbreak"
     },
     "Lungi Ngidi": {
       "canonicalId": "cs:f834dcfc",
@@ -547,7 +547,7 @@
       "country": "India",
       "overseas": false,
       "role": "bowler",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Fast medium"
     },
     "Jos Buttler": {
       "canonicalId": "cs:99b75528",
@@ -687,14 +687,14 @@
       "country": "India",
       "overseas": false,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Legbreak"
     },
     "Saurabh Dubey": {
       "canonicalId": "sq:saurabh-dubey|india",
       "country": "India",
       "overseas": false,
       "role": "bowler",
-      "bowlingStyle": null
+      "bowlingStyle": "Left arm Medium fast"
     },
     "Sunil Narine": {
       "canonicalId": "cs:9d430b40",
@@ -1093,7 +1093,7 @@
       "country": "India",
       "overseas": false,
       "role": "bowler",
-      "bowlingStyle": null
+      "bowlingStyle": "Legbreak"
     },
     "Trent Boult": {
       "canonicalId": "cs:a818c1be",
@@ -1478,21 +1478,21 @@
       "country": "India",
       "overseas": false,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Slow Left arm Orthodox"
     },
     "Abhinandan Singh": {
       "canonicalId": "cs:82c10dac",
       "country": "India",
       "overseas": false,
       "role": "bowler",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Fast medium"
     },
     "Kanishk Chouhan": {
       "canonicalId": "sq:kanishk-chouhan|india",
       "country": "India",
       "overseas": false,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Offbreak"
     },
     "Yash Dayal": {
       "canonicalId": "cs:7210d461",
@@ -1562,7 +1562,7 @@
       "country": "Sri Lanka",
       "overseas": true,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Medium fast"
     },
     "Dhruv Jurel": {
       "canonicalId": "cs:bcf325d2",
@@ -1779,7 +1779,7 @@
       "country": "England",
       "overseas": true,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Right arm Fast"
     },
     "Salil Arora": {
       "canonicalId": "cs:d7423da1",
@@ -1835,7 +1835,7 @@
       "country": "India",
       "overseas": false,
       "role": "all-rounder",
-      "bowlingStyle": null
+      "bowlingStyle": "Left arm Wrist spin"
     },
     "Eshan Malinga": {
       "canonicalId": "cs:5750bcb4",

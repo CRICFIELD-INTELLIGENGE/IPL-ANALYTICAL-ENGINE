@@ -33,12 +33,19 @@ fs.writeFileSync(path.join(out, "auction_2027_player_mapping.csv"), csv(P.map((p
   last_competition: p.form?.lastMatch?.competition ?? "",
 }))));
 
-fs.writeFileSync(path.join(out, "auction_2027_unmatched_players.csv"), csv(P.filter((p) => p.identity.status !== "matched").map((p) => ({
-  ...base(p),
-  identity_status: p.identity.status,
-  candidates: (p.identity.candidates ?? []).map((c: any) => `${c.registerName} (${c.cricsheetId}; ${c.supports} agree, ${c.conflicts} conflict)`).join(" | "),
-  note: p.identity.note,
-}))));
+// Third-party hint for reviewers only (see import-hammer-xi.ts); never links anything.
+const hxPath = path.join(dir, "external", "hammer-xi", "evidence.json");
+const hx = new Map<number, any>(fs.existsSync(hxPath) ? JSON.parse(fs.readFileSync(hxPath, "utf8")).players.map((x: any) => [x.listSrNo, x]) : []);
+fs.writeFileSync(path.join(out, "auction_2027_unmatched_players.csv"), csv(P.filter((p) => p.identity.status !== "matched").map((p) => {
+  const h = hx.get(p.listSrNo)?.cricsheetId;
+  return {
+    ...base(p),
+    identity_status: p.identity.status,
+    candidates: (p.identity.candidates ?? []).map((c: any) => `${c.registerName} (${c.cricsheetId}; ${c.supports} agree, ${c.conflicts} conflict)`).join(" | "),
+    hammer_xi_hint: h?.hammer ? `${h.hammerRegisterName ?? "?"} (${h.hammer})${(p.identity.candidates ?? []).some((c: any) => c.cricsheetId === h.hammer) ? " = one of our candidates" : ""}` : "",
+    note: p.identity.note,
+  };
+})));
 
 const W = ["last5", "last10", "last20", "days30", "days90", "days180"];
 fs.writeFileSync(path.join(out, "auction_2027_recent_form.json"), JSON.stringify({
@@ -63,8 +70,9 @@ fs.writeFileSync(path.join(out, "auction_2027_data_coverage.json"), JSON.stringi
   warehouseLatestMatch: reg.warehouse?.latestMatchByCompetition,
   sources: {
     used: "Cricsheet ball-by-ball (ODC-BY 1.0) via global.db",
-    notUsed: "Hammer XI (hammer-xi.onrender.com): no data licence or terms published, robots.txt disallows /api/; its stats come from Cricsheet IPL, which CricField already ingests. Its SMAT aggregates have no named source.",
+    thirdPartyEvidence: "Hammer XI public snapshot (hammer-xi.onrender.com/data/hub-2027.json; no published licence). Cross-check and reviewer hints only; never overrides Cricsheet or the official list. See external/hammer-xi/evidence.json.",
   },
+  hammerXi: fs.existsSync(hxPath) ? JSON.parse(fs.readFileSync(hxPath, "utf8")).summary : null,
 }, null, 1) + "\n");
 
 console.log(`wrote 4 files to ${out}`);

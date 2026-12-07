@@ -225,8 +225,9 @@ function Router() {
         </Route>
         <Route path="/ai-analyst/decision-replay" component={DecisionReplayPage} />
         <Route path="/ai-analyst/squad-dna" component={SquadDnaPage} />
-        <Route path="/ai-analyst/auction-war-room" component={AuctionWarRoomPage} />
+        <Route path="/ai-analyst/auction-war-room" component={AuctionNexusPage} />
         <Route path="/ai-analyst/auction-nexus" component={AuctionNexusPage} />
+        <Route path="/ai-analyst/auction-valuation" component={AuctionWarRoomPage} />
         <Route path="/ai-analyst/player-pool" component={PlayerPoolPage} />
         <Route path="/ai-analyst/squad-builder" component={PlayerIntelligencePage} />
         <Route path="/squad-hq/:team" component={SquadHqPage} />

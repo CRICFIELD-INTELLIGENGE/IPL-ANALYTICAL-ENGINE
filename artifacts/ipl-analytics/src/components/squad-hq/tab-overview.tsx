@@ -1,9 +1,9 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, ArrowRight, CheckCircle2, Compass, Crosshair, Gauge, Gavel, Search } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Compass, Crosshair, Gauge, Gavel, GripVertical, Plus, RotateCcw, Search, X } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { formatPurse, roleLabel } from "@/lib/retention-official-api";
-import { GAP_ORDER, isActive, NEED_TO_REGISTRY, needClass, projectedXi, tacticalCoverage, type RoleCoverage } from "@/lib/squad-hq-model";
+import { formatPurse, roleLabel, type OfficialPlayer } from "@/lib/retention-official-api";
+import { accurateProjectedXi, GAP_ORDER, isActive, NEED_TO_REGISTRY, needClass, playerSkillLabel, tacticalCoverage, XI_OVERSEAS_MAX, type RoleCoverage, type XiSlot } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, COMPOSITION, Donut, GAP_HEX, GapBadge, h3, panel, Title } from "./hq-shared";
 
@@ -11,7 +11,104 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
   const active = useMemo(() => official?.players.filter(isActive) ?? [], [official]);
   const parts = COMPOSITION.map((c) => ({ ...c, count: active.filter((p) => c.groups.includes(p.group)).length })).filter((c) => c.count > 0 || c.key !== "bowler");
   const coverage = useMemo(() => tacticalCoverage(active, dna.data), [active, dna.data]);
-  const xi = useMemo(() => projectedXi(active, dna.data), [active, dna.data]);
+  const baseXi = useMemo(() => accurateProjectedXi(active, dna.data), [active, dna.data]);
+  const [customSlotIds, setCustomSlotIds] = useState<(string | null)[] | null>(() => readOverviewXi(team));
+  const [xiNotice, setXiNotice] = useState<string | null>(null);
+  const [dragHover, setDragHover] = useState<{ zone: "xi"; index: number } | { zone: "bench" } | null>(null);
+
+  useEffect(() => {
+    setCustomSlotIds(readOverviewXi(team));
+    setXiNotice(null);
+    setDragHover(null);
+  }, [team]);
+
+  const activeMap = useMemo(() => new Map(active.map((p) => [p.id, p])), [active]);
+  const xi: XiSlot[] = useMemo(() => {
+    if (!customSlotIds) return baseXi;
+    return baseXi.map((slot, i) => {
+      const id = customSlotIds[i] ?? null;
+      const player = id ? activeMap.get(id) ?? null : null;
+      return { label: player ? playerSkillLabel(player, dna.data) : slot.label, player };
+    });
+  }, [customSlotIds, baseXi, activeMap, dna.data]);
+
+  const xiIds = useMemo(() => new Set(xi.map((s) => s.player?.id).filter((id): id is string => Boolean(id))), [xi]);
+  const bench = useMemo(
+    () => active.filter((p) => !xiIds.has(p.id)).sort((a, b) => (b.contractLakh ?? -1) - (a.contractLakh ?? -1)),
+    [active, xiIds],
+  );
+  const xiOverseas = xi.filter((s) => s.player?.overseas).length;
+
+  const commitXi = (next: (string | null)[] | null) => {
+    setCustomSlotIds(next);
+    writeOverviewXi(team, next);
+  };
+  const currentIds = () => xi.map((s) => s.player?.id ?? null);
+
+  const onDragStartXi = (e: DragEvent, index: number, id: string) => {
+    e.dataTransfer.setData("text/plain", JSON.stringify({ from: "xi", index, id }));
+    e.dataTransfer.effectAllowed = "move";
+  };
+  const onDragStartBench = (e: DragEvent, id: string) => {
+    e.dataTransfer.setData("text/plain", JSON.stringify({ from: "bench", id }));
+    e.dataTransfer.effectAllowed = "move";
+  };
+  const readPayload = (e: DragEvent): { from: "xi" | "bench"; index?: number; id: string } | null => {
+    try {
+      const parsed = JSON.parse(e.dataTransfer.getData("text/plain"));
+      if (!parsed || typeof parsed.id !== "string" || (parsed.from !== "xi" && parsed.from !== "bench")) return null;
+      return parsed;
+    } catch {
+      return null;
+    }
+  };
+  const dropOnSlot = (e: DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    setDragHover(null);
+    const payload = readPayload(e);
+    if (!payload) return;
+    const ids = currentIds();
+    if (payload.from === "xi" && typeof payload.index === "number") {
+      if (payload.index === targetIndex) return;
+      const tmp = ids[targetIndex];
+      ids[targetIndex] = ids[payload.index];
+      ids[payload.index] = tmp;
+      setXiNotice(null);
+      commitXi(ids);
+    } else if (payload.from === "bench") {
+      swapBenchIntoSlot(payload.id, targetIndex);
+    }
+  };
+  const swapBenchIntoSlot = (benchId: string, targetIndex?: number) => {
+    const incoming = activeMap.get(benchId);
+    if (!incoming) return;
+    const ids = currentIds();
+    const slotIdx = targetIndex ?? ids.findIndex((id) => id === null);
+    const idx = slotIdx >= 0 ? slotIdx : ids.length - 1;
+    const outgoing = ids[idx] ? activeMap.get(ids[idx]!) : undefined;
+    const nextOs = xiOverseas + (incoming.overseas ? 1 : 0) - (outgoing?.overseas ? 1 : 0);
+    if (nextOs > XI_OVERSEAS_MAX) {
+      setXiNotice(`Overseas cap is ${XI_OVERSEAS_MAX} — swap with an overseas player or move one to the bench first.`);
+      return;
+    }
+    ids[idx] = benchId;
+    setXiNotice(null);
+    commitXi(ids);
+  };
+  const moveSlotToBench = (index: number) => {
+    const ids = currentIds();
+    ids[index] = null;
+    setXiNotice(null);
+    commitXi(ids);
+  };
+  const dropOnBench = (e: DragEvent) => {
+    e.preventDefault();
+    setDragHover(null);
+    const payload = readPayload(e);
+    if (payload?.from === "xi" && typeof payload.index === "number") {
+      moveSlotToBench(payload.index);
+    }
+  };
   const needs = useMemo(() => (official?.needs ?? []).map((n) => ({ ...n, cls: needClass(n) })).sort((a, b) => GAP_ORDER.indexOf(a.cls) - GAP_ORDER.indexOf(b.cls)), [official]);
   const openRole = (key: string) => setUrl({ tab: "official", role: key }, true);
   const openNeed = (role: string) => setUrl({ tab: "recruitment", need: role }, true);
@@ -22,7 +119,7 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
     ...coverage.filter((c) => c.cls === "Critical" || c.cls === "High").map((c) => ({ key: c.role.key, label: c.role.label, value: `${c.match.length + c.profile.length}/${c.role.target}` })),
     ...needs.filter((n) => n.cls === "Critical" || n.cls === "High").map((n) => ({ key: n.role, label: roleLabel(n.role), value: `−${n.departures}` })),
   ].slice(0, 4);
-  const top = [...active].sort((a, b) => (b.contractLakh ?? -1) - (a.contractLakh ?? -1)).slice(0, 6);
+  const top = [...active].sort((a, b) => (b.contractLakh ?? -1) - (a.contractLakh ?? -1)).slice(0, 12);
 
   return (
     <div className="space-y-4">
@@ -112,9 +209,9 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className={panel} aria-label="Squad preview">
+        <section className={`${panel} flex flex-col`} aria-label="Squad preview">
           <Title right={<button type="button" className={btn} onClick={() => setUrl({ tab: "official" }, true)}>View full squad <ArrowRight className="h-3 w-3" /></button>}>Squad preview</Title>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 flex-1 content-start">
             {top.map((p) => (
               <li key={p.id} className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2">
                 <PlayerAvatar name={p.name} teamId={team} className="h-9 w-9 shrink-0 rounded-full" disableHover />
@@ -123,19 +220,112 @@ export default function OverviewTab({ team, official, setUrl, dna }: TabProps) {
               </li>
             ))}
           </ul>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[11px] text-white/65">
+            <span>Showing top {top.length} of <strong className="text-white">{active.length}</strong> retained</span>
+            <span className="tabular-nums">
+              {official?.summary.indian ?? 0} IND · {official?.summary.overseas ?? 0} OS · Purse <strong className="text-white">{formatPurse(official?.purse.valueLakh ?? null)}</strong>
+            </span>
+          </div>
         </section>
 
         <section className={panel} aria-label="Projected XI">
-          <Title>Projected XI</Title>
+          <Title
+            right={
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="text-white/55 tabular-nums">{xi.filter((s) => s.player).length}/11 · {xiOverseas}/4 OS</span>
+                {customSlotIds && (
+                  <button type="button" className={btn} onClick={() => { setXiNotice(null); commitXi(null); }}>
+                    <RotateCcw className="h-3 w-3" />Reset
+                  </button>
+                )}
+              </div>
+            }
+          >
+            Projected XI
+          </Title>
+          <p className="mt-1 text-[11px] text-white/50">Drag slots to swap positions, or drag players in and out from the bench.</p>
+          {xiNotice && (
+            <p className="mt-2 rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">{xiNotice}</p>
+          )}
           <ol className="mt-3 grid gap-1.5 sm:grid-cols-2">
-            {xi.map((s, i) => (
-              <li key={i} className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] ${s.player ? "border-white/10 bg-black/20" : "border-dashed border-white/25 text-white/50"}`}>
-                <span className="w-5 text-right font-mono text-white/40">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate font-bold">{s.player ? s.player.name : "Vacant"}{s.player?.overseas && <span className="ml-1 text-[9px] text-white/50">OS</span>}</span>
-                <span className="shrink-0 rounded-full bg-[var(--team-accent)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--team-accent)]">{s.label}</span>
-              </li>
-            ))}
+            {xi.map((s, i) => {
+              const hovered = dragHover?.zone === "xi" && dragHover.index === i;
+              return (
+                <li
+                  key={i}
+                  draggable={Boolean(s.player)}
+                  onDragStart={(e) => s.player && onDragStartXi(e, i, s.player.id)}
+                  onDragOver={(e) => { e.preventDefault(); setDragHover({ zone: "xi", index: i }); }}
+                  onDragLeave={() => setDragHover((cur) => (cur?.zone === "xi" && cur.index === i ? null : cur))}
+                  onDrop={(e) => dropOnSlot(e, i)}
+                  className={`group flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[12px] transition-colors ${
+                    hovered
+                      ? "border-[var(--team-accent)] bg-[var(--team-accent)]/20"
+                      : s.player
+                        ? "border-white/10 bg-black/20 hover:border-white/25 cursor-grab active:cursor-grabbing"
+                        : "border-dashed border-white/25 text-white/50"
+                  }`}
+                >
+                  <GripVertical className={`h-3.5 w-3.5 shrink-0 ${s.player ? "text-white/25 group-hover:text-white/60" : "opacity-0"}`} />
+                  <span className="w-4 text-right font-mono text-white/40">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate font-bold">
+                    {s.player ? s.player.name : "Vacant"}
+                    {s.player?.overseas && <span className="ml-1 text-[9px] text-white/50">OS</span>}
+                  </span>
+                  <span className="shrink-0 rounded-full bg-[var(--team-accent)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--team-accent)]">{s.label}</span>
+                  {s.player && (
+                    <button
+                      type="button"
+                      aria-label={`Move ${s.player.name} to bench`}
+                      title="Move to bench"
+                      onClick={() => moveSlotToBench(i)}
+                      className="rounded p-0.5 text-white/35 hover:bg-rose-500/20 hover:text-rose-300"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ol>
+
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragHover({ zone: "bench" }); }}
+            onDragLeave={() => setDragHover((cur) => (cur?.zone === "bench" ? null : cur))}
+            onDrop={dropOnBench}
+            className={`mt-3 rounded-xl border p-2.5 transition-colors ${
+              dragHover?.zone === "bench" ? "border-rose-400/60 bg-rose-500/10" : "border-white/10 bg-black/25"
+            }`}
+          >
+            <div className="flex items-center justify-between text-[11px] font-bold text-white/70">
+              <span>Bench ({bench.length})</span>
+              <span className="text-[10px] font-normal text-white/45">Drag onto any slot to swap in</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {bench.map((p: OfficialPlayer) => (
+                <div
+                  key={p.id}
+                  draggable
+                  onDragStart={(e) => onDragStartBench(e, p.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] cursor-grab active:cursor-grabbing hover:border-white/25"
+                >
+                  <GripVertical className="h-3 w-3 text-white/30" />
+                  <span className="font-semibold text-white/90">{p.name}</span>
+                  {p.overseas && <span className="text-[9px] text-sky-300">OS</span>}
+                  <button
+                    type="button"
+                    aria-label={`Add ${p.name} to XI`}
+                    title="Move into XI"
+                    onClick={() => swapBenchIntoSlot(p.id)}
+                    className="rounded p-0.5 text-white/45 hover:bg-emerald-500/20 hover:text-emerald-300"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {!bench.length && <span className="text-[11px] text-white/45">All squad players are in the XI.</span>}
+            </div>
+          </div>
         </section>
       </div>
 
@@ -177,4 +367,26 @@ function CoverageRow({ c }: { c: RoleCoverage }) {
       <span className="flex items-center gap-1.5"><span className="w-8 text-right tabular-nums text-white/75">{strong}/{c.role.target}</span><GapBadge cls={c.cls} /></span>
     </li>
   );
+}
+
+const overviewXiKey = (team: string) => `cf:squad-hq-overview-xi:v1:${team.toUpperCase()}`;
+
+function readOverviewXi(team: string): (string | null)[] | null {
+  try {
+    const raw = localStorage.getItem(overviewXiKey(team));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length === 11 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOverviewXi(team: string, ids: (string | null)[] | null): void {
+  try {
+    if (!ids) localStorage.removeItem(overviewXiKey(team));
+    else localStorage.setItem(overviewXiKey(team), JSON.stringify(ids));
+  } catch {
+    /* localStorage unavailable */
+  }
 }

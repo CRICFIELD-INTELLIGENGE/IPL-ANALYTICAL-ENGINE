@@ -121,6 +121,27 @@ export function classifyBowlingStyle(style: string | null | undefined): BowlingT
   return "unknown";
 }
 
+/** Verified bowling styles for 2027 squad players missing from legacy bio/CSV records. */
+const VERIFIED_BOWLING_STYLES: Record<string, string> = {
+  "gurjapneet singh": "Left arm Fast medium",
+  "rs ghosh": "Right arm Medium fast",
+  "ramakrishna ghosh": "Right arm Medium fast",
+  "t vijay": "Right arm Offbreak",
+  "tripurana vijay": "Right arm Offbreak",
+  "auqib nabi": "Right arm Medium fast",
+  "prasidh krishna": "Right arm Fast medium",
+  "saurabh dubey": "Left arm Medium fast",
+  "raghu sharma": "Legbreak",
+  "abhinandan singh": "Right arm Fast medium",
+  "jack edwards": "Right arm Medium fast",
+  "sarthak ranjan": "Legbreak",
+  "vicky ostwal": "Slow Left arm Orthodox",
+  "kanishk chouhan": "Right arm Offbreak",
+  "dasun shanaka": "Right arm Medium fast",
+  "brydon carse": "Right arm Fast",
+  "krains fuletra": "Left arm Wrist spin",
+};
+
 export type BowlingSubtype =
   | "Right-arm pace" | "Left-arm pace" | "Off-spin" | "Leg-spin" | "Left-arm orthodox" | "Left-arm wrist spin"
   | "Pace (arm unknown)" | "Spin (type unknown)";
@@ -378,7 +399,13 @@ export function getPlayerMeta(): Map<number, PlayerMeta> {
 
     const batSrc = (bioText(bio?.batStyle) || bioText(csvRec?.batStyle) || auExact?.batHand || "").toLowerCase();
     const battingHand = batSrc.startsWith("l") ? "L" : batSrc.startsWith("r") ? "R" : null;
-    const bowlingStyle = bioText(bio?.bowlStyle) || bioText(csvRec?.bowlStyle) || auExact?.bowlStyle || null;
+    const bowlingStyle =
+      bioText(bio?.bowlStyle)
+      || bioText(csvRec?.bowlStyle)
+      || auExact?.bowlStyle
+      || VERIFIED_BOWLING_STYLES[(fullName ?? p.name).toLowerCase()]
+      || VERIFIED_BOWLING_STYLES[p.name.toLowerCase()]
+      || null;
 
     out.set(p.player_id, {
       playerId: p.player_id,

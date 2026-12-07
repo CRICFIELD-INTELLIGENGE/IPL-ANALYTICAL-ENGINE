@@ -40,6 +40,29 @@
  },
  "sources": {
   "used": "Cricsheet ball-by-ball (ODC-BY 1.0) via global.db",
-  "notUsed": "Hammer XI (hammer-xi.onrender.com): no data licence or terms published, robots.txt disallows /api/; its stats come from Cricsheet IPL, which CricField already ingests. Its SMAT aggregates have no named source."
+  "thirdPartyEvidence": "Hammer XI public snapshot (hammer-xi.onrender.com/data/hub-2027.json; no published licence). Cross-check and reviewer hints only; never overrides Cricsheet or the official list. See external/hammer-xi/evidence.json."
+ },
+ "hammerXi": {
+  "lotsFound": 282,
+  "names": {
+   "exact": 276,
+   "variant": 6
+  },
+  "cricsheetId": {
+   "agree": 146,
+   "hint_for_review": 43,
+   "none": 93
+  },
+  "dob": {
+   "agree": 282
+  },
+  "smat": {
+   "agree": 61,
+   "cricsheet_behind": 7,
+   "hammer_behind": 6,
+   "no_cricsheet_identity": 5
+  },
+  "playerFiles": 282,
+  "withAnyStats": 198
  }
 }

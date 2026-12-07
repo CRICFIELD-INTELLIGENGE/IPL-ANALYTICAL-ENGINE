@@ -33,7 +33,7 @@ export default function AuctionNexusPage() {
     <Layout hideRightPanel>
       <div className="space-y-5 pb-16 max-w-7xl mx-auto w-full min-w-0">
         <ModuleHeader phase="IPL 2027 · Auction" title="Auction Nexus" tagline="Every player. Every franchise. Ten thousand simulated auctions." icon={<Network className="w-5 h-5 text-amber-400" />}>
-          <Link href="/ai-analyst/auction-war-room" className="text-xs text-amber-300 hover:text-amber-200 underline-offset-2 hover:underline">Player valuations →</Link>
+          <Link href="/ai-analyst/auction-valuation" className="text-xs text-amber-300 hover:text-amber-200 underline-offset-2 hover:underline">Player valuations →</Link>
         </ModuleHeader>
         {q.isError && <ErrorBanner error={q.error} />}
         {q.isLoading && <Loading label="Loading simulated auctions…" />}

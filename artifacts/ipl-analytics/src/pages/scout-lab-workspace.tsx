@@ -357,7 +357,7 @@ function StrategyDock({ team, shortlist, rows, purse, slots, onOpen, pick, mobil
   const cost = list.reduce((s, r) => s + (r.price.modelLakh ?? r.reservePriceLakh), 0);
   return (
     <div className={`fixed inset-x-0 z-30 border-t border-white/10 bg-[#050816]/95 backdrop-blur ${mobile ? "bottom-14" : "bottom-0"}`}>
-      <div className="mx-auto flex max-w-[1500px] items-center gap-3 overflow-x-auto px-4 py-2.5 text-[12px]">
+      <div className={`mx-auto flex max-w-[1500px] items-center gap-3 overflow-x-auto px-4 py-2.5 text-[12px] ${mobile ? "" : "pr-24"}`}>
         <Star className="h-4 w-4 shrink-0" style={{ color: accent, fill: accent }} />
         <b className="shrink-0 text-white">{team} Shortlist ({list.length})</b>
         <span className="h-4 w-px shrink-0 bg-white/15" />
