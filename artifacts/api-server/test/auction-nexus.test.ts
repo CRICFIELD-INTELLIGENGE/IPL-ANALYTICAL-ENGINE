@@ -73,3 +73,15 @@ test("order scenario: chosen sets go first, pinned players open or close their s
   assert.equal(set2[0].id, 9); assert.equal(set2[set2.length - 1].id, 7);
   assert.deepEqual(res.violations, []);
 });
+
+test("a team holds its last slot for an open mandate and spends it on the mandate fit called later", () => {
+  // CSK has one slot (squad 24 of 25) and a mandate only lot 2 fits; lot 1 (earlier set) is cheaper and in a needed role.
+  const lots: Lot[] = [lot(1, 1, 30, 300, ["batter"]), { ...lot(2, 2, 30, 300, ["spin", "bowler"]), mandate: { CSK: [{ id: "CSK-1", w: 1 }] } }];
+  const start: TeamStart[] = TEAMS.map((t) => ({ team: t, purse: 5000, squad: t === "CSK" ? 24 : 25, overseas: 0, need: { batter: 1 }, mandates: t === "CSK" ? ["CSK-1"] : [] }));
+  const r = rng(3);
+  for (let i = 0; i < 50; i++) {
+    const res = runOnce(lots, start, { ...cfg, accelerated: false }, r);
+    assert.equal(res.sales.find((s) => s.id === 1)!.team, null);
+    assert.equal(res.sales.find((s) => s.id === 2)!.team, "CSK");
+  }
+});

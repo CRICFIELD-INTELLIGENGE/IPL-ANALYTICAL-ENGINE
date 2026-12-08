@@ -5,6 +5,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { officialRoom } from "../retention/official";
+import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
+import { parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
 
 const MEGA = new Set([2014, 2018, 2022, 2025]);
@@ -92,6 +94,8 @@ export function buildInputs() {
   if (!reg) throw new Error("Auction registry missing");
   const rows = history();
   const cells = fitCells(rows.filter((r) => r.season <= 2026)); // everything before the 2027 auction
+  // The franchise mandates Squad HQ plans against: agents want their credible fits while the mandate is open.
+  const reqs = (intelJson as unknown as { teams: { team: string; mandates: Mandate[] }[] }).teams.filter((t) => (TEAMS as readonly string[]).includes(t.team)).flatMap((t) => t.mandates.map((m) => parseMandate(m, t.team)));
   const lots: Lot[] = reg.players.map((p: RegistryPlayer) => {
     const mv = modelValuation(p);
     const logs = cellLogs(cells, p.reservePriceLakh, p.cappedStatus === "Capped", p.overseas);
@@ -100,7 +104,9 @@ export function buildInputs() {
       : { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const };
     const fit: Lot["fit"] = {};
     for (const f of p.fit?.teams ?? []) if ((TEAMS as readonly string[]).includes(f.team)) fit[f.team as TeamCode] = { rpm: f.runsPerMatch, enters: f.entersBestSide };
-    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, _source: prior.source } as Lot & { _source: "model" | "history" };
+    const mandate: NonNullable<Lot["mandate"]> = {};
+    for (const q of reqs) { const s = suitability(p, q); if (s && s.score >= 50) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((s.score / 100) * PRIO_W[q.priority]).toFixed(3) }); }
+    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" };
   });
   const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
   // Target depth per role = the league median of last season's count (retained + departed) in that role.
@@ -108,7 +114,7 @@ export function buildInputs() {
   const target = Object.fromEntries(roles.map((g) => [g, Math.round(q(rooms.map(({ r }) => { const n = r.needs.find((x) => x.role === g); return n ? n.remaining + n.departures : 0; }), 0.5))]));
   const teams: TeamStart[] = rooms.map(({ t, r }) => {
     if (r.purse.valueLakh == null) throw new Error(`${t} purse not verified`);
-    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])) };
+    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])), mandates: reqs.filter((q) => q.team === t).map((q) => q.mandateId) };
   });
   return { reg, rows, lots, teams, target, roles };
 }

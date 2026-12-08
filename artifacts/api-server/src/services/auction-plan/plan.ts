@@ -27,7 +27,8 @@ export type AuctionEvent =
 export class ScenarioError extends Error {}
 
 const MIN_BID = 30; // lowest reserve on the official list (lakh)
-export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5 } as const;
+export { PRIO_W } from "./requirement";
+import { PRIO_W } from "./requirement";
 const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1 } as const;
 
 // ---- inputs ---------------------------------------------------------------------------------------

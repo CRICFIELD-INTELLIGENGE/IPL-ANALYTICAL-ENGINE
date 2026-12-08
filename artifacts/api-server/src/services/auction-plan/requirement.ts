@@ -3,6 +3,8 @@
 import type { RegistryPlayer } from "../auction-2027/registry";
 
 export type Priority = "P0" | "P1" | "P2";
+/** Mandate priority weights, shared by Squad HQ budgets, Scout Lab need and Nexus agents. */
+export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5 } as const;
 export interface Mandate { id: string; role: string; nationality: string; priority: string; replacing?: string; deployment: string; gapType: string }
 export interface Requirement {
   mandateId: string; team: string; priority: Priority; role: string; deployment: string; gapType: string;

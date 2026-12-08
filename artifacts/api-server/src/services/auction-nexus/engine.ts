@@ -15,8 +15,10 @@ export interface Lot {
   groups: string[];      // need groups the player can fill (batter, wicketkeeper, all-rounder, pace, spin, bowler)
   prior: { median: number; sigma: number }; // value if wanted, lakh, lognormal
   fit: Partial<Record<TeamCode, { rpm: number; enters: boolean }>>;
+  /** Credible fits (suitability ≥ 50) to each team's auction mandates, the same mandates Squad HQ plans against; w = suitability/100 × priority weight. */
+  mandate?: Partial<Record<TeamCode, { id: string; w: number }[]>>;
 }
-export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number> }
+export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number>; mandates?: string[] }
 export interface Observed { id: number; team: TeamCode | null; price: number | null } // null team = unsold
 export interface Config {
   runs: number; seed: number;
@@ -25,6 +27,8 @@ export interface Config {
   /** Nomination-order scenario: set sequence (setNo list; unlisted sets keep their place after it), and lot ids called first/last inside their set. */
   setOrder?: number[]; early?: number[]; late?: number[];
 }
+/** Stated assumption: a full-weight mandate fit raises a team's valuation by half. */
+export const MANDATE_PULL = 0.5;
 export const DEFAULT_CONFIG: Config = { runs: 1000, seed: 2027, minSquad: 18, maxSquad: 25, maxOverseas: 8, minBid: 30, valueScale: 1, teamSigma: 0.25, accelerated: true, shuffleWithinSet: true };
 
 /** Bid ladder (lakh). shortcut: commonly reported IPL increments, unverified for 2027; update if the auction rules say otherwise. */
@@ -53,13 +57,15 @@ export interface RunResult { sales: Sale[]; teams: Record<TeamCode, { purse: num
 
 /** One complete auction. Agents see only the current state: no future draws, no rival values. */
 export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => number, observed: Observed[] = []): RunResult {
-  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, bought: [] as number[] }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; bought: number[] }>;
+  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, open: new Set(t.mandates ?? []), bought: [] as number[] }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; open: Set<string>; bought: number[] }>;
+  const mandateFit = (t: TeamCode, l: Lot) => { let b: { id: string; w: number } | null = null; for (const m of l.mandate?.[t] ?? []) if (st[t].open.has(m.id) && (!b || m.w > b.w)) b = m; return b; };
   const sales: Sale[] = [];
   const done = new Set<number>();
   const byId = new Map(lots.map((l) => [l.id, l]));
   const buy = (t: TeamCode, l: Lot, price: number) => {
     const s = st[t]; s.purse -= price; s.squad++; if (l.overseas) s.overseas++; s.bought.push(l.id);
     for (const g of l.groups) if (s.need[g] > 0) { s.need[g]--; break; } // one player covers one role, not every role he could play
+    const m = mandateFit(t, l); if (m) s.open.delete(m.id); // and fills at most one mandate
   };
   // Verified results first: the live auction prefix is fixed, the rest is simulated.
   for (const o of observed) {
@@ -75,6 +81,9 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   const sets = cfg.setOrder ? [...cfg.setOrder.filter((s) => natural.includes(s)), ...natural.filter((s) => !cfg.setOrder!.includes(s))] : natural;
   const early = new Set(cfg.early ?? []), late = new Set(cfg.late ?? []);
   const remaining = new Set(open.map((l) => l.id));
+  // Credible mandate candidates still to be called, per mandate: a team holds a slot for each open mandate with one left.
+  const left = new Map<string, number>();
+  for (const l of open) for (const t of TEAMS) for (const m of l.mandate?.[t] ?? []) left.set(m.id, (left.get(m.id) ?? 0) + 1);
 
   const values = (l: Lot, accelerated: boolean) => {
     const avg = leagueAvg();
@@ -86,13 +95,17 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       const maxBid = s.purse - mustKeep;
       if (maxBid < l.reserve) return 0;
       const fit = l.fit[t];
-      const needed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      const md = mandateFit(t, l);
+      // Stated assumption: slots held for open mandates are spent only on mandate fits while candidates remain.
+      if (!md) { let held = 0; for (const id of s.open) if ((left.get(id) ?? 0) > 0) held++; if (cfg.maxSquad - s.squad <= held) return 0; }
+      const needed = !!md || l.groups.some((g) => (s.need[g] ?? 0) > 0);
       const needTotal = Object.values(s.need).reduce((a, b) => a + Math.max(0, b), 0);
       const spare = cfg.maxSquad - s.squad > needTotal; // slots beyond the role gaps: best-available depth
       const belowMin = s.squad < cfg.minSquad;
       if (!needed && !fit?.enters && !spare && !belowMin && !accelerated) return 0;
       let m = needed ? 1 : 0.6;
       if (fit?.enters) m *= 1.3;
+      if (md) m *= 1 + MANDATE_PULL * md.w;
       // Alternatives: how many comparable players are still to come in this player's role.
       const g = l.groups.find((x) => (s.need[x] ?? 0) > 0) ?? l.groups[0];
       let alts = altCount.get(g);
@@ -106,6 +119,7 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   };
   const auctionLot = (l: Lot, position: number, posInSet: number, setSize: number, round: Sale["round"]) => {
     remaining.delete(l.id);
+    if (round === "main") for (const t of TEAMS) for (const m of l.mandate?.[t] ?? []) left.set(m.id, (left.get(m.id) ?? 1) - 1);
     const res = settle(l.reserve, values(l, round === "accelerated"));
     if (!res) { sales.push({ id: l.id, team: null, price: null, bidders: 0, position, posInSet, setSize, round }); return false; }
     const t = TEAMS[res.winner]; buy(t, l, res.price);
