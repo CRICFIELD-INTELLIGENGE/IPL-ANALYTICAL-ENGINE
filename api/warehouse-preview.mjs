@@ -93919,7 +93919,7 @@ router.get("/auction-2027/franchise-intelligence", (req, res) => {
       res.status(404).json({ error: "team_not_found" });
       return;
     }
-    res.set("cache-control", "no-store").json({
+    res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
       version: franchise_intelligence_2027_default.version,
       season: franchise_intelligence_2027_default.season,
       updatedAt: franchise_intelligence_2027_default.updatedAt,
@@ -93929,7 +93929,7 @@ router.get("/auction-2027/franchise-intelligence", (req, res) => {
     });
     return;
   }
-  res.set("cache-control", "no-store").json(franchise_intelligence_2027_default);
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(franchise_intelligence_2027_default);
 });
 router.get("/auction-2027/tactical-dna", (req, res) => {
   const teamParam2 = typeof req.query["team"] === "string" ? req.query["team"].toUpperCase() : null;
@@ -93944,7 +93944,7 @@ router.get("/auction-2027/tactical-dna", (req, res) => {
       const t = teams[teamParam2];
       if (t) deployment[w] = t;
     }
-    res.set("cache-control", "no-store").json({
+    res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
       version: tactical_dna_2027_default.version,
       sourceDb: tactical_dna_2027_default.sourceDb,
       team: teamParam2,
@@ -93957,10 +93957,10 @@ router.get("/auction-2027/tactical-dna", (req, res) => {
     });
     return;
   }
-  res.set("cache-control", "no-store").json(tactical_dna_2027_default);
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(tactical_dna_2027_default);
 });
 router.get("/auction-2027/digital-twin", (_req, res) => {
-  res.set("cache-control", "no-store").json(auction_digital_twin_2027_default);
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(auction_digital_twin_2027_default);
 });
 function samePlayer(a, b) {
   const na = a.trim().toLowerCase();
@@ -93995,7 +93995,7 @@ router.get("/auction-2027/player-dna", (req, res) => {
     if (hit) departures.push({ team: team4, impact: hit });
   }
   const auctionProfile = auction_digital_twin_2027_default.pool.find((p) => samePlayer(p.name, name)) ?? null;
-  res.set("cache-control", "no-store").json({
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
     name,
     sourceDb: tactical_dna_2027_default.sourceDb,
     seasons: seasons2,
@@ -210329,7 +210329,7 @@ async function handler(req, res) {
   const path32 = (target2.searchParams.get("__warehouseRoute") ?? target2.pathname).replace(/\/$/, "");
   target2.searchParams.delete("__warehouseRoute");
   req.url = path32 + target2.search;
-  const franchiseRead = path32 === "/api/auction-2027" || /^\/api\/auction-2027\/(?:registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path32) || /^\/api\/retention\/2027\/(?:official|franchises\/[A-Z]{2,4}\/official)$/.test(path32);
+  const franchiseRead = path32 === "/api/auction-2027" || /^\/api\/auction-2027\/(?:franchise-intelligence|tactical-dna|digital-twin|player-dna|registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path32) || /^\/api\/retention\/2027\/(?:official|franchises\/[A-Z]{2,4}\/official)$/.test(path32);
   if (franchiseRead) {
     if (req.method !== "GET") {
       res.setHeader("Allow", "GET");
@@ -210342,6 +210342,7 @@ async function handler(req, res) {
     }
     return app_default(req, res);
   }
+  if (path32 === "/api/arcade" || path32.startsWith("/api/arcade/")) return app_default(req, res);
   const analyst = analystMethod(path32);
   if (analyst) {
     if (req.method !== analyst) {

@@ -117,7 +117,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   req.url = path + target.search;
   // The AI route has its own rate limits and runs locally in the function.
   // The official auction registry is a published JSON file in artifacts/api-server/data, so it needs no database.
-  const franchiseRead = path === "/api/auction-2027" || /^\/api\/auction-2027\/(?:registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path) ||
+  const franchiseRead = path === "/api/auction-2027" || /^\/api\/auction-2027\/(?:franchise-intelligence|tactical-dna|digital-twin|player-dna|registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path) ||
     /^\/api\/retention\/2027\/(?:official|franchises\/[A-Z]{2,4}\/official)$/.test(path);
   if (franchiseRead) {
     if (req.method !== "GET") {

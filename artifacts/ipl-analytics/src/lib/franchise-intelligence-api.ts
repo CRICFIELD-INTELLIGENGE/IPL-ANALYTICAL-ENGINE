@@ -95,7 +95,8 @@ export function useFranchiseIntelligence(team?: string) {
       if (!res.ok) throw new Error(`franchise intelligence ${res.status}`);
       return res.json();
     },
-    staleTime: 60_000,
+    staleTime: 600_000,
+    gcTime: 1_800_000,
     retry: 1,
   });
 }
@@ -217,7 +218,8 @@ export function useTacticalDna(team: string) {
       if (!res.ok) throw new Error(`tactical dna ${res.status}`);
       return res.json();
     },
-    staleTime: 60_000,
+    staleTime: 600_000,
+    gcTime: 1_800_000,
     retry: 1,
   });
 }
@@ -299,7 +301,8 @@ export function useAuctionDigitalTwin() {
       if (!res.ok) throw new Error(`digital twin ${res.status}`);
       return res.json();
     },
-    staleTime: 60_000,
+    staleTime: 600_000,
+    gcTime: 1_800_000,
     retry: 1,
   });
 }
@@ -322,7 +325,8 @@ export function usePlayerDna(name?: string) {
       if (!res.ok) throw new Error(`player dna ${res.status}`);
       return res.json();
     },
-    staleTime: 60_000,
+    staleTime: 600_000,
+    gcTime: 1_800_000,
     retry: 1,
   });
 }

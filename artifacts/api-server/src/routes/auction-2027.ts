@@ -283,7 +283,7 @@ router.get("/auction-2027/franchise-intelligence", (req, res) => {
       res.status(404).json({ error: "team_not_found" });
       return;
     }
-    res.set("cache-control", "no-store").json({
+    res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
       version: franchiseIntelligenceJson.version,
       season: franchiseIntelligenceJson.season,
       updatedAt: franchiseIntelligenceJson.updatedAt,
@@ -293,7 +293,7 @@ router.get("/auction-2027/franchise-intelligence", (req, res) => {
     });
     return;
   }
-  res.set("cache-control", "no-store").json(franchiseIntelligenceJson);
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(franchiseIntelligenceJson);
 });
 
 router.get("/auction-2027/tactical-dna", (req, res) => {
@@ -309,7 +309,7 @@ router.get("/auction-2027/tactical-dna", (req, res) => {
       const t = (teams as Record<string, unknown>)[teamParam];
       if (t) deployment[w] = t;
     }
-    res.set("cache-control", "no-store").json({
+    res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
       version: tacticalDnaJson.version,
       sourceDb: tacticalDnaJson.sourceDb,
       team: teamParam,
@@ -322,11 +322,11 @@ router.get("/auction-2027/tactical-dna", (req, res) => {
     });
     return;
   }
-  res.set("cache-control", "no-store").json(tacticalDnaJson);
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(tacticalDnaJson);
 });
 
 router.get("/auction-2027/digital-twin", (_req, res) => {
-  res.set("cache-control", "no-store").json(digitalTwinJson);
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(digitalTwinJson);
 });
 
 function samePlayer(a: string, b: string): boolean {
@@ -363,7 +363,7 @@ router.get("/auction-2027/player-dna", (req, res) => {
     if (hit) departures.push({ team, impact: hit });
   }
   const auctionProfile = digitalTwinJson.pool.find((p) => samePlayer(p.name, name)) ?? null;
-  res.set("cache-control", "no-store").json({
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
     name,
     sourceDb: tacticalDnaJson.sourceDb,
     seasons,
