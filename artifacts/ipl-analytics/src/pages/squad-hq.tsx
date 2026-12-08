@@ -7,7 +7,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Gavel, LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
+import { ArrowRight, BarChart3, Gavel, LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { TeamLogo } from "@/components/team-logo";
 import { HUB_EVENTS, HUB_TEAMS } from "@/lib/ipl-2027";
@@ -18,16 +18,19 @@ import { publishedOfficialRoom } from "@/lib/retention-published";
 import { errorText } from "@/lib/discovery-api";
 import { isActive, loadScenarios, newScenario, officialSquadSnapshot, saveScenarios, type ScenarioV2 } from "@/lib/squad-hq-model";
 import { useRoleDna } from "@/components/squad-hq/hq-shared";
+import { useAuctionDigitalTwin, useFranchiseIntelligence, useTacticalDna } from "@/lib/franchise-intelligence-api";
 
 const OverviewTab = lazy(() => import("@/components/squad-hq/tab-overview"));
 const OfficialTab = lazy(() => import("@/components/squad-hq/tab-official"));
+const TacticalTab = lazy(() => import("@/components/squad-hq/tab-tactical"));
 const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
 const BuilderTab = lazy(() => import("@/components/squad-hq/tab-builder"));
 
 export const TABS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
   { id: "official", label: "Official Squad", icon: ShieldCheck },
-  { id: "recruitment", label: "Recruitment Needs", icon: Search },
+  { id: "tactical", label: "Tactical Intelligence", icon: BarChart3 },
+  { id: "recruitment", label: "Recruitment Strategy", icon: Search },
   { id: "builder", label: "My Squad Builder", icon: Wrench },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
@@ -88,6 +91,9 @@ function useScenarioStore(team: string, snapshot: string | null): ScenarioStore 
 export interface TabProps {
   team: TeamCode; official?: OfficialRoom; url: HqUrl; setUrl: (patch: Partial<HqUrl>, push?: boolean) => void;
   dna: ReturnType<typeof useRoleDna>; scenarios: ScenarioStore; mobile: boolean;
+  intelData?: ReturnType<typeof useFranchiseIntelligence>["data"];
+  tacticalDna?: ReturnType<typeof useTacticalDna>["data"];
+  digitalTwin?: ReturnType<typeof useAuctionDigitalTwin>["data"];
 }
 
 export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
@@ -102,6 +108,9 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
 
   const official = useQuery({ queryKey: ["retention-official", 2027, team], queryFn: () => fetchOfficialRoom(2027, team), staleTime: 300_000, initialData: () => publishedOfficialRoom(team), initialDataUpdatedAt: 0, retry: false });
   const dna = useRoleDna();
+  const intel = useFranchiseIntelligence(team);
+  const tactical = useTacticalDna(team);
+  const twin = useAuctionDigitalTwin();
   const pulse = usePulseAuction(2027);
   const scenarios = useScenarioStore(team, officialSquadSnapshot(official.data));
   const theme = TEAM_REGISTRY[team];
@@ -109,7 +118,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const auctionHeld = (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
 
   const switchTeam = (t: TeamCode) => go(`/squad-hq/${t}?tab=${url.tab}`);
-  const props: TabProps = { team, official: official.data, url, setUrl, dna, scenarios, mobile };
+  const props: TabProps = { team, official: official.data, url, setUrl, dna, scenarios, mobile, intelData: intel.data, tacticalDna: tactical.data, digitalTwin: twin.data };
 
   const content = (
     <div className="squad-hq mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
@@ -131,16 +140,15 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
       <Banner team={team} official={official.data} auctionBuys={auctionBuys} />
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
-      <Link href="/auction" className="group relative flex items-center gap-4 overflow-hidden rounded-[10px] border border-[#1d3456] bg-[#081322] p-4 shadow-[0_6px_24px_#0005] sm:gap-5 sm:p-5">
-        <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081322] via-[#081322]/80 to-transparent" />
-        <div className="relative hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/10 text-[var(--team-accent)] sm:flex"><Gavel className="h-6 w-6" /></div>
+      <Link href="/auction" className="group relative flex items-center gap-3 overflow-hidden rounded-[10px] border border-[#1d3456] bg-[#081322] px-4 py-2.5 shadow-[0_6px_24px_#0005]">
+        <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 transition-transform duration-500 group-hover:scale-105" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081322] via-[#081322]/85 to-transparent" />
+        <div className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/10 text-[var(--team-accent)] sm:flex"><Gavel className="h-4 w-4" /></div>
         <div className="relative min-w-0 flex-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">Auction Game</span>
-          <h3 className="mt-0.5 text-[15px] font-extrabold leading-tight text-white sm:text-lg">Run {team}'s IPL 2027 auction</h3>
-          <p className="mt-0.5 hidden text-xs text-[#8fa2bc] sm:block">Bid against rival franchises and build your squad within the purse.</p>
+          <span className="text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">Auction Arena · </span>
+          <span className="text-[13px] font-bold text-white">Simulate {team}&apos;s IPL 2027 auction within the purse</span>
         </div>
-        <span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--team-accent)] px-3 py-2 text-[12px] font-extrabold uppercase text-[var(--team-ink,#fff)] group-hover:brightness-110">Play now <ArrowRight className="h-3.5 w-3.5" /></span>
+        <span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--team-accent)] px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-[var(--team-ink,#fff)] group-hover:brightness-110">Play now <ArrowRight className="h-3.5 w-3.5" /></span>
       </Link>
 
       <nav aria-label="Squad HQ sections" className={`sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
@@ -162,6 +170,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
         <Suspense fallback={<p className="text-[12px] text-white/60">Loading…</p>}>
           {url.tab === "overview" && <OverviewTab {...props} />}
           {url.tab === "official" && <OfficialTab {...props} />}
+          {url.tab === "tactical" && <TacticalTab {...props} />}
           {url.tab === "recruitment" && <RecruitmentTab {...props} />}
           {url.tab === "builder" && <BuilderTab {...props} />}
         </Suspense>

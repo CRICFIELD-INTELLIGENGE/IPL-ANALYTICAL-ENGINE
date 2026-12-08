@@ -1,5 +1,8 @@
 import { readLedger } from "../services/retention/ledger";
 import { buildOfficialRoom, officialRelease } from "../services/retention/official";
+import franchiseIntelligenceJson from "../../data/retention/franchise-intelligence-2027.json";
+import tacticalDnaJson from "../../data/retention/tactical-dna-2027.json";
+import digitalTwinJson from "../../data/retention/auction-digital-twin-2027.json";
 import fs from "node:fs";
 import path from "node:path";
 import { Router, type IRouter } from "express";
@@ -270,6 +273,103 @@ router.post("/auction-2027/updates", requireAdmin, (req, res) => {
   const update: Update = { ...parsed.data, recordedAt: new Date().toISOString() };
   appendLog(update);
   res.status(201).json(update);
+});
+
+router.get("/auction-2027/franchise-intelligence", (req, res) => {
+  const teamParam = typeof req.query["team"] === "string" ? req.query["team"].toUpperCase() : null;
+  if (teamParam) {
+    const teamData = franchiseIntelligenceJson.teams.find((t) => t.team === teamParam);
+    if (!teamData) {
+      res.status(404).json({ error: "team_not_found" });
+      return;
+    }
+    res.set("cache-control", "no-store").json({
+      version: franchiseIntelligenceJson.version,
+      season: franchiseIntelligenceJson.season,
+      updatedAt: franchiseIntelligenceJson.updatedAt,
+      scenarios: franchiseIntelligenceJson.scenarios,
+      biddingRivalries: franchiseIntelligenceJson.biddingRivalries.filter((r) => r.teams.includes(teamParam)),
+      team: teamData,
+    });
+    return;
+  }
+  res.set("cache-control", "no-store").json(franchiseIntelligenceJson);
+});
+
+router.get("/auction-2027/tactical-dna", (req, res) => {
+  const teamParam = typeof req.query["team"] === "string" ? req.query["team"].toUpperCase() : null;
+  if (teamParam) {
+    const windows: Record<string, unknown> = {};
+    for (const [w, teams] of Object.entries(tacticalDnaJson.windows)) {
+      const t = (teams as Record<string, unknown>)[teamParam];
+      if (t) windows[w] = t;
+    }
+    const deployment: Record<string, unknown> = {};
+    for (const [w, teams] of Object.entries(tacticalDnaJson.deployment)) {
+      const t = (teams as Record<string, unknown>)[teamParam];
+      if (t) deployment[w] = t;
+    }
+    res.set("cache-control", "no-store").json({
+      version: tacticalDnaJson.version,
+      sourceDb: tacticalDnaJson.sourceDb,
+      team: teamParam,
+      windows,
+      deployment,
+      departureImpact: (tacticalDnaJson.departureImpact as Record<string, unknown>)[teamParam] ?? [],
+      matchTimeline2026: ((tacticalDnaJson as Record<string, unknown>).matchTimeline2026 as Record<string, unknown> | undefined)?.[teamParam] ?? [],
+      counterstrategy: ((tacticalDnaJson as Record<string, unknown>).counterstrategy as Record<string, unknown> | undefined)?.[teamParam] ?? null,
+      brainMap: ((tacticalDnaJson as Record<string, unknown>).brainMap as Record<string, unknown> | undefined)?.[teamParam] ?? null,
+    });
+    return;
+  }
+  res.set("cache-control", "no-store").json(tacticalDnaJson);
+});
+
+router.get("/auction-2027/digital-twin", (_req, res) => {
+  res.set("cache-control", "no-store").json(digitalTwinJson);
+});
+
+function samePlayer(a: string, b: string): boolean {
+  const na = a.trim().toLowerCase();
+  const nb = b.trim().toLowerCase();
+  if (na === nb) return true;
+  const pa = na.split(/\s+/);
+  const pb = nb.split(/\s+/);
+  if (pa.length >= 2 && pb.length >= 2 && pa[pa.length - 1] === pb[pb.length - 1]) {
+    return pa[0][0] === pb[0][0];
+  }
+  return false;
+}
+
+router.get("/auction-2027/player-dna", (req, res) => {
+  const name = typeof req.query["name"] === "string" ? req.query["name"].trim() : "";
+  if (!name) {
+    res.status(400).json({ error: "missing_name" });
+    return;
+  }
+  const seasons: Record<string, { team: string; batting: unknown | null; bowling: unknown | null }[]> = {};
+  for (const [w, teams] of Object.entries(tacticalDnaJson.deployment)) {
+    const entries: { team: string; batting: unknown | null; bowling: unknown | null }[] = [];
+    for (const [team, dep] of Object.entries(teams as Record<string, { batters: { name: string }[]; bowlers: { name: string }[] }>)) {
+      const bat = dep.batters.find((b) => samePlayer(b.name, name)) ?? null;
+      const bowl = dep.bowlers.find((b) => samePlayer(b.name, name)) ?? null;
+      if (bat || bowl) entries.push({ team, batting: bat, bowling: bowl });
+    }
+    seasons[w] = entries;
+  }
+  const departures: { team: string; impact: unknown }[] = [];
+  for (const [team, list] of Object.entries(tacticalDnaJson.departureImpact as Record<string, { player: string }[]>)) {
+    const hit = list.find((d) => samePlayer(d.player, name));
+    if (hit) departures.push({ team, impact: hit });
+  }
+  const auctionProfile = digitalTwinJson.pool.find((p) => samePlayer(p.name, name)) ?? null;
+  res.set("cache-control", "no-store").json({
+    name,
+    sourceDb: tacticalDnaJson.sourceDb,
+    seasons,
+    departures,
+    auctionProfile,
+  });
 });
 
 export default router;

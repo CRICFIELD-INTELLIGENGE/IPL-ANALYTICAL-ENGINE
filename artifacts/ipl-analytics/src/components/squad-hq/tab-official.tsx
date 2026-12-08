@@ -146,27 +146,18 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
         {!rows.length && <p className="mt-3 text-[12px] text-white/55">No player matches these filters.</p>}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={panel} aria-label="Financial ledger">
-          <Title>Financial ledger</Title>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-            <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Committed to {active.length} players</dt><dd className="text-lg font-black tabular-nums">{formatPurse(committed)}</dd></div>
-            <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Purse remaining ({official?.purse.status ?? "—"})</dt><dd className="text-lg font-black tabular-nums">{formatPurse(official?.purse.valueLakh ?? null)}</dd></div>
-          </dl>
-          {official?.purse.hasDisagreement && <p className="mt-1 text-[11px] text-amber-300">Sources disagree on the purse.</p>}
-          <div className="mt-4 border-t border-[#1d3456] pt-3">
-            <Title right={<Link href="/retentions" className={btn}>Retention board <ExternalLink className="h-3 w-3" /></Link>}>Transactions</Title>
-            <div className="mt-2"><TradeLedger team={team} /></div>
-          </div>
-        </section>
-
-        <section className={panel} aria-label="Official XI preview">
-          <Title>XI preview</Title>
-          <ol className="mt-3 grid grid-cols-2 gap-1.5 text-[12px]">
-            {xi.map((s, i) => <li key={i} className={`truncate rounded-md border px-2 py-1 ${s.player ? "border-white/10" : "border-dashed border-white/25 text-white/45"}`}><span className="mr-1 font-mono text-white/40">{i + 1}</span>{s.player?.name ?? `Vacant · ${s.label}`}</li>)}
-          </ol>
-        </section>
-      </div>
+      <section className={panel} aria-label="Financial ledger and transactions">
+        <Title>Financial ledger</Title>
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+          <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Committed to {active.length} players</dt><dd className="text-lg font-black tabular-nums">{formatPurse(committed)}</dd></div>
+          <div className="rounded-lg border border-white/10 bg-black/20 p-2.5"><dt className="text-white/55">Purse remaining ({official?.purse.status ?? "—"})</dt><dd className="text-lg font-black tabular-nums">{formatPurse(official?.purse.valueLakh ?? null)}</dd></div>
+        </dl>
+        {official?.purse.hasDisagreement && <p className="mt-1 text-[11px] text-amber-300">Sources disagree on the purse.</p>}
+        <div className="mt-4 border-t border-[#1d3456] pt-3">
+          <Title right={<Link href="/retentions" className={btn}>Retention board <ExternalLink className="h-3 w-3" /></Link>}>Transactions</Title>
+          <div className="mt-2"><TradeLedger team={team} /></div>
+        </div>
+      </section>
     </div>
   );
 }

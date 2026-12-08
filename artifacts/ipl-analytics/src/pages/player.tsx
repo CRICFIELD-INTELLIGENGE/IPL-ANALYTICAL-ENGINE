@@ -39,6 +39,7 @@ import { usePlayerIdentityIndex, usePlayerRecentMatches } from "@/lib/player-rec
 import { resolvePlayerKey, resolveProfileName } from "@/lib/player-key";
 import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName } from "@/lib/delivery-data";
 import { BatterLens } from "@/components/batter-lens";
+import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
 import { NoIndex } from "@/pages/not-found";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
@@ -1735,12 +1736,14 @@ export default function PlayerProfilePage() {
                     </div>
                   )}
                 </GlassCard>
+                <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
               </>
             )}
 
             {/* PLAYER INTELLIGENCE HUB SUB-TAB (Merged from Clutch, Tactical & Venue Intelligence) */}
             {(activeSubTab === "intelligence" || activeSubTab === "clutch" || activeSubTab === "tactical" || activeSubTab === "venue") && (
-              <PlayerIntelligenceHub
+              <>
+                <PlayerIntelligenceHub
                 playerName={bio?.playerName || profileName || "Player"}
                 fullName={bio?.fullName || profileName}
                 primaryTeam={primaryTeam}
@@ -1755,6 +1758,8 @@ export default function PlayerProfilePage() {
                 bio={bio}
                 playerImages={playerImages.data}
               />
+              <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
+              </>
             )}
 
             {/* METRICS SUB-TAB */}

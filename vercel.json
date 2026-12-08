@@ -51,6 +51,10 @@
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-2027/registry"
     },
     {
+      "source": "/api/auction-2027/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-2027/:path*"
+    },
+    {
       "source": "/api/retention/2027/official",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/retention/2027/official"
     },

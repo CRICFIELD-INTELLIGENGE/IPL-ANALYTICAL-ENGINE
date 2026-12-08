@@ -13,6 +13,8 @@ import { fetchOfficialRoom } from "@/lib/retention-official-api";
 import { getV2Index } from "@/lib/editorial-v2";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { fetchRegistry, lakhLabel } from "@/lib/auction-2027-registry";
+import { FranchiseIntelligencePanel } from "@/components/auction/franchise-intelligence-panel";
+import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
 import "./feed-auction.css";
 
 const ROLE_COLORS: Record<string, string> = { Batter: "#30b8ff", "All-rounder": "#ef76bc", Bowler: "#b9ed56", Wicketkeeper: "#b087ff" };
@@ -107,6 +109,10 @@ function AuctionDesk({ team }: { team: HubTeam }) {
         <section className="ah-panel ah-portfolio"><div className="ah-section-head"><h2>YOUR AUCTION PORTFOLIO</h2><Bookmark size={15} /></div>{([ ["watchlist", Star, "Watchlist", `${plan.watchlist.length} players`], ["targets", Users, "Target squad", `${plan.targets.length} targets`], ["overview", Wallet, "Budget plan", plan.budget ? `₹${(plan.budget - targetCost).toFixed(1)} Cr left` : "Set your budget"], ["notes", Shield, "Notes & scenarios", "Saved locally"] ] as const).map(([tab, Icon, label, value]) => <button key={tab} className={`ah-portfolio-row ${portfolioTab === tab ? "active" : ""}`} onClick={() => setPortfolioTab(tab)}><Icon size={17} /><span>{label}</span><small>{value}</small></button>)}{portfolioTab === "notes" ? <textarea aria-label="Auction strategy notes" placeholder="Your priorities, bid limits and alternatives…" value={plan.notes} onChange={e => update({ ...plan, notes: e.target.value })} /> : portfolioTab === "overview" ? <div className="ah-budget-summary"><span>Expected cost <b>₹{targetCost.toFixed(1)} Cr</b></span><span className={targetCost > plan.budget && plan.budget > 0 ? "ah-over-budget" : ""}>{plan.budget > 0 && targetCost > plan.budget ? "Targets exceed your budget" : "Your plan, saved as you go."}</span></div> : <ul className="ah-saved-list">{known.filter((p, i) => plan[portfolioTab].includes(p.key) && known.findIndex(k => k.key === p.key) === i).map(p => <li key={p.key}><span>{p.name}</span><button aria-label={`Remove ${p.name}`} onClick={() => toggle(portfolioTab, p.key)}><X size={12} /></button></li>)}{!plan[portfolioTab].length && <li>Use the star or + on a player to start.</li>}</ul>}<div className="ah-recruitment-check"><span>DOES THE SIGNING IMPROVE YOUR XI?</span><Link href={engine("/ai-analyst/squad-dna")}>Squad DNA <ArrowRight size={12} /></Link><Link href={engine("/ai-analyst/playing-xi")}>Build playing XI <ArrowRight size={12} /></Link><Link href={engine("/ai-analyst/pressure")}>Pressure Genome <ArrowRight size={12} /></Link></div></section>
       </div>
 
+      <div style={{ marginTop: "1.25rem", marginBottom: "1.25rem", display: "grid", gap: "1.25rem" }}>
+        <FranchiseIntelligencePanel team={team} />
+        <AuctionDigitalTwin team={team} />
+      </div>
 
       <div className="ah-bottom-grid"><section className="ah-panel ah-editorial"><div className="ah-section-head"><h2>EDITORIAL COVERAGE <span>STRATEGY / {team}</span></h2><Link href={`/feed?team=${team}`}>All coverage <ArrowRight size={12} /></Link></div><div className="ah-stories">{stories.map(s => <Link key={s.id} href={`/dugout/articles/${s.slug}`}><div><LibraryMedia imageId={s.id} title={s.title} accent={theme.accent} code={team} teamName={theme.name} aspect={s.aspect} /></div><span><b>{s.title}</b></span></Link>)}{!stories.length && <p>Franchise auction coverage is coming soon.</p>}</div></section><Link className="ah-pulse ah-panel" href={`/auction?team=${team}#auction`}><Radio size={38} /><div><h2>AFTER THE AUCTION</h2><p>Follow official updates, recorded purchases and final squads in Auction.</p><span className="ah-button purple">Open Auction <ArrowRight size={14} /></span></div></Link></div>
 

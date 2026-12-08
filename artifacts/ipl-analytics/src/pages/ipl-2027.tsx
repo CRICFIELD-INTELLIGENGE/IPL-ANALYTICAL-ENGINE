@@ -37,6 +37,7 @@ import {
 } from "@/lib/aggregates";
 import { TEAM_REGISTRY, useTeamTheme } from "@/lib/team-context";
 import { useIpl2027 } from "@/lib/use-ipl-2027";
+import { FranchiseIntelligencePanel } from "@/components/auction/franchise-intelligence-panel";
 import {
   DEFAULT_MODEL,
   DEFAULT_TARGETS,
@@ -842,6 +843,7 @@ export default function Ipl2027Page() {
                     Print brief
                   </Button>
                 </div>
+                <FranchiseIntelligencePanel team={team} />
                 <Section
                   title={`${team} — 2027 Franchise Intelligence Brief`}
                   description="Generated analytical briefing from the source snapshot, not an editorial article or official franchise plan."

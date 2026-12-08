@@ -22,6 +22,7 @@ import { readParams, writeParams } from "@/lib/discovery-api";
 import { fetchModelStatus } from "@/lib/intelligence-api";
 import { ModelConfidenceIndicator } from "@/components/intelligence/intel-components";
 import { fetchAuctionPlayer, fetchBoard, money, type AuctionBoard, type AuctionRole, type AuctionRow, type AuctionView, type BoardQuery, type Signal } from "@/lib/sim-api";
+import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
 
 const SIGNAL_TONE: Record<Signal, "good" | "neutral" | "bad" | "info"> = { BUY: "good", HOLD: "neutral", AVOID: "bad", SCOUT: "info" };
 const SIGNAL_HELP: Record<Signal, string> = {
@@ -135,6 +136,7 @@ export default function AuctionWarRoomPage() {
               {b.rows.length > shown && <button onClick={() => setShown((s) => s + 60)} className="mt-3 text-xs text-green-300 hover:underline">Show {Math.min(60, b.rows.length - shown)} more of {b.rows.length - shown}</button>}
               {!b.rows.length && <p className="text-sm text-muted-foreground mt-3">No players match these filters.</p>}
             </Card>
+            <AuctionDigitalTwin team={team || "CSK"} />
           </>
         )}
       </div>

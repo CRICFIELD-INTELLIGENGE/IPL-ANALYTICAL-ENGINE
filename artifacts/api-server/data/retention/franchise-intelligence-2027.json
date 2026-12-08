@@ -1,0 +1,664 @@
+{
+  "version": "2027-pre-auction-v1",
+  "season": 2027,
+  "updatedAt": "2026-12-08T02:40:00+05:30",
+  "scenarios": {
+    "shedgeBrar": {
+      "id": "shedgeBrar",
+      "label": "Shedge ↔ Brar Trade Scenario",
+      "defaultOption": "case_a",
+      "options": [
+        {
+          "id": "case_a",
+          "label": "Case A · Trade Completed (Shedge → GT, Gurnoor → PBKS)",
+          "summary": "GT acquires Suryansh Shedge (₹0.30 Cr) for Gurnoor Brar (₹1.30 Cr): GT purse rises to ₹9.75 Cr and GT-02 (Indian finisher) is covered; PBKS purse adjusts to ₹24.60 Cr (post-Jansen) with Gurnoor reinforcing Indian pace depth."
+        },
+        {
+          "id": "case_b",
+          "label": "Case B · No Trade (Original Retentions Hold)",
+          "summary": "Gurnoor Brar stays at GT (purse ₹8.75 Cr, both GT-01 & GT-02 open); Suryansh Shedge stays at PBKS (₹0.30 Cr, purse ₹25.60 Cr post-Jansen, PBKS-05 Indian finisher covered)."
+        }
+      ]
+    },
+    "miStrategy": {
+      "id": "miStrategy",
+      "label": "MI Tactical Blueprint",
+      "defaultOption": "plan_a",
+      "options": [
+        {
+          "id": "plan_a",
+          "label": "Plan A · All-Rounder Lineage (Pollard / Hardik / Green)",
+          "summary": "Overseas finishing pace all-rounder at No. 7 + Indian leg-spinner as primary Impact Player. Preserves batting depth to No. 8 and avoids using an overseas slot on a spinner."
+        },
+        {
+          "id": "plan_b",
+          "label": "Plan B · Post-Ghazanfar Two-Spinner Model",
+          "summary": "Overseas wicket-taking spinner at No. 9 alongside Santner + Indian pace all-rounder (Raj Bawa / auction buy) at No. 7, with an Indian pacer as primary Impact Player."
+        }
+      ]
+    }
+  },
+  "biddingRivalries": [
+    { "profile": "Overseas pace-bowling finisher", "teams": ["GT", "RR", "LSG", "CSK", "PBKS"], "intensity": "Critical" },
+    { "profile": "Overseas specialist death pacer", "teams": ["CSK", "RR", "DC", "LSG", "PBKS", "KKR"], "intensity": "Critical" },
+    { "profile": "Indian death / all-phase pacer", "teams": ["MI", "DC", "PBKS", "KKR"], "intensity": "High" },
+    { "profile": "Indian powerplay pacer", "teams": ["CSK", "RR", "MI"], "intensity": "High" },
+    { "profile": "Indian spin all-rounder", "teams": ["CSK", "RCB", "RR", "DC", "LSG", "MI", "SRH"], "intensity": "High" },
+    { "profile": "Overseas wicket-taking spinner", "teams": ["MI", "DC", "PBKS"], "intensity": "Moderate" },
+    { "profile": "Indian middle-order batter", "teams": ["DC", "RCB", "LSG", "GT", "KKR", "SRH"], "intensity": "High" },
+    { "profile": "Indian finisher", "teams": ["CSK", "GT", "PBKS", "SRH"], "intensity": "High" },
+    { "profile": "Overseas middle-order batter", "teams": ["RCB", "RR", "LSG", "SRH"], "intensity": "Moderate" },
+    { "profile": "Indian aggressive opener", "teams": ["MI", "DC", "LSG", "PBKS", "KKR", "SRH"], "intensity": "High" },
+    { "profile": "Indian wrist-spinner", "teams": ["MI", "RCB", "DC", "PBKS"], "intensity": "High" }
+  ],
+  "teams": [
+    {
+      "team": "CSK",
+      "name": "Chennai Super Kings",
+      "existingCount": 19,
+      "vacancies": 6,
+      "indianSlots": 4,
+      "overseasSlots": 2,
+      "purseCr": 28.05,
+      "purseStatus": "verified",
+      "signatureTactic": "Indian spin all-rounder at No. 7 unlocks overseas death bowler as Impact Player",
+      "philosophy": "Rebuild lower-order balance and bowling phase coverage without disturbing the young Indian batting core.",
+      "preferredXI": [
+        { "pos": 1, "player": "Ruturaj Gaikwad", "role": "Opener · Captain", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Sanju Samson", "role": "Opener · Wicketkeeper", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 3, "player": "Ayush Mhatre", "role": "Top-order aggressor", "overseas": false, "status": "Strong starter", "vacant": false },
+        { "pos": 4, "player": "Kartik Sharma", "role": "Middle-order batter", "overseas": false, "status": "Strong starter", "vacant": false },
+        { "pos": 5, "player": "Dewald Brevis", "role": "Middle-order power hitter", "overseas": true, "status": "Core", "vacant": false },
+        { "pos": 6, "player": "Shivam Dube", "role": "Spin hitter · Finisher", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 7, "player": "VACANT — Indian spin all-rounder", "role": "Batting depth · Second spin option", "overseas": false, "status": "Auction P0", "vacant": true },
+        { "pos": 8, "player": "Jamie Overton", "role": "Pace all-rounder", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 9, "player": "Noor Ahmad", "role": "Lead wrist spinner", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 10, "player": "Anshul Kamboj", "role": "Indian pace bowler", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 11, "player": "VACANT — Indian powerplay pacer", "role": "New-ball specialist", "overseas": false, "status": "Auction P0", "vacant": true }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "New overseas death bowler", "purpose": "First-choice bowling Impact Player (4th OS)" },
+        { "option": 2, "player": "Gurjapneet Singh", "purpose": "Indian left-arm pace alternative" },
+        { "option": 3, "player": "Sarfaraz Khan", "purpose": "Batting collapse or innings recovery" },
+        { "option": 4, "player": "Rahul Chahar / Shreyas Gopal", "purpose": "Additional spin on turning surfaces" },
+        { "option": 5, "player": "New Indian pace all-rounder", "purpose": "Multi-phase seam + lower-order batting" }
+      ],
+      "mandates": [
+        { "id": "CSK-01", "role": "Indian spin all-rounder", "nationality": "IND", "priority": "P0", "replacing": "Prashant Veer", "deployment": "Starting XI — No. 7", "gapType": "Starting XI hole" },
+        { "id": "CSK-02", "role": "Indian powerplay pacer", "nationality": "IND", "priority": "P0", "replacing": "Khaleel Ahmed / Mukesh upgrade", "deployment": "Starting XI — No. 11", "gapType": "Starting XI hole" },
+        { "id": "CSK-03", "role": "Overseas death-over specialist", "nationality": "OS", "priority": "P0", "replacing": "Nathan Ellis", "deployment": "Primary Impact Player", "gapType": "Replacement gap" },
+        { "id": "CSK-04", "role": "Indian lower-order finisher", "nationality": "IND", "priority": "P1", "replacing": "MS Dhoni", "deployment": "Dube backup / batting Impact", "gapType": "Succession gap" },
+        { "id": "CSK-05", "role": "Indian multi-phase pace AR", "nationality": "IND", "priority": "P1", "replacing": "Aman Khan / Ghosh upgrade", "deployment": "Bowling Impact option", "gapType": "Performance gap" },
+        { "id": "CSK-06", "role": "Overseas pace all-rounder", "nationality": "OS", "priority": "P2", "replacing": "Zak Foulkes", "deployment": "Overton backup / Edwards competition", "gapType": "Backup gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Powerplay batting", "assessment": "Well covered" },
+        { "department": "Middle-order batting", "assessment": "Well covered" },
+        { "department": "Pace hitting & finishing", "assessment": "New Indian finisher required" },
+        { "department": "Finger spin", "assessment": "Indian spin AR required" },
+        { "department": "Powerplay bowling", "assessment": "New Indian specialist required" },
+        { "department": "Death bowling", "assessment": "New overseas specialist required" }
+      ],
+      "squadStacking": [
+        { "department": "Top-order & WK", "count": 6 },
+        { "department": "Power hitters & finishers", "count": 4 },
+        { "department": "Pace all-rounders", "count": 5 },
+        { "department": "Spin all-rounders", "count": 1 },
+        { "department": "Specialist spin", "count": 4 },
+        { "department": "Specialist pace", "count": 5 }
+      ]
+    },
+    {
+      "team": "MI",
+      "name": "Mumbai Indians",
+      "existingCount": 16,
+      "vacancies": 9,
+      "indianSlots": 7,
+      "overseasSlots": 2,
+      "purseCr": 30.25,
+      "purseStatus": "reported",
+      "signatureTactic": "Elite Indian pace core (Bumrah + Arshdeep) unlocks overseas finishing at No. 7",
+      "philosophy": "Redistribute Hardik's finishing and seam capabilities around Bumrah and Arshdeep, with a Plan A/Plan B pivot between overseas finishing and two-spinner control.",
+      "preferredXI": [
+        { "pos": 1, "player": "Rohit Sharma", "role": "Opener", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Quinton de Kock / Ryan Rickelton", "role": "Opening wicketkeeper", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 3, "player": "Suryakumar Yadav", "role": "Middle-order aggressor", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 4, "player": "Sherfane Rutherford / Will Jacks", "role": "Power hitter / batting AR", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 5, "player": "Tilak Varma", "role": "Middle-order batter", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 6, "player": "Naman Dhir", "role": "Finisher / Off-spin", "overseas": false, "status": "Core", "vacant": false },
+        { "pos": 7, "player": "VACANT — Overseas finishing AR", "role": "Power hitting · Supplementary seam", "overseas": true, "status": "Auction P0 (Plan A)", "vacant": true },
+        { "pos": 8, "player": "Mitchell Santner", "role": "Spin all-rounder", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 9, "player": "Arshdeep Singh", "role": "Powerplay & death pace", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 10, "player": "Jasprit Bumrah", "role": "All-phase pace", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 11, "player": "Ashwani Kumar / Shardul / New IND pacer", "role": "Third specialist seam option", "overseas": false, "status": "Competition", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "New Indian leg-spinner", "purpose": "First-choice bowling Impact (Plan A)" },
+        { "option": 2, "player": "Ashwani / Shardul / New IND pacer", "purpose": "Extra pace option (Primary Impact in Plan B)" },
+        { "option": 3, "player": "New Indian middle-order WK-batter", "purpose": "Batting collapse recovery" },
+        { "option": 4, "player": "New Indian pace AR / Raj Bawa", "purpose": "All-round flexibility" },
+        { "option": 5, "player": "Raghu Sharma / New off-spinner", "purpose": "Conditions-based spin selection" }
+      ],
+      "mandates": [
+        { "id": "MI-01", "role": "Indian first-choice leg-spinner", "nationality": "IND", "priority": "P0", "replacing": "Markande role / Raghu upgrade", "deployment": "Primary Impact Player (Plan A)", "gapType": "Matchup gap" },
+        { "id": "MI-02", "role": "Overseas finishing all-rounder", "nationality": "OS", "priority": "P0", "replacing": "Hardik finishing role (Pollard/Green lineage)", "deployment": "Starting XI — No. 7 (Plan A)", "gapType": "Replacement gap" },
+        { "id": "MI-03", "role": "Indian powerplay pacer", "nationality": "IND", "priority": "P1", "replacing": "Deepak Chahar role", "deployment": "XI rotation / Impact", "gapType": "Backup gap" },
+        { "id": "MI-04", "role": "Overseas powerplay specialist pacer", "nationality": "OS", "priority": "P1", "replacing": "Trent Boult overseas pace role", "deployment": "Overseas pace rotation", "gapType": "Backup gap" },
+        { "id": "MI-05", "role": "Indian pace-bowling all-rounder", "nationality": "IND", "priority": "P1", "replacing": "Hardik Indian AR role / Bawa competition", "deployment": "No. 7 starter in Plan B / rotation", "gapType": "Replacement gap" },
+        { "id": "MI-06", "role": "Indian death / all-phase pacer", "nationality": "IND", "priority": "P1", "replacing": "Pace-depth reinforcement", "deployment": "Bumrah / Arshdeep cover", "gapType": "Backup gap" },
+        { "id": "MI-07", "role": "Indian middle-order WK-batter", "nationality": "IND", "priority": "P1", "replacing": "Robin Minz role", "deployment": "Batting Impact / WK depth", "gapType": "Backup gap" },
+        { "id": "MI-08", "role": "Indian specialist off-spinner", "nationality": "IND", "priority": "P2", "replacing": "Additional finger-spin coverage", "deployment": "Matchup depth", "gapType": "Matchup gap" },
+        { "id": "MI-09", "role": "Indian backup opener", "nationality": "IND", "priority": "P2", "replacing": "Domestic top-order depth", "deployment": "Rohit / OS opener cover", "gapType": "Backup gap" }
+      ],
+      "scenarioOverrides": {
+        "miStrategy": {
+          "plan_b": {
+            "preferredXI": [
+              { "pos": 1, "player": "Rohit Sharma", "role": "Opener", "overseas": false, "status": "Locked", "vacant": false },
+              { "pos": 2, "player": "Quinton de Kock / Ryan Rickelton", "role": "Opening wicketkeeper", "overseas": true, "status": "Starter", "vacant": false },
+              { "pos": 3, "player": "Suryakumar Yadav", "role": "Middle-order aggressor", "overseas": false, "status": "Locked", "vacant": false },
+              { "pos": 4, "player": "Sherfane Rutherford / Will Jacks", "role": "Power hitter / batting AR", "overseas": true, "status": "Starter", "vacant": false },
+              { "pos": 5, "player": "Tilak Varma", "role": "Middle-order batter", "overseas": false, "status": "Locked", "vacant": false },
+              { "pos": 6, "player": "Naman Dhir", "role": "Finisher / Off-spin", "overseas": false, "status": "Core", "vacant": false },
+              { "pos": 7, "player": "VACANT — Indian pace AR / Raj Bawa", "role": "Lower-order hitting · Seam", "overseas": false, "status": "Auction P0 (Plan B)", "vacant": true },
+              { "pos": 8, "player": "Mitchell Santner", "role": "Spin all-rounder", "overseas": true, "status": "Locked", "vacant": false },
+              { "pos": 9, "player": "VACANT — Overseas wicket-taking spinner", "role": "Ghazanfar-type mystery/wrist spin", "overseas": true, "status": "Auction P0 (Plan B)", "vacant": true },
+              { "pos": 10, "player": "Arshdeep Singh", "role": "Powerplay & death pace", "overseas": false, "status": "Locked", "vacant": false },
+              { "pos": 11, "player": "Jasprit Bumrah", "role": "All-phase pace", "overseas": false, "status": "Locked", "vacant": false }
+            ],
+            "impactOptions": [
+              { "option": 1, "player": "Ashwani / Shardul / New IND pacer", "purpose": "Primary 3rd seamer Impact Player (Plan B)" },
+              { "option": 2, "player": "New Indian leg-spinner", "purpose": "Extra domestic spin depth" },
+              { "option": 3, "player": "New Indian middle-order WK-batter", "purpose": "Batting collapse recovery" },
+              { "option": 4, "player": "Raj Bawa / New Indian pace AR", "purpose": "All-round flexibility" },
+              { "option": 5, "player": "Raghu Sharma / New off-spinner", "purpose": "Conditions-based spin selection" }
+            ],
+            "mandates": [
+              { "id": "MI-01", "role": "Overseas wicket-taking spinner", "nationality": "OS", "priority": "P0", "replacing": "AM Ghazanfar two-spinner model", "deployment": "Starting XI — No. 9 (Plan B)", "gapType": "Matchup gap" },
+              { "id": "MI-02", "role": "Indian pace-bowling all-rounder", "nationality": "IND", "priority": "P0", "replacing": "Hardik No. 7 finishing + seam role", "deployment": "Starting XI — No. 7 (Plan B)", "gapType": "Replacement gap" },
+              { "id": "MI-03", "role": "Indian first-choice leg-spinner", "nationality": "IND", "priority": "P1", "replacing": "Markande role / Raghu upgrade", "deployment": "Spin backup / 3rd spinner", "gapType": "Backup gap" },
+              { "id": "MI-04", "role": "Overseas powerplay specialist pacer", "nationality": "OS", "priority": "P1", "replacing": "Trent Boult overseas pace role", "deployment": "Overseas pace rotation", "gapType": "Backup gap" },
+              { "id": "MI-05", "role": "Indian powerplay pacer", "nationality": "IND", "priority": "P1", "replacing": "Deepak Chahar role", "deployment": "Primary Impact / XI rotation", "gapType": "Backup gap" },
+              { "id": "MI-06", "role": "Indian death / all-phase pacer", "nationality": "IND", "priority": "P1", "replacing": "Pace-depth reinforcement", "deployment": "Bumrah / Arshdeep cover", "gapType": "Backup gap" },
+              { "id": "MI-07", "role": "Indian middle-order WK-batter", "nationality": "IND", "priority": "P1", "replacing": "Robin Minz role", "deployment": "Batting Impact / WK depth", "gapType": "Backup gap" },
+              { "id": "MI-08", "role": "Indian specialist off-spinner", "nationality": "IND", "priority": "P2", "replacing": "Additional finger-spin coverage", "deployment": "Matchup depth", "gapType": "Matchup gap" },
+              { "id": "MI-09", "role": "Indian backup opener", "nationality": "IND", "priority": "P2", "replacing": "Domestic top-order depth", "deployment": "Rohit / OS opener cover", "gapType": "Backup gap" }
+            ]
+          }
+        }
+      },
+      "tacticalCoverage": [
+        { "department": "Top-order batting", "assessment": "Strong" },
+        { "department": "Pace bowling", "assessment": "Elite (Bumrah + Arshdeep)" },
+        { "department": "Wicket-taking spin", "assessment": "Leg-spinner or OS spinner needed" },
+        { "department": "No. 7 finishing", "assessment": "OS finishing AR (Plan A) or IND AR (Plan B)" }
+      ],
+      "squadStacking": [
+        { "department": "Openers & WK", "count": 5 },
+        { "department": "Middle-order batters", "count": 3 },
+        { "department": "Batting all-rounders", "count": 3 },
+        { "department": "Spin all-rounders", "count": 1 },
+        { "department": "Pace all-rounders", "count": 3 },
+        { "department": "Specialist spinners", "count": 3 },
+        { "department": "Specialist pace", "count": 7 }
+      ]
+    },
+    {
+      "team": "SRH",
+      "name": "Sunrisers Hyderabad",
+      "existingCount": 18,
+      "vacancies": 7,
+      "indianSlots": 4,
+      "overseasSlots": 3,
+      "purseCr": 40.15,
+      "purseStatus": "verified",
+      "signatureTactic": "Indian finisher at No. 6/7 preserves overseas specialist death bowling (Ellis / Malinga)",
+      "philosophy": "Replace Travis Head's aggression while strengthening Indian finishing so SRH never has to bench Ellis or Eshan Malinga.",
+      "preferredXI": [
+        { "pos": 1, "player": "Abhishek Sharma", "role": "Aggressive opener", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "VACANT — Overseas opener", "role": "Travis Head replacement", "overseas": true, "status": "Auction P0", "vacant": true },
+        { "pos": 3, "player": "Ishan Kishan", "role": "No. 3 · Wicketkeeper", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 4, "player": "Heinrich Klaasen", "role": "Middle-order aggressor", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 5, "player": "Nitish Kumar Reddy", "role": "Batting pace all-rounder", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 6, "player": "Aniket Verma / Salil Arora", "role": "Indian power hitter", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 7, "player": "VACANT — Indian finisher", "role": "Lower-order batting · Preferably seam", "overseas": false, "status": "Auction P0", "vacant": true },
+        { "pos": 8, "player": "Pat Cummins / Brydon Carse", "role": "Pace all-rounder", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 9, "player": "Harsh Dubey / Shivang Kumar", "role": "Primary spinner", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 10, "player": "T. Natarajan / Sakib Hussain", "role": "Indian death & middle pace", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 11, "player": "Nathan Ellis / Eshan Malinga", "role": "Overseas specialist death pace", "overseas": true, "status": "Locked role", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "Khaleel Ahmed / Praful Hinge", "purpose": "Primary powerplay bowling option" },
+        { "option": 2, "player": "T. Natarajan / Sakib Hussain", "purpose": "Additional Indian pace option" },
+        { "option": 3, "player": "Smaran / new Indian middle-order batter", "purpose": "Batting collapse recovery" },
+        { "option": 4, "player": "Salil Arora / Aniket Verma", "purpose": "Additional power hitting" },
+        { "option": 5, "player": "Harsh Dubey / Shivang / new IND spin AR", "purpose": "Second spinner on slower surfaces" }
+      ],
+      "mandates": [
+        { "id": "SRH-01", "role": "Overseas aggressive opener", "nationality": "OS", "priority": "P0", "replacing": "Travis Head", "deployment": "Starting XI — No. 2", "gapType": "Starting XI hole" },
+        { "id": "SRH-02", "role": "Indian proven finisher / pace AR", "nationality": "IND", "priority": "P0", "replacing": "Lower-order batting reliability", "deployment": "Starting XI — No. 6/7", "gapType": "Starting XI hole" },
+        { "id": "SRH-03", "role": "Indian spin all-rounder", "nationality": "IND", "priority": "P1", "replacing": "Zeeshan Ansari / Kamindu spin", "deployment": "Second spin option & depth", "gapType": "Matchup gap" },
+        { "id": "SRH-04", "role": "Overseas finishing pace AR", "nationality": "OS", "priority": "P1", "replacing": "Jack Edwards / Livingstone", "deployment": "Alternative to Cummins/Carse", "gapType": "Combination gap" },
+        { "id": "SRH-05", "role": "Indian aggressive backup opener", "nationality": "IND", "priority": "P1", "replacing": "Alternative opening combination", "deployment": "Unlocks double OS middle/bowling", "gapType": "Combination gap" },
+        { "id": "SRH-06", "role": "Indian middle-order batter", "nationality": "IND", "priority": "P2", "replacing": "Middle-order depth", "deployment": "Competition for Aniket/Salil/Smaran", "gapType": "Backup gap" },
+        { "id": "SRH-07", "role": "Overseas middle-order batting AR", "nationality": "OS", "priority": "P2", "replacing": "Kamindu Mendis / Livingstone", "deployment": "Klaasen backup / tactical flexibility", "gapType": "Backup gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Powerplay batting", "assessment": "Head replacement needed" },
+        { "department": "Death-over batting", "assessment": "Indian finisher required" },
+        { "department": "Powerplay & death pace", "assessment": "Well covered (Khaleel, Ellis, Natarajan)" },
+        { "department": "Spin all-rounder", "assessment": "Recruitment priority" }
+      ],
+      "squadStacking": [
+        { "department": "Opening batters", "count": 3 },
+        { "department": "Top & middle-order", "count": 5 },
+        { "department": "Finishers", "count": 2 },
+        { "department": "Batting pace AR", "count": 3 },
+        { "department": "Bowling pace AR", "count": 2 },
+        { "department": "Spin department", "count": 4 },
+        { "department": "Specialist pacers", "count": 6 }
+      ]
+    },
+    {
+      "team": "KKR",
+      "name": "Kolkata Knight Riders",
+      "existingCount": 17,
+      "vacancies": 8,
+      "indianSlots": 5,
+      "overseasSlots": 3,
+      "purseCr": 41.65,
+      "purseStatus": "verified",
+      "signatureTactic": "Indian opener unlocks overseas specialist death pace (Pathirana replacement)",
+      "philosophy": "Replace Pathirana and Mustafizur's pace firepower while recruiting an Indian opener so KKR can field an overseas death bowler alongside Allen, Green, and Narine.",
+      "preferredXI": [
+        { "pos": 1, "player": "Finn Allen", "role": "Aggressive opener", "overseas": true, "status": "Strong starter", "vacant": false },
+        { "pos": 2, "player": "VACANT — Indian opener", "role": "Unlocks 4th OS slot for pacer", "overseas": false, "status": "Auction P0 (Plan B)", "vacant": true },
+        { "pos": 3, "player": "Angkrish Raghuvanshi", "role": "Top-order batter · WK", "overseas": false, "status": "Strong starter", "vacant": false },
+        { "pos": 4, "player": "Cameron Green", "role": "Pace all-rounder", "overseas": true, "status": "Core", "vacant": false },
+        { "pos": 5, "player": "Rinku Singh", "role": "Middle-order power hitter", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 6, "player": "Ramandeep Singh", "role": "Finisher · Seam", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 7, "player": "Sunil Narine", "role": "Spin all-rounder", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 8, "player": "Anukul Roy", "role": "Spin all-rounder", "overseas": false, "status": "Tactical", "vacant": false },
+        { "pos": 9, "player": "Varun Chakaravarthy", "role": "Lead mystery spinner", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 10, "player": "Harshit Rana", "role": "Indian pace spearhead", "overseas": false, "status": "Strong starter", "vacant": false },
+        { "pos": 11, "player": "Vaibhav Arora", "role": "Powerplay pace", "overseas": false, "status": "Strong starter", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "New overseas death pacer", "purpose": "First-choice bowling Impact (4th OS)" },
+        { "option": 2, "player": "New Indian pacer / Kartik Tyagi", "purpose": "Additional Indian pace" },
+        { "option": 3, "player": "Manish Pandey / new middle-order batter", "purpose": "Batting collapse recovery" },
+        { "option": 4, "player": "Prashant Solanki / new IND spinner", "purpose": "Additional spin" },
+        { "option": 5, "player": "New Indian pace all-rounder", "purpose": "Lower-order batting & seam" }
+      ],
+      "mandates": [
+        { "id": "KKR-01", "role": "Overseas specialist death-over pacer", "nationality": "OS", "priority": "P0", "replacing": "Matheesha Pathirana", "deployment": "Primary Impact Player", "gapType": "Replacement gap" },
+        { "id": "KKR-02", "role": "Indian aggressive opener (WK-capable)", "nationality": "IND", "priority": "P0", "replacing": "Rahane / Rahul Tripathi", "deployment": "Starting XI — No. 2", "gapType": "Combination gap" },
+        { "id": "KKR-03", "role": "Overseas multi-phase fast bowler", "nationality": "OS", "priority": "P1", "replacing": "Mustafizur / Muzarabani", "deployment": "Pace rotation / cover", "gapType": "Backup gap" },
+        { "id": "KKR-04", "role": "Indian death or all-phase pacer", "nationality": "IND", "priority": "P1", "replacing": "Akash Deep / Saini / Umran", "deployment": "Impact / XI depth", "gapType": "Performance gap" },
+        { "id": "KKR-05", "role": "Indian finishing pace all-rounder", "nationality": "IND", "priority": "P1", "replacing": "Lower-order batting depth", "deployment": "Ramandeep competition", "gapType": "Backup gap" },
+        { "id": "KKR-06", "role": "Overseas pace/spin all-rounder", "nationality": "OS", "priority": "P1", "replacing": "Rachin Ravindra", "deployment": "Green / Narine cover", "gapType": "Backup gap" },
+        { "id": "KKR-07", "role": "Indian No. 4–6 middle-order batter", "nationality": "IND", "priority": "P2", "replacing": "Rahul Tripathi", "deployment": "Middle-order depth", "gapType": "Backup gap" },
+        { "id": "KKR-08", "role": "Indian specialist spinner (off-spin/bat)", "nationality": "IND", "priority": "P2", "replacing": "Daksh Kamra", "deployment": "Spin variety depth", "gapType": "Matchup gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Spin bowling", "assessment": "Elite core (Narine + Varun)" },
+        { "department": "Indian top-order depth", "assessment": "Needs reinforcement" },
+        { "department": "Death bowling", "assessment": "Critical gap" },
+        { "department": "Overseas specialist pace", "assessment": "Complete vacancy" }
+      ],
+      "squadStacking": [
+        { "department": "Top order & WK", "count": 5 },
+        { "department": "Middle order & finishing", "count": 4 },
+        { "department": "Pace all-rounders", "count": 3 },
+        { "department": "Spin all-rounders", "count": 2 },
+        { "department": "Flexible OS all-rounder", "count": 1 },
+        { "department": "Specialist spinners", "count": 3 },
+        { "department": "Specialist pacers", "count": 7 }
+      ]
+    },
+    {
+      "team": "RCB",
+      "name": "Royal Challengers Bengaluru",
+      "existingCount": 20,
+      "vacancies": 5,
+      "indianSlots": 4,
+      "overseasSlots": 1,
+      "purseCr": 14.15,
+      "purseStatus": "verified",
+      "signatureTactic": "Preserve championship starting XI and reinforce specialist backups",
+      "philosophy": "Selective, value-driven bidding focused on injury insurance for Krunal Pandya and Suyash Sharma without disrupting the settled XI.",
+      "preferredXI": [
+        { "pos": 1, "player": "Phil Salt", "role": "Aggressive opening WK-batter", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Virat Kohli", "role": "Opening batter", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 3, "player": "Devdutt Padikkal / Venkatesh Iyer", "role": "Left-handed top-order batter", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 4, "player": "Rajat Patidar", "role": "Middle-order spin aggressor (C)", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 5, "player": "Tim David", "role": "Middle-to-death power hitter", "overseas": true, "status": "Strong starter", "vacant": false },
+        { "pos": 6, "player": "Jitesh Sharma", "role": "Wicketkeeper-finisher", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 7, "player": "Krunal Pandya", "role": "Spin all-rounder", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 8, "player": "Rasikh Dar", "role": "Indian specialist pace", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 9, "player": "Josh Hazlewood", "role": "Lead overseas pacer", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 10, "player": "Bhuvneshwar Kumar", "role": "Powerplay specialist", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 11, "player": "Jacob Duffy", "role": "Overseas specialist pace", "overseas": true, "status": "Tactical", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "Suyash Sharma", "purpose": "Primary bowling Impact Player" },
+        { "option": 2, "player": "Yash Dayal / new left-arm pacer", "purpose": "Additional pace & left-arm variation" },
+        { "option": 3, "player": "Venkatesh / Devdutt / new IND batter", "purpose": "Batting collapse recovery" },
+        { "option": 4, "player": "New Indian spin all-rounder", "purpose": "Batting depth & additional spin" },
+        { "option": 5, "player": "New Indian leg-spinner / Abhinandan", "purpose": "Conditions-based bowling reinforcement" }
+      ],
+      "mandates": [
+        { "id": "RCB-01", "role": "Indian batting-capable spin AR", "nationality": "IND", "priority": "P1", "replacing": "Swapnil Singh", "deployment": "Krunal Pandya backup", "gapType": "Backup gap" },
+        { "id": "RCB-02", "role": "Overseas versatile middle-order batting AR", "nationality": "OS", "priority": "P1", "replacing": "Jacob Bethell", "deployment": "No. 3–6 tactical cover", "gapType": "Replacement gap" },
+        { "id": "RCB-03", "role": "Indian left-arm fast bowler", "nationality": "IND", "priority": "P1", "replacing": "Mangesh Yadav / Dayal depth", "deployment": "Left-arm pace cover", "gapType": "Backup gap" },
+        { "id": "RCB-04", "role": "Indian wrist-spinner", "nationality": "IND", "priority": "P1", "replacing": "Satvik Deswal", "deployment": "Suyash Sharma backup", "gapType": "Backup gap" },
+        { "id": "RCB-05", "role": "Indian flexible No. 3/4 batter", "nationality": "IND", "priority": "P2", "replacing": "Vihaan Malhotra", "deployment": "Devdutt / Patidar cover", "gapType": "Development gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Powerplay & finishing", "assessment": "Strong" },
+        { "department": "Spin all-rounders", "assessment": "Krunal dependent" },
+        { "department": "Wrist spin", "assessment": "Suyash dependent" },
+        { "department": "Overseas pace", "assessment": "Well covered" }
+      ],
+      "squadStacking": [
+        { "department": "Top & middle-order", "count": 6 },
+        { "department": "WK-batters", "count": 3 },
+        { "department": "Specialist finisher", "count": 1 },
+        { "department": "Pace all-rounders", "count": 1 },
+        { "department": "Spin all-rounders", "count": 3 },
+        { "department": "Specialist spinners", "count": 3 },
+        { "department": "Indian pace", "count": 5 },
+        { "department": "Overseas pace", "count": 3 }
+      ]
+    },
+    {
+      "team": "RR",
+      "name": "Rajasthan Royals",
+      "existingCount": 19,
+      "vacancies": 6,
+      "indianSlots": 3,
+      "overseasSlots": 3,
+      "purseCr": 27.05,
+      "purseStatus": "verified",
+      "signatureTactic": "Replace Hetmyer & Curran while retaining three-overseas XI flexibility",
+      "philosophy": "Strengthen lower-middle-order power and death-over support around the settled young Indian batting core and Shami/Archer pace axis.",
+      "preferredXI": [
+        { "pos": 1, "player": "Yashasvi Jaiswal", "role": "Aggressive opener", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Vaibhav Sooryavanshi", "role": "Powerplay aggressor", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 3, "player": "Dhruv Jurel", "role": "No. 3 · Wicketkeeper", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 4, "player": "Riyan Parag", "role": "Middle-order batter (C)", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 5, "player": "Donovan Ferreira", "role": "Middle-order power", "overseas": true, "status": "Competition", "vacant": false },
+        { "pos": 6, "player": "Ravindra Jadeja", "role": "Spin all-rounder", "overseas": false, "status": "Core", "vacant": false },
+        { "pos": 7, "player": "VACANT — OS finishing pace AR", "role": "Curran upgrade over Shanaka", "overseas": true, "status": "Auction P0", "vacant": true },
+        { "pos": 8, "player": "Mohammed Shami", "role": "New-ball specialist", "overseas": false, "status": "Strong starter", "vacant": false },
+        { "pos": 9, "player": "Ravi Bishnoi / M. Siddharth", "role": "Specialist spin", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 10, "player": "Jofra Archer / Nandre Burger", "role": "Overseas pace spearhead", "overseas": true, "status": "Locked role", "vacant": false },
+        { "pos": 11, "player": "Sandeep Sharma / Brijesh Sharma", "role": "Indian pace option", "overseas": false, "status": "Competition", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "New overseas middle-order batter / Ferreira", "purpose": "Batting reinforcement (4th OS)" },
+        { "option": 2, "player": "New overseas pacer / Burger", "purpose": "Additional specialist pace (4th OS)" },
+        { "option": 3, "player": "Shubham Dubey / new IND WK-batter", "purpose": "Finishing or collapse recovery" },
+        { "option": 4, "player": "Siddharth / Bishnoi / Yash Punja", "purpose": "Additional spin" },
+        { "option": 5, "player": "New Indian spin AR / new IND pacer", "purpose": "All-round balance or new-ball cover" }
+      ],
+      "mandates": [
+        { "id": "RR-01", "role": "Overseas finishing pace all-rounder", "nationality": "OS", "priority": "P0", "replacing": "Sam Curran", "deployment": "Starting XI — No. 7", "gapType": "Performance gap" },
+        { "id": "RR-02", "role": "Overseas middle-order power hitter", "nationality": "OS", "priority": "P0", "replacing": "Shimron Hetmyer", "deployment": "No. 4–6 starter / Impact", "gapType": "Replacement gap" },
+        { "id": "RR-03", "role": "Indian spin all-rounder", "nationality": "IND", "priority": "P1", "replacing": "Jadeja succession & spin depth", "deployment": "Jadeja backup", "gapType": "Succession gap" },
+        { "id": "RR-04", "role": "Indian middle-order WK-batter", "nationality": "IND", "priority": "P1", "replacing": "Ravi Singh", "deployment": "Jurel backup", "gapType": "Backup gap" },
+        { "id": "RR-05", "role": "Indian powerplay fast bowler", "nationality": "IND", "priority": "P1", "replacing": "Tushar Deshpande / Kuldeep Sen", "deployment": "Phase-flexible pace depth", "gapType": "Backup gap" },
+        { "id": "RR-06", "role": "Overseas death / multi-phase pacer", "nationality": "OS", "priority": "P1", "replacing": "Adam Milne / Kwena Maphaka", "deployment": "Archer/Burger rotation & Impact", "gapType": "Backup gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Powerplay batting", "assessment": "Excellent" },
+        { "department": "Death-over batting", "assessment": "Hetmyer replacement needed" },
+        { "department": "Pace all-rounders", "assessment": "Curran replacement needed" },
+        { "department": "Death bowling", "assessment": "Needs reinforcement" }
+      ],
+      "squadStacking": [
+        { "department": "Opening batting", "count": 4 },
+        { "department": "Middle order & finishing", "count": 6 },
+        { "department": "Pace all-rounders", "count": 2 },
+        { "department": "Spin all-rounders", "count": 2 },
+        { "department": "Specialist spin", "count": 3 },
+        { "department": "Indian pace", "count": 5 },
+        { "department": "Overseas pace", "count": 3 }
+      ]
+    },
+    {
+      "team": "DC",
+      "name": "Delhi Capitals",
+      "existingCount": 16,
+      "vacancies": 9,
+      "indianSlots": 5,
+      "overseasSlots": 4,
+      "purseCr": 39.50,
+      "purseStatus": "verified",
+      "signatureTactic": "Indian aggressive opener unlocks overseas specialist death bowler",
+      "philosophy": "Fix the opening slot and death bowling (35% + 25% of purse) around an already explosive middle order of Pant, Miller, Stubbs, and Axar.",
+      "preferredXI": [
+        { "pos": 1, "player": "KL Rahul", "role": "Opener · Wicketkeeper", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "VACANT — Aggressive opener", "role": "Indian opener preferred (Comb B)", "overseas": false, "status": "Auction P0", "vacant": true },
+        { "pos": 3, "player": "Rishabh Pant", "role": "WK · Middle-order aggressor", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 4, "player": "Sameer Rizvi", "role": "Middle-order batter", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 5, "player": "David Miller", "role": "Left-handed finisher", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 6, "player": "Tristan Stubbs", "role": "Power hitter", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 7, "player": "Axar Patel", "role": "Spin all-rounder", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 8, "player": "Vipraj Nigam", "role": "Leg-spin all-rounder", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 9, "player": "Mukesh Kumar", "role": "Indian pacer", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 10, "player": "Lungi Ngidi", "role": "Overseas pacer", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 11, "player": "VACANT — Specialist death bowler", "role": "Overseas death pacer preferred (Comb B)", "overseas": true, "status": "Auction P0", "vacant": true }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "Ashutosh Sharma", "purpose": "Primary Indian finishing Impact" },
+        { "option": 2, "player": "Auqib Nabi", "purpose": "Indian powerplay bowling Impact" },
+        { "option": 3, "player": "Zeeshan Ansari / Tripurana Vijay", "purpose": "Additional spin on slower pitches" },
+        { "option": 4, "player": "Prithvi Shaw", "purpose": "Aggressive top-order backup" },
+        { "option": 5, "player": "Madhav Tiwari", "purpose": "Indian pace all-rounder cover" }
+      ],
+      "mandates": [
+        { "id": "DC-01", "role": "Indian aggressive opener", "nationality": "IND", "priority": "P0", "replacing": "Starting XI opening slot", "deployment": "Starting XI — No. 2", "gapType": "Starting XI hole" },
+        { "id": "DC-02", "role": "Overseas aggressive opener", "nationality": "OS", "priority": "P1", "replacing": "Combination A alternative", "deployment": "XI alternative if IND death pacer bought", "gapType": "Combination gap" },
+        { "id": "DC-03", "role": "Indian death-over specialist pacer", "nationality": "IND", "priority": "P0", "replacing": "Death-bowling reinforcement", "deployment": "XI / Mukesh partner", "gapType": "Starting XI hole" },
+        { "id": "DC-04", "role": "Overseas death-over specialist pacer", "nationality": "OS", "priority": "P0", "replacing": "Primary death-over spearhead", "deployment": "Starting XI — No. 11", "gapType": "Starting XI hole" },
+        { "id": "DC-05", "role": "Overseas all-phase fast bowler", "nationality": "OS", "priority": "P1", "replacing": "Ngidi/Jamieson cover", "deployment": "Pace rotation", "gapType": "Backup gap" },
+        { "id": "DC-06", "role": "Indian specialist spinner", "nationality": "IND", "priority": "P2", "replacing": "Spin depth", "deployment": "Matchup cover", "gapType": "Matchup gap" },
+        { "id": "DC-07", "role": "Overseas specialist spinner", "nationality": "OS", "priority": "P1", "replacing": "Attacking overseas spin option", "deployment": "Conditions-based XI", "gapType": "Matchup gap" },
+        { "id": "DC-08", "role": "Indian spin all-rounder", "nationality": "IND", "priority": "P2", "replacing": "Axar/Vipraj backup", "deployment": "All-round depth", "gapType": "Backup gap" },
+        { "id": "DC-09", "role": "Indian middle-order batter", "nationality": "IND", "priority": "P2", "replacing": "No. 3–5 flexibility", "deployment": "Middle-order insurance", "gapType": "Backup gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Opening", "assessment": "Incomplete (No. 2 vacant)" },
+        { "department": "Middle order & finishing", "assessment": "Very strong" },
+        { "department": "Middle-over spin", "assessment": "Strong (Axar + Vipraj)" },
+        { "department": "Death bowling", "assessment": "Vulnerable — P0 priority" }
+      ],
+      "squadStacking": [
+        { "department": "Existing squad", "count": 16 },
+        { "department": "New Indian additions", "count": 5 },
+        { "department": "New overseas additions", "count": 4 }
+      ]
+    },
+    {
+      "team": "GT",
+      "name": "Gujarat Titans",
+      "existingCount": 22,
+      "vacancies": 3,
+      "indianSlots": 2,
+      "overseasSlots": 1,
+      "purseCr": 9.75,
+      "purseStatus": "scenario",
+      "signatureTactic": "Targeted finishing firepower & No. 1–5 succession on a tight purse",
+      "philosophy": "Preserve a settled top three and elite bowling unit; use Shedge swap savings (₹9.75 Cr) or tight allocation (₹8.75 Cr) to land a Holder-upgrade finishing pace AR.",
+      "preferredXI": [
+        { "pos": 1, "player": "Shubman Gill", "role": "Opener (C)", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Sai Sudharsan", "role": "Opener", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 3, "player": "Jos Buttler", "role": "WK · Top-order batter", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 4, "player": "Washington Sundar / Nishant Sindhu", "role": "Spin all-rounder", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 5, "player": "Kumar Kushagra / Glenn Phillips / Tom Banton", "role": "Middle-order batter", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 6, "player": "Rahul Tewatia / Suryansh Shedge", "role": "Finisher (Shedge in Case A)", "overseas": false, "status": "Core", "vacant": false },
+        { "pos": 7, "player": "Jason Holder / VACANT OS finishing AR", "role": "Pace-bowling all-rounder", "overseas": true, "status": "Upgrade target (GT-01)", "vacant": false },
+        { "pos": 8, "player": "Rashid Khan", "role": "Leg-spin all-rounder", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 9, "player": "Prasidh Krishna / Harshal Patel", "role": "Indian pacer", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 10, "player": "Kagiso Rabada", "role": "Overseas strike bowler", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 11, "player": "Mohammed Siraj / Ashok Sharma / Arshad Khan", "role": "Indian pacer", "overseas": false, "status": "Locked", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "Sai Kishore / Manav Suthar / Jayant Yadav", "purpose": "Primary spin Impact Player" },
+        { "option": 2, "player": "Suryansh Shedge (Case A) / Anuj Rawat", "purpose": "Finishing Impact option" },
+        { "option": 3, "player": "Ashok Sharma / Arshad Khan", "purpose": "Extra Indian pace option" },
+        { "option": 4, "player": "New Indian young No. 1–5 batter", "purpose": "Middle-order stability / collapse cover" },
+        { "option": 5, "player": "New Indian specialist finisher", "purpose": "Tewatia backup / death hitting" }
+      ],
+      "mandates": [
+        { "id": "GT-01", "role": "Overseas pace-bowling AR / finisher", "nationality": "OS", "priority": "P0", "replacing": "Jason Holder alternative", "deployment": "Starting XI — No. 7", "gapType": "Performance gap" },
+        { "id": "GT-02", "role": "Indian specialist finisher", "nationality": "IND", "priority": "P1", "replacing": "Tewatia backup (Addressed by Shedge in Case A)", "deployment": "No. 6/7 rotation & Impact", "gapType": "Succession gap", "status": "covered_case_a" },
+        { "id": "GT-03", "role": "Young Indian top/middle-order batter (No. 1–5)", "nationality": "IND", "priority": "P2", "replacing": "U23 No. 4/top-order depth", "deployment": "No. 4 competition / succession", "gapType": "Development gap" }
+      ],
+      "scenarioOverrides": {
+        "shedgeBrar": {
+          "case_a": {
+            "purseCr": 9.75,
+            "purseStatus": "scenario",
+            "retainedDelta": "Suryansh Shedge IN (₹0.30 Cr), Gurnoor Brar OUT (₹1.30 Cr) → +₹1.00 Cr purse"
+          },
+          "case_b": {
+            "purseCr": 8.75,
+            "purseStatus": "verified",
+            "retainedDelta": "No trade: Gurnoor Brar stays at GT (₹1.30 Cr) → ₹8.75 Cr purse, GT-02 remains open"
+          }
+        }
+      },
+      "tacticalCoverage": [
+        { "department": "Top order", "assessment": "Excellent (Gill, Sudharsan, Buttler)" },
+        { "department": "Pace & spin bowling", "assessment": "Excellent" },
+        { "department": "Finishing", "assessment": "Needs reinforcement (Overs 13–20)" },
+        { "department": "Young batting backups", "assessment": "Flexible No. 1–5 prospect needed" }
+      ],
+      "squadStacking": [
+        { "department": "Existing squad", "count": 22 },
+        { "department": "Indian auction additions", "count": 2 },
+        { "department": "Overseas auction additions", "count": 1 }
+      ]
+    },
+    {
+      "team": "LSG",
+      "name": "Lucknow Super Giants",
+      "existingCount": 18,
+      "vacancies": 7,
+      "indianSlots": 4,
+      "overseasSlots": 3,
+      "purseCr": 47.45,
+      "purseStatus": "verified",
+      "signatureTactic": "League-leading ₹47.45 Cr purse targets Indian No. 5 & durable overseas all-phase pace",
+      "philosophy": "Mitigate fast-bowling fitness risk (Mayank/Mohsin) with a durable overseas starter and recruit an Indian No. 5 + Indian opener to unlock overseas combinations.",
+      "preferredXI": [
+        { "pos": 1, "player": "Mitchell Marsh", "role": "Aggressive opener", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Josh Inglis / Aiden Markram", "role": "Opening batter", "overseas": true, "status": "Competition", "vacant": false },
+        { "pos": 3, "player": "Ayush Badoni", "role": "Middle-order batter", "overseas": false, "status": "Core", "vacant": false },
+        { "pos": 4, "player": "Nicholas Pooran", "role": "Power hitter · WK", "overseas": true, "status": "Locked", "vacant": false },
+        { "pos": 5, "player": "VACANT — Indian middle-order batter", "role": "Middle-order spin & pace aggressor", "overseas": false, "status": "Auction P0", "vacant": true },
+        { "pos": 6, "player": "Sam Curran", "role": "Pace-bowling all-rounder", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 7, "player": "Shahbaz Ahmed", "role": "Spin all-rounder", "overseas": false, "status": "Starter", "vacant": false },
+        { "pos": 8, "player": "Kuldeep Yadav / Digvesh Rathi", "role": "Specialist spinner", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 9, "player": "Prince Yadav / Arshin Kulkarni", "role": "Pace bowler / All-rounder", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 10, "player": "Mohsin Khan / Akash Singh", "role": "Left-arm pacer", "overseas": false, "status": "Fitness-managed", "vacant": false },
+        { "pos": 11, "player": "Mayank Yadav / Arjun Tendulkar", "role": "Indian pacer", "overseas": false, "status": "Fitness-managed", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "Mukul Choudhary / Akshat Raghuwanshi / Abdul Samad", "purpose": "Primary Indian batting Impact" },
+        { "option": 2, "player": "New Indian opener", "purpose": "Unlocks overseas fast bowler in XI" },
+        { "option": 3, "player": "Digvesh Rathi / Kuldeep Yadav", "purpose": "Second specialist spinner" },
+        { "option": 4, "player": "New Indian pace AR", "purpose": "Lower-order seam flexibility" },
+        { "option": 5, "player": "New Indian spin AR", "purpose": "Shahbaz backup / conditions spin" }
+      ],
+      "mandates": [
+        { "id": "LSG-01", "role": "Indian starting XI middle-order batter", "nationality": "IND", "priority": "P0", "replacing": "No. 5 vacancy", "deployment": "Starting XI — No. 5", "gapType": "Starting XI hole" },
+        { "id": "LSG-02", "role": "Overseas all-phase specialist fast bowler", "nationality": "OS", "priority": "P0", "replacing": "Pace fitness & death insurance", "deployment": "Starting XI contender", "gapType": "Availability gap" },
+        { "id": "LSG-03", "role": "Indian opening batter", "nationality": "IND", "priority": "P1", "replacing": "Unlocks OS pacer in XI", "deployment": "No. 2 rotation", "gapType": "Combination gap" },
+        { "id": "LSG-04", "role": "Indian pace-bowling all-rounder", "nationality": "IND", "priority": "P1", "replacing": "Seam AR depth", "deployment": "Rotation / Impact", "gapType": "Backup gap" },
+        { "id": "LSG-05", "role": "Overseas pace-bowling all-rounder", "nationality": "OS", "priority": "P1", "replacing": "Sam Curran backup", "deployment": "OS all-rounder cover", "gapType": "Backup gap" },
+        { "id": "LSG-06", "role": "Overseas middle-order batter", "nationality": "OS", "priority": "P1", "replacing": "Pooran / middle-order cover", "deployment": "Overseas batting depth", "gapType": "Backup gap" },
+        { "id": "LSG-07", "role": "Indian spin all-rounder", "nationality": "IND", "priority": "P2", "replacing": "Shahbaz Ahmed backup", "deployment": "Spin all-rounder depth", "gapType": "Backup gap" }
+      ],
+      "tacticalCoverage": [
+        { "department": "Opening & middle-over spin", "assessment": "Very strong" },
+        { "department": "Middle order", "assessment": "No. 5 Indian aggressor needed" },
+        { "department": "Death bowling & fitness", "assessment": "Major vulnerability" },
+        { "department": "Overseas flexibility", "assessment": "Indian opener unlocks OS pacer" }
+      ],
+      "squadStacking": [
+        { "department": "Existing squad", "count": 18 },
+        { "department": "New Indian additions", "count": 4 },
+        { "department": "New overseas additions", "count": 3 }
+      ]
+    },
+    {
+      "team": "PBKS",
+      "name": "Punjab Kings",
+      "existingCount": 18,
+      "vacancies": 7,
+      "indianSlots": 4,
+      "overseasSlots": 3,
+      "purseCr": 24.60,
+      "purseStatus": "scenario",
+      "signatureTactic": "Bowling-centric auction around a settled Indian batting core (post-Jansen release)",
+      "philosophy": "Protect the Prabhsimran–Priyansh–Shreyas–Shashank–Hardik batting core and invest heavily in a left-arm Jansen replacement and Indian death bowling.",
+      "preferredXI": [
+        { "pos": 1, "player": "Prabhsimran Singh", "role": "WK · Aggressive opener", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 2, "player": "Priyansh Arya", "role": "Left-handed opener", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 3, "player": "Shreyas Iyer", "role": "Middle-order batter", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 4, "player": "Cooper Connolly / Marcus Stoinis", "role": "Batting all-rounder", "overseas": true, "status": "Competition", "vacant": false },
+        { "pos": 5, "player": "Shashank Singh", "role": "Middle-order finisher", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 6, "player": "Hardik Pandya", "role": "Pace-bowling all-rounder", "overseas": false, "status": "Locked", "vacant": false },
+        { "pos": 7, "player": "VACANT — OS bowling all-rounder", "role": "Jansen replacement (left-arm pace preferred)", "overseas": true, "status": "Auction P0", "vacant": true },
+        { "pos": 8, "player": "Azmatullah Omarzai", "role": "Pace-bowling all-rounder", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 9, "player": "Vijaykumar Vyshak / Gurnoor Brar", "role": "Indian pacer (Gurnoor in Case A)", "overseas": false, "status": "Competition", "vacant": false },
+        { "pos": 10, "player": "Xavier Bartlett", "role": "Powerplay pacer", "overseas": true, "status": "Starter", "vacant": false },
+        { "pos": 11, "player": "Yash Thakur", "role": "Indian pacer", "overseas": false, "status": "Competition", "vacant": false }
+      ],
+      "impactOptions": [
+        { "option": 1, "player": "Yuzvendra Chahal", "purpose": "Primary wrist-spin Impact Player" },
+        { "option": 2, "player": "Harpreet Brar", "purpose": "Left-arm spin on gripping surfaces" },
+        { "option": 3, "player": "Gurnoor Brar (Case A) / New IND death pacer", "purpose": "Indian pace reinforcement" },
+        { "option": 4, "player": "Suryansh Shedge (Case B) / New IND finisher", "purpose": "Lower-order power hitting" },
+        { "option": 5, "player": "Musheer Khan / Vishnu Vinod", "purpose": "Batting collapse or WK cover" }
+      ],
+      "mandates": [
+        { "id": "PBKS-01", "role": "Overseas bowling-first pace all-rounder", "nationality": "OS", "priority": "P0", "replacing": "Marco Jansen", "deployment": "Starting XI — No. 7", "gapType": "Replacement gap" },
+        { "id": "PBKS-02", "role": "Indian death-over fast bowler", "nationality": "IND", "priority": "P0", "replacing": "Lead Indian death pace", "deployment": "Starting XI — No. 9/11", "gapType": "Performance gap" },
+        { "id": "PBKS-03", "role": "Overseas spin-bowling all-rounder", "nationality": "OS", "priority": "P1", "replacing": "Spin AR depth", "deployment": "Conditions-based XI", "gapType": "Matchup gap" },
+        { "id": "PBKS-04", "role": "Overseas specialist bowler (death pacer preferred)", "nationality": "OS", "priority": "P1", "replacing": "Bartlett/Dwarshuis alternative", "deployment": "Overseas pace rotation", "gapType": "Backup gap" },
+        { "id": "PBKS-05", "role": "Indian specialist finisher", "nationality": "IND", "priority": "P1", "replacing": "Lower-order finishing (Covered by Shedge in Case B)", "deployment": "Shashank/Hardik cover", "gapType": "Backup gap" },
+        { "id": "PBKS-06", "role": "Indian backup opener", "nationality": "IND", "priority": "P2", "replacing": "Top-order depth", "deployment": "Prabhsimran/Priyansh cover", "gapType": "Backup gap" },
+        { "id": "PBKS-07", "role": "Indian specialist spinner", "nationality": "IND", "priority": "P2", "replacing": "Chahal/Brar backup", "deployment": "Spin depth", "gapType": "Backup gap" }
+      ],
+      "scenarioOverrides": {
+        "shedgeBrar": {
+          "case_a": {
+            "purseCr": 24.60,
+            "purseStatus": "scenario",
+            "retainedDelta": "Post-Jansen base ₹25.60 Cr − ₹1.00 Cr (Gurnoor ₹1.30 Cr in for Shedge ₹0.30 Cr) = ₹24.60 Cr"
+          },
+          "case_b": {
+            "purseCr": 25.60,
+            "purseStatus": "scenario",
+            "retainedDelta": "Post-Jansen base ₹25.60 Cr (Shedge stays at ₹0.30 Cr, covers PBKS-05)"
+          }
+        }
+      },
+      "tacticalCoverage": [
+        { "department": "Opening, middle order & finishing", "assessment": "Excellent / Very strong" },
+        { "department": "Pace all-rounders", "assessment": "Very strong (Hardik, Omarzai, Stoinis)" },
+        { "department": "Indian pace & death bowling", "assessment": "Vulnerable — top auction priority" },
+        { "department": "Spin all-rounders", "assessment": "Needs reinforcement" }
+      ],
+      "squadStacking": [
+        { "department": "Existing squad (post-Jansen)", "count": 18 },
+        { "department": "New Indian additions", "count": 4 },
+        { "department": "New overseas additions", "count": 3 }
+      ]
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { checks, composition, isActive, purchaseError, spent, squadOf, type Chec
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, h3, panel, sel, Title } from "./hq-shared";
 import { toPurchase } from "./tab-recruitment";
+import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
 
 const STATUS_ICON: Record<CheckStatus, ReactNode> = {
   Valid: <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-label="Valid" />, Warning: <AlertTriangle className="h-4 w-4 text-amber-300" aria-label="Warning" />,
@@ -18,7 +19,7 @@ const PHASES = [["pp", "PP"], ["middle", "Mid"], ["death", "Death"]] as const;
 const BOWLS = ["pace", "spin", "bowler", "all-rounder"];
 const PAGE = 30;
 
-export default function BuilderTab({ team, official, scenarios, mobile }: TabProps) {
+export default function BuilderTab({ team, official, scenarios, mobile, intelData }: TabProps) {
   const s = scenarios.active;
   const ctx = useMemo(() => ({ officialActive: official?.players.filter(isActive) ?? [], purseLakh: official?.purse.valueLakh ?? null }), [official]);
   const pool = useQuery({ queryKey: ["scout3-pool", team], queryFn: () => fetchCandidates(team as Team, { sort: "ffi", pageSize: 300 }), staleTime: 300_000, retry: 1 });
@@ -72,6 +73,25 @@ export default function BuilderTab({ team, official, scenarios, mobile }: TabPro
         )}
       </section>
 
+      {intelData?.team?.preferredXI && (
+        <section className={panel} aria-label="Canonical preferred XI baseline">
+          <Title right={<span className="text-[11px] text-white/55">{intelData.team.preferredXI.filter((x) => !x.vacant).length}/11 filled · {intelData.team.preferredXI.filter((x) => x.vacant).length} XI vacancies</span>}>
+            CricField Preferred XI Baseline ({team})
+          </Title>
+          <ol className="mt-2 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4 text-[11px]">
+            {intelData.team.preferredXI.map((slot) => (
+              <li
+                key={slot.pos}
+                className={`truncate rounded-md border px-2 py-1 ${slot.vacant ? "border-dashed border-amber-400/50 bg-amber-500/[0.06] text-amber-200" : "border-white/10 bg-black/20 text-white/85"}`}
+              >
+                <span className="mr-1 font-mono text-white/40">{slot.pos}.</span>
+                {slot.player} {slot.overseas && !slot.vacant ? "✈" : ""}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,0.85fr)]">
         {!mobile && poolPanel}
         <SquadPanel team={team} s={s} ctx={ctx} set={set} poolRows={pool.data?.rows} />
@@ -101,6 +121,8 @@ export default function BuilderTab({ team, official, scenarios, mobile }: TabPro
           )}
         </>
       )}
+
+      <AuctionDigitalTwin team={team} defaultTab="resilience" focused />
     </div>
   );
 }
