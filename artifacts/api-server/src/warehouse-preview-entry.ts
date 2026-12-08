@@ -131,6 +131,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
     return app(req, res);
   }
+  // Arcade games read bundled JSON only (no warehouse); the app's own router validates methods.
+  if (path === "/api/arcade" || path.startsWith("/api/arcade/")) return app(req, res);
   // AI Analyst tools: read-only engines over the IPL warehouse (some also read the Scout database).
   const analyst = analystMethod(path);
   if (analyst) {
