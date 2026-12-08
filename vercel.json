@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "buildCommand": "pnpm --filter @workspace/api-server run build && cp artifacts/api-server/dist/index.mjs api/warehouse-preview.mjs && pnpm --filter @workspace/ipl-analytics run build",
+  "buildCommand": "pnpm --filter @workspace/api-server run build && pnpm --filter @workspace/ipl-analytics run build",
   "outputDirectory": "artifacts/ipl-analytics/dist/public",
   "installCommand": "pnpm install",
   "framework": null,
