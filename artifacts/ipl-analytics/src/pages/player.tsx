@@ -1,3 +1,4 @@
+import PlayerDossier from "@/components/squad-hq/tactical/player-dossier";
 import ScoutPlayerPage from "@/pages/scout-player";
 import { PlayerRetentionCard } from "@/components/retention/retention-widgets";
 import {ScoringRing} from '@/components/visualizations/scoring-ring';
@@ -2325,6 +2326,7 @@ export default function PlayerProfilePage() {
               </div>
             )}
         </motion.div>
+        {playerKey && <PlayerDossier playerKey={playerKey} />}
       </div>
 
       {bio && (

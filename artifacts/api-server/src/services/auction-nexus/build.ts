@@ -13,10 +13,10 @@ const TEAM_ALIASES: Record<string, TeamCode> = {
   "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Kings XI Punjab": "PBKS",
   "Royal Challengers Bangalore": "RCB", "Royal Challengers Bengaluru": "RCB", "Rajasthan Royals": "RR", "Sunrisers Hyderabad": "SRH",
 };
-type Sold = { season: number; player: string; team: TeamCode | null; country: string | null; capped: boolean; base: number; sold: number };
+export type Sold = { season: number; player: string; team: TeamCode | null; country: string | null; capped: boolean; base: number; sold: number };
 
 function dataDir() { return path.dirname(registryPath()); }
-function history(): Sold[] {
+export function history(): Sold[] {
   const fp = path.join(dataDir(), "..", "player-auctions.json");
   const rows = JSON.parse(fs.readFileSync(fp, "utf8")) as { season: number; player: string; teamCanonical: string; country: string | null; category: string | null; soldLakh: number | null; baseLakh: number | null }[];
   return rows.filter((r) => r.soldLakh && r.baseLakh).map((r) => ({ season: r.season, player: r.player, team: TEAM_ALIASES[r.teamCanonical] ?? null, country: r.country, capped: r.category === "Capped", base: r.baseLakh!, sold: r.soldLakh! }));
@@ -25,15 +25,15 @@ function history(): Sold[] {
 // ---- Price prior: sold price / reserve, by reserve band, capped status and nationality -------------
 const band = (b: number) => (b <= 30 ? "30" : b < 100 ? "40-75" : b < 200 ? "100-150" : "200");
 const cellKey = (b: number, capped: boolean, overseas: boolean) => `${band(b)}|${capped ? "C" : "U"}|${overseas ? "O" : "I"}`;
-const q = (a: number[], p: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
+export const q = (a: number[], p: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
 type Cells = Map<string, number[]>;
-function fitCells(rows: Sold[]): Cells {
+export function fitCells(rows: Sold[]): Cells {
   const m: Cells = new Map();
   for (const r of rows) { const k = cellKey(r.base, r.capped, !!r.country && r.country !== "India"); (m.get(k) ?? m.set(k, []).get(k)!).push(Math.log(r.sold / r.base)); }
   return m;
 }
 /** Log-multipliers for a cell; falls back to the reserve band alone when the cell is thin. */
-function cellLogs(cells: Cells, b: number, capped: boolean, overseas: boolean) {
+export function cellLogs(cells: Cells, b: number, capped: boolean, overseas: boolean) {
   const own = cells.get(cellKey(b, capped, overseas)) ?? [];
   if (own.length >= 8) return own;
   return [...cells.entries()].filter(([k]) => k.startsWith(band(b) + "|")).flatMap(([, v]) => v);

@@ -1,0 +1,19 @@
+{
+  "season": 2026,
+  "note": "Pre-auction purses and open slots for the IPL 2026 auction (16 Dec 2025). Slots match the Wikipedia 2026 personnel-changes summary (players bought per team).",
+  "source": "https://wisden.com/series/ipl-2026/cricket-news/ipl-2026-auction-purse-how-much-budget-does-each-team-have-ahead-of-the-auction",
+  "sourceDate": "2025-12-12",
+  "retrievedAt": "2026-12-08",
+  "teams": [
+    { "team": "CSK", "purseLakh": 4340, "slots": 9, "overseasSlots": 4 },
+    { "team": "DC", "purseLakh": 2180, "slots": 8, "overseasSlots": 5 },
+    { "team": "GT", "purseLakh": 1290, "slots": 5, "overseasSlots": 4 },
+    { "team": "KKR", "purseLakh": 6430, "slots": 13, "overseasSlots": 6 },
+    { "team": "LSG", "purseLakh": 2295, "slots": 6, "overseasSlots": 4 },
+    { "team": "MI", "purseLakh": 275, "slots": 5, "overseasSlots": 1 },
+    { "team": "PBKS", "purseLakh": 1150, "slots": 4, "overseasSlots": 2 },
+    { "team": "RCB", "purseLakh": 1640, "slots": 8, "overseasSlots": 2 },
+    { "team": "RR", "purseLakh": 1605, "slots": 9, "overseasSlots": 1 },
+    { "team": "SRH", "purseLakh": 2550, "slots": 10, "overseasSlots": 2 }
+  ]
+}

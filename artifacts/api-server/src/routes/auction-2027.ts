@@ -3,6 +3,7 @@ import { buildOfficialRoom, officialRelease } from "../services/retention/offici
 import franchiseIntelligenceJson from "../../data/retention/franchise-intelligence-2027.json";
 import tacticalDnaJson from "../../data/retention/tactical-dna-2027.json";
 import digitalTwinJson from "../../data/retention/auction-digital-twin-2027.json";
+import impactPlayerJson from "../../data/retention/impact-player-2027.json";
 import fs from "node:fs";
 import path from "node:path";
 import { Router, type IRouter } from "express";
@@ -309,6 +310,13 @@ router.get("/auction-2027/tactical-dna", (req, res) => {
       const t = (teams as Record<string, unknown>)[teamParam];
       if (t) deployment[w] = t;
     }
+    const counterstrategyByWindow: Record<string, unknown> = {};
+    const rawByWin = (tacticalDnaJson as Record<string, unknown>).counterstrategyByWindow as Record<string, Record<string, unknown>> | undefined;
+    if (rawByWin) {
+      for (const [w, teams] of Object.entries(rawByWin)) {
+        if (teams?.[teamParam]) counterstrategyByWindow[w] = teams[teamParam];
+      }
+    }
     res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
       version: tacticalDnaJson.version,
       sourceDb: tacticalDnaJson.sourceDb,
@@ -318,11 +326,33 @@ router.get("/auction-2027/tactical-dna", (req, res) => {
       departureImpact: (tacticalDnaJson.departureImpact as Record<string, unknown>)[teamParam] ?? [],
       matchTimeline2026: ((tacticalDnaJson as Record<string, unknown>).matchTimeline2026 as Record<string, unknown> | undefined)?.[teamParam] ?? [],
       counterstrategy: ((tacticalDnaJson as Record<string, unknown>).counterstrategy as Record<string, unknown> | undefined)?.[teamParam] ?? null,
+      counterstrategyByWindow,
       brainMap: ((tacticalDnaJson as Record<string, unknown>).brainMap as Record<string, unknown> | undefined)?.[teamParam] ?? null,
     });
     return;
   }
   res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(tacticalDnaJson);
+});
+
+router.get("/auction-2027/impact-player", (req, res) => {
+  const teamParam = typeof req.query["team"] === "string" ? req.query["team"].toUpperCase() : null;
+  if (teamParam) {
+    // The rule began in 2023: clamp the requested seasons to 2023–2026; a range wholly before 2023 has no Impact data.
+    const to = Math.min(2026, Number(req.query["to"]) || 2026);
+    const from = Math.max(2023, Math.min(to, Number(req.query["from"]) || 2023));
+    const block = to < 2023 ? null : (impactPlayerJson.byRange as Record<string, { teams: Record<string, unknown>; leagueComparison: unknown }>)[from === to ? `${from}` : `${from}_${to}`];
+    res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
+      version: impactPlayerJson.version,
+      source: impactPlayerJson.source,
+      team: teamParam,
+      range: block ? { from, to } : null,
+      iplEvolution: impactPlayerJson.iplEvolution,
+      leagueComparison: block?.leagueComparison ?? [],
+      teamData: block?.teams[teamParam] ?? null,
+    });
+    return;
+  }
+  res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json(impactPlayerJson);
 });
 
 router.get("/auction-2027/digital-twin", (_req, res) => {

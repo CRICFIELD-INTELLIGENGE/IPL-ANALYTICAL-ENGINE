@@ -83,6 +83,10 @@
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/retention/2027/franchises/:team/picks"
     },
     {
+      "source": "/api/auction-plan/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-plan/:path*"
+    },
+    {
       "source": "/api/arcade/:path*",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/arcade/:path*"
     },

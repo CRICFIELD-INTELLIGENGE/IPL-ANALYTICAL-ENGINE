@@ -62,3 +62,14 @@ test("removing rivals for a scarce role raises nobody's price above the winner's
   assert.equal(one.price, 200);
   assert.ok(two.price > one.price && two.price <= 900);
 });
+
+test("order scenario: chosen sets go first, pinned players open or close their set", () => {
+  const res = runOnce(market, teams, { ...cfg, accelerated: false, setOrder: [5, 2], early: [9], late: [7] }, rng(3));
+  const main = res.sales.filter((s) => s.round === "main").sort((a, b) => a.position - b.position);
+  const setOf = (id: number) => market.find((l) => l.id === id)!.setNo;
+  assert.equal(setOf(main[0].id), 5);
+  assert.equal(setOf(main[6].id), 2);
+  const set2 = main.filter((s) => setOf(s.id) === 2);
+  assert.equal(set2[0].id, 9); assert.equal(set2[set2.length - 1].id, 7);
+  assert.deepEqual(res.violations, []);
+});

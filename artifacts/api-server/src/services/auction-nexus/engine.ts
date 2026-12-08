@@ -22,6 +22,8 @@ export interface Config {
   runs: number; seed: number;
   minSquad: number; maxSquad: number; maxOverseas: number; minBid: number;
   valueScale: number; teamSigma: number; accelerated: boolean; shuffleWithinSet: boolean;
+  /** Nomination-order scenario: set sequence (setNo list; unlisted sets keep their place after it), and lot ids called first/last inside their set. */
+  setOrder?: number[]; early?: number[]; late?: number[];
 }
 export const DEFAULT_CONFIG: Config = { runs: 1000, seed: 2027, minSquad: 18, maxSquad: 25, maxOverseas: 8, minBid: 30, valueScale: 1, teamSigma: 0.25, accelerated: true, shuffleWithinSet: true };
 
@@ -69,11 +71,14 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   const v = new Map(lots.map((l) => [l.id, l.prior.median * Math.exp(cfg.valueScale * l.prior.sigma * gauss(r))]));
   const leagueAvg = () => { let p = 0, n = 0; for (const t of TEAMS) { const s = st[t]; const open = cfg.maxSquad - s.squad; if (open > 0) { p += s.purse; n += open; } } return n ? p / n : 1; };
   const open = lots.filter((l) => !done.has(l.id));
-  const sets = [...new Set(open.map((l) => l.setNo))].sort((a, b) => a - b);
+  const natural = [...new Set(open.map((l) => l.setNo))].sort((a, b) => a - b);
+  const sets = cfg.setOrder ? [...cfg.setOrder.filter((s) => natural.includes(s)), ...natural.filter((s) => !cfg.setOrder!.includes(s))] : natural;
+  const early = new Set(cfg.early ?? []), late = new Set(cfg.late ?? []);
   const remaining = new Set(open.map((l) => l.id));
 
   const values = (l: Lot, accelerated: boolean) => {
     const avg = leagueAvg();
+    const altCount = new Map<string, number>(); // remaining comparable players per role: same for every team, so count once per lot
     return TEAMS.map((t) => {
       const s = st[t];
       if (s.squad >= cfg.maxSquad || (l.overseas && s.overseas >= cfg.maxOverseas)) return 0;
@@ -90,7 +95,8 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (fit?.enters) m *= 1.3;
       // Alternatives: how many comparable players are still to come in this player's role.
       const g = l.groups.find((x) => (s.need[x] ?? 0) > 0) ?? l.groups[0];
-      let alts = 0; for (const id of altsOf(lots).get(l.id)?.get(g) ?? []) if (remaining.has(id)) alts++;
+      let alts = altCount.get(g);
+      if (alts === undefined) { alts = 0; for (const id of altsOf(lots).get(l.id)?.get(g) ?? []) if (remaining.has(id)) alts++; altCount.set(g, alts); }
       const need = Math.max(1, s.need[g] ?? 0);
       m *= alts >= 2 * need ? 0.85 : alts < need ? 1.15 : 1;
       m *= Math.sqrt((s.purse / Math.max(1, cfg.maxSquad - s.squad)) / avg); // budget pressure
@@ -109,7 +115,8 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   let pos = sales.length;
   for (const sn of sets) {
     const inSet = open.filter((l) => l.setNo === sn);
-    const order = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
+    const mixed = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
+    const order = [...mixed.filter((l) => early.has(l.id)), ...mixed.filter((l) => !early.has(l.id) && !late.has(l.id)), ...mixed.filter((l) => late.has(l.id))];
     order.forEach((l, i) => auctionLot(l, pos++, i, order.length, "main"));
   }
   // shortcut: one accelerated pass over unsold players in list order; the real list is picked by franchises.

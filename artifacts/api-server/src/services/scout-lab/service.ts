@@ -6,18 +6,19 @@ import { getRegistry, filterPlayers, compactRow, modelValuation, needGroups, ROL
 import { officialRoom } from "../retention/official";
 import { getSnapshot, getSnapshotPlayer } from "../intelligence/service";
 import {
-  TEAMS, WEIGHTS, FORM_GATE, identityClass, playerScores, impactReference, ffiFor, feasibility, verdict, scarcity, strategyPlans,
-  type Team, type TeamState, type Ffi, type Feasibility, type IdentityClass, type PlayerScores,
+  TEAMS, WEIGHTS, FORM_GATE, identityClass, playerScores, impactReference, ffiFor, feasibility, verdict, scarcity,
+  type Team, type TeamState, type Ffi, type Feasibility, type IdentityClass, type PlayerScores, type Target,
 } from "./engine";
+import { ctx as planCtx, buildState, teamPlan, PRIO_W } from "../auction-plan/plan";
 
 type Lots = Map<number, { status: string; team: string | null; priceLakhs: number | null; sourceUrl: string; conflict?: string }>;
 interface Ctx {
-  version: string; reg: Registry; teams: Record<Team, TeamState>; scores: Map<number, PlayerScores>; impactRef: number;
-  idc: Map<number, IdentityClass>; ffi: Map<number, Record<Team, Ffi>>; price: Map<number, { lakh: number; basis: "model" | "reserve" }>;
+  key: string; version: string; reg: Registry; teams: Record<Team, TeamState>; scores: Map<number, PlayerScores>; impactRef: number;
+  bySr: Map<number, RegistryPlayer>; idc: Map<number, IdentityClass>; ffi: Map<number, Record<Team, Ffi>>; price: Map<number, { lakh: number; basis: "model" | "reserve" }>;
 }
 let ctx: Ctx | null = null;
 
-function teamStates(reg: Registry): Record<Team, TeamState> {
+function teamStates(reg: Registry, open: Map<Team, ReturnType<typeof openMandates>>): Record<Team, TeamState> {
   return Object.fromEntries(TEAMS.map((team) => {
     // Same call as /api/retention/2027/franchises/:team/official, so needs match the Retention Room exactly.
     const room = officialRoom(2027, team)!;
@@ -27,31 +28,55 @@ function teamStates(reg: Registry): Record<Team, TeamState> {
       team, slots: t27?.slots ?? room.summary.slots, overseasSlots: t27?.overseasSlots ?? Math.max(0, room.summary.overseasSlots ?? 0), retained: room.summary.retained + room.summary.tradedIn,
       purseLakh: room.purse.status === "verified" ? room.purse.valueLakh : null, purseStatus: room.purse.status, purseSource: claim?.source.url ?? null,
       needs: room.needs.map((n) => ({ role: n.role, remaining: n.remaining, departures: n.departures, priority: n.priority })),
+      mandates: open.get(team)!.map((q) => ({ id: q.mandateId, role: q.role, priority: q.priority, overseas: q.overseas })),
     }];
   })) as Record<Team, TeamState>;
+}
+
+/** Squad HQ's mandates still open after the official auction events. */
+function openMandates(team: Team) {
+  const st = buildState();
+  return (planCtx().reqs.get(team) ?? []).filter((q) => st.teams[team].filled[q.mandateId] == null);
+}
+
+/** Need = best suitability over the team's open mandates, weighted by mandate priority exactly as Squad HQ's budget does. */
+function mandateNeed(sr: number, team: Team, open: ReturnType<typeof openMandates>) {
+  const suit = planCtx().suit;
+  let best = { score: 0, detail: open.length ? `Not a fit for any of ${team}'s open auction priorities` : `${team} has no open auction priorities` };
+  for (const q of open) {
+    const s = suit.get(q.mandateId)?.get(sr); if (!s) continue;
+    const score = Math.round(s.score * PRIO_W[q.priority]);
+    if (score > best.score) best = { score, detail: `${q.priority} ${q.role}: suitability ${s.score}/100` };
+  }
+  return best;
 }
 
 export function scoutCtx(): Ctx | null {
   const reg = getRegistry();
   if (!reg) return null;
-  if (ctx?.version === reg.version) return ctx;
-  const teams = teamStates(reg);
+  const key = planCtx().version; // registry + Nexus version, so mandate fits refresh with either
+  if (ctx?.key === key) return ctx;
+  const open = new Map(TEAMS.map((t) => [t, openMandates(t)]));
+  const teams = teamStates(reg, open);
   const scores = playerScores(reg.players);
   const impactRef = impactReference(reg.players);
   const ffi = new Map<number, Record<Team, Ffi>>(), idc = new Map<number, IdentityClass>(), price = new Map<number, { lakh: number; basis: "model" | "reserve" }>();
   for (const p of reg.players) {
     idc.set(p.listSrNo, identityClass(p));
-    ffi.set(p.listSrNo, Object.fromEntries(TEAMS.map((t) => [t, ffiFor(p, teams[t], scores.get(p.listSrNo)!, impactRef)])) as Record<Team, Ffi>);
+    ffi.set(p.listSrNo, Object.fromEntries(TEAMS.map((t) => [t, ffiFor(p, teams[t], scores.get(p.listSrNo)!, impactRef, mandateNeed(p.listSrNo, t, open.get(t)!))])) as Record<Team, Ffi>);
     const m = modelValuation(p);
     price.set(p.listSrNo, m ? { lakh: m.marketLakh, basis: "model" } : { lakh: p.reservePriceLakh, basis: "reserve" });
   }
-  return (ctx = { version: reg.version, reg, teams, scores, impactRef, idc, ffi, price });
+  return (ctx = { key, version: reg.version, reg, bySr: new Map(reg.players.map((p) => [p.listSrNo, p])), teams, scores, impactRef, idc, ffi, price });
 }
 
 const sets = (c: Ctx) => [...new Map(c.reg.players.map((p) => [p.setCode, p.setNo])).entries()].map(([code, no]) => {
   const ps = c.reg.players.filter((p) => p.setCode === code);
   return { setCode: code, setNo: no, players: ps.length, overseas: ps.filter((p) => p.overseas).length, capped: ps.filter((p) => p.cappedStatus === "Capped").length,
-    roles: Object.fromEntries(["BAT", "WK", "AR", "BOWL"].map((r) => [r, ps.filter((p) => ROLE_OF[p.specialism] === r).length])), firstSrNo: Math.min(...ps.map((p) => p.listSrNo)) };
+    roles: Object.fromEntries(["BAT", "WK", "AR", "BOWL"].map((r) => [r, ps.filter((p) => ROLE_OF[p.specialism] === r).length])),
+    // Official list status (Capped / Uncapped / Associate) × role, for the roadmap's split bars.
+    byStatus: Object.fromEntries(["Capped", "Associate", "Uncapped"].map((c) => [c, Object.fromEntries(["BAT", "WK", "AR", "BOWL"].map((r) => [r, ps.filter((p) => p.cappedStatus === c && ROLE_OF[p.specialism] === r).length]))])),
+    firstSrNo: Math.min(...ps.map((p) => p.listSrNo)) };
 }).sort((a, b) => a.setNo - b.setNo);
 
 /** Counts are derived from the parsed official list and the verified retention room, never typed in. */
@@ -146,11 +171,18 @@ export function playerDossier(srNo: number, team: Team, lots: Lots) {
 
 export function strategy(team: Team, lots: Lots) {
   const c = scoutCtx(); if (!c) return null;
-  const rows = c.reg.players.map((p) => ({ p, ffi: c.ffi.get(p.listSrNo)![team], fe: feasibility(p, c.teams[team], lots.get(p.listSrNo)), priceLakh: c.price.get(p.listSrNo)!.lakh, priceBasis: c.price.get(p.listSrNo)!.basis }));
-  const plans = strategyPlans(c.teams[team], rows);
+  // Plan A/B/C are Squad HQ's ranked candidates 1-3 for each open mandate, so both pages name the same players.
+  const toT = (sr: number): Target => {
+    const p = c.bySr.get(sr)!, f = c.ffi.get(sr)![team], pr = c.price.get(sr)!;
+    return { listSrNo: sr, name: p.displayName, overseas: p.overseas, setCode: p.setCode, setNo: p.setNo, ffi: f.score, ffiStatus: f.status, priceLakh: pr.lakh, priceBasis: pr.basis, feasibility: feasibility(p, c.teams[team], lots.get(sr)).status };
+  };
+  const plans = teamPlan(team, buildState()).mandates.filter((m) => m.status === "open").map((m) => ({
+    mandateId: m.req.mandateId, need: m.req.role, priority: m.req.priority, deployment: m.req.deployment,
+    planA: m.plans.slice(0, 1).map((x) => toT(x.srNo)), planB: m.plans.slice(1, 2).map((x) => toT(x.srNo)), planC: m.plans.slice(2, 3).map((x) => toT(x.srNo)),
+  }));
   const cost = (k: "planA" | "planB" | "planC") => plans.reduce((s, n) => s + n[k].reduce((x, t) => x + t.priceLakh, 0), 0);
   return { version: c.version, team: c.teams[team], plans, totals: { planA: cost("planA"), planB: cost("planB"), planC: cost("planC") }, sets: sets(c),
-    note: "Targets rank by FFI among players who cover each departed role group and are not blocked. Prices are the model estimate where one exists, else the reserve; they are not bid recommendations." };
+    note: "Plan A/B/C are the same players Squad HQ ranks for each open auction priority. Prices are the model estimate where one exists, else the reserve; they are not bid recommendations." };
 }
 
 export function heatmap() {

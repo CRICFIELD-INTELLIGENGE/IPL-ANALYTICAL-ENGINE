@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeftRight, ArrowRight, Layers, Search, ShieldAlert, Target, Wallet, Zap } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, FlaskConical, Layers, Lightbulb, ListOrdered, Search, Target, Timer, Users, Wallet } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
-import { type ScoutRow } from "@/lib/scout-lab-3";
-import { groupOfRegistry, purchaseError, type Purchase } from "@/lib/squad-hq-model";
+import { type ScoutRow, TEAMS } from "@/lib/scout-lab-3";
+import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
+import { STRATEGIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
 import type { TabProps } from "@/pages/squad-hq";
-import { btn, btnHi, panel, StatTile, Title } from "./hq-shared";
+import { btn, btnHi, panel, Title } from "./hq-shared";
 
 export const toPurchase = (r: Pick<ScoutRow, "listSrNo" | "name" | "overseas" | "setCode" | "role" | "bowlingStyle"> & { reserveLakh: number }): Omit<Purchase, "priceLakh"> =>
   ({ listSrNo: r.listSrNo, name: r.name, reserveLakh: r.reserveLakh, overseas: r.overseas, group: groupOfRegistry(r), setCode: r.setCode });
@@ -14,262 +15,401 @@ const PRIORITY_BADGE: Record<string, string> = {
   P0: "border-red-400/50 bg-red-500/15 text-red-200",
   P1: "border-amber-400/50 bg-amber-500/15 text-amber-200",
   P2: "border-sky-400/50 bg-sky-500/15 text-sky-200",
-  P3: "border-white/20 bg-white/10 text-white/75",
 };
+const ADVICE: Record<Advice, string> = {
+  "Must Pursue": "bg-red-500/20 text-red-200 border-red-400/50",
+  "Priority Buy": "bg-amber-500/20 text-amber-200 border-amber-400/50",
+  "Buy at Value": "bg-emerald-500/15 text-emerald-200 border-emerald-400/40",
+  "Conditional Buy": "bg-sky-500/15 text-sky-200 border-sky-400/40",
+  "Wait for Alternatives": "bg-white/10 text-white/75 border-white/20",
+  "Preserve Purse": "bg-white/5 text-white/55 border-white/15",
+  Pass: "bg-white/5 text-white/40 border-white/10",
+};
+const IMPORTANCE: Record<string, string> = { High: "text-red-300", Medium: "text-amber-300", Low: "text-white/50" };
+const VIEWS = [["board", "Target Board"], ["sets", "Set Roadmap"], ["order", "Auction Order"], ["late", "Late Rounds"], ["whatif", "What If"]] as const;
+type View = (typeof VIEWS)[number][0];
+const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
+const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
 
-const budgetKey = (team: string) => `cf:squad-hq-mandate-budget:v2:${team}`;
+export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
+  const [strategy, setStrategy] = useState<Strategy>("balanced");
+  const [view, setView] = useState<View>("board");
+  const [selected, setSelected] = useState("");
+  const { data, isLoading, error } = useTeamAuctionPlan(team, strategy);
+  useEffect(() => setSelected(""), [team]);
 
-export default function RecruitmentTab({ team, setUrl, intelData, digitalTwin, scenarios }: TabProps) {
-  const intel = intelData?.team;
-  const isShedgeBrar = team === "GT" || team === "PBKS";
-  const isMi = team === "MI";
-  const [sbCase, setSbCase] = useState<"case_a" | "case_b">("case_a");
-  const [miPlan, setMiPlan] = useState<"plan_a" | "plan_b">("plan_a");
-  const [selectedMandateId, setSelectedMandateId] = useState<string>("");
-  const [budgets, setBudgets] = useState<Record<string, number>>({});
-
-  useEffect(() => {
-    try { setBudgets(JSON.parse(localStorage.getItem(budgetKey(team)) ?? "{}")); }
-    catch { setBudgets({}); }
-    setSelectedMandateId("");
-  }, [team]);
-
-  const sbOverride = isShedgeBrar ? intel?.scenarioOverrides?.shedgeBrar?.[sbCase] : undefined;
-  const miOverride = isMi ? intel?.scenarioOverrides?.miStrategy?.[miPlan] : undefined;
-  const mandates = miOverride?.mandates ?? intel?.mandates ?? [];
-  const effectivePurseCr = sbOverride?.purseCr ?? intel?.purseCr ?? 0;
-
-  const activeMandate = useMemo(
-    () => mandates.find((m) => m.id === selectedMandateId) ?? mandates[0],
-    [mandates, selectedMandateId],
-  );
-
-  const p0Count = mandates.filter((m) => m.priority === "P0").length;
-  const p1Count = mandates.filter((m) => m.priority === "P1").length;
-  const indCount = mandates.filter((m) => m.nationality === "IND").length;
-  const osCount = mandates.filter((m) => m.nationality === "OS").length;
-
-  const setBudget = (id: string, cr: number) => {
-    const next = { ...budgets, [id]: Math.max(0, Number(cr.toFixed(2))) };
-    setBudgets(next);
-    try { localStorage.setItem(budgetKey(team), JSON.stringify(next)); } catch { /* ignore */ }
-  };
-
-  const totalAllocatedCr = mandates.reduce((s, m) => s + (budgets[m.id] ?? 0), 0);
-
-  // Filter Digital Twin pool specifically to the selected mandate
-  const candidates = useMemo(() => {
-    if (!activeMandate || !digitalTwin?.pool) return [];
-    const wantOs = activeMandate.nationality === "OS";
-    const direct = digitalTwin.pool
-      .filter((p) => p.overseas === wantOs && p.fits.some((f) => f.team === team && f.mandateId === activeMandate.id))
-      .map((p) => ({ player: p, fit: p.fits.find((f) => f.team === team && f.mandateId === activeMandate.id)! }))
-      .sort((a, b) => b.fit.fitScore - a.fit.fitScore);
-    if (direct.length > 0) return direct;
-    // Fallback: match same nationality & any team fit for same tactical family
-    return digitalTwin.pool
-      .filter((p) => p.overseas === wantOs && p.fits.some((f) => f.team === team))
-      .map((p) => ({ player: p, fit: p.fits.find((f) => f.team === team)! }))
-      .sort((a, b) => b.fit.fitScore - a.fit.fitScore)
-      .slice(0, 6);
-  }, [activeMandate, digitalTwin?.pool, team]);
-
-  if (!intel) {
-    return <section className={panel}><p className="text-xs text-white/60">Loading {team} recruitment strategy…</p></section>;
+  if (isLoading || !data) {
+    return <section className={panel}><p className="text-xs text-white/60">{error ? "Auction strategy is unavailable right now." : `Loading ${team} auction strategy…`}</p></section>;
   }
+  const { plan } = data;
+  const open = plan.mandates.filter((m) => m.status === "open");
+  const active = plan.mandates.find((m) => m.req.mandateId === selected) ?? open[0] ?? plan.mandates[0];
 
   return (
     <div className="space-y-4">
-      {/* A. Franchise Recruitment Verdict */}
-      <section className={panel} aria-label="Franchise recruitment verdict">
+      <section className={panel} aria-label="Auction strategy header">
         <Title
           right={
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={btn} onClick={() => setUrl({ tab: "tactical" }, true)}>
-                Historical Evidence <ArrowRight className="h-3 w-3" />
-              </button>
-              <Link href={`/scout?team=${team}&mode=fit`} className={btnHi}>
-                <Search className="h-3 w-3" /> Find Suitable Players in Scout Lab
-              </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70">
+                Strategy
+                <select value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)}
+                  className="rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] font-bold text-white">
+                  {STRATEGIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>
+              <button type="button" className={btn} onClick={() => setUrl({ tab: "tactical" }, true)}>Tactical Evidence <ArrowRight className="h-3 w-3" /></button>
+              <Link href={`/scout?team=${team}&mode=fit`} className={btnHi}><Search className="h-3 w-3" /> Scout Lab</Link>
             </div>
           }
         >
-          Franchise Recruitment Verdict · {intel.name}
+          Auction Strategy · {intelData?.team?.name ?? team}
         </Title>
-        <p className="mt-2 text-sm font-bold text-white">{intel.signatureTactic}</p>
-        <p className="mt-1 text-xs text-white/70">{intel.philosophy}</p>
-
-        {isShedgeBrar && intelData?.scenarios?.shedgeBrar && (
-          <div className="mt-3 rounded-lg border border-amber-400/30 bg-amber-500/[0.06] p-3 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-200">
-                <ArrowLeftRight className="h-3.5 w-3.5" /> {intelData.scenarios.shedgeBrar.label}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {intelData.scenarios.shedgeBrar.options.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSbCase(opt.id as "case_a" | "case_b")}
-                    aria-pressed={sbCase === opt.id}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                      sbCase === opt.id ? "border-amber-300/70 bg-amber-400/20 text-amber-100" : "border-white/15 bg-black/25 text-white/70"
-                    }`}
-                  >
-                    {opt.id === "case_a" ? "Case A: Shedge → GT / Gurnoor → PBKS" : "Case B: No Trade"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {sbOverride?.retainedDelta && <p className="text-xs text-amber-100/90">{sbOverride.retainedDelta}</p>}
-          </div>
+        <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
+          {([
+            [Wallet, "Purse", cr(plan.purse.totalLakh)],
+            [Wallet, "Kept for squad fill", cr(plan.purse.reservedForSquadFillLakh)],
+            [Wallet, "Free after cheapest options", cr(plan.purse.freeAfterMinimumsLakh)],
+            [Target, "Open roles", String(plan.slots.openMandates)],
+            [Users, "Squad slots", `${plan.slots.squad} (${plan.slots.overseas} overseas)`],
+          ] as const).map(([Icon, label, value]) => (
+            <span key={label} className={chip}><Icon className="h-3.5 w-3.5 text-[var(--team-accent)]" /><span className="text-white/55">{label}</span><b className="font-mono text-white">{value}</b></span>
+          ))}
+        </div>
+        {data.insights.length > 0 && (
+          <ul className="mt-2.5 space-y-1">
+            {data.insights.map((t) => <li key={t} className="flex gap-1.5 text-xs text-white/80"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />{t}</li>)}
+          </ul>
         )}
-
-        {isMi && intelData?.scenarios?.miStrategy && (
-          <div className="mt-3 rounded-lg border border-sky-400/30 bg-sky-500/[0.06] p-3 space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-200">
-                <Zap className="h-3.5 w-3.5" /> {intelData.scenarios.miStrategy.label}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {intelData.scenarios.miStrategy.options.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setMiPlan(opt.id as "plan_a" | "plan_b")}
-                    aria-pressed={miPlan === opt.id}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                      miPlan === opt.id ? "border-sky-300/70 bg-sky-400/20 text-sky-100" : "border-white/15 bg-black/25 text-white/70"
-                    }`}
-                  >
-                    {opt.id === "plan_a" ? "Plan A: All-Rounder Lineage" : "Plan B: Two-Spinner (Ghazanfar)"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p className="text-[11px] text-white/70">{intelData.scenarios.miStrategy.options.find((o) => o.id === miPlan)?.summary}</p>
-          </div>
-        )}
+        <div role="tablist" aria-label="Auction strategy view" className="mt-3 flex w-fit flex-wrap rounded-lg border border-white/15 p-0.5 text-[11px] font-bold">
+          {VIEWS.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
+              className={`rounded-md px-2.5 py-1 ${view === id ? "bg-[var(--team-accent)] text-[var(--team-ink,#000)]" : "text-white/70"}`}>{label}</button>
+          ))}
+        </div>
       </section>
 
-      {/* B. Canonical Recruitment Board */}
-      <section className={panel} aria-label="Canonical recruitment board">
-        <Title right={<span className="text-[11px] text-white/60">Click a mandate to inspect requirement-specific candidates &amp; Plan A/B/C</span>}>
-          Canonical Recruitment Board
-        </Title>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          <StatTile icon={Layers} label={`Total (${indCount} IND · ${osCount} OS)`} value={mandates.length} />
-          <StatTile icon={ShieldAlert} label="Critical (P0)" value={p0Count} />
-          <StatTile icon={Target} label="High (P1)" value={p1Count} />
-          <StatTile icon={Wallet} label={`Purse (${sbOverride?.purseStatus ?? intel.purseStatus})`} value={`₹${effectivePurseCr.toFixed(2)} Cr`} />
-          <StatTile icon={Wallet} label="Allocated Budget" value={totalAllocatedCr > 0 ? `₹${totalAllocatedCr.toFixed(2)} Cr` : "Pending"} />
+      {view === "board" && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <section className={`${panel} lg:col-span-4`} aria-label="Recruitment priorities">
+            <Title>Recruitment Priorities ({plan.mandates.length})</Title>
+            <div className="mt-2.5 space-y-1">
+              {plan.mandates.map((m) => (
+                <button key={m.req.mandateId} type="button" onClick={() => setSelected(m.req.mandateId)} aria-pressed={active === m}
+                  className={`w-full rounded-lg border px-2.5 py-1.5 text-left transition-colors ${active === m ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15" : "border-white/10 bg-black/25 hover:border-white/25"}`}>
+                  <div className="flex items-center gap-2">
+                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${PRIORITY_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-white">{m.req.role}</span>
+                    {m.status === "filled" ? <span className="shrink-0 text-[10px] font-bold text-emerald-300">Filled</span>
+                      : m.budget ? <span className="shrink-0 font-mono text-[11px] text-emerald-300">{cr(m.budget.recommended)}</span> : null}
+                  </div>
+                  <div className="truncate pl-9 text-[10px] text-white/50">{m.status === "filled" ? `${m.filledBy?.name} · ${cr(m.filledBy?.priceLakh ?? 0)}` : `${m.req.gapType} · ${m.credible} credible option${m.credible === 1 ? "" : "s"}`}</div>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className={`${panel} lg:col-span-8`} aria-label="Target board">
+            {active && <MandateDetail m={active} team={team} gates={data.gates} />}
+          </section>
         </div>
+      )}
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {mandates.map((m) => {
-            const selected = activeMandate?.id === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setSelectedMandateId(m.id)}
-                aria-pressed={selected}
-                className={`text-left rounded-xl border p-3 transition-colors ${
-                  selected ? "border-[var(--team-accent)] bg-[var(--team-accent)]/12" : "border-white/10 bg-black/20 hover:border-white/25"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-white/70">{m.id} · {m.nationality}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${PRIORITY_BADGE[m.priority] ?? ""}`}>{m.priority}</span>
+      {view === "sets" && (
+        <section className={panel} aria-label="Set-wise roadmap">
+          <Title>Set-wise Roadmap</Title>
+          <p className="mt-1 text-xs text-white/60">Sets in auction order. Each card shows what {team} should do when that set comes up, given who is still to come later.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {data.roadmap.filter((s) => s.importance !== "None").map((s) => (
+              <div key={s.code} className="rounded-lg border border-white/10 bg-black/25 p-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="rounded bg-[var(--team-accent)]/20 px-1.5 py-0.5 font-mono text-[10px] font-black text-[var(--team-accent)]">Set {s.setNo} · {s.code}</span>
+                  <span className={`text-[10px] font-bold uppercase ${IMPORTANCE[s.importance]}`}>{s.importance} importance</span>
                 </div>
-                <div className="mt-1 text-sm font-bold text-white">{m.role}</div>
-                <div className="mt-0.5 text-[11px] text-white/60">{m.deployment} · Replacing: {m.replacing}</div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* C. Requirement-Specific Candidate Shortlist & Plan A / B / C */}
-      {activeMandate && (
-        <section className={panel} aria-label="Requirement-specific candidate panel">
-          <Title
-            right={
-              <label className="flex items-center gap-1.5 text-xs text-white/75">
-                Allocated budget: ₹
-                <input
-                  type="number"
-                  min={0}
-                  step={0.5}
-                  placeholder="Pending"
-                  value={budgets[activeMandate.id] ?? ""}
-                  onChange={(e) => setBudget(activeMandate.id, Number(e.target.value))}
-                  className="w-20 rounded border border-white/15 bg-[#081325] px-2 py-1 text-right font-mono text-white"
-                />
-                Cr
-              </label>
-            }
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Target className="h-3.5 w-3.5 text-[var(--team-accent)]" />
-              {activeMandate.id}: {activeMandate.role} ({activeMandate.nationality} · {activeMandate.priority})
-            </span>
-          </Title>
-          <p className="mt-1 text-xs text-white/65">
-            Gap: <b>{activeMandate.gapType}</b> · Target deployment: <b>{activeMandate.deployment}</b> · Benchmark: <b>{activeMandate.replacing}</b>
-          </p>
-
-          {candidates.length > 0 ? (
-            <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-                  <tr>
-                    <th className="px-3 py-2">Plan</th>
-                    <th className="px-3 py-2">Player</th>
-                    <th className="px-3 py-2">Set</th>
-                    <th className="px-3 py-2">Archetype</th>
-                    <th className="px-3 py-2">Quality</th>
-                    <th className="px-3 py-2">Fit</th>
-                    <th className="px-3 py-2">Reserve</th>
-                    <th className="px-3 py-2">Est. Market (P50)</th>
-                    <th className="px-3 py-2">Max Bid</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {candidates.slice(0, 8).map(({ player: p, fit }, idx) => {
-                    const planTag = idx === 0 ? "Plan A" : idx === 1 ? "Plan B" : idx === 2 ? "Plan C" : "Depth";
+                <div className="mt-2 space-y-2">
+                  {s.items.map((it) => {
+                    const t = it.targets[0];
                     return (
-                      <tr key={p.name}>
-                        <td className="px-3 py-2 font-mono text-[11px] text-amber-300">{planTag}</td>
-                        <td className="px-3 py-2 font-bold text-white">
-                          <Link href={`/players/${playerSlug(p.name)}`} className="hover:underline">
-                            {p.name}
-                          </Link>{" "}
-                          {p.overseas && <span className="text-amber-300">✈</span>}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-white/70">{p.set}</td>
-                        <td className="px-3 py-2 text-white/75">{p.archetype}</td>
-                        <td className="px-3 py-2 font-mono">{p.quality}/100</td>
-                        <td className="px-3 py-2 font-mono font-bold text-[var(--team-accent)]">{fit.fitScore}/100</td>
-                        <td className="px-3 py-2 font-mono text-white/70">₹{p.basePriceCr} Cr</td>
-                        <td className="px-3 py-2 font-mono text-sky-300">₹{p.monteCarlo.p50Cr} Cr</td>
-                        <td className="px-3 py-2 font-mono text-white">₹{fit.recommendedMaxBidCr} Cr</td>
-                      </tr>
+                      <div key={it.mandateId}>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${ADVICE[it.advice]}`}>{it.advice}</span>
+                          <span className="truncate text-[11px] text-white/70">{it.role}</span>
+                        </div>
+                        {t && (
+                          <div className="mt-0.5 text-[11px] text-white/80">
+                            <Link href={`/players/${playerSlug(t.name)}`} className="font-bold text-white hover:underline">{t.name}</Link>
+                            {" · "}{data.gates.pricePoint ? `expected ${cr(t.market.p50)}` : `likely ${cr(t.market.p10)}–${cr(t.market.p90)}`}{t.maxBidLakh ? ` · stop at ${cr(t.maxBidLakh)}` : " · above budget"}
+                            {t.rivals.length > 0 && <span className="text-white/50"> · also chasing: {t.rivals.slice(0, 3).join(", ")}</span>}
+                          </div>
+                        )}
+                        <div className="text-[10px] text-white/45">
+                          Risk of waiting: <b className="text-white/70">{it.waitingRisk}</b>
+                          {it.laterAlternatives.length > 0 && <> · later: {it.laterAlternatives.map((a) => `${a.name} (${a.set})`).join(", ")}</>}
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="mt-3 text-xs text-white/60">
-              No direct {activeMandate.nationality} match in the top 80 Digital Twin pool yet —{" "}
-              <Link href={`/scout?team=${team}&mode=fit`} className="text-[var(--team-accent)] underline">
-                search the full 282-player Scout Lab registry →
-              </Link>
-            </p>
-          )}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       )}
+
+      {view === "late" && (
+        <section className={panel} aria-label="Accelerated round shortlist">
+          <Title><span className="inline-flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-[var(--team-accent)]" /> Late Rounds Shortlist</span></Title>
+          <p className="mt-1 text-xs text-white/60">Players {team} should nominate if they go unsold or are not reached before the accelerated rounds. Which names are actually called up is decided on the day.</p>
+          <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
+                <tr><th className="px-3 py-2">Player</th><th className="px-3 py-2">For role</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Fit</th><th className="px-3 py-2">Bid limit</th><th className="px-3 py-2">If missed</th></tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {data.accelerated.map((a) => (
+                  <tr key={`${a.mandateId}-${a.srNo}`}>
+                    <td className="px-3 py-2 font-bold text-white"><Link href={`/players/${playerSlug(a.name)}`} className="hover:underline">{a.name}</Link> <span className="font-mono text-[10px] font-normal text-white/50">{a.set}</span></td>
+                    <td className="px-3 py-2 text-white/75"><span className={`mr-1 rounded-full border px-1.5 text-[10px] font-bold ${PRIORITY_BADGE[a.priority] ?? ""}`}>{a.priority}</span>{a.role}</td>
+                    <td className={`px-3 py-2 font-bold ${a.kind === "Backup" ? "text-white/55" : "text-amber-300"}`}>{a.kind}</td>
+                    <td className="px-3 py-2 font-mono text-[var(--team-accent)]">{a.score}</td>
+                    <td className="px-3 py-2 font-mono text-emerald-300">{cr(a.bidLimitLakh)}</td>
+                    <td className="px-3 py-2 text-white/60">{a.ifMissed}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {view === "order" && <OrderView team={team} mandates={plan.mandates} sets={data.roadmap} />}
+
+      {view === "whatif" && <WhatIf team={team} strategy={strategy} mandates={plan.mandates} />}
     </div>
+  );
+}
+
+function MandateDetail({ m, team, gates }: { m: MandatePlan; team: string; gates: Gates }) {
+  const b = m.budget;
+  return (
+    <>
+      <Title right={<Link href={`/scout?team=${team}&mode=fit`} className="text-[11px] font-bold text-[var(--team-accent)] hover:underline">More in Scout Lab →</Link>}>
+        <span className="inline-flex items-center gap-1.5"><Target className="h-3.5 w-3.5 text-[var(--team-accent)]" />{m.req.role}</span>
+      </Title>
+      <p className="mt-1 text-xs text-white/65">Why: <b>{m.req.gapType}</b> · Used as: <b>{m.req.deployment}</b></p>
+      {m.status === "filled" && <p className="mt-3 text-sm font-bold text-emerald-300">Filled by {m.filledBy?.name} for {cr(m.filledBy?.priceLakh ?? 0)}.</p>}
+      {b && (
+        <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-5">
+          {([["Minimum", cr(b.minimum)], ["Recommended", cr(b.recommended)], ["Comfortable", `${cr(b.comfortable[0])}–${cr(b.comfortable[1])}`], ["Walk away above", cr(b.maximum)], ["Fallback costs", cr(b.contingency)]] as const).map(([k, v]) => (
+            <div key={k} className="rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5"><div className="text-white/50">{k}</div><div className="font-mono text-sm font-bold text-white">{v}</div></div>
+          ))}
+        </div>
+      )}
+      {m.plans.length > 0 ? (
+        <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
+              <tr><th className="px-3 py-2">Plan</th><th className="px-3 py-2">Player</th><th className="px-3 py-2">Set</th><th className="px-3 py-2">Fit</th><th className="px-3 py-2">{gates.pricePoint ? "Expected price" : "Likely price"}</th><th className="px-3 py-2">Stop at</th><th className="px-3 py-2">Also chasing</th></tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {m.plans.map((p, i) => <PlanRow key={p.srNo} p={p} tag={PLAN[i]} point={gates.pricePoint} />)}
+            </tbody>
+          </table>
+        </div>
+      ) : m.status === "open" && <p className="mt-3 text-xs text-white/60">No eligible player on the auction list fits this role.</p>}
+    </>
+  );
+}
+
+function PlanRow({ p, tag, point }: { p: Candidate; tag: string; point: boolean }) {
+  return (
+    <tr>
+      <td className="px-3 py-2 font-mono text-[11px] font-bold text-amber-300">{tag}</td>
+      <td className="px-3 py-2 font-bold text-white">
+        <Link href={`/players/${playerSlug(p.name)}`} className="hover:underline">{p.name}</Link> {p.overseas && <span className="text-amber-300">✈</span>}
+        <span className="block max-w-[260px] truncate text-[10px] font-normal text-white/55" title={p.reasons.join(" · ")}>{p.reasons[0] ?? p.country}</span>
+      </td>
+      <td className="px-3 py-2 font-mono text-white/70">{p.set}</td>
+      <td className="px-3 py-2 font-mono font-bold text-[var(--team-accent)]">{p.score}</td>
+      <td className="px-3 py-2 font-mono text-sky-300">
+        {p.market.source === "reserve" ? <>{cr(p.reserveLakh)} <span className="text-[10px] text-white/45">near base</span></>
+          : point ? <>{cr(p.market.p50)} <span className="text-[10px] text-white/45">{cr(p.market.p10)}–{cr(p.market.p90)}</span></>
+          : <>{cr(p.market.p10)}–{cr(p.market.p90)}</>}
+      </td>
+      <td className="px-3 py-2 font-mono font-bold text-emerald-300">{p.maxBidLakh ? cr(p.maxBidLakh) : <span className="font-normal text-white/45">Above budget</span>}</td>
+      <td className="px-3 py-2 text-white/65">{p.rivals.length ? p.rivals.slice(0, 3).map((r) => r.team).join(", ") : "—"}</td>
+    </tr>
+  );
+}
+
+function WhatIf({ team, strategy, mandates }: { team: string; strategy: Strategy; mandates: MandatePlan[] }) {
+  const pool = useMemo(() => {
+    const seen = new Map<number, Candidate>();
+    for (const m of mandates) for (const p of m.plans) if (!seen.has(p.srNo)) seen.set(p.srNo, p);
+    return [...seen.values()];
+  }, [mandates]);
+  const [srNo, setSrNo] = useState<number>(0);
+  const [buyer, setBuyer] = useState<string>("");
+  const [price, setPrice] = useState<number>(0);
+  const run = useAuctionScenario();
+  const player = pool.find((p) => p.srNo === srNo) ?? pool[0];
+  const buyerTeam = buyer || player?.rivals[0]?.team || TEAMS.find((t) => t !== team)!;
+  const priceLakh = price || player?.market.p50 || 30;
+  useEffect(() => { setPrice(0); setBuyer(""); run.reset(); }, [srNo, team]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!player) return <section className={panel}><p className="text-xs text-white/60">No targets to test.</p></section>;
+
+  const mine = run.data?.ripple.teams.find((t) => t.team === team);
+  const field = "rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] text-white";
+  return (
+    <section className={panel} aria-label="What if">
+      <Title><span className="inline-flex items-center gap-1.5"><FlaskConical className="h-3.5 w-3.5 text-[var(--team-accent)]" /> What If a Target Goes Elsewhere?</span></Title>
+      <p className="mt-1 text-xs text-white/60">Try a sale and see how {team}'s plan changes. This is a simulation only and never changes the real squads.</p>
+      <div className="mt-3 flex flex-wrap items-end gap-2 text-[11px] text-white/70">
+        <label className="flex flex-col gap-1">Player
+          <select className={field} value={player.srNo} onChange={(e) => setSrNo(Number(e.target.value))}>
+            {pool.map((p) => <option key={p.srNo} value={p.srNo}>{p.name} ({p.set})</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">Bought by
+          <select className={field} value={buyerTeam} onChange={(e) => setBuyer(e.target.value)}>
+            {TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">Price (₹ lakh)
+          <input type="number" min={player.reserveLakh} step={5} className={`${field} w-24 font-mono`} value={priceLakh} onChange={(e) => setPrice(Number(e.target.value))} />
+        </label>
+        <button type="button" className={btnHi} disabled={run.isPending}
+          onClick={() => run.mutate({ team, strategy, events: [{ type: "sold", srNo: player.srNo, team: buyerTeam, priceLakh: Math.round(priceLakh) }] })}>
+          {run.isPending ? "Running…" : "Run"}
+        </button>
+      </div>
+      {run.error && <p className="mt-3 text-xs text-red-300">{(run.error as Error).message}</p>}
+      {run.data && (
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="rounded-lg border border-white/10 bg-black/25 p-3 text-xs">
+            <div className="font-bold text-white">What changes for {team}</div>
+            <ul className="mt-1.5 space-y-1 text-white/80">
+              {mine?.newlyFilled.map((f) => <li key={f.role}>Fills <b>{f.role}</b> with {f.by}.</li>)}
+              {mine?.switchedPlanA.map((s) => {
+                const role = mandates.find((m) => m.req.mandateId === s.mandateId)?.req.role ?? s.mandateId;
+                return <li key={s.mandateId}><b>{role}</b>: Plan A moves from {s.from ?? "—"} to {s.to ?? "no one left"}.</li>;
+              })}
+              {mine && mine.purseBefore !== mine.purseAfter && <li>Purse: {cr(mine.purseBefore)} → {cr(mine.purseAfter)}.</li>}
+              {!mine && <li>No change to {team}'s Plan A for any role.</li>}
+            </ul>
+            {run.data.insights.length > 0 && <ul className="mt-2 space-y-1 border-t border-white/10 pt-2 text-white/70">{run.data.insights.map((t) => <li key={t}>{t}</li>)}</ul>}
+          </div>
+          <div className="rounded-lg border border-white/10 bg-black/25 p-3 text-xs">
+            <div className="flex items-center gap-1.5 font-bold text-white"><Layers className="h-3.5 w-3.5 text-[var(--team-accent)]" /> Ripple across the market</div>
+            <ul className="mt-1.5 space-y-1 text-white/80">
+              {run.data.ripple.teams.filter((t) => t.team !== team).slice(0, 5).map((t) => (
+                <li key={t.team}><b>{t.team}</b>: {[...t.newlyFilled.map((f) => `fills ${f.role}`), ...(t.switchedPlanA.length ? [`${t.switchedPlanA.length} Plan A change${t.switchedPlanA.length > 1 ? "s" : ""}`] : [])].join(", ") || `purse ${cr(t.purseAfter)}`}</li>
+              ))}
+              {run.data.ripple.demand.filter((d) => !d.gone).slice(0, 5).map((d) => (
+                <li key={d.srNo}>{d.name} ({d.set}): teams keen {d.before} → {d.after}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function OrderView({ team, mandates, sets }: { team: string; mandates: MandatePlan[]; sets: RoadSet[] }) {
+  const targets = useMemo(() => {
+    const seen = new Set<number>();
+    // Players with a simulated price first: order changes cannot move a price that sits at the base.
+    return mandates.filter((m) => m.status === "open").flatMap((m) => m.plans.slice(0, 2)).filter((p) => (seen.has(p.srNo) ? false : (seen.add(p.srNo), true)))
+      .sort((a, b) => Number(a.market.source === "reserve") - Number(b.market.source === "reserve"));
+  }, [mandates]);
+  const [kind, setKind] = useState<"player" | "set">("player");
+  const [srNo, setSrNo] = useState(0);
+  const [when, setWhen] = useState<"early" | "late">("early");
+  const [setCode, setSetCode] = useState("");
+  const run = useOrderScenario();
+  useEffect(() => run.reset(), [team]); // eslint-disable-line react-hooks/exhaustive-deps
+  const player = targets.find((p) => p.srNo === srNo) ?? targets[0];
+  const code = setCode || sets[Math.min(5, sets.length - 1)]?.code || "";
+  const field = "rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] text-white";
+  const go = () => run.mutate(kind === "player" && player ? { team, [when]: [player.srNo] } : { team, setOrder: [code] });
+  const r = run.data;
+  const arrow = (shift: "up" | "down" | null) =>
+    shift === "up" ? <ArrowUp className="inline h-3 w-3 text-red-300" aria-label="likely dearer" /> : shift === "down" ? <ArrowDown className="inline h-3 w-3 text-emerald-300" aria-label="likely cheaper" /> : null;
+  return (
+    <section className={panel} aria-label="Auction order">
+      <Title><span className="inline-flex items-center gap-1.5"><ListOrdered className="h-3.5 w-3.5 text-[var(--team-accent)]" /> What If the Auction Order Changes?</span></Title>
+      <p className="mt-1 text-xs text-white/60">Call a target first or last in his set, or bring a set forward, and compare likely prices with the official order. Arrows mark changes bigger than normal simulation noise. Simulated auctions only, not real bids.</p>
+      <div className="mt-3 flex flex-wrap items-end gap-2 text-[11px] text-white/70">
+        <div role="group" aria-label="Change" className="flex rounded-lg border border-white/15 p-0.5 font-bold">
+          {([["player", "Move a target"], ["set", "Bring a set forward"]] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setKind(id)} className={`rounded-md px-2.5 py-1 ${kind === id ? "bg-[var(--team-accent)] text-[var(--team-ink,#000)]" : "text-white/70"}`}>{label}</button>
+          ))}
+        </div>
+        {kind === "player" ? (
+          <>
+            <label className="flex flex-col gap-1">Target
+              <select className={field} value={player?.srNo ?? 0} onChange={(e) => setSrNo(Number(e.target.value))}>
+                {targets.map((p) => <option key={p.srNo} value={p.srNo}>{p.name} ({p.set})</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">Called
+              <select className={field} value={when} onChange={(e) => setWhen(e.target.value as "early" | "late")}>
+                <option value="early">first in his set</option><option value="late">last in his set</option>
+              </select>
+            </label>
+          </>
+        ) : (
+          <label className="flex flex-col gap-1">Set to open the auction
+            <select className={field} value={code} onChange={(e) => setSetCode(e.target.value)}>
+              {sets.map((s) => <option key={s.code} value={s.code}>Set {s.setNo} · {s.code}</option>)}
+            </select>
+          </label>
+        )}
+        <button type="button" className={btnHi} disabled={run.isPending} onClick={go}>{run.isPending ? "Simulating…" : "Run"}</button>
+      </div>
+      {run.error && <p className="mt-3 text-xs text-red-300">{(run.error as Error).message}</p>}
+      {r && (
+        <div className="mt-3 grid gap-3 lg:grid-cols-5">
+          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/20 lg:col-span-3">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
+                <tr><th className="px-3 py-2">{team} target</th><th className="px-3 py-2">Official order</th><th className="px-3 py-2">This order</th><th className="px-1 py-2" /></tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {r.targets.map((t) => (
+                  <tr key={t.srNo} className={t.moved ? "bg-[var(--team-accent)]/10" : ""}>
+                    <td className="px-3 py-1.5 font-bold text-white">{t.name} <span className="font-mono text-[10px] font-normal text-white/45">{t.set}</span><span className="block text-[10px] font-normal text-white/50">{t.plan} · {t.role}</span></td>
+                    <td className="px-3 py-1.5 font-mono text-white/75">{t.official ? crRange(t.official) : <span className="text-white/45">near base</span>}</td>
+                    <td className="px-3 py-1.5 font-mono text-sky-300">{t.scenario ? crRange(t.scenario) : <span className="text-white/45">near base</span>}</td>
+                    <td className="px-1 py-1.5">{arrow(t.shift)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="space-y-3 lg:col-span-2">
+            <div className="rounded-lg border border-white/10 bg-black/25 p-3 text-xs">
+              <div className="font-bold text-white">{team} likely total spend</div>
+              <div className="mt-1 text-white/75">Official order: <b className="font-mono text-white">{cr(r.team.spendOfficial.p10)}–{cr(r.team.spendOfficial.p90)}</b></div>
+              <div className="text-white/75">This order: <b className="font-mono text-sky-300">{cr(r.team.spendScenario.p10)}–{cr(r.team.spendScenario.p90)}</b></div>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-black/25 p-3 text-xs">
+              <div className="font-bold text-white">Biggest price moves</div>
+              {r.movers.length ? (
+                <ul className="mt-1.5 space-y-1 text-white/80">
+                  {r.movers.slice(0, 6).map((m) => (
+                    <li key={m.srNo} className="flex items-center gap-1.5">
+                      {m.direction === "up" ? <ArrowUp className="h-3 w-3 shrink-0 text-red-300" /> : <ArrowDown className="h-3 w-3 shrink-0 text-emerald-300" />}
+                      <span className="truncate"><b>{m.name}</b> <span className="text-white/45">{m.set}</span></span>
+                      <span className="ml-auto shrink-0 font-mono text-[11px] text-white/65">{crRange(m.official)} → {crRange(m.scenario)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-1.5 text-white/60">No player's likely price moves much with this change.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

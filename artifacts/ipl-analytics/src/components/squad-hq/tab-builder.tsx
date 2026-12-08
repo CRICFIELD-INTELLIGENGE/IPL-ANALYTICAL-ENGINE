@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Copy, Download, FilePlus2, HelpCircle, Lock, Plus, RotateCcw, Save, Trash2, X, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Copy, FilePlus2, HelpCircle, Lock, Plus, RotateCcw, Save, Trash2, X, XCircle } from "lucide-react";
 import { errorText } from "@/lib/discovery-api";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { crore, fetchCandidates, type ScoutRow, type Team } from "@/lib/scout-lab-3";
@@ -19,7 +19,7 @@ const PHASES = [["pp", "PP"], ["middle", "Mid"], ["death", "Death"]] as const;
 const BOWLS = ["pace", "spin", "bowler", "all-rounder"];
 const PAGE = 30;
 
-export default function BuilderTab({ team, official, scenarios, mobile, intelData }: TabProps) {
+export default function BuilderTab({ team, official, scenarios, mobile, intelData, tacticalDna }: TabProps) {
   const s = scenarios.active;
   const ctx = useMemo(() => ({ officialActive: official?.players.filter(isActive) ?? [], purseLakh: official?.purse.valueLakh ?? null }), [official]);
   const pool = useQuery({ queryKey: ["scout3-pool", team], queryFn: () => fetchCandidates(team as Team, { sort: "ffi", pageSize: 300 }), staleTime: 300_000, retry: 1 });
@@ -32,14 +32,9 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
   const stale = s.snapshotVersion && scenarios.snapshot && s.snapshotVersion !== scenarios.snapshot;
   const set = (fn: (x: ScenarioV2) => ScenarioV2) => scenarios.update(fn);
 
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(s, null, 2)], { type: "application/json" });
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${team}-${s.name.replace(/\W+/g, "-")}.json` });
-    a.click(); URL.revokeObjectURL(a.href);
-  };
   const share = async () => {
     const lines = [`${s.name} (${team}, CricField simulation)`, `Spend ${crore(spent(s))}${left != null ? `, ${crore(left)} left` : ""}`, ...s.purchases.map((p) => `+ ${p.name} ${crore(p.priceLakh)}`), s.xi.length ? `XI: ${s.xi.map((id) => sq.members.find((m) => m.id === id)?.name ?? "?").join(", ")}` : ""].filter(Boolean);
-    try { await navigator.clipboard.writeText(lines.join("\n")); setNote("Summary copied to the clipboard."); } catch { setNote("Clipboard unavailable; use Export instead."); }
+    try { await navigator.clipboard.writeText(lines.join("\n")); setNote("Summary copied to the clipboard."); } catch { setNote("Clipboard unavailable."); }
   };
   const save = () => setNote(scenarios.save() ? "Saved on this device." : "Could not save: browser storage is unavailable.");
 
@@ -60,7 +55,6 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
           <button type="button" className={btn} onClick={scenarios.duplicate}><Copy className="h-3.5 w-3.5" />Duplicate</button>
           <button type="button" className={btn} onClick={() => { if (confirm("Clear purchases and XI in this scenario?")) scenarios.reset(); }}><RotateCcw className="h-3.5 w-3.5" />Reset</button>
           {scenarios.list.some((x) => x.id === s.id) && <button type="button" className={btn} onClick={() => { if (confirm(`Delete "${s.name}" from this device?`)) scenarios.remove(); }}><Trash2 className="h-3.5 w-3.5" />Delete</button>}
-          <button type="button" className={btn} onClick={exportJson}><Download className="h-3.5 w-3.5" />Export</button>
           <button type="button" className={btn} onClick={share}>Share</button>
           <select aria-label="Compare with" className={sel} value={compareId} onChange={(e) => setCompareId(e.target.value)}>
             <option value="">Compare…</option>{scenarios.list.filter((x) => x.id !== s.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -120,6 +114,48 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
             </div>
           )}
         </>
+      )}
+
+      {(intelData?.team?.mandates?.length || tacticalDna?.counterstrategy?.oppositionMatrix?.length) && (
+        <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
+          <Title>Remaining Weaknesses &amp; Opposition-Specific Assessment</Title>
+          <div className="mt-3 grid gap-4 lg:grid-cols-2 text-xs">
+            <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
+                Remaining Priority Mandates ({intelData?.team?.mandates.filter((m) => m.priority === "P0" || m.priority === "P1").length ?? 0} P0/P1)
+              </h4>
+              <ul className="mt-2 space-y-1.5">
+                {(intelData?.team?.mandates ?? []).slice(0, 4).map((m) => (
+                  <li key={m.id} className="flex items-center justify-between gap-2 rounded border border-white/10 bg-black/25 px-2.5 py-1.5">
+                    <span className="truncate text-white/85">
+                      <span className="mr-1.5 font-mono text-[10px] font-bold text-rose-300">{m.priority}</span>
+                      {m.role} ({m.nationality})
+                    </span>
+                    <span className="shrink-0 text-[10px] text-white/55">{m.gapType}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                Simulated XI vs IPL Rivals
+              </h4>
+              <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                {(tacticalDna?.counterstrategy?.oppositionMatrix ?? []).slice(0, 6).map((o) => (
+                  <div key={o.opponent} className="rounded border border-white/10 bg-black/25 p-2">
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white">vs {o.opponent}</strong>
+                      <span className={`text-[10px] font-bold ${o.risk === "High" ? "text-rose-300" : o.risk === "Medium" ? "text-amber-300" : "text-emerald-300"}`}>
+                        {o.risk}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[10px] text-white/60">{o.batMatchup}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       )}
 
       <AuctionDigitalTwin team={team} defaultTab="resilience" focused />

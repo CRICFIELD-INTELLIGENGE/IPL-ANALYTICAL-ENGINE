@@ -7,6 +7,7 @@
  * for each option), next to what the captain chose and what happened.
  */
 
+import { ReturnLink } from "@/components/squad-hq/tactical/evidence";
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ export default function DecisionReplayPage() {
     <Layout hideRightPanel>
       <div className="space-y-6 pb-16 max-w-5xl mx-auto w-full min-w-0">
         <ModuleHeader phase="Phase 3 · Simulation" title="Captain's Decision Replay" tagline="Real chases, paused where they turned. Pick the bowler — then see what each option was worth." icon={<Rewind className="w-5 h-5 text-indigo-400" />} />
+        <ReturnLink />
         {!matchId || replay.isError ? (
           <Card>
             <SectionTitle icon={<Target className="w-4 h-4 text-indigo-400" />} title="Pick a chase" sub="Finals and close finishes · biggest single-ball swing shown on the right" />

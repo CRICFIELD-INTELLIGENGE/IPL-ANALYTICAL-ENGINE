@@ -11,6 +11,7 @@
  */
 
 import { RetentionFranchisePreview } from "@/components/retention/retention-widgets";
+import BrainMapSection from "@/components/squad-hq/tactical/brain-map";
 import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { useRoute, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -267,6 +268,11 @@ export default function DugoutPage() {
             </Suspense>
           </div>
         )}
+
+        {/* ── 4b. FRANCHISE BRAIN MAP (full history, live warehouse) ── */}
+        <div id="brain-map" className="scroll-mt-24">
+          <BrainMapSection team={activeTeamCode} show2027={false} />
+        </div>
 
         {/* ── 5. SEASON TIMELINE / HISTORY ── */}
         <div id="history" className="scroll-mt-24">

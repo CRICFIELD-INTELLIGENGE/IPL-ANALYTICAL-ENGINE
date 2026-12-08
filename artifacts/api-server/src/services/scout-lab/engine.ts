@@ -24,6 +24,8 @@ export interface TeamState {
   team: Team; slots: number; overseasSlots: number; retained: number;
   purseLakh: number | null; purseStatus: string; purseSource: string | null;
   needs: { role: string; remaining: number; departures: number; priority: string }[];
+  /** Open auction mandates, the same list Squad HQ plans against. */
+  mandates: { id: string; role: string; priority: string; overseas: boolean }[];
 }
 export interface Component { key: ComponentKey; weight: number; score: number | null; detail: string; source: string }
 export interface Ffi { score: number | null; status: "full" | "partial" | "insufficient"; components: Component[]; coverage: string }
@@ -101,12 +103,13 @@ export function impactReference(players: RegistryPlayer[]): number {
   return xs.length ? xs[Math.min(xs.length - 1, Math.floor(0.95 * xs.length))] : 1;
 }
 
-export function ffiFor(p: RegistryPlayer, t: TeamState, s: PlayerScores, impactRef: number): Ffi {
-  const need = needScore(p, t);
+/** `mandateNeed` (from the shared auction-plan mandates) replaces the departure-based need when given. */
+export function ffiFor(p: RegistryPlayer, t: TeamState, s: PlayerScores, impactRef: number, mandateNeed?: { score: number; detail: string }): Ffi {
+  const need = mandateNeed ?? needScore(p, t);
   const fr = fitRow(p, t.team);
   const inc = fr ? (fr.rawRunsPerMatch ?? fr.runsPerMatch) : null;
   const components: Component[] = [
-    { key: "need", weight: WEIGHTS.need, score: need.score, detail: need.detail, source: "Official 2027 retentions (verified)" },
+    { key: "need", weight: WEIGHTS.need, score: need.score, detail: need.detail, source: mandateNeed ? "CricField auction priorities (same as Squad HQ)" : "Official 2027 retentions (verified)" },
     { key: "impact", weight: WEIGHTS.impact, score: inc == null ? null : Math.round(Math.min(100, (100 * Math.max(0, inc)) / impactRef)),
       detail: inc == null ? "No IPL rating: squad impact not measured" : `${inc > 0 ? "+" : ""}${inc.toFixed(2)} runs/match to ${t.team}'s best XII${fr!.replaces.length ? `, replaces ${fr!.replaces.join(", ")}` : ""}`,
       source: "Squad optimizer on the 2027 retained squad" },
@@ -156,18 +159,4 @@ export function scarcity(players: RegistryPlayer[], teams: TeamState[], scores: 
   }).sort((a, b) => (b.index ?? 99) - (a.index ?? 99));
 }
 
-export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number; ffiStatus: string; priceLakh: number; priceBasis: "model" | "reserve"; feasibility: string }
-/** Plan A/B/C per need group: A = best FFI, B = next two, C = the two cheapest of the next ten with FFI ≥ 40. */
-export function strategyPlans(t: TeamState, rows: { p: RegistryPlayer; ffi: Ffi; fe: Feasibility; priceLakh: number; priceBasis: "model" | "reserve" }[]) {
-  const needs = [...t.needs].filter((n) => n.departures > 0 && ROLE_GROUPS.includes(n.role)).sort((a, b) => (b.priority === "high" ? 1 : 0) - (a.priority === "high" ? 1 : 0) || b.departures / (b.departures + b.remaining) - a.departures / (a.departures + a.remaining));
-  const used = new Set<number>();
-  return needs.map((n) => {
-    const pool = rows.filter((r) => r.fe.status !== "blocked" && r.ffi.score != null && needGroups(r.p).includes(n.role) && !used.has(r.p.listSrNo))
-      .sort((a, b) => b.ffi.score! - a.ffi.score! || a.p.listSrNo - b.p.listSrNo);
-    const toT = (r: (typeof rows)[number]): Target => ({ listSrNo: r.p.listSrNo, name: r.p.displayName, overseas: r.p.overseas, setCode: r.p.setCode, setNo: r.p.setNo, ffi: r.ffi.score!, ffiStatus: r.ffi.status, priceLakh: r.priceLakh, priceBasis: r.priceBasis, feasibility: r.fe.status });
-    const a = pool.slice(0, 1), b = pool.slice(1, 3);
-    const c = pool.slice(3, 13).filter((r) => r.ffi.score! >= 40).sort((x, y) => x.priceLakh - y.priceLakh || y.ffi.score! - x.ffi.score!).slice(0, 2);
-    [...a, ...b, ...c].forEach((r) => used.add(r.p.listSrNo));
-    return { need: n.role, departures: n.departures, remaining: n.remaining, priority: n.priority, planA: a.map(toT), planB: b.map(toT), planC: c.map(toT) };
-  });
-}
+export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number | null; ffiStatus: string; priceLakh: number; priceBasis: "model" | "reserve"; feasibility: string }

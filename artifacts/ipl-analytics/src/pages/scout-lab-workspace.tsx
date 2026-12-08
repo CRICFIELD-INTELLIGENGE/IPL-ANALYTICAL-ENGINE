@@ -99,9 +99,9 @@ export default function ScoutLabWorkspace({ mobile = false }: { mobile?: boolean
               {m && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Recruitment mandate">
                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-300">Mandate</span>
-                  {m.needs.filter((n) => n.departures > 0).map((n) => (
-                    <button key={n.role} onClick={() => set({ mode: "strategy" })} className="rounded-md border px-2 py-0.5 text-[11px]" style={{ borderColor: `${accent}80`, background: `${accent}14`, color: "#fde68a" }}>
-                      <span className="capitalize">{n.role === "bowler" ? "Bowler (style pending)" : n.role === "unknown" ? "Role pending" : n.role}</span>: {n.departures} out, {n.remaining} left{n.priority === "high" ? " · empty" : ""}</button>))}
+                  {m.mandates.map((n) => (
+                    <button key={n.id} onClick={() => set({ mode: "strategy" })} className="rounded-md border px-2 py-0.5 text-[11px]" style={{ borderColor: `${accent}80`, background: `${accent}14`, color: "#fde68a" }}>
+                      <span className="font-mono font-bold">{n.priority}</span> {n.role}</button>))}
                   <span className="rounded-md border border-white/20 px-2 py-0.5 text-[11px] text-slate-200">{m.overseasSlots} overseas slot{m.overseasSlots === 1 ? "" : "s"}</span>
                 </div>)}
             </div>

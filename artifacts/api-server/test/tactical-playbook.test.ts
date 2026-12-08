@@ -92,3 +92,120 @@ test("deployment: slots and usage add up to the same innings, verdicts follow th
   assert.ok(acc.innings > 20 && acc.first10Balls <= acc.innings * 10);
   assert.throws(() => playerDeployment("no-such-player"), /unknown_player/);
 });
+
+// ── Increments 2–7: season review, war room, captaincy, dossier, gaps, brain map ──
+import { matchCaseStudy, seasonReview, seasonsPlayed } from "../src/services/decision/season-review";
+import { warRoom } from "../src/services/decision/war-room";
+import { captaincySeason } from "../src/services/decision/captaincy-season";
+import { playerTactical } from "../src/services/decision/player-tactical";
+import { gapDiagnosis } from "../src/services/decision/gap-diagnosis";
+import { brainMap } from "../src/services/decision/brain-map";
+
+const TEAMS = ["CSK", "MI", "RCB", "KKR", "DC", "RR", "PBKS", "SRH", "GT", "LSG"];
+const latest = () => Math.max(...seasonsPlayed("CSK"));
+
+test("season review: record adds up and every match row is the team's", { skip }, () => {
+  const r = seasonReview("CSK", latest());
+  const rows = [...r.league, ...r.playoffs];
+  assert.equal(rows.length, r.record.played);
+  assert.equal(r.record.won + r.record.lost + r.record.noResult, r.record.played);
+  assert.equal(new Set(r.matchIds).size, r.matchIds.length);
+  for (const k of r.recurring) assert.equal(k.recurring, k.matches >= 4);
+  const m = rows[0];
+  const cs = matchCaseStudy(m.matchId, "CSK");
+  assert.ok(cs.matchIds.includes(m.matchId));
+  assert.throws(() => matchCaseStudy(m.matchId, m.opponent === "MI" ? "RR" : "MI"), /team_not_in_match/);
+});
+
+test("war room: five matrix rows, rejects same team, works for every opponent", { skip }, () => {
+  assert.throws(() => warRoom("CSK", "CSK"), /same_team/);
+  for (const opp of TEAMS.filter((t) => t !== "CSK")) {
+    const w = warRoom("CSK", opp);
+    assert.equal(w.historical.matrix.length, 5, opp);
+    assert.equal(w.historical.overBoundaryRisk.length, 20, opp);
+  }
+});
+
+test("captaincy and gaps: percentages bounded, mandates only for structural or departure gaps", { skip }, () => {
+  for (const t of TEAMS) {
+    const c = captaincySeason(t, latest());
+    for (const v of Object.values(c.observed.ours)) if (typeof v === "number" && v !== null) assert.ok(v >= 0, `${t} ${v}`);
+    const g = gapDiagnosis(t, latest());
+    for (const f of g.findings) {
+      assert.equal(f.questions.length, 6, `${t} ${f.dimension}`);
+      assert.equal(!!f.mandate, /Structural|Departure/.test(f.class), `${t} ${f.dimension} ${f.class}`);
+    }
+  }
+});
+
+test("player dossier keeps the four roles as separate records", { skip }, () => {
+  const p = playerTactical(idOf("S Dube")!);
+  assert.deepEqual(Object.keys(p.roles).sort(), ["actual", "optimal", "projected", "registered"]);
+});
+
+test("brain map: seasons ascending, percentiles within 0–100", { skip }, () => {
+  const b = brainMap("PBKS");
+  const s = b.seasons.map((x) => x.season);
+  assert.deepEqual(s, [...s].sort((a, b) => a - b));
+  for (const i of b.identity) for (const v of [i.allTimePercentile, i.recentPercentile]) if (v !== null) assert.ok(v >= 0 && v <= 100);
+});
+
+// ── Missing-items round: toss, Impact Player, promotions, squad building, batting order, pressure ──
+import { battingPromotions, impactPlayerSeason, tossSeason } from "../src/services/decision/match-decisions";
+import { franchiseBuilding } from "../src/services/decision/franchise-building";
+import { battingOrderPlan, MIN_BALLS } from "../src/services/decision/batting-order";
+
+test("toss: field + bat choices equal tosses won; promotions sit 2+ above the usual slot", { skip }, () => {
+  for (const t of TEAMS) {
+    const x = tossSeason(t, latest());
+    assert.equal(x.ours.choseField + x.ours.choseBat, x.ours.tossesWon, t);
+    assert.ok(x.ours.tossesWon <= x.ours.played);
+    for (const r of battingPromotions(t, latest()).rows) assert.ok(r.batted <= r.usualSlot - 2, `${t} ${r.player}`);
+  }
+});
+
+test("Impact Player: unavailable before 2023, never more than two swaps per match per side", { skip }, () => {
+  assert.equal(impactPlayerSeason("CSK", 2022).available, false);
+  const ip = impactPlayerSeason("CSK", latest());
+  if (!ip.available) return; // raw match files not on this machine
+  const perMatch = new Map<string, number>();
+  for (const m of ip.matches) perMatch.set(m.matchId, (perMatch.get(m.matchId) ?? 0) + 1);
+  for (const [id, n] of perMatch) assert.ok(n <= 2, id);
+  assert.equal(ip.ours.subs, ip.matches.length);
+});
+
+test("squad building: every franchise found in the squads file, shares bounded", { skip }, () => {
+  for (const t of TEAMS) {
+    const b = franchiseBuilding(t)!;
+    assert.ok(b.seasons.length >= 5, t);
+    for (const s of b.seasons) for (const v of [s.overseasPct, s.overseasSpendPct, s.top3SpendPct]) if (v !== null) assert.ok(v >= 0 && v <= 100, `${t} ${s.season}`);
+  }
+});
+
+test("batting order: the pick is from the preferred XI, candidates meet the ball minimum and are ranked", { skip }, () => {
+  for (const t of TEAMS) {
+    const p = battingOrderPlan(t);
+    for (const s of p.situations) {
+      if (s.best) assert.notEqual(s.best.xiPosition, null);
+      for (const c of [s.best, ...s.alternatives].filter((x) => x !== null)) assert.ok(c.balls >= MIN_BALLS);
+      for (let i = 1; i < s.alternatives.length; i++) assert.ok(s.alternatives[i - 1].runsAbovePar100 >= s.alternatives[i].runsAbovePar100);
+      // No XI batter outside the alternatives beats the pick.
+      for (const a of s.alternatives) if (s.best && a.xiPosition !== null) assert.ok(s.best.runsAbovePar100 >= a.runsAbovePar100);
+    }
+    for (const pr of p.promotions) assert.ok(pr.xiPosition > pr.promoteTo);
+  }
+});
+
+test("dossier carries a pressure reading for a regular batter", { skip }, () => {
+  const p = playerTactical(idOf("S Dube")!);
+  assert.ok(p.pressure.batting && p.pressure.batting.pressure.balls > 0);
+});
+
+test("squad names resolve to scorecard names", async () => {
+  const { nameMatches } = await import("../src/services/decision/player-summary");
+  assert.ok(nameMatches("dasun shanaka", "md shanaka", "madagamagamage dasun shanaka"));
+  assert.ok(nameMatches("varun chakaravarthy", "cv varun", "varun chakravarthy vinod"));
+  assert.ok(nameMatches("smaran ravichandran", "r smaran", null));
+  assert.ok(!nameMatches("rohit sharma", "is sodhi", "inderbir singh sodhi"));
+  assert.ok(!nameMatches("abhishek sharma", "r sharma", null));
+});

@@ -13,8 +13,8 @@ export const MODES = [
 export type Mode = (typeof MODES)[number][0];
 export const GROUPS = ["batter", "wicketkeeper", "all-rounder", "pace", "spin"] as const;
 
-export interface TeamState { team: Team; slots: number; overseasSlots: number; retained: number; purseLakh: number | null; purseStatus: string; purseSource: string | null; needs: { role: string; remaining: number; departures: number; priority: string }[] }
-export interface SetInfo { setCode: string; setNo: number; players: number; overseas: number; capped: number; roles: Record<"BAT" | "WK" | "AR" | "BOWL", number>; firstSrNo: number }
+export interface TeamState { team: Team; slots: number; overseasSlots: number; retained: number; purseLakh: number | null; purseStatus: string; purseSource: string | null; needs: { role: string; remaining: number; departures: number; priority: string }[]; mandates: { id: string; role: string; priority: string; overseas: boolean }[] }
+export interface SetInfo { setCode: string; setNo: number; players: number; overseas: number; capped: number; roles: Record<"BAT" | "WK" | "AR" | "BOWL", number>; byStatus: Record<"Capped" | "Associate" | "Uncapped", Record<"BAT" | "WK" | "AR" | "BOWL", number>>; firstSrNo: number }
 export interface Overview {
   version: string; registryBuiltAt: string; cutoff: string; source: { title: string; publisher: string; articleUrl: string; pdfUrl: string; pdfSha256: string; retrievedAt: string };
   warehouse: { name: string; lastIngest: string };
@@ -46,8 +46,8 @@ export interface ScoutDossier {
     history: { season: number; team: string; paidLakh: number; predictedLakh: number }[]; validation: Overview["method"]["priceValidation"] };
   alternatives: { listSrNo: number; name: string; setCode: string; ffi: number; ffiStatus: FfiStatus; price: { lakh: number; basis: string }; cheaper: boolean }[];
 }
-export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number; ffiStatus: FfiStatus; priceLakh: number; priceBasis: "model" | "reserve"; feasibility: string }
-export interface Strategy { version: string; team: TeamState; plans: { need: string; departures: number; remaining: number; priority: string; planA: Target[]; planB: Target[]; planC: Target[] }[]; totals: Record<"planA" | "planB" | "planC", number>; sets: SetInfo[]; note: string }
+export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number | null; ffiStatus: FfiStatus; priceLakh: number; priceBasis: "model" | "reserve"; feasibility: string }
+export interface Strategy { version: string; team: TeamState; plans: { mandateId: string; need: string; priority: string; deployment: string; planA: Target[]; planB: Target[]; planC: Target[] }[]; totals: Record<"planA" | "planB" | "planC", number>; sets: SetInfo[]; note: string }
 export interface Heatmap { version: string; teams: Team[]; rows: { listSrNo: number; name: string; setCode: string; role: string; cells: ([number, number] | null)[] }[] }
 
 const B = "/api/auction-2027/scout";

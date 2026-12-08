@@ -89,7 +89,7 @@ function iplAcceleration(iplId: number, since: number) {
   };
 }
 
-export function playerDeployment(player: string | number, since = 2021) {
+export function playerDeployment(player: string | number, since = 2021, until = 9999) {
   // Accept an IPL player id or a Cricsheet id; join the two warehouses on the Cricsheet id.
   const ipl = typeof player === "number" || /^\d+$/.test(String(player))
     ? iplAll<{ id: number; cid: string | null; name: string }>("SELECT player_id id, cricsheet_id cid, name FROM players WHERE player_id = ?", Number(player))[0]
@@ -109,7 +109,7 @@ export function playerDeployment(player: string | number, since = 2021) {
     WHERE s.player_key = ?`, g.key);
   const rows: Inn[] = all
     .map(({ seasonLabel, ...x }) => ({ ...x, season: Number(String(seasonLabel).slice(0, 4)) }))
-    .filter((x) => x.season >= since && x.position > 0);
+    .filter((x) => x.season >= since && x.season <= until && x.position > 0);
 
   const group = <K extends string>(keyOf: (x: Inn) => K) => {
     const m = new Map<K, Inn[]>();
