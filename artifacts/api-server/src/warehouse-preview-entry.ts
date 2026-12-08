@@ -144,7 +144,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       process.env.CRICFIELD_DB_READONLY = "1";
       process.env.CRICFIELD_SCOUT_DB_PATH = scoutPath;
       process.env.CRICFIELD_DB_PATH = iplPath;
-      const needsScout = /^\/api\/(scout|pool|war-room|squad-dna)(\/|$)/.test(path);
+      const needsScout = /^\/api\/(scout|pool|war-room|squad-dna|tactical\/deployment)(\/|$)/.test(path);
       ipl ??= configureIpl().catch(error => { ipl = undefined; throw error; });
       if (needsScout) {
         scout ??= configureScout().catch(error => { scout = undefined; throw error; });

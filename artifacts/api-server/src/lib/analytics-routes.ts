@@ -29,7 +29,7 @@ export const LAPTOP_ONLY_PATHS = new Set([
  * AI Analyst endpoints (read-only over the warehouse). The POSTs are pure computations — question parsing,
  * simulations, the playing-XI optimiser — that store nothing.
  */
-const ANALYST_GET = /^\/api\/(?:decision\/catalog|strategy\/setup|alt-universe\/(?:matches|match\/[^/]+)|replay\/[^/]+|opposition|pool\/[^/]+|squad-dna\/(?:teams|profile|compare)|war-room\/(?:board|player\/[^/]+)|intel\/(?:player|team|venue|match)\/[^/]+|optimizer\/franchises|history\/overview|players\/(?:search|[^/]+\/summary)|weakness\/[^/]+|pressure\/[^/]+|insights\/(?:daily|pool\/[^/]+)|intelligence\/(?:players(?:\/[^/]+(?:\/(?:valuation|retention|franchise-fit|comparables|replacements|citation))?)?|compare|teams(?:\/[^/]+)?|models\/status|diagnostics|insights)|retention\/2027\/franchises\/[A-Z]{2,4}\/picks)$/;
+const ANALYST_GET = /^\/api\/(?:tactical\/(?:combinations|bowling-forecast|deployment\/[^/]+)|decision\/catalog|strategy\/setup|alt-universe\/(?:matches|match\/[^/]+)|replay\/[^/]+|opposition|pool\/[^/]+|squad-dna\/(?:teams|profile|compare)|war-room\/(?:board|player\/[^/]+)|intel\/(?:player|team|venue|match)\/[^/]+|optimizer\/franchises|history\/overview|players\/(?:search|[^/]+\/summary)|weakness\/[^/]+|pressure\/[^/]+|insights\/(?:daily|pool\/[^/]+)|intelligence\/(?:players(?:\/[^/]+(?:\/(?:valuation|retention|franchise-fit|comparables|replacements|citation))?)?|compare|teams(?:\/[^/]+)?|models\/status|diagnostics|insights)|retention\/2027\/franchises\/[A-Z]{2,4}\/picks)$/;
 const ANALYST_POST = new Set([
   "/api/ask", "/api/ask/run", "/api/strategy/simulate", "/api/alt-universe/simulate", "/api/optimizer/playing-xi",
   "/api/intelligence/squad/simulate", "/api/intelligence/auction/simulate",

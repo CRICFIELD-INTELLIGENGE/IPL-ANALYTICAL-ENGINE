@@ -75,7 +75,7 @@
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/scout/:path*"
     },
     {
-      "source": "/api/:section(ask|decision|strategy|alt-universe|replay|opposition|pool|squad-dna|war-room|intel|optimizer|history|players|weakness|pressure|insights|intelligence)/:path*",
+      "source": "/api/:section(tactical|ask|decision|strategy|alt-universe|replay|opposition|pool|squad-dna|war-room|intel|optimizer|history|players|weakness|pressure|insights|intelligence)/:path*",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/:section/:path*"
     },
     {

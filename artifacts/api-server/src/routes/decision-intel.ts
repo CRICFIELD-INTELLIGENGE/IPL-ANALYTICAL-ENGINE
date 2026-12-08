@@ -36,6 +36,10 @@ import { altMatchDetail, listAltMatches, simulateAlternate } from "../services/d
 import { buildReplay, chaseCurve, listReplayMatches } from "../services/decision/decision-replay";
 import { buildOppositionMap, profileVenue } from "../services/decision/opposition-map";
 import { buildDewImpact } from "../services/decision/dew-impact";
+import { bowlingCombinations } from "../services/decision/combinations";
+import { bowlingForecast } from "../services/decision/bowling-forecast";
+import { playerDeployment } from "../services/decision/deployment";
+import { isGlobalDbReady } from "../services/scout/db";
 import { buildTeamMatchup } from "../services/decision/team-matchup";
 import { poolGraph } from "../services/decision/player-pool";
 import { compareSquads, squadProfile, squadTeams } from "../services/decision/squad-dna";
@@ -73,6 +77,7 @@ function fail(res: Response, err: unknown): void {
   const known: Record<string, number> = {
     unknown_team: 404, same_team: 400, squad_unavailable: 422, innings_not_found: 404,
     innings_already_over: 422, unknown_bowling_type: 400, unknown_venue: 404,
+    unknown_player: 404, team_or_players_required: 400,
   };
   if (!known[msg]) logger.error({ errorType: err instanceof Error ? err.name : "Error" }, "Decision request failed");
   res.status(known[msg] ?? 500).json({ error: known[msg] ? msg : "internal_error" });
@@ -421,6 +426,48 @@ router.get("/dugout/squad", (req: Request, res: Response): void => {
   const roster = franchiseSquad(parsed.data.team, parsed.data.season);
   if (!roster) { res.status(404).json({ error: "squad_not_found", detail: "No squad on record for that franchise and season." }); return; }
   res.json(roster);
+});
+
+/* ─── Tactical Playbook: combinations, bowling forecast, deployment ─────────── */
+
+const playerIdSchema = z.coerce.number().int().positive();
+const idList = z.string().max(400).transform((v) => v.split(",").map(Number)).pipe(z.array(playerIdSchema).min(1).max(40));
+
+router.get("/tactical/combinations", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    team: z.string().min(1).max(40).optional(), opponent: z.string().min(1).max(40).optional(),
+    partnership: idList.pipe(z.array(playerIdSchema).length(2)).optional(),
+    seasonFrom: yearSchema.optional(), seasonTo: yearSchema.optional(),
+    phase: z.coerce.number().int().min(0).max(2).optional(),
+    groupBy: z.enum(["bowlers", "archetypes"]).optional(),
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  const { partnership, phase, ...rest } = parsed.data;
+  try {
+    res.json(bowlingCombinations({ ...rest, partnership: partnership as [number, number] | undefined, phase: phase as 0 | 1 | 2 | undefined }));
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/tactical/bowling-forecast", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    team: z.string().min(1).max(40).optional(), players: idList.optional(),
+    seasonFrom: yearSchema.optional(), seasonTo: yearSchema.optional(),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(bowlingForecast(parsed.data)); } catch (err) { fail(res, err); }
+});
+
+router.get("/tactical/deployment/:player", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  if (!isGlobalDbReady()) { res.status(503).json({ error: "global_warehouse_unavailable" }); return; }
+  const parsed = z.object({
+    player: z.string().regex(/^[0-9a-f]{8}$|^\d{1,7}$/), since: z.coerce.number().int().min(2008).max(2100).default(2021),
+  }).safeParse({ ...req.query, player: req.params.player });
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(playerDeployment(parsed.data.player, parsed.data.since)); } catch (err) { fail(res, err); }
 });
 
 export default router;
