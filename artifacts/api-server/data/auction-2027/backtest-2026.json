@@ -1,0 +1,117 @@
+{
+ "season": 2026,
+ "runs": 2000,
+ "seed": 2026,
+ "startSource": "https://wisden.com/series/ipl-2026/cricket-news/ipl-2026-auction-purse-how-much-budget-does-each-team-have-ahead-of-the-auction",
+ "limits": [
+  "Only the 156 players actually presented are replayed; who got presented in the accelerated rounds is itself a demand signal.",
+  "The real order inside each set is not in our sources, so it is shuffled.",
+  "No 2026 role mandates: agents fill open slots without role targets."
+ ],
+ "sale": {
+  "players": 156,
+  "actualSold": 77,
+  "expectedSold": 73,
+  "auc": 0.551,
+  "brier": 0.271,
+  "baselineBrier": 0.25
+ },
+ "price": {
+  "players": 77,
+  "maeLakh": 192,
+  "reserveMaeLakh": 189,
+  "coverage80": 0.69
+ },
+ "range": {
+  "widen": 1.45,
+  "coverageBefore": 0.69,
+  "coverageAfter": 0.82
+ },
+ "buyer": {
+  "players": 77,
+  "topBuyerHit": 0.169,
+  "baselineHit": 0.169
+ },
+ "spend": {
+  "teams": [
+   {
+    "team": "CSK",
+    "actualLakh": 4100,
+    "p10": 1875,
+    "p50": 2760,
+    "p90": 3840
+   },
+   {
+    "team": "DC",
+    "actualLakh": 2145,
+    "p10": 1375,
+    "p50": 1940,
+    "p90": 2175
+   },
+   {
+    "team": "GT",
+    "actualLakh": 1095,
+    "p10": 935,
+    "p50": 1220,
+    "p90": 1285
+   },
+   {
+    "team": "KKR",
+    "actualLakh": 6385,
+    "p10": 2785,
+    "p50": 3945,
+    "p90": 5391
+   },
+   {
+    "team": "LSG",
+    "actualLakh": 1840,
+    "p10": 1290,
+    "p50": 1858,
+    "p90": 2275
+   },
+   {
+    "team": "MI",
+    "actualLakh": 220,
+    "p10": 215,
+    "p50": 260,
+    "p90": 270
+   },
+   {
+    "team": "PBKS",
+    "actualLakh": 800,
+    "p10": 535,
+    "p50": 855,
+    "p90": 1130
+   },
+   {
+    "team": "RCB",
+    "actualLakh": 1615,
+    "p10": 740,
+    "p50": 1110,
+    "p90": 1620
+   },
+   {
+    "team": "RR",
+    "actualLakh": 1340,
+    "p10": 560,
+    "p50": 875,
+    "p90": 1491
+   },
+   {
+    "team": "SRH",
+    "actualLakh": 2005,
+    "p10": 890,
+    "p50": 1460,
+    "p90": 2331
+   }
+  ],
+  "within80": 8
+ },
+ "gates": {
+  "saleChance": false,
+  "pricePoint": false,
+  "priceRange": true,
+  "likelyBuyer": false,
+  "teamSpendRange": true
+ }
+}

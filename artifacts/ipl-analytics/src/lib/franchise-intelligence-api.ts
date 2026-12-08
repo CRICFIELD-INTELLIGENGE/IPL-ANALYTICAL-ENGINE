@@ -202,10 +202,11 @@ export interface TacticalDnaResponse {
   sourceDb: string;
   team: string;
   windows: Record<"2008_2026" | "2025_2026" | "2026", TacticalPhaseMetrics>;
-  deployment: Record<"2025_2026" | "2026", { batters: BatterDeployment[]; bowlers: BowlerDeployment[] }>;
+  deployment: Record<"2008_2026" | "2025_2026" | "2026", { batters: BatterDeployment[]; bowlers: BowlerDeployment[] }>;
   departureImpact: DepartureImpactItem[];
   matchTimeline2026?: MatchTimelineEntry[];
   counterstrategy?: CounterstrategyData | null;
+  counterstrategyByWindow?: Partial<Record<"2008_2026" | "2025_2026" | "2026", CounterstrategyData>>;
   brainMap?: BrainMapProfile | null;
 }
 
@@ -323,6 +324,63 @@ export function usePlayerDna(name?: string) {
       const apiBase = `${import.meta.env.BASE_URL}api`.replace(/\/+$/, "");
       const res = await fetch(`${apiBase}/auction-2027/player-dna?name=${encodeURIComponent(name!)}`);
       if (!res.ok) throw new Error(`player dna ${res.status}`);
+      return res.json();
+    },
+    staleTime: 600_000,
+    gcTime: 1_800_000,
+    retry: 1,
+  });
+}
+
+export interface ImpactEraMetrics {
+  avgFirstInns: number;
+  ppRR: number;
+  midRR: number;
+  deathRR: number;
+  boundaryPct: number;
+  wktsPerInns: number;
+  totals200PlusPct: number;
+}
+
+export interface ImpactTeamData {
+  matches2023_2026: number;
+  subsUsed: number;
+  battingImpacts: number;
+  bowlingImpacts: number;
+  batImpactPct: number;
+  bowlImpactPct: number;
+  winPctWithSub: number;
+  topSubIn: { player: string; count: number }[];
+  topSubOut: { player: string; count: number }[];
+  timingHeatmap: number[];
+  rankings: { player: string; ipMatches: number; runs: number; sr: number | null; wickets: number; econ: number | null; ipv: number }[];
+  timeline: { date: string; season: string; opponent: string; venue: string; won: boolean; innings: number; over: number; inPlayer: string; outPlayer: string; direction: string }[];
+  playbook2027: {
+    osInStartingXI: number;
+    osImpactAllowed: boolean;
+    primaryOption: { option: number; player: string; purpose: string } | null;
+    secondaryOption: { option: number; player: string; purpose: string } | null;
+    allOptions: { option: number; player: string; purpose: string }[];
+  };
+}
+
+export interface ImpactPlayerResponse {
+  version: string;
+  source: string;
+  team: string;
+  iplEvolution: { preRule2018_2022: ImpactEraMetrics; impactEra2023_2026: ImpactEraMetrics };
+  leagueComparison: { team: string; subsUsed: number; matches: number; batImpactPct: number; bowlImpactPct: number; winPct: number; flexScore: number }[];
+  teamData: ImpactTeamData | null;
+  range?: { from: number; to: number } | null;
+}
+
+export function useImpactPlayer(team: string, from?: number, to?: number) {
+  return useQuery<ImpactPlayerResponse>({
+    queryKey: ["impact-player-2027", team, from, to],
+    queryFn: async () => {
+      const apiBase = `${import.meta.env.BASE_URL}api`.replace(/\/+$/, "");
+      const res = await fetch(`${apiBase}/auction-2027/impact-player?team=${encodeURIComponent(team)}${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`);
+      if (!res.ok) throw new Error(`impact player ${res.status}`);
       return res.json();
     },
     staleTime: 600_000,

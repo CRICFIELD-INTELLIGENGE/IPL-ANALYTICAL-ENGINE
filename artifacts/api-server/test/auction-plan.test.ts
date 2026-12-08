@@ -1,0 +1,128 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseMandate, eligible, suitability, playingSpecialism } from "../src/services/auction-plan/requirement";
+import { getRegistry } from "../src/services/auction-2027/registry";
+import { buildState, ctx, teamPlan, roadmap, setView, setsOverview, acceleratedShortlist, ripple, insights, demandCell, available, ScenarioError, TEAMS, STRATEGIES } from "../src/services/auction-plan/plan";
+
+const m = (role: string, nationality = "IND", deployment = "Starting XI — No. 11", priority = "P0") => parseMandate({ id: "T-01", role, nationality, priority, deployment, gapType: "Starting XI hole" }, "CSK");
+
+test("mandate text becomes a structured requirement", () => {
+  const pp = m("Indian powerplay pacer");
+  assert.equal(pp.discipline, "bowl"); assert.equal(pp.bowl, "pace"); assert.equal(pp.phase, "pp"); assert.equal(pp.startingXi, true);
+  const death = m("Overseas death-over specialist", "OS", "Primary Impact Player");
+  assert.equal(death.phase, "death"); assert.equal(death.overseas, true); assert.equal(death.startingXi, false);
+  assert.equal(m("Indian first-choice leg-spinner").spin, "leg");
+  assert.equal(m("Indian spin all-rounder").discipline, "ar");
+  assert.equal(m("Indian spin all-rounder").bowl, "spin");
+  assert.equal(m("Indian aggressive opener (WK-capable)").bat, "opener");
+  assert.equal(m("Indian aggressive opener (WK-capable)").wkCapable, true);
+  assert.equal(m("Indian death or all-phase pacer").phaseFlexible, true);
+  assert.equal(m("Indian left-arm fast bowler").leftArm, true);
+});
+
+test("every curated mandate parses, and ineligible players are excluded rather than scored low", () => {
+  const c = ctx();
+  assert.equal([...c.reqs.values()].flat().length, 67);
+  for (const q of [...c.reqs.values()].flat()) {
+    for (const [sr] of c.suit.get(q.mandateId)!) {
+      const p = c.bySr.get(sr)!;
+      assert.equal(p.overseas, q.overseas, `${q.mandateId} admitted wrong nationality ${p.displayName}`);
+      assert.ok(eligible(p, q));
+    }
+  }
+  const pace = [...c.reqs.values()].flat().find((q) => q.bowl === "pace" && q.discipline === "bowl")!;
+  const spinner = c.players.find((p) => /spin/i.test(p.bowlingStyle ?? "") && p.specialism === "BOWLER" && p.overseas === pace.overseas)!;
+  assert.equal(suitability(spinner, pace), null);
+});
+
+test("a powerplay pacer and a death specialist rank pace bowlers differently", () => {
+  const c = ctx();
+  const reqs = [...c.reqs.values()].flat();
+  const pp = reqs.find((q) => q.phase === "pp" && q.discipline === "bowl" && !q.overseas)!;
+  const death = reqs.find((q) => q.phase === "death" && q.discipline === "bowl" && !q.overseas)!;
+  const top = (id: string) => [...c.suit.get(id)!.entries()].sort((a, b) => b[1].score - a[1].score).slice(0, 5).map(([sr]) => sr).join(",");
+  assert.notEqual(top(pp.mandateId), top(death.mandateId));
+});
+
+test("official state: purses and slots match the Nexus inputs; nothing is sold without verified results", () => {
+  const st = buildState();
+  assert.equal(st.events.filter((e) => e.source === "scenario").length, 0);
+  for (const t of TEAMS) assert.ok(st.teams[t].purse > 0);
+  assert.equal(st.teams.CSK.purse, 2805);
+});
+
+test("team plan: Plan A/B/C, budgets inside the purse, max bids on the ladder and above reserve", () => {
+  const st = buildState();
+  for (const t of TEAMS) for (const s of STRATEGIES) {
+    const p = teamPlan(t, st, s);
+    const rec = p.mandates.reduce((a, x) => a + (x.budget?.recommended ?? 0), 0);
+    assert.ok(rec <= p.purse.spendableLakh + 1, `${t}/${s} recommends ${rec} > spendable ${p.purse.spendableLakh}`);
+    for (const x of p.mandates) {
+      if (!x.budget) continue;
+      const b = x.budget;
+      assert.ok(b.minimum <= b.recommended && b.recommended <= b.comfortable[0] && b.comfortable[0] <= b.comfortable[1] && b.comfortable[1] <= b.maximum, `${x.req.mandateId} bands out of order ${JSON.stringify(b)}`);
+      for (const c of x.plans) if (c.maxBidLakh != null) assert.ok(c.maxBidLakh >= c.reserveLakh);
+      assert.ok(!x.plans.some((c) => c.rivals.some((r) => r.team === t)), "a team is not its own rival");
+    }
+  }
+});
+
+test("scenario sale: purse, slots and mandate update; official state is untouched; ripple reports it", () => {
+  const before = buildState();
+  const plan = teamPlan("DC", before);
+  const target = plan.mandates.find((x) => x.plans.length && x.req.overseas)!;
+  const pick = target.plans[0];
+  const price = Math.max(pick.reserveLakh, 200);
+  const after = buildState([{ type: "sold", srNo: pick.srNo, team: "DC", priceLakh: price }]);
+  assert.equal(after.teams.DC.purse, before.teams.DC.purse - price);
+  assert.equal(after.teams.DC.overseasSlots, before.teams.DC.overseasSlots - 1);
+  assert.equal(after.teams.DC.filled[target.req.mandateId] ?? Object.values(after.teams.DC.filled)[0], pick.srNo);
+  assert.equal(available(after, pick.srNo), false);
+  assert.equal(buildState().teams.DC.purse, before.teams.DC.purse, "scenario must not leak into official state");
+  const r = ripple(before, after);
+  assert.ok(r.teams.some((x) => x.team === "DC" && x.purseAfter === x.purseBefore - price));
+  assert.equal(demandCell(after, "CSK", pick.srNo).cell, "ineligible");
+});
+
+test("scenario validation rejects impossible events", () => {
+  const c = ctx();
+  const p = c.players.find((x) => x.overseas)!;
+  assert.throws(() => buildState([{ type: "sold", srNo: p.listSrNo, team: "CSK", priceLakh: p.reservePriceLakh - 5 }]), ScenarioError);
+  assert.throws(() => buildState([{ type: "sold", srNo: p.listSrNo, team: "CSK", priceLakh: 999999 }]), ScenarioError);
+  assert.throws(() => buildState([{ type: "sold", srNo: p.listSrNo, team: "CSK", priceLakh: p.reservePriceLakh }, { type: "sold", srNo: p.listSrNo, team: "MI", priceLakh: p.reservePriceLakh }]), ScenarioError);
+  assert.throws(() => buildState([{ type: "sold", srNo: 99999, team: "CSK", priceLakh: 100 }]), ScenarioError);
+});
+
+test("unpresented is never unsold; unsold players return only in accelerated rounds", () => {
+  const p = ctx().players[0];
+  const st = buildState([{ type: "unsold", srNo: p.listSrNo }]);
+  assert.equal(st.status.get(ctx().players[1].listSrNo), "not_presented");
+  assert.equal(available(st, p.listSrNo), false);
+  const acc = buildState([{ type: "unsold", srNo: p.listSrNo }, { type: "phase", phase: "accelerated" }]);
+  assert.equal(available(acc, p.listSrNo), true);
+  const nominatedOther = buildState([{ type: "unsold", srNo: p.listSrNo }, { type: "phase", phase: "accelerated" }, { type: "nominated", srNos: [ctx().players[2].listSrNo] }]);
+  assert.equal(available(nominatedOther, p.listSrNo), false);
+});
+
+test("sets, matrix, roadmap, accelerated shortlist and insights are computed for every franchise", () => {
+  const st = buildState();
+  const sets = setsOverview(st);
+  assert.equal(sets.length, ctx().sets.length);
+  const v = setView(sets[0].code, st)!;
+  for (const r of v.players) assert.equal(Object.keys(r.cells).length, 10);
+  for (const t of TEAMS) {
+    const rm = roadmap(t, st);
+    assert.equal(rm.length, ctx().sets.length);
+    assert.ok(rm.some((s) => s.importance !== "None"), `${t} has no relevant set`);
+    assert.ok(Array.isArray(acceleratedShortlist(t, st)));
+    assert.ok(Array.isArray(insights(st, t)));
+  }
+});
+
+test("playing specialism follows a clear T20 record, otherwise the official category", () => {
+  const reg = getRegistry()!, by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  assert.equal(playingSpecialism(by("Ajay Mandal")), "ALL-ROUNDER");
+  assert.equal(playingSpecialism(by("Jason Smith")), "BATTER");
+  const changed = reg.players.filter((p) => playingSpecialism(p) !== p.specialism).map((p) => p.displayName).sort();
+  assert.deepEqual(changed, ["Ajay Mandal", "Jason Smith", "M Hemanth Reddy"]);
+});

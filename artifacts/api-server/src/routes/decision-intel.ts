@@ -36,6 +36,17 @@ import { altMatchDetail, listAltMatches, simulateAlternate } from "../services/d
 import { buildReplay, chaseCurve, listReplayMatches } from "../services/decision/decision-replay";
 import { buildOppositionMap, profileVenue } from "../services/decision/opposition-map";
 import { buildDewImpact } from "../services/decision/dew-impact";
+import { bowlingCombinations } from "../services/decision/combinations";
+import { bowlingForecast } from "../services/decision/bowling-forecast";
+import { playerDeployment } from "../services/decision/deployment";
+import { matchCaseStudy, seasonReview, seasonsPlayed } from "../services/decision/season-review";
+import { warRoom } from "../services/decision/war-room";
+import { captaincySeason } from "../services/decision/captaincy-season";
+import { playerTactical } from "../services/decision/player-tactical";
+import { gapDiagnosis } from "../services/decision/gap-diagnosis";
+import { brainMap } from "../services/decision/brain-map";
+import { battingOrderPlan } from "../services/decision/batting-order";
+import { isGlobalDbReady } from "../services/scout/db";
 import { buildTeamMatchup } from "../services/decision/team-matchup";
 import { poolGraph } from "../services/decision/player-pool";
 import { compareSquads, squadProfile, squadTeams } from "../services/decision/squad-dna";
@@ -73,6 +84,7 @@ function fail(res: Response, err: unknown): void {
   const known: Record<string, number> = {
     unknown_team: 404, same_team: 400, squad_unavailable: 422, innings_not_found: 404,
     innings_already_over: 422, unknown_bowling_type: 400, unknown_venue: 404,
+    unknown_player: 404, team_or_players_required: 400, unknown_match: 404, team_not_in_match: 400, no_matches: 404,
   };
   if (!known[msg]) logger.error({ errorType: err instanceof Error ? err.name : "Error" }, "Decision request failed");
   res.status(known[msg] ?? 500).json({ error: known[msg] ? msg : "internal_error" });
@@ -421,6 +433,120 @@ router.get("/dugout/squad", (req: Request, res: Response): void => {
   const roster = franchiseSquad(parsed.data.team, parsed.data.season);
   if (!roster) { res.status(404).json({ error: "squad_not_found", detail: "No squad on record for that franchise and season." }); return; }
   res.json(roster);
+});
+
+/* ─── Tactical Playbook: combinations, bowling forecast, deployment ─────────── */
+
+const playerIdSchema = z.coerce.number().int().positive();
+const idList = z.string().max(400).transform((v) => v.split(",").map(Number)).pipe(z.array(playerIdSchema).min(1).max(40));
+
+router.get("/tactical/combinations", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    team: z.string().min(1).max(40).optional(), opponent: z.string().min(1).max(40).optional(),
+    partnership: idList.pipe(z.array(playerIdSchema).length(2)).optional(),
+    seasonFrom: yearSchema.optional(), seasonTo: yearSchema.optional(),
+    phase: z.coerce.number().int().min(0).max(2).optional(),
+    groupBy: z.enum(["bowlers", "archetypes"]).optional(),
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  const { partnership, phase, ...rest } = parsed.data;
+  try {
+    res.json(bowlingCombinations({ ...rest, partnership: partnership as [number, number] | undefined, phase: phase as 0 | 1 | 2 | undefined }));
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/tactical/bowling-forecast", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    team: z.string().min(1).max(40).optional(), players: idList.optional(),
+    seasonFrom: yearSchema.optional(), seasonTo: yearSchema.optional(),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(bowlingForecast(parsed.data)); } catch (err) { fail(res, err); }
+});
+
+router.get("/tactical/deployment/:player", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  if (!isGlobalDbReady()) { res.status(503).json({ error: "global_warehouse_unavailable" }); return; }
+  const parsed = z.object({
+    player: z.string().regex(/^[0-9a-f]{8}$|^\d{1,7}$/), since: z.coerce.number().int().min(2008).max(2100).default(2021),
+  }).safeParse({ ...req.query, player: req.params.player });
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(playerDeployment(parsed.data.player, parsed.data.since)); } catch (err) { fail(res, err); }
+});
+
+/* ─── Tactical Intelligence: season review, war room, captaincy, dossiers, gaps, brain map ─── */
+
+const teamQ = z.string().min(1).max(40);
+const run = (res: Response, fn: () => unknown) => { try { res.json(fn()); } catch (err) { fail(res, err); } };
+
+router.get("/tactical/seasons", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => ({ team: parsed.data.team.toUpperCase(), seasons: seasonsPlayed(parsed.data.team) }));
+});
+
+router.get("/tactical/season-review", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ, season: yearSchema.optional() }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => seasonReview(parsed.data.team, parsed.data.season ?? latest()));
+});
+
+router.get("/tactical/match/:matchId", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ matchId: z.string().regex(/^[0-9A-Za-z_-]{1,40}$/), team: teamQ }).safeParse({ ...req.query, matchId: req.params.matchId });
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => matchCaseStudy(parsed.data.matchId, parsed.data.team));
+});
+
+router.get("/tactical/war-room", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ, opponent: teamQ, seasonFrom: yearSchema.optional(), seasonTo: yearSchema.optional() })
+    .refine((q) => !q.seasonFrom || !q.seasonTo || q.seasonFrom <= q.seasonTo, { message: "seasonFrom after seasonTo" }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => warRoom(parsed.data.team, parsed.data.opponent, parsed.data.seasonFrom, parsed.data.seasonTo));
+});
+
+router.get("/tactical/captaincy", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ, season: yearSchema.optional() }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => captaincySeason(parsed.data.team, parsed.data.season ?? latest()));
+});
+
+router.get("/tactical/player/:player", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  // An IPL id, a Cricsheet id, a scorecard name or a profile page's bio key.
+  const parsed = z.object({ player: z.string().min(1).max(80), since: yearSchema.optional(), until: yearSchema.optional() }).safeParse({ ...req.query, player: req.params.player });
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  const id = resolvePlayerId(parsed.data.player);
+  if (id === null) { res.status(404).json({ error: "unknown_player" }); return; }
+  run(res, () => playerTactical(id, parsed.data.since, parsed.data.until));
+});
+
+router.get("/tactical/gaps", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ, season: yearSchema.optional() }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => gapDiagnosis(parsed.data.team, parsed.data.season ?? latest()));
+});
+
+router.get("/tactical/brain-map", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => brainMap(parsed.data.team));
+});
+
+router.get("/tactical/batting-order", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: teamQ }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  run(res, () => battingOrderPlan(parsed.data.team));
 });
 
 export default router;

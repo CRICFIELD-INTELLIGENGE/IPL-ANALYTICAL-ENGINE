@@ -18,7 +18,7 @@ import { publishedOfficialRoom } from "@/lib/retention-published";
 import { errorText } from "@/lib/discovery-api";
 import { isActive, loadScenarios, newScenario, officialSquadSnapshot, saveScenarios, type ScenarioV2 } from "@/lib/squad-hq-model";
 import { useRoleDna } from "@/components/squad-hq/hq-shared";
-import { useAuctionDigitalTwin, useFranchiseIntelligence, useTacticalDna } from "@/lib/franchise-intelligence-api";
+import { useFranchiseIntelligence, useTacticalDna } from "@/lib/franchise-intelligence-api";
 
 const OverviewTab = lazy(() => import("@/components/squad-hq/tab-overview"));
 const OfficialTab = lazy(() => import("@/components/squad-hq/tab-official"));
@@ -28,10 +28,10 @@ const BuilderTab = lazy(() => import("@/components/squad-hq/tab-builder"));
 
 export const TABS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
-  { id: "official", label: "Official Squad", icon: ShieldCheck },
+  { id: "official", label: "Squad", icon: ShieldCheck },
   { id: "tactical", label: "Tactical Intelligence", icon: BarChart3 },
-  { id: "recruitment", label: "Recruitment Strategy", icon: Search },
-  { id: "builder", label: "My Squad Builder", icon: Wrench },
+  { id: "recruitment", label: "Auction Strategy", icon: Search },
+  { id: "builder", label: "Squad Builder", icon: Wrench },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
 const isTab = (v: string | null): v is TabId => TABS.some((t) => t.id === v);
@@ -93,7 +93,6 @@ export interface TabProps {
   dna: ReturnType<typeof useRoleDna>; scenarios: ScenarioStore; mobile: boolean;
   intelData?: ReturnType<typeof useFranchiseIntelligence>["data"];
   tacticalDna?: ReturnType<typeof useTacticalDna>["data"];
-  digitalTwin?: ReturnType<typeof useAuctionDigitalTwin>["data"];
 }
 
 export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
@@ -110,7 +109,6 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const dna = useRoleDna();
   const intel = useFranchiseIntelligence(team);
   const tactical = useTacticalDna(team);
-  const twin = useAuctionDigitalTwin();
   const pulse = usePulseAuction(2027);
   const scenarios = useScenarioStore(team, officialSquadSnapshot(official.data));
   const theme = TEAM_REGISTRY[team];
@@ -118,7 +116,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const auctionHeld = (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
 
   const switchTeam = (t: TeamCode) => go(`/squad-hq/${t}?tab=${url.tab}`);
-  const props: TabProps = { team, official: official.data, url, setUrl, dna, scenarios, mobile, intelData: intel.data, tacticalDna: tactical.data, digitalTwin: twin.data };
+  const props: TabProps = { team, official: official.data, url, setUrl, dna, scenarios, mobile, intelData: intel.data, tacticalDna: tactical.data };
 
   const content = (
     <div className="squad-hq mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
@@ -137,28 +135,18 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
         </div>
       </nav>
 
-      <Banner team={team} official={official.data} auctionBuys={auctionBuys} />
+      <Banner team={team} official={official.data} auctionBuys={auctionBuys} signatureTactic={intel.data?.team?.signatureTactic} />
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
-      <Link href="/auction" className="group relative flex items-center gap-3 overflow-hidden rounded-[10px] border border-[#1d3456] bg-[#081322] px-4 py-2.5 shadow-[0_6px_24px_#0005]">
-        <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 transition-transform duration-500 group-hover:scale-105" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081322] via-[#081322]/85 to-transparent" />
-        <div className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/10 text-[var(--team-accent)] sm:flex"><Gavel className="h-4 w-4" /></div>
-        <div className="relative min-w-0 flex-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">Auction Arena · </span>
-          <span className="text-[13px] font-bold text-white">Simulate {team}&apos;s IPL 2027 auction within the purse</span>
-        </div>
-        <span className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--team-accent)] px-2.5 py-1.5 text-[11px] font-extrabold uppercase text-[var(--team-ink,#fff)] group-hover:brightness-110">Play now <ArrowRight className="h-3.5 w-3.5" /></span>
-      </Link>
-
       <nav aria-label="Squad HQ sections" className={`sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
-        <div role="tablist" className="flex overflow-x-auto no-scrollbar rounded-[10px] border border-[#1d3456] bg-[#0a1629]/95 p-1 shadow-[0_6px_24px_#0005] backdrop-blur-xl">
-          {TABS.map(({ id, label, icon: Icon }) => {
+        <div role="tablist" className="flex overflow-x-auto no-scrollbar rounded-xl border border-[#1d3456] bg-[#091528]/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+          {TABS.map(({ id, label, icon: Icon }, idx) => {
             const on = url.tab === id;
             return (
               <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: id === "recruitment" ? url.need : undefined }, true)}
-                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md border-b-2 px-3 py-2.5 text-[13px] font-extrabold uppercase tracking-[0.5px] transition-colors ${on ? "border-[var(--team-accent)] bg-[#0d1c33] text-white" : "border-transparent text-[#8fa2bc] hover:bg-[#0d1c33]/60 hover:text-white"}`}>
-                <Icon className={`h-4 w-4 ${on ? "text-[var(--team-accent)]" : ""}`} />{label}
+                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-[12px] font-extrabold uppercase tracking-[0.6px] transition-all ${on ? "bg-[var(--team-accent)] text-[var(--team-ink,#fff)] shadow-[0_4px_14px_rgba(0,0,0,0.35)]" : "text-[#8fa2bc] hover:bg-[#122544]/70 hover:text-white"}`}>
+                <Icon className={`h-4 w-4 ${on ? "" : "text-[var(--team-accent)]/80"}`} />
+                <span>{idx + 1}. {label}</span>
                 {id === "builder" && scenarios.dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="unsaved changes" />}
               </button>
             );
@@ -228,32 +216,41 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
   );
 }
 
-function Banner({ team, official, auctionBuys }: { team: TeamCode; official?: OfficialRoom; auctionBuys: number }) {
+function Banner({ team, official, auctionBuys, signatureTactic }: { team: TeamCode; official?: OfficialRoom; auctionBuys: number; signatureTactic?: string }) {
   const theme = TEAM_REGISTRY[team];
   const active = official?.players.filter(isActive) ?? [];
   const size = active.length + auctionBuys;
   const overseas = active.filter((p) => p.overseas).length;
   const stats = [
-    { icon: Wallet, k: "Purse remaining", v: official ? formatPurse(official.purse.valueLakh) : "—", note: official && official.purse.status !== "verified" ? official.purse.status : undefined },
-    { icon: Users, k: "Squad size", v: official ? `${size} / 25` : "—" },
-    { icon: Layers, k: "Slots open", v: official ? `${Math.max(0, 25 - size)}` : "—" },
-    { icon: Plane, k: "Overseas slots", v: official ? `${official.summary.overseasSlots ?? Math.max(0, 8 - overseas)}` : "—" },
+    { icon: Wallet, k: "Purse Remaining", v: official ? formatPurse(official.purse.valueLakh) : "—", note: official && official.purse.status !== "verified" ? official.purse.status : undefined },
+    { icon: Users, k: "Squad Size", v: official ? `${size} / 25` : "—" },
+    { icon: Layers, k: "Vacancies", v: official ? `${Math.max(0, 25 - size)}` : "—" },
+    { icon: Plane, k: "Overseas Slots", v: official ? `${official.summary.overseasSlots ?? Math.max(0, 8 - overseas)} / 8` : "—" },
   ];
   return (
-    <section aria-label={`${theme.name} summary`} className="relative overflow-hidden rounded-[10px] border border-[#1d3456] border-l-4 p-4 shadow-[0_6px_24px_#0005] sm:p-5"
-      style={{ borderLeftColor: vivid(theme.accent), background: `radial-gradient(120% 140% at 0% 0%, ${theme.accent}26, transparent 55%), linear-gradient(160deg, #0d1c33, #0a1629)` }}>
+    <section aria-label={`${theme.name} summary`} className="relative overflow-hidden rounded-xl border border-[#1d3456] border-l-4 p-4 shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:p-5"
+      style={{ borderLeftColor: vivid(theme.accent), background: `radial-gradient(110% 130% at 0% 0%, ${theme.accent}2e, transparent 58%), linear-gradient(160deg, #0e1e38, #081325)` }}>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
-        <div className="flex items-center gap-4">
-          <TeamLogo team={team} size="w-16 h-16 sm:w-24 sm:h-24" className="drop-shadow-[0_0_18px_rgba(250,204,21,0.25)]" />
+        <div className="flex items-center gap-4 min-w-0 xl:max-w-[460px]">
+          <TeamLogo team={team} size="w-16 h-16 sm:w-20 sm:h-20" className="shrink-0 drop-shadow-[0_0_18px_rgba(250,204,21,0.22)]" />
           <div className="min-w-0">
-            <h2 className="text-2xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">{theme.name}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">
+                Squad HQ · IPL 2027 Pre-Auction
+              </span>
+              <Link href="/auction" className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold text-[#dbe4f0] hover:border-[var(--team-accent)] hover:text-white">
+                <Gavel className="h-3 w-3 text-[var(--team-accent)]" /> Auction Arena
+              </Link>
+            </div>
+            <h2 className="mt-1.5 text-2xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">{theme.name}</h2>
+            {signatureTactic && <p className="mt-1.5 truncate text-[12px] text-[#9fb2cc]">{signatureTactic}</p>}
           </div>
         </div>
         <dl className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
           {stats.map(({ icon: Icon, k, v, note }) => (
-            <div key={k} className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-3 py-2.5 text-center">
-              <dt className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><Icon className="h-5 w-5 shrink-0 text-[var(--team-accent)]" />{k}{note && <span className="text-amber-300">· {note}</span>}</dt>
-              <dd className="mt-1 text-[22px] font-extrabold leading-none tabular-nums sm:text-[26px]">{v}</dd>
+            <div key={k} className="rounded-xl border border-[#233c60] bg-[#071222]/75 px-3.5 py-2.5 text-center backdrop-blur">
+              <dt className="flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9fb2cc]"><Icon className="h-4 w-4 shrink-0 text-[var(--team-accent)]" />{k}{note && <span className="text-amber-300">· {note}</span>}</dt>
+              <dd className="mt-1 text-[22px] font-black leading-none tabular-nums text-white sm:text-[26px]">{v}</dd>
             </div>
           ))}
         </dl>

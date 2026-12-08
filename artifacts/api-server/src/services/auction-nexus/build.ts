@@ -5,6 +5,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { officialRoom } from "../retention/official";
+import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
+import { parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
 
 const MEGA = new Set([2014, 2018, 2022, 2025]);
@@ -13,10 +15,10 @@ const TEAM_ALIASES: Record<string, TeamCode> = {
   "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Kings XI Punjab": "PBKS",
   "Royal Challengers Bangalore": "RCB", "Royal Challengers Bengaluru": "RCB", "Rajasthan Royals": "RR", "Sunrisers Hyderabad": "SRH",
 };
-type Sold = { season: number; player: string; team: TeamCode | null; country: string | null; capped: boolean; base: number; sold: number };
+export type Sold = { season: number; player: string; team: TeamCode | null; country: string | null; capped: boolean; base: number; sold: number };
 
 function dataDir() { return path.dirname(registryPath()); }
-function history(): Sold[] {
+export function history(): Sold[] {
   const fp = path.join(dataDir(), "..", "player-auctions.json");
   const rows = JSON.parse(fs.readFileSync(fp, "utf8")) as { season: number; player: string; teamCanonical: string; country: string | null; category: string | null; soldLakh: number | null; baseLakh: number | null }[];
   return rows.filter((r) => r.soldLakh && r.baseLakh).map((r) => ({ season: r.season, player: r.player, team: TEAM_ALIASES[r.teamCanonical] ?? null, country: r.country, capped: r.category === "Capped", base: r.baseLakh!, sold: r.soldLakh! }));
@@ -25,15 +27,15 @@ function history(): Sold[] {
 // ---- Price prior: sold price / reserve, by reserve band, capped status and nationality -------------
 const band = (b: number) => (b <= 30 ? "30" : b < 100 ? "40-75" : b < 200 ? "100-150" : "200");
 const cellKey = (b: number, capped: boolean, overseas: boolean) => `${band(b)}|${capped ? "C" : "U"}|${overseas ? "O" : "I"}`;
-const q = (a: number[], p: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
+export const q = (a: number[], p: number) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * p; const lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
 type Cells = Map<string, number[]>;
-function fitCells(rows: Sold[]): Cells {
+export function fitCells(rows: Sold[]): Cells {
   const m: Cells = new Map();
   for (const r of rows) { const k = cellKey(r.base, r.capped, !!r.country && r.country !== "India"); (m.get(k) ?? m.set(k, []).get(k)!).push(Math.log(r.sold / r.base)); }
   return m;
 }
 /** Log-multipliers for a cell; falls back to the reserve band alone when the cell is thin. */
-function cellLogs(cells: Cells, b: number, capped: boolean, overseas: boolean) {
+export function cellLogs(cells: Cells, b: number, capped: boolean, overseas: boolean) {
   const own = cells.get(cellKey(b, capped, overseas)) ?? [];
   if (own.length >= 8) return own;
   return [...cells.entries()].filter(([k]) => k.startsWith(band(b) + "|")).flatMap(([, v]) => v);
@@ -92,6 +94,8 @@ export function buildInputs() {
   if (!reg) throw new Error("Auction registry missing");
   const rows = history();
   const cells = fitCells(rows.filter((r) => r.season <= 2026)); // everything before the 2027 auction
+  // The franchise mandates Squad HQ plans against: agents want their credible fits while the mandate is open.
+  const reqs = (intelJson as unknown as { teams: { team: string; mandates: Mandate[] }[] }).teams.filter((t) => (TEAMS as readonly string[]).includes(t.team)).flatMap((t) => t.mandates.map((m) => parseMandate(m, t.team)));
   const lots: Lot[] = reg.players.map((p: RegistryPlayer) => {
     const mv = modelValuation(p);
     const logs = cellLogs(cells, p.reservePriceLakh, p.cappedStatus === "Capped", p.overseas);
@@ -100,7 +104,9 @@ export function buildInputs() {
       : { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const };
     const fit: Lot["fit"] = {};
     for (const f of p.fit?.teams ?? []) if ((TEAMS as readonly string[]).includes(f.team)) fit[f.team as TeamCode] = { rpm: f.runsPerMatch, enters: f.entersBestSide };
-    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, _source: prior.source } as Lot & { _source: "model" | "history" };
+    const mandate: NonNullable<Lot["mandate"]> = {};
+    for (const q of reqs) { const s = suitability(p, q); if (s && s.score >= 50) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((s.score / 100) * PRIO_W[q.priority]).toFixed(3) }); }
+    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" };
   });
   const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
   // Target depth per role = the league median of last season's count (retained + departed) in that role.
@@ -108,7 +114,7 @@ export function buildInputs() {
   const target = Object.fromEntries(roles.map((g) => [g, Math.round(q(rooms.map(({ r }) => { const n = r.needs.find((x) => x.role === g); return n ? n.remaining + n.departures : 0; }), 0.5))]));
   const teams: TeamStart[] = rooms.map(({ t, r }) => {
     if (r.purse.valueLakh == null) throw new Error(`${t} purse not verified`);
-    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])) };
+    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])), mandates: reqs.filter((q) => q.team === t).map((q) => q.mandateId) };
   });
   return { reg, rows, lots, teams, target, roles };
 }

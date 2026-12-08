@@ -24,6 +24,22 @@ import {
   RUNS_CONCEDED_SQL,
 } from "./db";
 import { buildBioLookup, normalizeName, type Bio, type BioLookup } from "../player-bio-lookup";
+import { isGlobalDbReady, queryAll as globalAll } from "../scout/db";
+
+/** Batting hand and bowling style the global warehouse links to a Cricsheet id (IPL bios, auction lists, profiles). */
+function globalAttributes(): Map<string, { hand?: string; style?: string }> {
+  const out = new Map<string, { hand?: string; style?: string }>();
+  if (!isGlobalDbReady()) return out;
+  try {
+    for (const r of globalAll<{ cid: string; attribute: string; value: string }>(
+      "SELECT p.cricsheet_id cid, a.attribute, a.value FROM player_attributes a JOIN players p ON p.player_key = a.player_key WHERE a.attribute IN ('batting_hand','bowling_style') AND a.value <> ''")) {
+      const e = out.get(r.cid) ?? {};
+      if (r.attribute === "batting_hand") e.hand ??= r.value; else e.style ??= r.value;
+      out.set(r.cid, e);
+    }
+  } catch { /* the attribute table is optional */ }
+  return out;
+}
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -344,6 +360,7 @@ function loadSpeedTypes(): Map<number, BowlingType> {
 }
 
 let metaCache: Map<number, PlayerMeta> | null = null;
+let globalAttrs: Map<string, { hand?: string; style?: string }> | null = null;
 
 export function getPlayerMeta(): Map<number, PlayerMeta> {
   if (metaCache) return metaCache;
@@ -397,7 +414,8 @@ export function getPlayerMeta(): Map<number, PlayerMeta> {
       || bioText(bio?.fieldPos) === "Wicketkeeper"
       || auExact?.specialism === "WICKETKEEPER";
 
-    const batSrc = (bioText(bio?.batStyle) || bioText(csvRec?.batStyle) || auExact?.batHand || "").toLowerCase();
+    const ga = p.cricsheet_id ? (globalAttrs ??= globalAttributes()).get(p.cricsheet_id) : undefined;
+    const batSrc = (bioText(bio?.batStyle) || bioText(csvRec?.batStyle) || auExact?.batHand || ga?.hand || "").toLowerCase();
     const battingHand = batSrc.startsWith("l") ? "L" : batSrc.startsWith("r") ? "R" : null;
     const bowlingStyle =
       bioText(bio?.bowlStyle)
@@ -405,6 +423,7 @@ export function getPlayerMeta(): Map<number, PlayerMeta> {
       || auExact?.bowlStyle
       || VERIFIED_BOWLING_STYLES[(fullName ?? p.name).toLowerCase()]
       || VERIFIED_BOWLING_STYLES[p.name.toLowerCase()]
+      || ga?.style
       || null;
 
     out.set(p.player_id, {
@@ -422,6 +441,7 @@ export function getPlayerMeta(): Map<number, PlayerMeta> {
     });
   }
   metaCache = out;
+  globalAttrs = null;
   return out;
 }
 

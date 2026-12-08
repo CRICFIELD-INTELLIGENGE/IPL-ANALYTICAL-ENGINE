@@ -112,16 +112,43 @@ export function resolvePlayerId(key: string): number | null {
     const viaBio = queryAll<{ player_id: number }>("SELECT player_id FROM players WHERE cricsheet_id = ? LIMIT 1", cid)[0];
     if (viaBio) return viaBio.player_id;
   }
-  if (!key.includes("-")) return null;
   const flat = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const want = flat(key);
-  const hits = [...getPlayerMeta().values()].filter((m) => flat(m.name) === want || (m.fullName !== null && flat(m.fullName) === want));
+  const want = flat(key.split("|")[0]);
+  const metas = [...getPlayerMeta().values()];
+  let hits = metas.filter((m) => flat(m.name) === want || (m.fullName !== null && flat(m.fullName) === want));
+  // Squad names vs scorecard names: "Dasun Shanaka" ⊂ "Madagamagamage Dasun Shanaka", "Varun Chakaravarthy" ≈
+  // "Varun Chakravarthy Vinod", "Smaran Ravichandran" = "R Smaran" (initials + surname).
+  if (!hits.length) hits = metas.filter((m) => nameMatches(want, flat(m.name), m.fullName ? flat(m.fullName) : null));
   if (hits.length === 1) return hits[0].playerId;
   // A 2026 squad stub (cricsheet_id "json:N", no IPL appearance) can carry the full name of a registered player it
   // duplicates ("Wanindu Hasaranga" = PWH de Silva). One registered hit plus stubs resolves to the registered player.
   const stubs = new Set(queryAll<{ player_id: number }>("SELECT player_id FROM players WHERE cricsheet_id LIKE 'json:%'").map((r) => r.player_id));
   const registered = hits.filter((m) => !stubs.has(m.playerId));
   return hits.length > 1 && registered.length === 1 ? registered[0].playerId : null;
+}
+
+const tokenEq = (a: string, b: string) => a === b || (a.length >= 6 && b.length >= 6 && editDistance1(a, b));
+function editDistance1(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+/** Every wanted token appears in the full name, or the scorecard name is initials + a wanted surname. */
+export function nameMatches(want: string, name: string, fullName: string | null): boolean {
+  const w = want.split(" ").filter(Boolean);
+  if (w.length < 2) return false;
+  if (fullName) { const f = fullName.split(" "); if (w.every((t) => f.some((x) => tokenEq(t, x)))) return true; }
+  const n = name.split(" ");
+  if (n.length === 2 && /^[a-z]{1,3}$/.test(n[0])) {
+    const sur = n[1], rest = w.filter((t) => !tokenEq(t, sur));
+    return rest.length === w.length - 1 && rest.length > 0 && rest.every((t) => n[0].includes(t[0])) && n[0].length <= rest.length;
+  }
+  return false;
 }
 
 export interface PlayerSearchHit {
