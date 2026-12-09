@@ -7,3 +7,13 @@ artifacts/ipl-analytics/node_modules
 artifacts/api-server/node_modules
 artifacts/api-server/dist
 *.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.bak
+ipl_csv
+image players
+attached_assets
+data-release
+data/platform.sqlite*
