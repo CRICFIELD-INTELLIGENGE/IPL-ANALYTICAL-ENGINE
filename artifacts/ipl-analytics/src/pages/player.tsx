@@ -13,7 +13,7 @@ import {
   PlayerIntelligenceHub,
   HeadToHeadGroundVisual,
 } from "@/components/player-intelligence-sections";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useRoute, Link, Redirect } from "wouter";
 import { useTheme } from "@/lib/theme";
 import { motion } from "framer-motion";
@@ -179,6 +179,15 @@ export default function PlayerProfilePage() {
   // friendlier form is known.
   const displayNames = usePlayerDisplayNames();
   const profileName = bio ? resolveProfileName(bio, playerKey, displayNames, identityIndex.data) : "";
+
+  // Match the title the build writes into this page's HTML (vite.config.ts), so the readable name
+  // ("Virat Kohli") stays once the app loads instead of the slug-based route title ("V Kohli").
+  useEffect(() => {
+    if (!profileName) return;
+    const title = `${profileName}: IPL Stats & Career Record | CricField`;
+    document.title = title;
+    for (const sel of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) document.head.querySelector(sel)?.setAttribute("content", title);
+  }, [profileName]);
 
   /**
    * This player's captaincy record, if they ever led a side.
