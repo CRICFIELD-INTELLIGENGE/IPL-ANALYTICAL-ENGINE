@@ -2,20 +2,33 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Activity, ArrowRight, Target } from "lucide-react";
 import { usePlayerDna } from "@/lib/franchise-intelligence-api";
+import { sumSeasons, type Entry } from "@/lib/season-dna";
 import { strategyHref } from "@/lib/squad-hq-model";
+
+// Defunct sides (Deccan Chargers, Pune, Kochi, Gujarat Lions) have no Squad HQ page.
+const FRANCHISES = new Set(["CSK", "MI", "RCB", "KKR", "SRH", "RR", "DC", "GT", "LSG", "PBKS"]);
 
 export function PlayerSeasonDnaCard({ playerName }: { playerName?: string }) {
   const { data, isLoading } = usePlayerDna(playerName);
-  const [windowKey, setWindowKey] = useState<"2026" | "2025_2026">("2026");
+  const [mode, setMode] = useState<"one" | "all" | "range">("one");
+  const [one, setOne] = useState<number | null>(null);
+  const [range, setRange] = useState<[number | null, number | null]>([null, null]);
 
   if (isLoading || !data) return null;
-  const entries = data.seasons[windowKey] ?? [];
-  const fallbackEntries = entries.length ? entries : data.seasons["2025_2026"] ?? [];
-  const hasAnything = fallbackEntries.length > 0 || data.departures.length > 0 || Boolean(data.auctionProfile);
+  const rows = data.history ?? [];
+  const years = [...new Set(rows.map((r) => r[0]))].sort((a, b) => a - b);
+  const first = years[0], last = years[years.length - 1];
+  const pick = one ?? last;
+  const lo = Math.min(range[0] ?? first, range[1] ?? last), hi = Math.max(range[0] ?? first, range[1] ?? last);
+  const [from, to] = mode === "all" ? [first, last] : mode === "one" ? [pick, pick] : [lo, hi];
+  // No ball-by-ball IPL history (not debuted, or name not matched): keep the 2026 window the card always had.
+  const activeEntries: Entry[] = years.length ? sumSeasons(rows, from, to) : (data.seasons["2026"]?.length ? data.seasons["2026"] : data.seasons["2025_2026"] ?? []);
+  const hasAnything = activeEntries.length > 0 || data.departures.length > 0 || Boolean(data.auctionProfile);
   if (!hasAnything) return null;
-
-  const activeEntries = entries.length ? entries : fallbackEntries;
-  const activeLabel = entries.length && windowKey === "2026" ? "2026 Season" : "2025–2026 Cycle";
+  const activeLabel = !years.length ? "2026 Season" : from === to ? `${from} Season` : mode === "all" ? `All seasons ${from}–${to}` : `${from}–${to}`;
+  const played = years.filter((y) => y >= from && y <= to).length;
+  const btn = (on: boolean) => `rounded-[6px] border px-2.5 py-1 text-xs font-semibold transition-colors ${on ? "border-lime-400/60 bg-lime-400/15 text-lime-200" : "border-[#173140] bg-[#04111b] text-white/65 hover:text-white"}`;
+  const sel = "rounded-[6px] border border-[#173140] bg-[#04111b] px-2 py-1 text-xs text-white";
 
   return (
     <section
@@ -29,31 +42,32 @@ export function PlayerSeasonDnaCard({ playerName }: { playerName?: string }) {
             Season Tactical DNA &amp; Deployment ({activeLabel})
           </div>
           <p className="text-[11px] text-white/60 mt-0.5">
-            Computed from {data.sourceDb} · mapped to Squad HQ &amp; 2027 Auction Intelligence
+            {years.length ? `IPL ball-by-ball · ${played} season${played === 1 ? "" : "s"} played in this window` : `Computed from ${data.sourceDb}`} · mapped to Squad HQ &amp; 2027 Auction Intelligence
           </p>
         </div>
-        <div className="flex gap-1.5" role="group" aria-label="Season DNA window">
-          {(
-            [
-              ["2026", "2026"],
-              ["2025_2026", "2025–2026"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setWindowKey(k)}
-              aria-pressed={windowKey === k}
-              className={`rounded-[6px] border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                windowKey === k
-                  ? "border-lime-400/60 bg-lime-400/15 text-lime-200"
-                  : "border-[#173140] bg-[#04111b] text-white/65 hover:text-white"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {years.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Season DNA window">
+            <button type="button" className={btn(mode === "one")} aria-pressed={mode === "one"} onClick={() => setMode("one")}>Season</button>
+            <button type="button" className={btn(mode === "range")} aria-pressed={mode === "range"} onClick={() => setMode("range")}>Range</button>
+            <button type="button" className={btn(mode === "all")} aria-pressed={mode === "all"} onClick={() => setMode("all")}>All seasons</button>
+            {mode === "one" && (
+              <select aria-label="Season" className={sel} value={pick} onChange={(e) => setOne(Number(e.target.value))}>
+                {[...years].reverse().map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
+            )}
+            {mode === "range" && (
+              <>
+                <select aria-label="From season" className={sel} value={lo} onChange={(e) => setRange([Number(e.target.value), range[1]])}>
+                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <span className="text-xs text-white/50">to</span>
+                <select aria-label="To season" className={sel} value={hi} onChange={(e) => setRange([range[0], Number(e.target.value)])}>
+                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {activeEntries.length > 0 && (
@@ -62,12 +76,12 @@ export function PlayerSeasonDnaCard({ playerName }: { playerName?: string }) {
             <div key={e.team} className="rounded-[9px] border border-white/10 bg-white/[0.02] p-3.5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white">Franchise Deployment · {e.team}</span>
-                <Link
+                {FRANCHISES.has(e.team) && <Link
                   href={`/squad-hq/${e.team}?tab=overview`}
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:underline"
                 >
                   Open {e.team} Squad HQ <ArrowRight className="w-3 h-3" />
-                </Link>
+                </Link>}
               </div>
 
               {e.batting && (

@@ -314,7 +314,11 @@ export interface PlayerDnaResponse {
   seasons: Record<"2026" | "2025_2026", { team: string; batting: BatterDeployment | null; bowling: BowlerDeployment | null }[]>;
   departures: { team: string; impact: DepartureImpactItem }[];
   auctionProfile: TwinPlayer | null;
+  /** [year, team, bat, bowl] raw sums per IPL season and team; see scripts/compute-player-season-dna.py for the column order. */
+  history?: SeasonDnaRow[];
+  historySource?: string;
 }
+export type SeasonDnaRow = [number, string, number[] | null, (number | number[])[] | null];
 
 export function usePlayerDna(name?: string) {
   return useQuery<PlayerDnaResponse>({

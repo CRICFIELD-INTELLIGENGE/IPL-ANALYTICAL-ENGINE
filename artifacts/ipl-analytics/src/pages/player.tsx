@@ -42,6 +42,7 @@ import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName 
 import { BatterLens } from "@/components/batter-lens";
 import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
 import { NoIndex } from "@/pages/not-found";
+import { RegistryProfileCard, registryNumberForSlug } from "@/components/player/registry-profile-card";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
   usePlayerSeasonStats, useSquadsBySeason, usePlayerDisplayNames, useCaptains, usePlayerLatestTeams,
@@ -809,6 +810,9 @@ export default function PlayerProfilePage() {
 
   if (playerBios.isError || !bio) {
     if (scoutParams?.id) return <ScoutPlayerPage />;
+    // No IPL profile yet: a 2027 auction player gets a basic card from the registry instead of "not found".
+    const listNo = params?.slug ? registryNumberForSlug(params.slug) : null;
+    if (listNo != null) return <Layout><RegistryProfileCard listSrNo={listNo} /></Layout>;
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
@@ -1302,7 +1306,7 @@ export default function PlayerProfilePage() {
               }`}
             >
               <Crosshair className="w-3.5 h-3.5" />
-              <span>Batter Lens</span>
+              <span>Batter Lens &amp; Dossier</span>
             </button>
             <button
               onClick={() => setActiveSubTab("intelligence")}
@@ -1737,7 +1741,6 @@ export default function PlayerProfilePage() {
                     </div>
                   )}
                 </GlassCard>
-                <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
               </>
             )}
 
@@ -1759,13 +1762,15 @@ export default function PlayerProfilePage() {
                 bio={bio}
                 playerImages={playerImages.data}
               />
-              <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
               </>
             )}
 
             {/* METRICS SUB-TAB */}
             {activeSubTab === "metrics" && (
               <>
+                <div className="lg:col-span-3 min-w-0">
+                  <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
+                </div>
                 {/* Radar Chart phase performance */}
                 <GlassCard className="p-5 flex flex-col justify-between">
                   <div className="mb-4">
@@ -1871,6 +1876,7 @@ export default function PlayerProfilePage() {
             {activeSubTab === "lens" && (
               <div className="lg:col-span-3 min-w-0">
                 <BatterLens names={[bio?.playerName, bio?.fullName]} />
+                {playerKey && <div className="mt-4"><PlayerDossier playerKey={playerKey} /></div>}
               </div>
             )}
 
@@ -2326,7 +2332,6 @@ export default function PlayerProfilePage() {
               </div>
             )}
         </motion.div>
-        {playerKey && <PlayerDossier playerKey={playerKey} />}
       </div>
 
       {bio && (
