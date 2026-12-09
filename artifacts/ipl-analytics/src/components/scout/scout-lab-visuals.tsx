@@ -113,7 +113,7 @@ export function FormPulse({ series, bowler }: { series: ScoutRow["last10Series"]
 /** FFI against price (log scale). Hollow = reserve price (no validated model price for this player). */
 export function ValueFitScatter({ rows, onPick, selected }: { rows: ScoutRow[]; onPick: (sr: number) => void; selected?: number }) {
   const pts = rows.filter((r) => r.ffi.score != null);
-  const price = (r: ScoutRow) => r.price.modelLakh ?? r.price.reserveLakh;
+  const price = (r: ScoutRow) => r.price.marketLakh ?? r.price.reserveLakh;
   const lo = Math.log(20), hi = Math.log(Math.max(2500, ...pts.map(price)));
   const W = 520, Hh = 220, x = (r: ScoutRow) => 30 + ((Math.log(price(r)) - lo) / (hi - lo)) * (W - 40), y = (r: ScoutRow) => Hh - 20 - ((r.ffi.score ?? 0) / 100) * (Hh - 30);
   return (
@@ -124,7 +124,7 @@ export function ValueFitScatter({ rows, onPick, selected }: { rows: ScoutRow[]; 
         {[0, 50, 100].map((v) => <text key={v} x={4} y={Hh - 20 - (v / 100) * (Hh - 30) + 3} fontSize="9" fill="#64748b">{v}</text>)}
         {pts.map((r) => (
           <circle key={r.listSrNo} cx={x(r)} cy={y(r)} r={r.listSrNo === selected ? 6 : 4} onClick={() => onPick(r.listSrNo)} className="cursor-pointer"
-            fill={r.price.basis === "model" ? "#22d3ee" : "transparent"} stroke={r.ffi.status === "full" ? "#22d3ee" : "#94a3b8"} strokeWidth={1.5} strokeDasharray={r.ffi.status === "full" ? undefined : "2 2"}>
+            fill={r.price.basis === "market" ? "#22d3ee" : "transparent"} stroke={r.ffi.status === "full" ? "#22d3ee" : "#94a3b8"} strokeWidth={1.5} strokeDasharray={r.ffi.status === "full" ? undefined : "2 2"}>
             <title>{`${r.name}: FFI ${r.ffi.score} (${r.ffi.status}), ${crore(price(r))} ${r.price.basis}`}</title>
           </circle>))}
       </svg>

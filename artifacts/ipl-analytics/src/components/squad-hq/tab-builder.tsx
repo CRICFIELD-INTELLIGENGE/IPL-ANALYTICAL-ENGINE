@@ -205,8 +205,8 @@ function PoolPanel({ team, rows, error, s, ctx, set }: { team: string; rows?: Sc
         {list.slice(0, limit).map((r) => (
           <li key={r.listSrNo} className="rounded-lg border border-white/10 bg-black/20 px-2.5 py-1.5 text-[12px]">
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1"><strong className="block truncate">{r.name}</strong><span className="text-[10px] text-white/50">{r.setCode} · {r.role}{r.overseas ? " · OS" : ""} · reserve {crore(r.price.reserveLakh)}{r.price.modelLakh != null ? ` · model ${crore(r.price.modelLakh)}` : ""} · FFI {r.ffi.score ?? "—"}</span></span>
-              {pricing?.sr !== r.listSrNo && <button type="button" className={btn} aria-label={`Add ${r.name}`} onClick={() => setPricing({ sr: r.listSrNo, value: String(Math.max(r.price.reserveLakh, Math.round(r.price.modelLakh ?? 0)) / 100), err: null })}><Plus className="h-3 w-3" /></button>}
+              <span className="min-w-0 flex-1"><strong className="block truncate">{r.name}</strong><span className="text-[10px] text-white/50">{r.setCode} · {r.role}{r.overseas ? " · OS" : ""} · reserve {crore(r.price.reserveLakh)}{r.price.marketLakh != null ? ` · market ${crore(r.price.marketLakh)}` : ""} · FFI {r.ffi.score ?? "—"}</span></span>
+              {pricing?.sr !== r.listSrNo && <button type="button" className={btn} aria-label={`Add ${r.name}`} onClick={() => setPricing({ sr: r.listSrNo, value: String(Math.max(r.price.reserveLakh, Math.round(r.price.marketLakh ?? 0)) / 100), err: null })}><Plus className="h-3 w-3" /></button>}
             </div>
             {pricing?.sr === r.listSrNo && (
               <form className="mt-1.5 flex flex-wrap items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); confirm(r); }}>

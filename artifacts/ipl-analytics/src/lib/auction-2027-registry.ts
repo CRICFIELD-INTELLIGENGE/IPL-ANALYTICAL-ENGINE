@@ -43,6 +43,11 @@ export interface Dossier {
   meta: RegistryMeta;
   auction: RegistryRow["auction"];
   valuation: { modelVersion: string | null; label: string; marketLakh: number; lowLakh: number; highLakh: number } | null;
+  /** The shared auction-market estimate (Auction Nexus): the same figures Strategy, Scout Lab and Nexus show. */
+  market: {
+    p10: number; p50: number; p90: number; sold: number | null; source: "forecast" | "reserve"; salaryCapLakh: number | null;
+    editorial: { label: string; researchDate: string; expectedLowLakh: number | null; expectedHighLakh: number | null; upperLakh: number } | null;
+  };
   player: {
     listSrNo: number; setNo: number; setCode: string; displayName: string; country: string; stateAssociation: string | null; dob: string | null; age: number | null;
     specialism: string; battingHand: string | null; bowlingStyle: string | null; testCaps: number | null; odiCaps: number | null; t20Caps: number | null; iplCaps: number | null;

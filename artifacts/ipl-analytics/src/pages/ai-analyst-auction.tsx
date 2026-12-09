@@ -2,9 +2,9 @@
  * AUCTION WAR ROOM — Decision Intelligence OS, Phase 4 (Intelligence)
  * ─────────────────────────────────────────────────────────────────────────────
  * Two boards, each built only from data available at the time:
- *   • Next auction — the shared Player Intelligence model: expected price with
- *     an 80% range, a performance-against-price rank read and franchise fit.
- *     These are the same numbers shown on player profiles and in Scout Lab.
+ *   • Next auction — expected price and 80% range from the shared Auction Nexus market
+ *     estimate, plus the Player Intelligence performance-against-price rank read and fit.
+ *     The price and range match Auction Strategy, Scout Lab and Auction Nexus.
  *   • 2026 auction backtest — the real 369-player list valued on data to
  *     2025, checked against what each player sold for and delivered, using the
  *     earlier comparable-sales benchmark.

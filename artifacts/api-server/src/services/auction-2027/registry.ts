@@ -9,6 +9,7 @@ import path from "node:path";
 import { getProjectRoot } from "../decision/db";
 import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
+import { marketFor } from "../auction-nexus/market";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
@@ -162,9 +163,10 @@ export function compactRow(p: RegistryPlayer) {
     last10: w ? { matches: w.last10.matches, runs: w.last10.batting.runs, strikeRate: w.last10.batting.strikeRate, wickets: w.last10.bowling.wickets, economy: w.last10.bowling.economy } : null,
     season1Matches: w?.season1.matches ?? null,
     pressure: pr ? { batting: q(pr.batting), bowling: q(pr.bowling) } : null,
-    expectedLakh: modelValuation(p)?.marketLakh ?? null,
+    // Shared market estimate (Auction Nexus), the same figure every auction page shows.
+    expectedLakh: (() => { const m = marketFor(p); return m.source === "forecast" ? m.p50 : null; })(),
     jobs: p.role?.jobs ?? null,
-    soldLikelihood: p.fit?.soldLikelihood ?? null,
+    soldLikelihood: marketFor(p).sold,
     fitTop: p.fit ? p.fit.teams.filter((t) => t.runsPerMatch > 0).slice(0, 3).map((t) => ({ team: t.team, runsPerMatch: t.runsPerMatch })) : null,
     last10Series: formOf(p)?.log.map((m) => ({ runs: m.batting?.runs ?? null, wickets: m.bowling ? m.bowling.wickets : null, outcome: m.outcome ?? null })) ?? null,
   };
@@ -240,5 +242,5 @@ export function dossier(srNo: number) {
   const r = getRegistry();
   const p = r?.players.find((x) => x.listSrNo === srNo);
   if (!r || !p) return null;
-  return { meta: meta(r), player: p, valuation: modelValuation(p) };
+  return { meta: meta(r), player: p, valuation: modelValuation(p), market: marketFor(p) };
 }

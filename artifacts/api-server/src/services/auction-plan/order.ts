@@ -7,6 +7,7 @@ import { registryPath } from "../auction-2027/registry";
 import { buildInputs, readObserved, simulate } from "../auction-nexus/build";
 import { DEFAULT_CONFIG, type Config } from "../auction-nexus/engine";
 import { ScenarioError, buildState, ctx, teamPlan, validation, type Team } from "./plan";
+import { calibrate, purseCap } from "../auction-nexus/market";
 
 export interface OrderInput { team: Team; setOrder?: string[]; early?: number[]; late?: number[]; runs?: number }
 type Sim = ReturnType<typeof simulate>;
@@ -39,10 +40,10 @@ function run(cfg: Partial<Config>, runs: number): Lite {
   return s;
 }
 
-const widen = (p50: number, lo: number, hi: number, reserve: number) => {
-  const k = validation().widen;
-  const cap = Math.max(...(inputs?.v.teams ?? []).map((t) => t.purse - DEFAULT_CONFIG.minBid * Math.max(0, DEFAULT_CONFIG.maxSquad - t.squad - 1)));
-  return { low: Math.max(reserve, Math.round(p50 * (lo / p50) ** k)), high: Math.min(cap, Math.round(p50 * (hi / p50) ** k)) };
+const widen = (p50: number, lo: number | null, hi: number | null, reserve: number) => {
+  const cap = purseCap((inputs?.v.teams ?? []).map((t) => ({ purseLakh: t.purse, slots: DEFAULT_CONFIG.maxSquad - t.squad })));
+  const c = calibrate(p50, lo, hi, reserve, validation().widen, cap);
+  return { low: c.p10, high: c.p90 };
 };
 
 export function orderScenario(input: OrderInput) {

@@ -31,7 +31,7 @@ export interface ScoutRow extends RegistryRow {
   identityClass: IdentityClass; ffi: { score: number | null; status: FfiStatus; parts: Record<"need" | "impact" | "form" | "pressure", number | null> };
   feasibility: "feasible" | "blocked" | "unverified"; formScore: number | null; pressureScore: number | null;
   windows: Record<"last5" | "last10" | "last20" | "days180" | "career", Win>;
-  price: { reserveLakh: number; modelLakh: number | null; lastPaid: { season: number; team: string; paidLakh: number } | null; basis: "model" | "reserve" };
+  price: { reserveLakh: number; marketLakh: number | null; lastPaid: { season: number; team: string; paidLakh: number } | null; basis: "market" | "reserve" };
   valuePerCr: number | null;
 }
 export interface CandidatePage { version: string; team: Team; total: number; page: number; pageSize: number; pages: number; rows: ScoutRow[] }
@@ -46,7 +46,7 @@ export interface ScoutDossier {
     history: { season: number; team: string; paidLakh: number; predictedLakh: number }[]; validation: Overview["method"]["priceValidation"] };
   alternatives: { listSrNo: number; name: string; setCode: string; ffi: number; ffiStatus: FfiStatus; price: { lakh: number; basis: string }; cheaper: boolean }[];
 }
-export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number | null; ffiStatus: FfiStatus; priceLakh: number; priceBasis: "model" | "reserve"; feasibility: string }
+export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number | null; ffiStatus: FfiStatus; priceLakh: number; priceBasis: "market" | "reserve"; feasibility: string }
 export interface Strategy { version: string; team: TeamState; plans: { mandateId: string; need: string; priority: string; deployment: string; planA: Target[]; planB: Target[]; planC: Target[] }[]; totals: Record<"planA" | "planB" | "planC", number>; sets: SetInfo[]; note: string }
 export interface Heatmap { version: string; teams: Team[]; rows: { listSrNo: number; name: string; setCode: string; role: string; cells: ([number, number] | null)[] }[] }
 

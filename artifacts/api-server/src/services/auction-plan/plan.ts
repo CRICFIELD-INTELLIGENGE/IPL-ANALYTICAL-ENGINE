@@ -34,7 +34,9 @@ const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1 } as const;
 export const PRIMARY_CAP: Record<Strategy, number> = { balanced: 0.75, "premium-first": 0.85, "value-first": 0.55, specialist: 0.75, youth: 0.65, overseas: 0.75, "indian-core": 0.75 };
 
 // ---- inputs ---------------------------------------------------------------------------------------
-export interface Market { p10: number; p50: number; p90: number; sold: number | null; bidders: number | null; war: number | null; buyers: { team: string; share: number }[]; early: number | null; late: number | null; sensitivity: number | null; source: "forecast" | "reserve" }
+// The market estimate is the shared one (Auction Nexus, Scout Lab, valuation pages read the same).
+import { marketFor, type Market } from "../auction-nexus/market";
+export type { Market };
 type NexusTeam = { team: Team; purseLakh: number; squad: number; overseas: number; slots: number; overseasSlots: number };
 type NexusPlayer = { id: number; sold: number; price: { p10: number | null; p50: number | null; p90: number | null } | null; buyers: { team: string; share: number }[]; bidders: number; war: number; order?: { earlyPrice: number | null; latePrice: number | null }; orderSensitivity: number | null };
 
@@ -59,25 +61,10 @@ export function validation() {
   if (!gateCache || gateCache.mtime !== mtime) {
     const raw = mtime ? (JSON.parse(fs.readFileSync(fp, "utf8")) as { gates: Gates; range: { widen: number } }) : null;
     gateCache = { mtime, gates: raw?.gates ?? { saleChance: false, pricePoint: false, priceRange: false, likelyBuyer: false, teamSpendRange: false }, widen: raw?.range.widen ?? 1 };
-    if (nexusCache) nexusCache.market.clear();
   }
   return gateCache;
 }
-export function marketOf(p: RegistryPlayer): Market {
-  const nx = nexus();
-  let m = nx.market.get(p.listSrNo);
-  if (!m) { m = computeMarket(p, nx.players.get(p.listSrNo)); nx.market.set(p.listSrNo, m); }
-  return m;
-}
-function computeMarket(p: RegistryPlayer, n: NexusPlayer | undefined, nx = nexus()): Market {
-  const pr = n?.price;
-  if (!n || !pr || pr.p50 == null) return { p10: p.reservePriceLakh, p50: p.reservePriceLakh, p90: p.reservePriceLakh * 2, sold: n?.sold ?? null, bidders: n?.bidders ?? null, war: n?.war ?? null, buyers: n?.buyers ?? [], early: null, late: null, sensitivity: null, source: "reserve" };
-  // Ranges are stretched by the factor that made 2026 ranges hold 80% of real prices.
-  const k = validation().widen, m = pr.p50, lo = pr.p10 ?? p.reservePriceLakh, hi = pr.p90 ?? m * 2;
-  // Nobody can pay more than the biggest spendable purse in the room.
-  const cap = Math.max(...[...nx.teams.values()].map((t) => t.purseLakh - MIN_BID * Math.max(0, t.slots - 1)));
-  return { p10: Math.max(p.reservePriceLakh, Math.round(m * (lo / m) ** k)), p50: m, p90: Math.min(cap, Math.round(m * (hi / m) ** k)), sold: n.sold, bidders: n.bidders, war: n.war, buyers: n.buyers, early: n.order?.earlyPrice ?? null, late: n.order?.latePrice ?? null, sensitivity: n.orderSensitivity ?? null, source: "forecast" };
-}
+export const marketOf = (p: RegistryPlayer): Market => marketFor(p);
 
 type Ctx = { version: string; players: RegistryPlayer[]; bySr: Map<number, RegistryPlayer>; reqs: Map<Team, Requirement[]>; suit: Map<string, Map<number, Suitability>>; sets: { setNo: number; code: string }[] };
 let ctxCache: Ctx | null = null;

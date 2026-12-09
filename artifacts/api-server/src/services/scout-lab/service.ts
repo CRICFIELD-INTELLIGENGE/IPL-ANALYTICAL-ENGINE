@@ -10,11 +10,12 @@ import {
   type Team, type TeamState, type Ffi, type Feasibility, type IdentityClass, type PlayerScores, type Target,
 } from "./engine";
 import { ctx as planCtx, buildState, teamPlan, PRIO_W } from "../auction-plan/plan";
+import { marketFor } from "../auction-nexus/market";
 
 type Lots = Map<number, { status: string; team: string | null; priceLakhs: number | null; sourceUrl: string; conflict?: string }>;
 interface Ctx {
   key: string; version: string; reg: Registry; teams: Record<Team, TeamState>; scores: Map<number, PlayerScores>; impactRef: number;
-  bySr: Map<number, RegistryPlayer>; idc: Map<number, IdentityClass>; ffi: Map<number, Record<Team, Ffi>>; price: Map<number, { lakh: number; basis: "model" | "reserve" }>;
+  bySr: Map<number, RegistryPlayer>; idc: Map<number, IdentityClass>; ffi: Map<number, Record<Team, Ffi>>; price: Map<number, { lakh: number; basis: "market" | "reserve" }>;
 }
 let ctx: Ctx | null = null;
 
@@ -60,12 +61,12 @@ export function scoutCtx(): Ctx | null {
   const teams = teamStates(reg, open);
   const scores = playerScores(reg.players);
   const impactRef = impactReference(reg.players);
-  const ffi = new Map<number, Record<Team, Ffi>>(), idc = new Map<number, IdentityClass>(), price = new Map<number, { lakh: number; basis: "model" | "reserve" }>();
+  const ffi = new Map<number, Record<Team, Ffi>>(), idc = new Map<number, IdentityClass>(), price = new Map<number, { lakh: number; basis: "market" | "reserve" }>();
   for (const p of reg.players) {
     idc.set(p.listSrNo, identityClass(p));
     ffi.set(p.listSrNo, Object.fromEntries(TEAMS.map((t) => [t, ffiFor(p, teams[t], scores.get(p.listSrNo)!, impactRef, mandateNeed(p.listSrNo, t, open.get(t)!))])) as Record<Team, Ffi>);
-    const m = modelValuation(p);
-    price.set(p.listSrNo, m ? { lakh: m.marketLakh, basis: "model" } : { lakh: p.reservePriceLakh, basis: "reserve" });
+    const m = marketFor(p);
+    price.set(p.listSrNo, { lakh: m.p50, basis: m.source === "forecast" ? "market" : "reserve" });
   }
   return (ctx = { key, version: reg.version, reg, bySr: new Map(reg.players.map((p) => [p.listSrNo, p])), teams, scores, impactRef, idc, ffi, price });
 }
@@ -119,7 +120,7 @@ function row(c: Ctx, p: RegistryPlayer, team: Team, lots: Lots) {
     ffi: { score: f.score, status: f.status, parts: Object.fromEntries(f.components.map((x) => [x.key, x.score])) },
     feasibility: fe.status, formScore: s.form?.score ?? null, pressureScore: s.pressure?.score ?? null,
     windows: { last5: pick("last5"), last10: pick("last10"), last20: pick("last20"), days180: pick("days180"), career: pick("career") },
-    price: { reserveLakh: p.reservePriceLakh, modelLakh: pr.basis === "model" ? pr.lakh : null, lastPaid: sp?.history.at(-1) ?? null, basis: pr.basis },
+    price: { reserveLakh: p.reservePriceLakh, marketLakh: pr.basis === "market" ? pr.lakh : null, lastPaid: sp?.history.at(-1) ?? null, basis: pr.basis },
     valuePerCr: f.score != null ? Math.round((f.score / (pr.lakh / 100)) * 10) / 10 : null,
   };
 }
@@ -137,7 +138,7 @@ export function candidates(team: Team, query: Omit<RegistryQuery, "sort"> & { so
   const val = (p: RegistryPlayer) => { const f = c.ffi.get(p.listSrNo)![team].score; return f == null ? -1 : f / c.price.get(p.listSrNo)!.lakh; };
   const by: Record<string, (p: RegistryPlayer) => number> = {
     ffi: (p) => -ffiOf(p), form: (p) => -(sc(p).form?.score ?? -1), pressure: (p) => -(sc(p).pressure?.score ?? -1), value: (p) => -val(p),
-    reserve: (p) => -p.reservePriceLakh, model: (p) => -(c.price.get(p.listSrNo)!.basis === "model" ? c.price.get(p.listSrNo)!.lakh : -1), recent: (p) => p.coverage.daysSinceLastMatch ?? 1e9, list: () => 0,
+    reserve: (p) => -p.reservePriceLakh, model: (p) => -(c.price.get(p.listSrNo)!.basis === "market" ? c.price.get(p.listSrNo)!.lakh : -1), recent: (p) => p.coverage.daysSinceLastMatch ?? 1e9, list: () => 0,
   };
   const k = by[sort ?? "list"] ?? by.list;
   ps = [...ps].sort((a, b) => k(a) - k(b) || a.listSrNo - b.listSrNo);

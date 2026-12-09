@@ -8,6 +8,7 @@ import { officialRoom } from "../retention/official";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import { parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
+import { calibrate, editorialFor, purseCap } from "./market";
 
 const MEGA = new Set([2014, 2018, 2022, 2025]);
 const TEAM_ALIASES: Record<string, TeamCode> = {
@@ -88,6 +89,25 @@ export function franchiseDna(rows: Sold[]) {
   })) as Record<TeamCode, { auctions: number; buys: number; spendCr: number; medianPriceLakh: number; overseasSpendShare: number | null; topBuyShare: number | null; uncappedBuyShare: number | null; premiumBuys: number }>;
 }
 
+/**
+ * Players the performance model cannot value fall back to the reserve-band history, which does not beat the reserve
+ * (2026 backtest). Where the editorial market research (unverified, 9 Dec 2026) gives an expected range, its geometric
+ * midpoint is a better-informed anchor; its spread sets the uncertainty. Upper-only figures are never used as a prior.
+ */
+function editorialPrior(p: RegistryPlayer) {
+  const e = editorialFor(p.displayName);
+  if (!e || e.expectedLowLakh == null || e.expectedHighLakh == null) return null;
+  const lo = Math.max(p.reservePriceLakh, e.expectedLowLakh), hi = Math.max(lo + 1, e.expectedHighLakh);
+  // The quoted range is read as an 80% band (±1.28σ), widened to at least the history prior's 0.3.
+  return { median: Math.sqrt(lo * hi), sigma: Math.max(0.3, Math.log(hi / lo) / 2.56), source: "editorial" as const };
+}
+
+/** The 2026 replay's range-widening factor (written by writeReplay, which the build script runs first). */
+function replayWiden() {
+  const fp = path.join(dataDir(), "backtest-2026.json");
+  return fs.existsSync(fp) ? (JSON.parse(fs.readFileSync(fp, "utf8")) as { range: { widen: number } }).range.widen : 1;
+}
+
 // ---- Inputs -------------------------------------------------------------------------------------
 export function buildInputs() {
   const reg = getRegistry();
@@ -101,12 +121,12 @@ export function buildInputs() {
     const logs = cellLogs(cells, p.reservePriceLakh, p.cappedStatus === "Capped", p.overseas);
     const prior = mv && mv.marketLakh > 0
       ? { median: Math.max(p.reservePriceLakh, mv.marketLakh), sigma: Math.max(0.25, Math.log(Math.max(mv.highLakh, mv.marketLakh + 1) / Math.max(1, mv.lowLakh)) / 2.56), source: "model" as const }
-      : { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const };
+      : editorialPrior(p) ?? { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const };
     const fit: Lot["fit"] = {};
     for (const f of p.fit?.teams ?? []) if ((TEAMS as readonly string[]).includes(f.team)) fit[f.team as TeamCode] = { rpm: f.runsPerMatch, enters: f.entersBestSide };
     const mandate: NonNullable<Lot["mandate"]> = {};
     for (const q of reqs) { const s = suitability(p, q); if (s && s.score >= 50) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((s.score / 100) * PRIO_W[q.priority]).toFixed(3) }); }
-    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" };
+    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" | "editorial" };
   });
   const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
   // Target depth per role = the league median of last season's count (retained + departed) in that role.
@@ -211,6 +231,8 @@ export function buildNexus(opts: { runs?: number; seed?: number } = {}) {
   const cfg: Config = { ...DEFAULT_CONFIG, runs: opts.runs ?? 10000, seed: opts.seed ?? 2027 };
   const sim = simulate(lots, teams, cfg, observed);
   const bt = backtest(rows);
+  const widen = replayWiden();
+  const cap = purseCap(teams.map((t) => ({ purseLakh: t.purse, slots: cfg.maxSquad - t.squad })));
   const dna = franchiseDna(rows);
   const sets = [...new Set(lots.map((l) => l.setNo))].sort((a, b) => a - b).map((sn) => {
     const ls = lots.filter((l) => l.setNo === sn);
@@ -225,7 +247,9 @@ export function buildNexus(opts: { runs?: number; seed?: number } = {}) {
     market: { candidates: lots.length, sets: sets.length, slots: teams.reduce((a, t) => a + (cfg.maxSquad - t.squad), 0), overseasSlots: teams.reduce((a, t) => a + (cfg.maxOverseas - t.overseas), 0), purseLakh: teams.reduce((a, t) => a + t.purse, 0), ...sim.market },
     roleTargets: target, roles,
     teams: TEAMS.map((t) => { const s = teams.find((x) => x.team === t)!; return { team: t, purseLakh: s.purse, squad: s.squad, overseas: s.overseas, slots: cfg.maxSquad - s.squad, overseasSlots: cfg.maxOverseas - s.overseas, need: s.need, dna: dna[t], sim: sim.teams[t] }; }),
-    players: sim.players.map((p) => { const l = lots.find((x) => x.id === p.id)! as Lot & { _source: string }; const rp = reg.players.find((x) => x.listSrNo === p.id)!; return { ...p, name: l.name, set: l.set, setNo: l.setNo, reserve: l.reserve, overseas: l.overseas, country: rp.country, role: rp.specialism, capped: rp.cappedStatus, age: rp.age, groups: l.groups, valueSource: l._source, fit: l.fit }; }),
+    // One calibrated range for every page (services/auction-nexus/market.ts); the raw simulated range is kept beside it.
+    calibration: { widen, capLakh: cap, note: "price = simulated 80% range stretched by the 2026 replay factor and capped at the biggest spendable purse; priceRaw = the simulation itself" },
+    players: sim.players.map((p) => { const l = lots.find((x) => x.id === p.id)! as Lot & { _source: string }; const rp = reg.players.find((x) => x.listSrNo === p.id)!; return { ...p, price: p.price && p.price.p50 != null ? calibrate(p.price.p50, p.price.p10, p.price.p90, l.reserve, widen, cap) : p.price, priceRaw: p.price, name: l.name, set: l.set, setNo: l.setNo, reserve: l.reserve, overseas: l.overseas, country: rp.country, role: rp.specialism, capped: rp.cappedStatus, age: rp.age, groups: l.groups, valueSource: l._source, fit: l.fit }; }),
     sets, scenarios: sim.scenarios, runs: sim.runs, backtest: bt,
   };
   return out;
