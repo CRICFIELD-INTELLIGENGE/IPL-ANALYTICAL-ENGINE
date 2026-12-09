@@ -8,6 +8,7 @@ import { STRATEGIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamA
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
 import { AlternativesView, BudgetView, PrioritiesView } from "./auction-alternatives";
+import { SquadFieldingProjection } from "@/components/fielding/fielding-widgets";
 
 export const toPurchase = (r: Pick<ScoutRow, "listSrNo" | "name" | "overseas" | "setCode" | "role" | "bowlingStyle"> & { reserveLakh: number }): Omit<Purchase, "priceLakh"> =>
   ({ listSrNo: r.listSrNo, name: r.name, reserveLakh: r.reserveLakh, overseas: r.overseas, group: groupOfRegistry(r), setCode: r.setCode });
@@ -96,6 +97,8 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
           ))}
         </div>
       </section>
+
+      <SquadFieldingProjection team={team} />
 
       {view === "priorities" && <PrioritiesView data={data} onOpen={(id) => { setSelected(id); setView("board"); }} />}
       {view === "budget" && <BudgetView data={data} />}

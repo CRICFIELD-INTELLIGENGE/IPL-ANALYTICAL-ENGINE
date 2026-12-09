@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ArrowRight, BarChart3, BookOpen, Brain } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
+import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btnHi, panel, Title } from "./hq-shared";
 import SeasonReviewSection from "./tactical/season-review";
@@ -12,12 +14,13 @@ import BrainMapSection from "./tactical/brain-map";
 import RetainedDossiers from "./tactical/retained-dossiers";
 import { ImpactPlayerSection } from "./impact-player-section";
 import { ImpactRecruitment, ImpactSeasonUsage } from "./tactical/impact-usage";
+import { FieldingIntelligenceSection } from "./fielding-intelligence-section";
 import { readParam, writeParams } from "./tactical/evidence";
 import { dnaWindow, readScope, scopeLabel, SeasonScopePicker, writeScope, type Scope } from "./tactical/season-scope";
 import { useTacticalSeasons } from "@/lib/tactical-api";
 import { strategyHref } from "@/lib/squad-hq-model";
 
-const SUBS = ["season", "batting", "bowling", "utilization", "opposition", "captaincy", "impact", "brain", "playbook"] as const;
+const SUBS = ["season", "batting", "bowling", "fielding", "utilization", "opposition", "captaincy", "impact", "brain", "playbook"] as const;
 const LEGACY: Record<string, SubTab> = { counterstrategy: "opposition", "war-room": "opposition", gaps: "playbook" };
 type SubTab = (typeof SUBS)[number];
 const initialSub = (): SubTab => { const v = readParam("sec"); return v && LEGACY[v] ? LEGACY[v] : (SUBS as readonly string[]).includes(v ?? "") ? (v as SubTab) : "season"; };
@@ -30,6 +33,20 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
   const [scope, setScopeState] = useState<Scope>(readScope);
   const setScope = (s: Scope) => { setScopeState(s); writeScope(s); };
   const win = dnaWindow(scope);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    void queryClient.prefetchQuery({
+      queryKey: ["fielding-team", team, win],
+      queryFn: async () => {
+        const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      },
+      staleTime: 300_000,
+    });
+  }, [queryClient, team, win]);
+
   // Match-level views cover one season: the last season of the chosen range that this franchise played.
   const teamSeasons = useTacticalSeasons(team).data?.seasons;
   const season = teamSeasons?.includes(scope.to) ? scope.to : teamSeasons?.find((y) => y <= scope.to) ?? teamSeasons?.[0];
@@ -78,8 +95,9 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
             {(
               [
                 ["season", "Season Review"],
-                ["batting", "Batting"],
-                ["bowling", "Bowling"],
+                ["batting", "Batting Intelligence"],
+                ["bowling", "Bowling Intelligence"],
+                ["fielding", "Fielding Intelligence"],
                 ["utilization", "Player Utilization"],
                 ["opposition", "Opposition Analysis"],
                 ["captaincy", "Captaincy & Tactics"],
@@ -87,20 +105,20 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
                 ["brain", "Franchise Brain Map"],
                 ["playbook", "2027 Tactical Playbook"],
               ] as const
-            ).map(([id, label]) => (
+            ).map(([id, label], idx) => (
               <button
                 key={id}
                 type="button"
                 role="tab"
                 aria-selected={sub === id}
                 onClick={() => setSub(id)}
-                className={`rounded-md border px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                   sub === id
                     ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white"
                     : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"
                 }`}
               >
-                {label}
+                {idx + 1}. {label}
               </button>
             ))}
           </div>
@@ -199,7 +217,11 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
 
           {depData && (
             <section className={panel} aria-label="Batting deployment table">
+<<<<<<< HEAD
+              <Title>Batter Deployment &amp; Phase Strike Rates ({win.replace("_", "–")})</Title>
+=======
               <Title>Batter Deployment &amp; Phase Strike Rates ({winLabel})</Title>
+>>>>>>> origin/main
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -312,7 +334,11 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
 
           {depData && (
             <section className={panel} aria-label="Bowling over-utilization heatmap">
+<<<<<<< HEAD
+              <Title>Bowler Over-Utilization Heatmap ({win.replace("_", "–")})</Title>
+=======
               <Title>Bowling rotation: who bowls which over ({winLabel})</Title>
+>>>>>>> origin/main
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -363,6 +389,9 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
         </div>
       )}
 
+      {/* SUB-TAB 4: Fielding Intelligence */}
+      {sub === "fielding" && <FieldingIntelligenceSection team={team} win={win} />}
+
       {sub === "utilization" && <RetainedDossiers team={team} dna={roleDna.data} since={scope.from} until={scope.to} />}
 
       {sub === "opposition" && <WarRoomSection team={team} opponent={opp} setOpponent={setOpp} since={scope.from} until={scope.to} />}
@@ -382,18 +411,18 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
         <div className="space-y-4">
         {dna.brainMap && (
         <section className={panel} aria-label="Franchise Brain Map">
-          <Title right={<Link href={`/dugout/${team}`} className={btnHi}><BookOpen className="h-3 w-3" /> Full History in Team Dugout</Link>}>
+          <Title right={<Link href={`/dugout/${team}`} className={btnHi}><BookOpen className="h-3 w-3" /> Historical Evolution in Team Dugout</Link>}>
             <span className="inline-flex items-center gap-1.5">
               <Brain className="h-4 w-4 text-[var(--team-accent)]" />
               Franchise Brain Map · {dna.brainMap.archetype}
             </span>
           </Title>
           <p className="mt-2 text-xs text-white/80">{dna.brainMap.summary}</p>
-          <p className="mt-1 text-[11px] text-[var(--team-accent)]">Research hypothesis: {dna.brainMap.researchQuestion}</p>
+          <p className="mt-1 text-[11px] text-[var(--team-accent)]">Research thesis: {dna.brainMap.researchQuestion}</p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
             <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-              <div className="text-[10px] text-white/55">2027 Retention Rate</div>
-              <div className="mt-1 text-xl font-black text-white">{dna.brainMap.retentionRatePct}%</div>
+              <div className="text-[10px] text-white/55">2027 Retention Pattern</div>
+              <div className="mt-1 text-xl font-black text-white">{dna.brainMap.retentionRatePct}% Retained</div>
             </div>
             <div className="rounded-lg border border-white/10 bg-black/20 p-3">
               <div className="text-[10px] text-white/55">Win % (All-Time → 2025–26)</div>
@@ -408,6 +437,21 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
               <div className="mt-1 text-xl font-black text-amber-300">{dna.brainMap.deathBowlAllTime} → {dna.brainMap.deathBowlRecent}</div>
             </div>
           </div>
+          {intel && (
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs">
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Team-Building &amp; Coaching Philosophy</div>
+                <p className="mt-1 text-[#a7b9d1]">{intel.philosophy}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Recruitment &amp; Archetype Preferences</div>
+                <p className="mt-1 text-[#a7b9d1]">
+                  {intel.indianSlots} Indian &amp; {intel.overseasSlots} OS slots open · Priority archetypes:{" "}
+                  {intel.mandates.slice(0, 3).map((m) => m.role).join(", ")}.
+                </p>
+              </div>
+            </div>
+          )}
         </section>
         )}
         <BrainMapSection team={team} />

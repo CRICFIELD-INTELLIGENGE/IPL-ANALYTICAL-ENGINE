@@ -18,6 +18,7 @@ import auctionPlanRouter from "./auction-plan";
 import aiCommentaryRouter from "./ai-commentary";
 import intelligenceRouter from "./intelligence";
 import retentionRouter from "./retention";
+import fieldingRouter from "./fielding";
 
 const router: IRouter = Router();
 
@@ -38,6 +39,7 @@ router.use(auctionNexusRouter);
 router.use(auctionPlanRouter);
 router.use(intelligenceRouter);
 router.use(retentionRouter);
+router.use(fieldingRouter);
 router.use(aiCommentaryRouter);
 router.use(aiAnalystRouter);
 

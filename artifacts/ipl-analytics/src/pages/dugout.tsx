@@ -10,6 +10,8 @@
  * Fully mapped to /teams/:slug and resilient to API server or static fallbacks.
  */
 
+import { RetentionFranchisePreview } from "@/components/retention/retention-widgets";
+import { FranchiseFieldingEvolutionCard } from "@/components/fielding/fielding-widgets";
 import { Squad2027 } from "@/components/dugout/squad-2027";
 import BrainMapSection from "@/components/squad-hq/tactical/brain-map";
 import { useEffect, useMemo, useState, lazy, Suspense } from "react";
@@ -226,6 +228,9 @@ export default function DugoutPage() {
             />
           </Suspense>
         </div>
+
+        {/* ── HISTORICAL EVOLUTION OF FRANCHISE FIELDING STANDARDS ── */}
+        <FranchiseFieldingEvolutionCard team={activeTeamCode} />
 
         {/* ── 2. SQUAD EXPLORER (REDESIGNED STADIUM CARDS) ── */}
         <section id="squad" className="scroll-mt-24 space-y-3 min-w-0">
