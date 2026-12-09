@@ -54,6 +54,8 @@ function adsenseConfiguration(): Plugin {
 }
 import { filterManifestForRelease } from "./src/data/editorial-images/release-filter";
 import { fetchEditorialCms } from "./src/lib/editorial-cms-config";
+import { articleHtml, escapeHtml, playerHtml, type CareerBatting, type CareerBowling, type CrawlArticle } from "./src/lib/crawl-html";
+import { buildPlayerDisplayNames } from "./src/lib/player-display-names";
 import net from "node:net";
 import { spawn, execSync, type ChildProcess } from "node:child_process";
 
@@ -247,7 +249,7 @@ function searchMetadataPages(): Plugin {
       if (!fs.existsSync(path.join(output, "index.html"))) return;
       const entry = fs.readFileSync(path.join(output, "index.html"), "utf8");
       const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const write = (route: string, rawTitle: string, rawDescription: string, file: string, robots?: string) => {
+      const write = (route: string, rawTitle: string, rawDescription: string, file: string, robots?: string, bodyHtml?: string) => {
         const url = SITE_ORIGIN + route;
         const title = escape(rawTitle + " | CricField");
         const description = escape(rawDescription);
@@ -262,26 +264,76 @@ function searchMetadataPages(): Plugin {
         ]) {
           html = html.replace(new RegExp('<meta ' + attribute + '="' + key + '" content="[^"]*"\\s*/?>'), '<meta ' + attribute + '="' + key + '" content="' + content + '" />');
         }
+        // One canonical only: drop the template's homepage canonical before adding this page's own.
+        html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>\s*/, "");
         html = html.replace("</head>", '<link rel="canonical" href="' + url + '" /><meta property="og:url" content="' + url + '" /></head>');
         // Do not repeat the homepage fallback on unrelated pages.
-        html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, '<noscript><main><h1>' + title + '</h1><p>' + description + '</p><p>Enable JavaScript to use the interactive cricket analytics tools.</p><a href="/home">CricField home</a></main></noscript>');
+        // Real page text for crawlers that do not run JavaScript; it sits below the full-height loader and React replaces it.
+        html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, bodyHtml
+          ? '<section id="crawl-content" style="max-width:780px;margin:0 auto;padding:32px 20px;font-family:sans-serif;line-height:1.6;color:#cbd5e1">' + bodyHtml + '</section>'
+          : '<noscript><main><h1>' + title + '</h1><p>' + description + '</p><p>Enable JavaScript to use the interactive cricket analytics tools.</p><a href="/home">CricField home</a></main></noscript>');
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, html);
       };
+      const data = (name: string) => JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "public/data", name), "utf8"));
+      const slug = (name: string) => name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+      // Player pages: one per player with an IPL career record, at the URL the site's own squad links use
+      // (the slug of the scorecard name), named the way people know them.
+      const career = data("player-career-stats.json") as { batters: (CareerBatting & { player: string })[]; bowlers: (CareerBowling & { player: string })[] };
+      const displayNames = buildPlayerDisplayNames(data("squads-by-season.json"));
+      const bios = data("player-bio.json") as Record<string, unknown>;
+      const bowlingBy = new Map(career.bowlers.map((b) => [b.player, b]));
+      const battingBy = new Map(career.batters.map((b) => [b.player, b]));
+      const playerUrls: string[] = [];
+      for (const scorecard of new Set([...battingBy.keys(), ...bowlingBy.keys()])) {
+        const s = slug(scorecard);
+        // Only players the profile page opens directly (a bio under this slug); others would render "not found".
+        if (!s || !bios[s]) continue;
+        const name = displayNames.get(scorecard) ?? scorecard;
+        const bat = battingBy.get(scorecard), bowl = bowlingBy.get(scorecard);
+        const summary = [bat && bat.runs + " IPL runs at a strike rate of " + bat.sr, bowl && bowl.wickets + " IPL wickets at an economy of " + bowl.econ].filter(Boolean).join(" and ");
+        write("/players/" + s, name + ": IPL Stats & Career Record", name + ": " + summary + ". Career batting and bowling record, phase splits and form on CricField.",
+          path.join(output, "players", s, "index.html"), undefined, playerHtml(name, bat, bowl));
+        playerUrls.push("/players/" + s);
+      }
+      fs.writeFileSync(path.join(output, "sitemap-players.xml"),
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        playerUrls.map((u) => "  <url><loc>" + SITE_ORIGIN + u + "</loc></url>").join("\n") + "\n</urlset>\n");
+      const link = (href: string, text: string) => '<a href="' + href + '">' + escapeHtml(text) + "</a>";
+      const topList = (rows: { player: string }[], line: (r: any) => string) =>
+        "<ol>" + rows.slice(0, 10).map((r) => "<li>" + link("/players/" + slug(r.player), displayNames.get(r.player) ?? r.player) + ": " + line(r) + "</li>").join("") + "</ol>";
+      const topBatters = [...career.batters].sort((a, b) => b.runs - a.runs);
+      const topBowlers = [...career.bowlers].sort((a, b) => b.wickets - a.wickets);
+      const leaders = "<h2>Most IPL runs</h2>" + topList(topBatters, (r) => r.runs + " runs, strike rate " + r.sr) +
+        "<h2>Most IPL wickets</h2>" + topList(topBowlers, (r) => r.wickets + " wickets, economy " + r.econ);
+
+      // The CMS serves published articles only; if it is unreachable the build continues without article pages.
+      const published = await fetchEditorialCms<{ id: string; slug: string; title: string; dek?: string; status?: string }[]>("editorial_index?select=id,slug,title,dek,status")
+        .catch((error) => { console.warn("Dugout article pages skipped:", error instanceof Error ? error.message : error); return []; });
+      const bodies = new Map((await fetchEditorialCms<{ id: string; article: CrawlArticle; evidence: { metrics: Record<string, { display?: string }> } }[]>("editorial_article?select=id,article,evidence")
+        .catch(() => [])).map((r) => [r.id, r]));
+      const articleLinks = "<h2>Latest analysis</h2><ul>" + published.map((a) => "<li>" + link("/dugout/articles/" + a.slug, a.title) + "</li>").join("") + "</ul>";
+
+      const hubBody: Record<string, string> = {
+        "/home": leaders + articleLinks,
+        "/stats": leaders,
+        "/editorials": articleLinks,
+        "/dugout": articleLinks,
+      };
       for (const [route, metadata] of Object.entries(PUBLIC_PAGES)) {
-        write(route, metadata.title, metadata.description, path.join(output, "seo", route.slice(1).replace(/\//g, "-") + ".html"));
+        const body = hubBody[route] && "<h1>" + escapeHtml(metadata.title) + "</h1><p>" + escapeHtml(metadata.description) + "</p>" + hubBody[route];
+        write(route, metadata.title, metadata.description, path.join(output, "seo", route.slice(1).replace(/\//g, "-") + ".html"), undefined, body);
       }
       // Dugout articles: a directory index per slug, which static serving picks before the SPA fallback,
       // so each article URL gets its own title and canonical instead of the homepage head.
-      // The CMS serves published articles only; if it is unreachable the build continues without article heads.
-      const articles = await fetchEditorialCms<{ slug: string; title: string; dek?: string; status?: string }[]>("editorial_index?select=slug,title,dek,status")
-        .catch((error) => { console.warn("Dugout article heads skipped:", error instanceof Error ? error.message : error); return []; });
-      for (const a of articles) {
+      for (const a of published) {
         if (!/^[a-z0-9-]+$/.test(a.slug)) continue;
         const route = "/dugout/articles/" + a.slug;
         // Matches article-v2-view: only published articles are indexable.
         write(route, a.title, a.dek || a.title, path.join(output, "dugout", "articles", a.slug, "index.html"),
-          a.status === "published" ? undefined : "noindex, nofollow");
+          a.status === "published" ? undefined : "noindex, nofollow",
+          bodies.has(a.id) ? articleHtml(bodies.get(a.id)!.article, bodies.get(a.id)!.evidence.metrics ?? {}) : undefined);
       }
     },
   };
