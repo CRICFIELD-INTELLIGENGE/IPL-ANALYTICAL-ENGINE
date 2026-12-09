@@ -34,6 +34,7 @@ export interface Requirement {
   young: boolean;
   startingXi: boolean;        // Starting XI hole vs backup / rotation
   specialist?: boolean;       // "specialist" bowling role: a front-line bowler, not an all-rounder (unless it asks for batting)
+  either?: boolean;           // "finisher / pace AR": a specialist batter for the batting job is a direct answer too
 }
 
 export function parseMandate(m: Mandate, team: string): Requirement {
@@ -56,6 +57,7 @@ export function parseMandate(m: Mandate, team: string): Requirement {
     overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
     startingXi: /starting xi|no\. ?\d/.test(d) && !/backup|cover|rotation|competition/.test(d),
     specialist: discipline === "bowl" && r.includes("specialist") && !r.includes("/bat"),
+    either: isAr && /\//.test(r) && batWords && r.split("/").some((part) => /batter|opener|finisher|hitter/.test(part) && !/all-rounder|\bar\b/.test(part)),
   };
 }
 
@@ -65,17 +67,36 @@ export const isSpin = (p: RegistryPlayer) => /spin|orthodox|unorthodox/.test(sty
 
 /** The official category, corrected only when 8+ logged T20s clearly contradict it: a listed batter who bowls
  * in half his matches (2+ overs a game) also counts as an all-rounder; a listed all-rounder who bowls in under a fifth counts as a batter. */
-/** Which side a listed all-rounder leans to, from overs bowled and balls faced per match. Null when not an AR or too little record. */
-export function arLean(p: RegistryPlayer): string | null {
+export type Functional = "Specialist batter" | "Batter with secondary bowling" | "Batting-first all-rounder" | "Balanced all-rounder" | "Bowling-first all-rounder" | "Bowler with secondary batting" | "Specialist bowler" | "Unverified secondary skill";
+export interface FunctionalRole { type: Functional; overs: number; facedPerInnings: number; battedShare: number; matches: number; text: string }
+/**
+ * What he actually does, from his last logged T20s (8+): overs a match, and balls faced per innings he batted
+ * (so a lower-order player whose side rarely needs him is not marked down for it), independent of the auction category.
+ */
+export function functionalRole(p: RegistryPlayer): FunctionalRole | null {
   const log = p.form?.log ?? [];
-  if (p.specialism !== "ALL-ROUNDER" || log.length < 8) return null;
+  if (log.length < 8) return null;
   const overs = log.reduce((a, m) => a + (m.bowling?.balls ?? 0), 0) / 6 / log.length;
-  const faced = log.reduce((a, m) => a + (m.batting?.balls ?? 0), 0) / log.length;
-  const fig = `${overs.toFixed(1)} overs and ${faced.toFixed(0)} balls faced a match`;
-  if (overs < 1) return `Batting-side: listed all-rounder but a batter in practice (${fig})`;
-  const deathBalls = (p.role?.phases ?? []).find((x) => x.phase === "Overs 16-20")?.batting?.balls ?? 0;
-  if (faced < 6 && deathBalls < 60) return `Bowling-side all-rounder (${fig})`;
-  return `Genuine all-rounder (${fig})`;
+  const batted = log.filter((m) => (m.batting?.balls ?? 0) > 0);
+  const faced = batted.reduce((a, m) => a + (m.batting?.balls ?? 0), 0);
+  // Batting depth from the 36-month ball-by-ball record when he has 8+ innings there (10 matches can mislead).
+  const inn36 = p.role?.battingPositions?.innings ?? 0, balls36 = (p.role?.phases ?? []).reduce((a, x) => a + (x.batting?.balls ?? 0), 0);
+  const facedPerInnings = inn36 >= 8 ? balls36 / inn36 : batted.length ? faced / batted.length : 0, battedShare = batted.length / log.length;
+  const bats = facedPerInnings >= 12 && (battedShare >= 0.5 || inn36 >= 8), partBats = facedPerInnings >= 7;
+  const listedAr = p.specialism === "ALL-ROUNDER";
+  const type: Functional =
+    overs >= 1 && bats ? (overs >= 2 ? "Balanced all-rounder" : "Batting-first all-rounder")
+    : overs >= 1.5 && partBats ? "Bowling-first all-rounder"
+    : overs >= 1.5 ? (listedAr ? "Bowler with secondary batting" : "Specialist bowler")
+    : overs >= 0.3 && bats ? "Batter with secondary bowling"
+    : bats || (!listedAr && p.specialism !== "BOWLER") ? "Specialist batter"
+    : p.specialism === "BOWLER" ? "Specialist bowler" : "Unverified secondary skill";
+  return { type, overs, facedPerInnings, battedShare, matches: log.length,
+    text: `${type} (${overs.toFixed(1)} overs a match in his last ${log.length}; ${facedPerInnings.toFixed(0)} balls an innings${inn36 >= 8 ? ` over ${inn36} innings` : `, batted in ${batted.length} of ${log.length}`})` };
+}
+/** Kept for callers that show the lean of a listed all-rounder. */
+export function arLean(p: RegistryPlayer): string | null {
+  return p.specialism === "ALL-ROUNDER" ? functionalRole(p)?.text ?? null : null;
 }
 
 export function playingSpecialism(p: RegistryPlayer): string {
@@ -105,7 +126,7 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     return true;
   };
   if (q.discipline === "bowl") return (s === "BOWLER" || (s === "ALL-ROUNDER" && !q.specialist)) && bowlsRightType();
-  if (q.discipline === "ar") return s === "ALL-ROUNDER" && bowlsRightType();
+  if (q.discipline === "ar") return (s === "ALL-ROUNDER" && bowlsRightType()) || (!!q.either && (s === "BATTER" || s === "WICKETKEEPER"));
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
   if (q.young && (p.age ?? 99) > 24) return false;
@@ -119,7 +140,7 @@ const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
 export type Slot = "top" | "middle" | "finisher";
 export const SLOT_LABEL: Record<Slot, string> = { top: "No. 1-3", middle: "No. 4-5", finisher: "No. 6-8" };
-export interface Slots { innings: number; best: Slot[]; also: Slot[]; counts: Record<Slot, number> }
+export interface Slots { innings: number; best: Slot[]; also: Slot[]; counts: Record<Slot, number>; recentBest: Slot[]; recent: { innings: number; counts: Record<Slot, number>; from: string | null } | null }
 /** Where he actually bats (last 36 months): best slot(s) = within 80% of his most common one; also = 25%+ of innings. Null under 5 innings. */
 export function battingSlots(p: RegistryPlayer): Slots | null {
   const b = p.role?.battingPositions;
@@ -129,12 +150,16 @@ export function battingSlots(p: RegistryPlayer): Slots | null {
   const order: Slot[] = ["top", "middle", "finisher"];
   const best = order.filter((k) => counts[k] > 0 && counts[k] >= 0.8 * max);
   const also = order.filter((k) => !best.includes(k) && counts[k] >= 3 && counts[k] >= 0.25 * b.innings);
-  return { innings: b.innings, best, also, counts };
+  // Last 10 innings: a slot he has taken in 5+ of them is his current role even if the 36 months say otherwise.
+  const r = b.recent, rc = r ? { top: r.top, middle: r.middle, finisher: r.finisher } : null;
+  const recentBest = r && rc && r.innings >= 5 ? order.filter((k) => rc[k] >= 5 && !best.includes(k)) : [];
+  return { innings: b.innings, best, also, counts, recentBest, recent: r && rc ? { innings: r.innings, counts: rc, from: r.from } : null };
 }
 export const slotOf = (q: Requirement): Slot | null => (q.bat === "opener" || q.bat === "top" ? "top" : q.bat === "middle" ? "middle" : q.bat === "finisher" ? "finisher" : null);
 export function slotText(s: Slots): string {
   const part = (k: Slot) => `${SLOT_LABEL[k]} (${s.counts[k]} of ${s.innings})`;
-  return `best at ${s.best.map(part).join(" and ")}${s.also.length ? `; can also bat ${s.also.map(part).join(", ")}` : ""}`;
+  const recent = s.recentBest.length && s.recent ? `; recently moved to ${s.recentBest.map((k) => `${SLOT_LABEL[k]} (${s.recent!.counts[k]} of his last ${s.recent!.innings})`).join(", ")}` : "";
+  return `best at ${s.best.map(part).join(" and ")}${s.also.length ? `; can also bat ${s.also.map(part).join(", ")}` : ""}${recent}`;
 }
 
 /** The record figure a role is judged on, beside the league figure for the same overs. */
@@ -165,11 +190,15 @@ export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
   return out;
 }
 
-export interface Suitability { score: number; evidence: "record" | "profile"; reasons: string[] }
+export interface Suitability { score: number; evidence: "record" | "profile"; reasons: string[]; slotFit?: "best" | "recent" | "flex" }
 
 /** 0–100 suitability for one requirement, from the player's own phase record. Null when ineligible. */
 export function suitability(p: RegistryPlayer, q: Requirement): Suitability | null {
   if (!eligible(p, q)) return null;
+  if (q.either && q.discipline === "ar" && playingSpecialism(p) !== "ALL-ROUNDER") {
+    const s = suitability(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false });
+    return s && { ...s, reasons: [`Batting pathway of an either/or role: judged as a specialist ${q.bat ?? "batter"}`, ...s.reasons] };
+  }
   const parts: number[] = [];
   const reasons: string[] = [];
   const phases = p.role?.phases ?? [];
@@ -242,9 +271,15 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   if (q.discipline === "ar" && !bowled) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] };
   // Batting roles: judge him for his best slot only. Batting elsewhere is shown, never scored as a fit.
   const want = q.discipline !== "bowl" ? slotOf(q) : null, sl = want ? battingSlots(p) : null;
+  let slotFit: Suitability["slotFit"];
   if (want && sl) {
-    if (!sl.best.includes(want)) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [`Bats ${slotText(sl)}: assessed for that slot, not ${SLOT_LABEL[want]}`, ...reasons] };
+    const deathBat = row("death")?.batting;
+    // A No. 4-5 batter with a real death-overs record can finish; shown as a conditional match, not a specialist.
+    const flexFinisher = want === "finisher" && sl.best.includes("middle") && !!deathBat && deathBat.balls >= 60 && deathBat.strikeRate >= deathBat.leagueStrikeRate;
+    slotFit = sl.best.includes(want) ? "best" : sl.recentBest.includes(want) ? "recent" : flexFinisher ? "flex" : undefined;
+    if (!slotFit) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [`Bats ${slotText(sl)}: assessed for that slot, not ${SLOT_LABEL[want]}`, ...reasons] };
     reasons.push(`Batting slot: ${slotText(sl)}`);
+    if (slotFit === "flex") reasons.push(`Middle-order batter who finishes: death-overs SR ${deathBat!.strikeRate} vs league ${deathBat!.leagueStrikeRate} (${deathBat!.balls} balls)`);
   }
   // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
   if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
@@ -258,5 +293,28 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   const score = clamp(RELIABILITY_PRIOR + (Math.min(100, raw) - RELIABILITY_PRIOR) * w);
   const n = Math.max(0, ...ms.map((m) => m.balls));
   if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit is held near the line until he shows more`);
-  return { score, evidence: "record", reasons };
+  return { score, evidence: "record", reasons, slotFit };
+}
+
+export type Group = "direct" | "conditional" | "development" | "structural" | "thin";
+export const GROUP_ORDER: Group[] = ["direct", "conditional", "development", "structural", "thin"];
+export const GROUP_LABEL: Record<Group, string> = { direct: "Direct role match", conditional: "Conditional match", development: "Development prospect", structural: "Structural alternative", thin: "Insufficient evidence" };
+/**
+ * Why a candidate is on the list, kept apart so one ranking never mixes them. Structural: does a different job that
+ * covers the need another way (a bowling-first all-rounder for a finishing all-rounder role). Never a direct match.
+ */
+export function candidateGroup(p: RegistryPlayer, q: Requirement, s: Suitability): { group: Group; pathway: string } {
+  const f = functionalRole(p);
+  const slot = slotOf(q);
+  const listed = p.specialism === "WICKETKEEPER" ? "Keeper-batter" : p.specialism.charAt(0) + p.specialism.slice(1).toLowerCase();
+  const pathway = [f?.type ?? `Listed ${listed.toLowerCase()} (under 8 logged T20s)`, slot && q.discipline !== "bowl" ? SLOT_LABEL[slot] : null].filter(Boolean).join(" · ");
+  const battingJob = q.discipline === "ar" && (q.bat === "finisher" || q.bat === "middle");
+  const bowlerType = f && (f.type === "Bowler with secondary batting" || f.type === "Specialist bowler");
+  if (q.discipline === "ar" && playingSpecialism(p) === "ALL-ROUNDER" && f && (bowlerType || (battingJob && f.type === "Bowling-first all-rounder")))
+    return { group: "structural", pathway: `${f.type}: covers the bowling, not the ${q.bat === "finisher" ? "finishing" : q.bat === "middle" ? "middle-order" : "all-rounder's"} batting` };
+  if (q.discipline === "ar" && f && (f.type === "Specialist batter" || f.type === "Batter with secondary bowling") && !q.either)
+    return { group: "structural", pathway: `${f.type}: covers the batting, not a bowling quota` };
+  if (s.evidence === "profile") return { group: (p.age ?? 99) <= 23 ? "development" : "thin", pathway };
+  if (s.score < 50 || s.slotFit === "flex" || s.slotFit === "recent") return { group: (p.age ?? 99) <= 23 && s.score < 55 ? "development" : "conditional", pathway };
+  return { group: "direct", pathway };
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { SegmentText } from "@/components/player/segment-tags";
 import { Link } from "wouter";
 import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpDown, ArrowUpRight, ExternalLink, Globe2, Home, LayoutGrid, List, LogOut, UserCheck } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -151,7 +152,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
                         </span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-white/65">
-                        {roleLabel(p.group)} · {p.country ?? "IND"}{p.overseas ? " (OS)" : ""}
+                        <SegmentText names={[p.name]} fallback={roleLabel(p.group)} /> · {p.country ?? "IND"}{p.overseas ? " (OS)" : ""}
                       </p>
                       <p className="mt-1 text-[11px] text-[#93a9c6]">{tactical(p)}</p>
                     </div>
@@ -179,7 +180,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
               {rows.map((p) => (
                 <tr key={p.id} className="border-b border-white/[0.05] hover:bg-white/[0.03]">
                   <td className="py-1.5 pr-2"><span className="flex items-center gap-2.5"><PlayerAvatar name={p.name} teamId={team} className="h-8 w-8 shrink-0 rounded-full" disableHover /><span><strong className="block">{p.name}</strong><span className="text-[10px] text-white/50">{p.country ?? "Nationality pending"}{p.overseas ? " · Overseas" : ""}</span></span></span></td>
-                  <td className="py-1.5 pr-2 text-white/80">{roleLabel(p.group)}</td>
+                  <td className="py-1.5 pr-2 text-white/80"><SegmentText names={[p.name]} fallback={roleLabel(p.group)} /></td>
                   <td className="py-1.5 pr-2 text-white/75">{tactical(p)}</td>
                   <td className="py-1.5 pr-2 text-white/75">{handOf(d(p)?.battingHand?.value) ?? "—"}</td>
                   <td className="py-1.5 pr-2 text-white/75">{style(p)}</td>
@@ -197,7 +198,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
             <li key={p.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
               <div className="flex items-center gap-2.5">
                 <PlayerAvatar name={p.name} teamId={team} className="h-9 w-9 shrink-0 rounded-full" disableHover />
-                <div className="min-w-0 flex-1"><strong className="block truncate text-[13px]">{p.name}</strong><span className="text-[11px] text-white/55">{roleLabel(p.group)} · {p.country ?? "—"}</span></div>
+                <div className="min-w-0 flex-1"><strong className="block truncate text-[13px]">{p.name}</strong><span className="text-[11px] text-white/55"><SegmentText names={[p.name]} fallback={roleLabel(p.group)} /> · {p.country ?? "—"}</span></div>
                 <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${DECISION_TONE[p.decision] ?? ""}`}>{decisionLabel(p.decision)}</span>
               </div>
               <p className="mt-1.5 text-[11px] text-white/65">{tactical(p)} · Bat {handOf(d(p)?.battingHand?.value) ?? "—"} · {style(p)}</p>

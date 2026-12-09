@@ -262,11 +262,11 @@ function roleFor(key: number) {
   const bowl = all<{ ph: number; runs: number; balls: number }>(`SELECT ${PHASE_SQL} ph, SUM(d.runs_batter + d.wides + d.noballs) runs, SUM(CASE WHEN d.wides = 0 AND d.noballs = 0 THEN 1 ELSE 0 END) balls FROM deliveries d ${inWindow} AND d.bowler = ? GROUP BY ph`, ROLE_FROM, cutoff, key);
   const wkts = all<{ ph: number; n: number }>(`SELECT ${PHASE_SQL} ph, COUNT(*) n FROM deliveries d JOIN wickets w ON w.match_id = d.match_id AND w.innings_no = d.innings_no AND w.over_no = d.over_no AND w.seq = d.seq
       ${inWindow} AND d.bowler = ? AND w.kind IN ${BOWLER_KINDS} GROUP BY ph`, ROLE_FROM, cutoff, key);
-  const positions = all<{ pos: number }>(`WITH mine AS (SELECT DISTINCT d.match_id, d.innings_no FROM deliveries d ${inWindow} AND (d.batter = ? OR d.non_striker = ?)),
+  const positions = all<{ pos: number; date: string }>(`WITH mine AS (SELECT DISTINCT d.match_id, d.innings_no FROM deliveries d ${inWindow} AND (d.batter = ? OR d.non_striker = ?)),
       firsts AS (SELECT d.match_id, d.innings_no, d.batter p, MIN(d.over_no * 1000 + d.seq) f FROM deliveries d JOIN mine USING (match_id, innings_no) GROUP BY 1, 2, 3
         UNION ALL SELECT d.match_id, d.innings_no, d.non_striker p, MIN(d.over_no * 1000 + d.seq) f FROM deliveries d JOIN mine USING (match_id, innings_no) GROUP BY 1, 2, 3),
       f2 AS (SELECT match_id, innings_no, p, MIN(f) f FROM firsts GROUP BY 1, 2, 3)
-    SELECT 1 + (SELECT COUNT(*) FROM f2 b WHERE b.match_id = a.match_id AND b.innings_no = a.innings_no AND b.f < a.f) pos FROM f2 a WHERE a.p = ?`, ROLE_FROM, cutoff, key, key, key);
+    SELECT 1 + (SELECT COUNT(*) FROM f2 b WHERE b.match_id = a.match_id AND b.innings_no = a.innings_no AND b.f < a.f) pos, (SELECT start_date FROM matches m WHERE m.match_id = a.match_id) date FROM f2 a WHERE a.p = ?`, ROLE_FROM, cutoff, key, key, key);
   const at = <T extends { ph: number }>(rows: T[], ph: number) => rows.find((r) => r.ph === ph);
   const phases = [0, 1, 2].map((ph) => {
     const b = at(bat, ph), o = at(outs, ph)?.n ?? 0, w = at(bowl, ph), k = at(wkts, ph)?.n ?? 0;
@@ -283,7 +283,10 @@ function roleFor(key: number) {
   const main: string[] = [], also: string[] = [];
   if (innings >= 5) posBucket.forEach((n, i) => { const s = n / innings; if (s >= 0.4 && n >= 3) main.push(BAT_JOBS[i]); else if (s >= 0.2 && n >= 2) also.push(BAT_JOBS[i]); });
   if (totalBowl >= 60) bowlBalls.forEach((n, i) => { const s = n / totalBowl; if (s >= 0.35) main.push(BOWL_JOBS[i]); else if (s >= 0.15) also.push(BOWL_JOBS[i]); });
-  return { window: { from: ROLE_FROM, to: cutoff }, jobs: { main, also }, battingPositions: { innings, top: posBucket[0], middle: posBucket[1], finisher: posBucket[2] }, phases };
+  // Role evolution: the same buckets over his last 10 innings, so a recent move (opener to No. 5) is visible.
+  const last = [...positions].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
+  const recent = { innings: last.length, top: last.filter((p) => p.pos <= 3).length, middle: last.filter((p) => p.pos >= 4 && p.pos <= 5).length, finisher: last.filter((p) => p.pos >= 6 && p.pos <= 8).length, from: last.at(-1)?.date ?? null };
+  return { window: { from: ROLE_FROM, to: cutoff }, jobs: { main, also }, battingPositions: { innings, top: posBucket[0], middle: posBucket[1], finisher: posBucket[2], recent }, phases };
 }
 
 // ── Franchise fit against the real 2027 retained squads ─────────────────────

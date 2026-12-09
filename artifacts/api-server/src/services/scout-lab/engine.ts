@@ -162,4 +162,4 @@ export function scarcity(players: RegistryPlayer[], teams: TeamState[], scores: 
   }).sort((a, b) => (b.index ?? 99) - (a.index ?? 99));
 }
 
-export interface Target { listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number | null; ffiStatus: string; priceLakh: number; priceBasis: "market" | "reserve"; feasibility: string }
+export interface Target { roleFit?: number | null; group?: string | null; groupLabel?: string | null; pathway?: string | null; listSrNo: number; name: string; overseas: boolean; setCode: string; setNo: number; ffi: number | null; ffiStatus: string; priceLakh: number; priceBasis: "market" | "reserve"; feasibility: string }

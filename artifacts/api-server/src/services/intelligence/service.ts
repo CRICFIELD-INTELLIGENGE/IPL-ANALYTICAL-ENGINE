@@ -14,6 +14,7 @@ import type { DisplayStatus, Envelope, Factor, Lookup, PlayerIdentity, ScenarioM
 import { TEAMS } from "./schema";
 import { pickFor } from "../retention/service";
 import { bestSide, SQUAD_RULES, type SquadCandidate, type StrengthResult } from "./squad-optimizer";
+import { franchiseOrThrow, squad2027 } from "../decision/tactical-common";
 
 export interface SnapshotPlayer {
   id: string;
@@ -408,6 +409,57 @@ function pick(name: string): Resolved {
   if (!lookup.player) return { ok: false, error: `"${name}" is not a known player.` };
   if (!player) return { ok: false, error: `${lookup.player.name} is outside the current player pool.` };
   return { ok: true, player };
+}
+
+/* ─── 2027 squad strength (Squad HQ builder) ─────────────────────────────── */
+
+/** A side's official 2027 retained squad as optimizer candidates; players with no rating are counted, not guessed. */
+function retained2027(team: string): { squad: SquadCandidate[]; unrated: number } {
+  const sq = squad2027(franchiseOrThrow(team).teamIds);
+  const squad: SquadCandidate[] = [];
+  let unrated = sq?.unrated.length ?? 0;
+  for (const id of sq?.ids ?? []) {
+    const c = playerByWarehouseId(id)?.candidate;
+    if (c) squad.push(c); else unrated++;
+  }
+  return { squad, unrated };
+}
+
+const strengthRow = (team: string, squad: SquadCandidate[]) => {
+  const b = bestSide(squad);
+  return { team, strength: round(b.strength), battingValue: round(b.battingValue), bowlingValue: round(b.bowlingValue), squadSize: squad.length, overseas: squad.filter((p) => p.overseas).length, feasible: b.feasible, gaps: b.gaps };
+};
+let leagueRetained: { version: string; rows: ReturnType<typeof strengthRow>[] } | null = null;
+
+/**
+ * Every franchise's retained-squad strength, and this team's strength after the builder's buys (and without any
+ * players named in `without`, for "what if he is unavailable"). Same optimizer and units as the player fit numbers.
+ */
+export function squadStrength2027(team: Team, buys: string[], without: string[] = []) {
+  const s = getSnapshot();
+  if (!s) return { error: "snapshot_unavailable", messages: [] as string[] };
+  if (leagueRetained?.version !== s.version) leagueRetained = { version: s.version, rows: TEAMS.map((t) => strengthRow(t, retained2027(t).squad)) };
+  const base = retained2027(team);
+  let squad = [...base.squad];
+  const added: { name: string; rar: number }[] = [], unknown: string[] = [];
+  for (const name of buys) {
+    const r = pick(name);
+    if (!r.ok || !r.player.candidate) { unknown.push(name); continue; }
+    if (!squad.some((p) => p.id === r.player.id)) { squad.push(r.player.candidate); added.push({ name: r.player.name, rar: round(r.player.candidate.rar) }); }
+  }
+  const lower = new Set(without.map((n) => n.toLowerCase()));
+  squad = squad.filter((p) => !lower.has(p.name.toLowerCase()));
+  const before = leagueRetained.rows.find((x) => x.team === team)!;
+  const after = strengthRow(team, squad);
+  const best = bestSide(squad);
+  return {
+    modelVersion: s.version, dataCutoff: s.dataCutoff, units: "runs above replacement per match (best XII)",
+    team, before, after, delta: round(after.strength - before.strength),
+    xii: best.xii.map((p) => ({ name: p.name, rar: round(p.rar), overseas: p.overseas, evidence: p.evidence })),
+    added, unknown, unratedRetained: base.unrated,
+    league: leagueRetained.rows.map((x) => ({ ...(x.team === team ? after : x), retainedStrength: x.strength })).sort((a, b) => b.strength - a.strength),
+    caveat: FIT_CAVEAT,
+  };
 }
 
 export interface SideSummary { strength: number; feasible: boolean; composition: StrengthResult["composition"]; gaps: string[]; squadSize: number; overseasInSquad: number; committedLakh: number; xii: { id: string; name: string; rar: number }[] }

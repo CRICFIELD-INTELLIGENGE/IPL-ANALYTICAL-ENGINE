@@ -49,6 +49,7 @@ export interface WarRoom extends Envelope {
   team: string; opponent: string;
   historical: {
     window: string; matrix: MatrixRow[];
+    dangerPairs?: { stage: string; batters: { id: number; name: string }[]; runs: number; balls: number; stands: number; rpo: number | null; runsPerStand: number; vsUs: { stands: number; runs: number; rpo: number | null } | null }[];
     partnership: null | { batters: { id: number; name: string }[]; ours: StandRow | null; league: StandRow; bestRival: StandRow | null; bySide: StandRow[]; brokenBy: { id: number; name: string; archetype: string | null; breaks: number }[]; archetypePairs: CombinationRow[]; ourBowlerPairs: CombinationRow[] };
     overBoundaryRisk: { over: number; leagueBoundaryPct: number | null; leagueRpo: number | null; oursBoundaryPct: number | null; oursBalls: number }[];
     spinIntroduction: { early: { innings: number; rpo: number | null }; later: { innings: number; rpo: number | null } };

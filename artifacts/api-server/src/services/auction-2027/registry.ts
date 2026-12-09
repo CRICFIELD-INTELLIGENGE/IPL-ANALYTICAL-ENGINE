@@ -93,7 +93,7 @@ function auditForm(srNo: number, rows: AuditRow[], cutoff: string): Form | null 
 /** A player's form: Cricsheet when linked, otherwise the owner's verified audit. */
 export const formOf = (p: RegistryPlayer) => p.form ?? p.external?.form ?? null;
 type PhaseRow = { phase: string; batting: { balls: number; runs: number; outs: number; strikeRate: number; leagueStrikeRate: number } | null; bowling: { balls: number; runs: number; wickets: number; economy: number; leagueEconomy: number } | null };
-export type RoleDna = { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number }; phases: PhaseRow[] };
+export type RoleDna = { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number; recent?: { innings: number; top: number; middle: number; finisher: number; from: string | null } }; phases: PhaseRow[] };
 export type TeamFit = { model: string; rar: number; soldLikelihood: number | null; teams: { team: string; runsPerMatch: number; rawRunsPerMatch?: number; entersBestSide: boolean; replaces: string[]; gapsClosed: string[]; overseasBlocked: boolean }[] };
 export interface Registry {
   version: string; builtAt: string; season: number; cutoff: string;

@@ -161,6 +161,28 @@ export function warRoom(team: string, opponent: string, seasonFromIn?: number, s
     };
   }
 
+  // ── Danger by stage: the pair that scored most together at each stage of the innings (a stand's wicket number) ──
+  // The most-used pair is nearly always the openers, so the middle order and the finishers are ranked separately.
+  const STAGES = [["Top order", 0, 1, 60], ["Middle order", 2, 3, 36], ["Finishers", 4, 9, 24]] as const;
+  const stageAcc = STAGES.map(() => new Map<string, { a: number; b: number; runs: number; legal: number; stands: number; oursRuns: number; oursLegal: number; oursStands: number }>());
+  for (const r of themBatting) r.pairs.forEach((p, w) => {
+    const si = STAGES.findIndex(([, lo, hi]) => w >= lo && w <= hi); if (si < 0) return;
+    const [x, y] = p.a < p.b ? [p.a, p.b] : [p.b, p.a]; const k = `${x}-${y}`;
+    const s = stageAcc[si].get(k) ?? { a: x, b: y, runs: 0, legal: 0, stands: 0, oursRuns: 0, oursLegal: 0, oursStands: 0 };
+    s.runs += p.runs; s.legal += p.legal; s.stands++;
+    if (usIds.has(r.bowlTeam)) { s.oursRuns += p.runs; s.oursLegal += p.legal; s.oursStands++; }
+    stageAcc[si].set(k, s);
+  });
+  const current = new Set(squad2027(them.teamIds)?.ids ?? []); // their 2027 squad: retired or released batters are not a threat
+  const dangerPairs = STAGES.map(([stage, , , minBalls], si) => {
+    const best = [...stageAcc[si].values()].filter((s) => s.legal >= minBalls && (!current.size || (current.has(s.a) && current.has(s.b)))).sort((x, y) => y.runs - x.runs)[0];
+    return best ? {
+      stage, batters: [{ id: best.a, name: playerName(best.a) }, { id: best.b, name: playerName(best.b) }],
+      runs: best.runs, balls: best.legal, stands: best.stands, rpo: rpo(best.runs, best.legal), runsPerStand: r1(best.runs / best.stands),
+      vsUs: best.oursStands ? { stands: best.oursStands, runs: best.oursRuns, rpo: rpo(best.oursRuns, best.oursLegal) } : null,
+    } : { stage, batters: [], runs: 0, balls: 0, stands: 0, rpo: null, runsPerStand: 0, vsUs: null };
+  });
+
   // ── Venues: their scoring rate at grounds with enough balls (all bowling sides) ──
   const venues = new Map<number, { runs: number; legal: number }>();
   for (const r of themBatting) { const s = venues.get(r.venue) ?? { runs: 0, legal: 0 }; s.runs += r.runs; s.legal += r.legal; venues.set(r.venue, s); }
@@ -183,6 +205,7 @@ export function warRoom(team: string, opponent: string, seasonFromIn?: number, s
       window: `${seasonFrom}–${seasonTo}`,
       matrix,
       partnership,
+      dangerPairs,
       overBoundaryRisk: overHeat,
       spinIntroduction: spinSplit,
       openingStandBreakers: breakerRows,

@@ -216,3 +216,22 @@ test("thin samples are held near the fit line; long records can lead", () => {
   assert.ok(proven.score > thin.score, `${proven.score} vs ${thin.score}`);
   assert.ok(thin.reasons.some((r) => r.startsWith("Small sample")));
 });
+
+test("functional roles keep bowling-first players out of direct batting-all-rounder matches, for every franchise", async () => {
+  const { functionalRole } = await import("../src/services/auction-plan/requirement");
+  const reg = getRegistry()!, by = new Map(reg.players.map((p) => [p.listSrNo, p]));
+  const st = buildState();
+  const either = m("Indian proven finisher / pace AR");
+  assert.equal(either.either, true, "finisher / pace AR is an either-or role");
+  assert.equal(m("Indian spin all-rounder").either, false);
+  for (const t of TEAMS) for (const md of teamPlan(t, st).mandates) {
+    for (const c of md.plans) assert.ok(c.group === "direct" || c.group === "conditional", `${t} ${md.req.role}: ${c.name} is ${c.group} but on the ladder`);
+    const battingAr = md.req.discipline === "ar" && (md.req.bat === "finisher" || md.req.bat === "middle");
+    if (!battingAr) continue;
+    for (const c of md.plans) {
+      const f = functionalRole(by.get(c.srNo)!);
+      assert.ok(!f || !["Bowling-first all-rounder", "Bowler with secondary batting", "Specialist bowler"].includes(f.type) || playingSpecialism(by.get(c.srNo)!) !== "ALL-ROUNDER",
+        `${t} ${md.req.role}: ${c.name} (${f?.type}) must be a structural alternative, not Plan ${md.plans.indexOf(c) + 1}`);
+    }
+  }
+});

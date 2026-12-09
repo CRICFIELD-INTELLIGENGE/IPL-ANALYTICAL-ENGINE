@@ -42,6 +42,7 @@ import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName 
 import { BatterLens } from "@/components/batter-lens";
 import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
 import { NoIndex } from "@/pages/not-found";
+import { SegmentChips } from "@/components/player/segment-tags";
 import { RegistryProfileCard, registryNumberForSlug, SquadProfileCard, squadEntriesForSlug } from "@/components/player/registry-profile-card";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
@@ -912,13 +913,7 @@ export default function PlayerProfilePage() {
                         #{jerseyNo}
                       </span>
                     )}
-                    <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-white/5 border border-white/10 text-white/80">
-                      {bio.role}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-emerald-400" />
-                      Elite Tier
-                    </span>
+                    <SegmentChips names={[playerKey, bio.playerName, bio.fullName]} fallback={bio.role} />
                   </div>
 
                   {/* Player Name Headlines */}

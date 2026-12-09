@@ -14,6 +14,8 @@ export type Strategy = (typeof STRATEGIES)[number][0];
 
 export interface Market { p10: number; p50: number; p90: number; source: "forecast" | "reserve" }
 export interface Candidate {
+  /** direct | conditional | development | structural | thin: kept apart, never one mixed ranking. */
+  group?: "direct" | "conditional" | "development" | "structural" | "thin"; groupLabel?: string; pathway?: string;
   srNo: number; name: string; set: string; country: string; overseas: boolean; age: number | null; reserveLakh: number;
   score: number; evidence: "record" | "profile"; reasons: string[]; market: Market; maxBidLakh: number | null;
   rivals: { team: string; priority: string }[]; orderClass: string;
@@ -28,7 +30,7 @@ export interface MandatePlan {
   /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
   why?: string[];
   req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
-  status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: Budget | null;
+  status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
 }
 export interface TeamPlan {
   team: string; strategy: Strategy; phase: string;
