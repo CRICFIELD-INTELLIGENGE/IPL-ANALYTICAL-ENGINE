@@ -82,6 +82,12 @@
       "official": true,
       "url": "https://www.iplt20.com/cms/files/jot2qw8s50z1/3gFAJ4z1USxcXYhaZVl65L/2a463a9c02a5bb7fd12fa3fbe91cc299/TATA_IPL_2027-_Release_Player_List.pdf",
       "publishedOn": "2026-11-18"
+    },
+    "iplt20-auction": {
+      "publisher": "IPLT20",
+      "official": true,
+      "url": "https://www.iplt20.com/auction/2027",
+      "publishedOn": "2026-12-09"
     }
   },
   "teams": [
@@ -239,7 +245,6 @@
         "Glenn Phillips",
         "Manav Suthar",
         "Sai Sudharsan",
-        "Gurnoor Brar",
         "Mohammed Siraj",
         "Shubman Gill",
         "Harshal Patel",
@@ -251,7 +256,8 @@
         "Jayant Yadav",
         "Prasidh Krishna",
         "Jos Buttler",
-        "R Sai Kishore"
+        "R Sai Kishore",
+        "Suryansh Shedge"
       ],
       "released": [
         "Shahrukh Khan",
@@ -282,7 +288,6 @@
         "Anuj Rawat": 30,
         "Ashok Sharma": 90,
         "Glenn Phillips": 200,
-        "Gurnoor Brar": 130,
         "Harshal Patel": 400,
         "Jason Holder": 700,
         "Jayant Yadav": 75,
@@ -300,7 +305,8 @@
         "Sai Sudharsan": 850,
         "Shubman Gill": 1650,
         "Tom Banton": 200,
-        "Washington Sundar": 320
+        "Washington Sundar": 320,
+        "Suryansh Shedge": 100
       }
     },
     {
@@ -488,8 +494,8 @@
       ],
       "purseClaims": [
         {
-          "valueLakh": 3260,
-          "source": "iplt20"
+          "valueLakh": 3025,
+          "source": "iplt20-auction"
         }
       ],
       "overseasSlots": 2,
@@ -535,8 +541,8 @@
         "Musheer Khan",
         "Ben Dwarshuis",
         "Harpreet Brar",
-        "Suryansh Shedge",
-        "Harnoor Singh"
+        "Harnoor Singh",
+        "Gurnoor Brar"
       ],
       "released": [
         "Nehal Wadhera",
@@ -577,12 +583,12 @@
         "Priyansh Arya": 380,
         "Shashank Singh": 550,
         "Shreyas Iyer": 2675,
-        "Suryansh Shedge": 30,
         "Vishnu Vinod": 95,
         "Vijaykumar Vyshak": 180,
         "Xavier Bartlett": 80,
         "Yash Thakur": 160,
-        "Yuzvendra Chahal": 1800
+        "Yuzvendra Chahal": 1800,
+        "Gurnoor Brar": 130
       }
     },
     {

@@ -26,6 +26,24 @@ export interface RegistryPlayer {
   pressure: { status: "computed"; batting: PressureRole; bowling: PressureRole } | { status: "unavailable"; reason: string };
   role?: RoleDna | null;
   fit?: TeamFit | null;
+  /** Owner's 122-player audit (external/verification-audit-v5): public scorecards, release HOLD. Only for players with no Cricsheet form. */
+  external?: ExternalForm | null;
+}
+export type ExternalForm = {
+  source: string; release: "HOLD"; unresolved: string | null; introduction: string | null; rows: number;
+  season1: null | { matches: number; from: string; to: string; competitions: string[]; batting: { innings: number; runs: number; balls: number; strikeRate: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null } };
+};
+function attachExternal(players: RegistryPlayer[], registryFile: string) {
+  const fp = path.join(path.dirname(registryFile), "external", "verification-audit-v5", "evidence.json");
+  if (!fs.existsSync(fp)) return;
+  const ev = JSON.parse(fs.readFileSync(fp, "utf8")) as { source: { file: string }; players: { listSrNo: number; name: string; introduction: string | null; unresolved: string | null; season1: ExternalForm["season1"]; rows: unknown[] }[] };
+  const by = new Map(ev.players.map((x) => [x.listSrNo, x]));
+  for (const p of players) {
+    const x = by.get(p.listSrNo);
+    // Same lot and same listed name, and never on top of a Cricsheet record.
+    if (!x || x.name !== p.displayName || p.form) continue;
+    p.external = { source: ev.source.file, release: "HOLD", unresolved: x.unresolved, introduction: x.introduction, rows: x.rows.length, season1: x.season1 };
+  }
 }
 type PhaseRow = { phase: string; batting: { balls: number; runs: number; outs: number; strikeRate: number; leagueStrikeRate: number } | null; bowling: { balls: number; runs: number; wickets: number; economy: number; leagueEconomy: number } | null };
 export type RoleDna = { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number }; phases: PhaseRow[] };
@@ -56,6 +74,7 @@ export function getRegistry(): Registry | null {
   try { mtime = fs.statSync(fp).mtimeMs; } catch { return (cache = null); }
   if (cache?.mtime === mtime) return cache.registry;
   const registry = JSON.parse(fs.readFileSync(fp, "utf8")) as Registry;
+  attachExternal(registry.players, fp);
   const byName = new Map<string, RegistryPlayer[]>();
   for (const p of registry.players) { const k = normName(p.displayName); byName.set(k, [...(byName.get(k) ?? []), p]); }
   cache = { mtime, registry, byCanonical: new Map(registry.players.filter((p) => p.identity.canonicalId).map((p) => [p.identity.canonicalId!, p])), byName };

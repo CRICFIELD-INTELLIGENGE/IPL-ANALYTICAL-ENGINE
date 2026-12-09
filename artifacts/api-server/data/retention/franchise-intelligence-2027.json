@@ -1,22 +1,22 @@
 {
   "version": "2027-pre-auction-v1",
   "season": 2027,
-  "updatedAt": "2026-12-08T02:40:00+05:30",
+  "updatedAt": "2026-12-09T18:00:00+05:30",
   "scenarios": {
     "shedgeBrar": {
       "id": "shedgeBrar",
-      "label": "Shedge ↔ Brar Trade Scenario",
+      "label": "Shedge ↔ Brar trade (completed 9 Dec 2026)",
       "defaultOption": "case_a",
       "options": [
         {
           "id": "case_a",
-          "label": "Case A · Trade Completed (Shedge → GT, Gurnoor → PBKS)",
-          "summary": "GT acquires Suryansh Shedge (₹0.30 Cr) for Gurnoor Brar (₹1.30 Cr): GT purse rises to ₹9.75 Cr and GT-02 (Indian finisher) is covered; PBKS purse adjusts to ₹24.60 Cr (post-Jansen) with Gurnoor reinforcing Indian pace depth."
+          "label": "Trade completed (official, 9 Dec 2026)",
+          "summary": "Official: Suryansh Shedge moves PBKS → GT at a revised ₹1.00 Cr; Gurnoor Brar moves GT → PBKS at ₹1.30 Cr. Net ₹0.30 Cr moves to GT: GT ₹9.05 Cr, PBKS ₹18.30 Cr (from the official ₹8.75 Cr and ₹18.60 Cr)."
         },
         {
           "id": "case_b",
-          "label": "Case B · No Trade (Original Retentions Hold)",
-          "summary": "Gurnoor Brar stays at GT (purse ₹8.75 Cr, both GT-01 & GT-02 open); Suryansh Shedge stays at PBKS (₹0.30 Cr, purse ₹25.60 Cr post-Jansen, PBKS-05 Indian finisher covered)."
+          "label": "Before the trade (superseded)",
+          "summary": "Official purses before the 9 Dec trade: GT ₹8.75 Cr with Gurnoor Brar, PBKS ₹18.60 Cr with Suryansh Shedge."
         }
       ]
     },
@@ -404,7 +404,7 @@
       "indianSlots": 7,
       "overseasSlots": 2,
       "purseCr": 30.25,
-      "purseStatus": "reported",
+      "purseStatus": "verified",
       "signatureTactic": "Elite Indian pace core (Bumrah + Arshdeep) unlocks overseas finishing at No. 7",
       "philosophy": "Redistribute Hardik's finishing and seam capabilities around Bumrah and Arshdeep, with a Plan A/Plan B pivot between overseas finishing and two-spinner control.",
       "preferredXI": [
@@ -2067,10 +2067,10 @@
       "vacancies": 3,
       "indianSlots": 2,
       "overseasSlots": 1,
-      "purseCr": 9.75,
-      "purseStatus": "scenario",
+      "purseCr": 9.05,
+      "purseStatus": "verified",
       "signatureTactic": "Targeted finishing firepower & No. 1–5 succession on a tight purse",
-      "philosophy": "Preserve a settled top three and elite bowling unit; use Shedge swap savings (₹9.75 Cr) or tight allocation (₹8.75 Cr) to land a Holder-upgrade finishing pace AR.",
+      "philosophy": "Preserve a settled top three and elite bowling unit; with a ₹9.05 Cr purse after the Shedge trade, to land a Holder-upgrade finishing pace AR.",
       "preferredXI": [
         {
           "pos": 1,
@@ -2221,14 +2221,14 @@
       "scenarioOverrides": {
         "shedgeBrar": {
           "case_a": {
-            "purseCr": 9.75,
-            "purseStatus": "scenario",
-            "retainedDelta": "Suryansh Shedge IN (₹0.30 Cr), Gurnoor Brar OUT (₹1.30 Cr) → +₹1.00 Cr purse"
+            "purseCr": 9.05,
+            "purseStatus": "verified",
+            "retainedDelta": "Suryansh Shedge IN (₹1.00 Cr), Gurnoor Brar OUT (₹1.30 Cr) → +₹0.30 Cr: ₹8.75 Cr → ₹9.05 Cr"
           },
           "case_b": {
             "purseCr": 8.75,
             "purseStatus": "verified",
-            "retainedDelta": "No trade: Gurnoor Brar stays at GT (₹1.30 Cr) → ₹8.75 Cr purse, GT-02 remains open"
+            "retainedDelta": "Before the trade: Gurnoor Brar at GT (₹1.30 Cr), ₹8.75 Cr purse"
           }
         }
       },
@@ -2498,9 +2498,9 @@
       "vacancies": 7,
       "indianSlots": 4,
       "overseasSlots": 3,
-      "purseCr": 24.6,
-      "purseStatus": "scenario",
-      "signatureTactic": "Bowling-centric auction around a settled Indian batting core (post-Jansen release)",
+      "purseCr": 18.3,
+      "purseStatus": "verified",
+      "signatureTactic": "Bowling-centric auction around a settled Indian batting core",
       "philosophy": "Protect the Prabhsimran–Priyansh–Shreyas–Shashank–Hardik batting core and invest heavily in a left-arm Jansen replacement and Indian death bowling.",
       "preferredXI": [
         {
@@ -2687,14 +2687,14 @@
       "scenarioOverrides": {
         "shedgeBrar": {
           "case_a": {
-            "purseCr": 24.6,
-            "purseStatus": "scenario",
-            "retainedDelta": "Post-Jansen base ₹25.60 Cr − ₹1.00 Cr (Gurnoor ₹1.30 Cr in for Shedge ₹0.30 Cr) = ₹24.60 Cr"
+            "purseCr": 18.3,
+            "purseStatus": "verified",
+            "retainedDelta": "Gurnoor Brar IN (₹1.30 Cr), Suryansh Shedge OUT (₹1.00 Cr) → −₹0.30 Cr: ₹18.60 Cr → ₹18.30 Cr"
           },
           "case_b": {
-            "purseCr": 25.6,
-            "purseStatus": "scenario",
-            "retainedDelta": "Post-Jansen base ₹25.60 Cr (Shedge stays at ₹0.30 Cr, covers PBKS-05)"
+            "purseCr": 18.6,
+            "purseStatus": "verified",
+            "retainedDelta": "Before the trade: Suryansh Shedge at PBKS (₹0.30 Cr), ₹18.60 Cr purse"
           }
         }
       },

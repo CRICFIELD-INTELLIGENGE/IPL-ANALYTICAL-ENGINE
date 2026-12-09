@@ -12,6 +12,7 @@ import { bowlingForecast } from "./bowling-forecast";
 import { playerName } from "./innings-snapshot";
 import { getProfiles, bowlerPhaseLine } from "./match-model";
 import { venueOf } from "./stats-engine";
+import { warRoomThreats } from "./war-room-threats";
 import {
   allInnings, archetypeOf, firstSpinOver, franchiseOrThrow, openingStand, pct, r1, rpo, shortOf, squad2027,
   type InningsRec,
@@ -187,6 +188,7 @@ export function warRoom(team: string, opponent: string, seasonFromIn?: number, s
       openingStandBreakers: breakerRows,
       powerplayArchetypePairs: ppPairsLeague.slice(0, 8),
       venues: venueRows,
+      threats: warRoomThreats(usIds, themIds, us.short, theirSquad?.ids.length ? theirSquad.ids : null, seasonFrom, seasonTo),
     },
     projected2027: {
       note: "Official 2027 retained squads. Bowler usage is each bowler's own IPL history with any side — not a prediction of the 2027 captain's plans or of auction signings.",

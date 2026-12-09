@@ -25,7 +25,7 @@ export interface MandatePlan {
 }
 export interface TeamPlan {
   team: string; strategy: Strategy; phase: string;
-  purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number };
+  purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number; capShare: number; primaryCapLakh: number; allocatedLakh: number; alternativesReserveLakh: number; spentLakh: number };
   slots: { squad: number; overseas: number; openMandates: number };
   bought: { srNo: number; name: string; priceLakh: number }[];
   mandates: MandatePlan[];
@@ -40,7 +40,16 @@ export interface RoadSet {
 export interface Accelerated { srNo: number; name: string; set: string; status: string; mandateId: string; role: string; priority: string; kind: string; score: number; reasons: string[]; bidLimitLakh: number; rivals: string[]; ifMissed: string }
 /** Which outputs passed the 2026 replay backtest. Failed ones are not shown. */
 export interface Gates { saleChance: boolean; pricePoint: boolean; priceRange: boolean; likelyBuyer: boolean; teamSpendRange: boolean }
-export interface TeamBody { plan: TeamPlan; roadmap: RoadSet[]; accelerated: Accelerated[]; insights: string[]; gates: Gates }
+export type AltClass = "Tactical Upgrade" | "Opportunistic Buy" | "Contingency" | "Structural Alternative" | "Future Investment" | "Squad Depth" | "Redundant" | "Avoid";
+export interface AltPick {
+  kind: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string;
+  score: number; evidence: "record" | "profile"; form: number | null; market: { p10: number; p50: number; p90: number; source: string }; maxBidLakh: number | null;
+  why: string[]; xi: string; complements: string; impactPlayer: boolean; slot: string; budgetEffect: string; sacrifice: string;
+}
+export interface AltRole { id: string; category: string; label: string; adds: string; overseas: boolean; classification: AltClass; reason: string; candidates: number; picks: AltPick[] }
+export interface AltSide { players: { name: string; role: string; score: number; priceLakh: number }[]; costLakh: number; slots: number; overseas: number; purseAfterLakh: number; xiPlaces: number | null }
+export interface Alternatives { team: string; strategy: Strategy; reserveLakh: number; roles: AltRole[]; assessments: { mandateId: string; role: string; priority: string; original: AltSide; alternative: AltSide; verdict: string }[] }
+export interface TeamBody { plan: TeamPlan; roadmap: RoadSet[]; accelerated: Accelerated[]; insights: string[]; gates: Gates; alternatives: Alternatives }
 export interface Range { low: number; high: number }
 export interface OrderResult {
   simulated: true; runs: number;
@@ -69,7 +78,7 @@ export function useAuctionScenario() {
   return useMutation({
     mutationFn: (body: { team: string; strategy: Strategy; events: ScenarioEvent[] }) =>
       fetch(`${api}/scenario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-        .then((r) => json<TeamBody & { simulated: true; ripple: Ripple }>(r)),
+        .then((r) => json<TeamBody & { simulated: true; ripple: Ripple; opportunities?: { srNo: number; teams: string[] }[] }>(r)),
   });
 }
 

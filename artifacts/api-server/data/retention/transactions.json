@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-18",
+  "updatedAt": "2026-12-09",
   "note": "Player movement between franchises after the IPL 2026 season. Only entries marked Completed or Officially Confirmed change a squad. Everything else is a scenario.",
   "entries": [
     {
@@ -315,6 +315,48 @@
         }
       ],
       "lastChecked": "2026-11-18"
+    },
+    {
+      "id": "2027-shedge-brar",
+      "kind": "trade",
+      "status": "Completed",
+      "announcedOn": "2026-12-09",
+      "moves": [
+        {
+          "player": "Suryansh Shedge",
+          "from": "PBKS",
+          "to": "GT",
+          "feeLakh": 100
+        },
+        {
+          "player": "Gurnoor Brar",
+          "from": "GT",
+          "to": "PBKS",
+          "feeLakh": 130
+        }
+      ],
+      "history": [
+        {
+          "status": "Completed",
+          "on": "2026-12-09",
+          "sourceUrl": "https://www.iplt20.com/news/article/pbks-gt-complete-player-trade-involving-suryansh-shedge-and-gurnoor-brar"
+        }
+      ],
+      "sources": [
+        {
+          "publisher": "IPL",
+          "official": true,
+          "url": "https://www.iplt20.com/news/article/pbks-gt-complete-player-trade-involving-suryansh-shedge-and-gurnoor-brar",
+          "publishedOn": "2026-12-09"
+        },
+        {
+          "publisher": "ESPNcricinfo",
+          "official": false,
+          "url": "https://www.espn.in/cricket/story/_/id/50729652/ipl-2027-pbks-gujarat-titans-complete-suryansh-shedge-gurnoor-brar-trade",
+          "publishedOn": "2026-12-09"
+        }
+      ],
+      "lastChecked": "2026-12-09"
     }
   ]
 }

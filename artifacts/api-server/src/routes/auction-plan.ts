@@ -5,6 +5,7 @@ import {
   type AuctionEvent, type Strategy, type Team,
 } from "../services/auction-plan/plan";
 import { orderScenario } from "../services/auction-plan/order";
+import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -20,7 +21,7 @@ router.use("/auction-plan", (req, res, next) => { if (req.method === "GET") res.
 const strategyOf = (s: unknown): Strategy => ((STRATEGIES as readonly string[]).includes(String(s)) ? (s as Strategy) : "balanced");
 const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy) => {
   const plan = teamPlan(team, st, strategy);
-  return { plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates };
+  return { plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
 router.get("/auction-plan/state", (_req, res) => {
@@ -63,6 +64,8 @@ router.post("/auction-plan/scenario", (req, res) => {
     simulated: true,
     state: stateSummary(after),
     ripple: ripple(before, after),
+    // Unsold or deferred players are cheaper later: which franchises list them as an alternative pick.
+    opportunities: p.data.events.filter((e) => e.type === "unsold" || e.type === "deferred").slice(0, 20).map((e) => ({ srNo: (e as { srNo: number }).srNo, teams: opportunisticFor(after, (e as { srNo: number }).srNo) })),
     insights: insights(after, p.data.team),
     ...(p.data.team ? teamBody(p.data.team, after, p.data.strategy ?? "balanced") : {}),
   });
