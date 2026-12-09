@@ -8,6 +8,7 @@
  * positions sit alongside so the simulation can be sanity-checked.
  */
 
+import { ReturnLink } from "@/components/squad-hq/tactical/evidence";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -76,6 +77,7 @@ export default function StrategySimPage() {
     <Layout hideRightPanel>
       <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
         <ModuleHeader phase="Phase 3 · Simulation" title="Strategy Simulator" tagline="You're bowling, defending a total. Set the chase; the engine plays it out thousands of times under three plans." icon={<Swords className="w-5 h-5 text-blue-400" />} />
+        <ReturnLink />
 
         {catalog.isError && <ErrorBanner error={catalog.error} />}
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import { SegmentText } from "@/components/player/segment-tags";
 import { Link } from "wouter";
-import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpDown, ArrowUpRight, ExternalLink, Globe2, Home, LogOut, UserCheck } from "lucide-react";
+import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpDown, ArrowUpRight, ExternalLink, Globe2, Home, LayoutGrid, List, LogOut, UserCheck } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { playerSlug } from "@/lib/aggregates";
 import { decisionLabel, formatPurse, roleLabel, type OfficialPlayer } from "@/lib/retention-official-api";
@@ -23,6 +24,7 @@ const latest = (p: OfficialPlayer) => p.performance?.seasons.at(-1) ?? null;
 
 export default function OfficialTab({ team, official, url, setUrl, dna }: TabProps) {
   const [view, setView] = useState<"current" | "departures">("current");
+  const [displayMode, setDisplayMode] = useState<"cards" | "table">("cards");
   const [status, setStatus] = useState("all");
   const [origin, setOrigin] = useState("all");
   const [hand, setHand] = useState("all");
@@ -63,7 +65,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
   const committed = active.reduce((t, p) => t + (p.contractLakh ?? 0), 0);
   const counts = [
     { label: "Retained", value: s?.retained != null ? s.retained - (s.tradedIn ?? 0) : null, icon: UserCheck },
-    { label: "Traded in", value: s?.tradedIn, icon: ArrowDownLeft },
+    { label: "New / Traded in", value: s?.tradedIn, icon: ArrowDownLeft },
     { label: "Released", value: s?.released, icon: LogOut },
     { label: "Traded out", value: s?.tradedOut, icon: ArrowUpRight },
     { label: "Indian", value: s?.indian, icon: Home },
@@ -84,11 +86,35 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{counts.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value ?? "—"} />)}</div>
 
-      <section className={panel} aria-label="Official roster">
+      <section className={panel} aria-label="Squad roster">
         <Title right={
-          <div role="group" aria-label="View" className="flex rounded-lg border border-white/15 p-0.5 text-[12px] font-bold">
-            {(["current", "departures"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); setStatus("all"); }} className={`rounded-md px-3 py-1 ${view === v ? "bg-[var(--team-accent)] text-black" : "text-white/70"}`}>{v === "current" ? "Current squad" : "Departures"}</button>)}
-          </div>}>Official squad <span className="font-bold not-italic text-white/50">({rows.length})</span></Title>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Roster bucket" className="flex rounded-lg border border-white/15 p-0.5 text-[11px] font-bold">
+              {[
+                { id: "all-active", label: "Active", v: "current" as const, st: "all" },
+                { id: "retained", label: "Retained", v: "current" as const, st: "retained" },
+                { id: "traded_in", label: "New / Traded In", v: "current" as const, st: "traded_in" },
+                { id: "released", label: "Released", v: "departures" as const, st: "released" },
+                { id: "traded_out", label: "Traded Out", v: "departures" as const, st: "traded_out" },
+              ].map((b) => {
+                const activeBtn = view === b.v && status === b.st;
+                return (
+                  <button key={b.id} type="button" onClick={() => { setView(b.v); setStatus(b.st); }}
+                    className={`rounded-md px-2.5 py-1 transition-colors ${activeBtn ? "bg-[var(--team-accent)] text-[var(--team-ink,#000)]" : "text-white/70 hover:text-white"}`}>
+                    {b.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div role="group" aria-label="Display layout" className="hidden md:flex rounded-lg border border-white/15 p-0.5 text-[11px] font-bold">
+              <button type="button" onClick={() => setDisplayMode("cards")} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${displayMode === "cards" ? "bg-white/15 text-white" : "text-white/60"}`}>
+                <LayoutGrid className="h-3.5 w-3.5" /> Cards
+              </button>
+              <button type="button" onClick={() => setDisplayMode("table")} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${displayMode === "table" ? "bg-white/15 text-white" : "text-white/60"}`}>
+                <List className="h-3.5 w-3.5" /> Table
+              </button>
+            </div>
+          </div>}>Squad Roster <span className="font-bold not-italic text-white/50">({rows.length})</span></Title>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           <input aria-label="Search players" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} className={`${sel} w-40`} />
@@ -107,7 +133,44 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
           {(role !== "all" || status !== "all" || origin !== "all" || hand !== "all" || bowl !== "all" || q) && <button type="button" className={btn} onClick={() => { setUrl({ role: undefined }); setStatus("all"); setOrigin("all"); setHand("all"); setBowl("all"); setQ(""); }}>Clear</button>}
         </div>
 
-        <div className="mt-3 hidden overflow-x-auto md:block">
+        {displayMode === "cards" && (
+          <div className="mt-4 hidden grid-cols-1 gap-3 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {rows.map((p) => (
+              <Link
+                key={p.id}
+                href={`/players/${playerSlug(p.name)}`}
+                className="group flex flex-col justify-between rounded-xl border border-[#1d3456] bg-[#071222]/85 p-3.5 transition-all hover:border-[var(--team-accent)]/70 hover:bg-[#0b1b33]"
+              >
+                <div>
+                  <div className="flex items-start gap-3">
+                    <PlayerAvatar name={p.name} teamId={team} className="h-12 w-12 shrink-0 rounded-full border border-white/15" disableHover />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <strong className="truncate text-[14px] font-extrabold text-white group-hover:text-[var(--team-accent)]">{p.name}</strong>
+                        <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${DECISION_TONE[p.decision] ?? ""}`}>
+                          {decisionLabel(p.decision)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-white/65">
+                        <SegmentText names={[p.name]} fallback={roleLabel(p.group)} /> · {p.country ?? "IND"}{p.overseas ? " (OS)" : ""}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#93a9c6]">{tactical(p)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2.5 text-[11px]">
+                    <div><span className="text-white/45">Bat:</span> <span className="text-white/85">{handOf(d(p)?.battingHand?.value) ?? "—"}</span></div>
+                    <div><span className="text-white/45">Bowl:</span> <span className="text-white/85">{style(p)}</span></div>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2 text-[12px]">
+                  <span className="font-mono font-black text-white tabular-nums">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)}</span>
+                  <span className="text-[11px] font-bold text-[var(--team-accent)] group-hover:underline">Player Profile →</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className={`mt-3 overflow-x-auto ${displayMode === "cards" ? "hidden" : "hidden md:block"}`}>
           <table className="w-full min-w-[920px] text-[12px]">
             <thead><tr className="border-b border-white/10 text-left text-[10px] tracking-wider text-white/50">
               <Th k="name">Player</Th><Th k="role">Role</Th><Th k="tactical">Tactical role</Th><th scope="col" className="py-2 pr-2 uppercase">Bat</th><th scope="col" className="py-2 pr-2 uppercase">Bowling</th>
@@ -117,7 +180,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
               {rows.map((p) => (
                 <tr key={p.id} className="border-b border-white/[0.05] hover:bg-white/[0.03]">
                   <td className="py-1.5 pr-2"><span className="flex items-center gap-2.5"><PlayerAvatar name={p.name} teamId={team} className="h-8 w-8 shrink-0 rounded-full" disableHover /><span><strong className="block">{p.name}</strong><span className="text-[10px] text-white/50">{p.country ?? "Nationality pending"}{p.overseas ? " · Overseas" : ""}</span></span></span></td>
-                  <td className="py-1.5 pr-2 text-white/80">{roleLabel(p.group)}</td>
+                  <td className="py-1.5 pr-2 text-white/80"><SegmentText names={[p.name]} fallback={roleLabel(p.group)} /></td>
                   <td className="py-1.5 pr-2 text-white/75">{tactical(p)}</td>
                   <td className="py-1.5 pr-2 text-white/75">{handOf(d(p)?.battingHand?.value) ?? "—"}</td>
                   <td className="py-1.5 pr-2 text-white/75">{style(p)}</td>
@@ -135,7 +198,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
             <li key={p.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
               <div className="flex items-center gap-2.5">
                 <PlayerAvatar name={p.name} teamId={team} className="h-9 w-9 shrink-0 rounded-full" disableHover />
-                <div className="min-w-0 flex-1"><strong className="block truncate text-[13px]">{p.name}</strong><span className="text-[11px] text-white/55">{roleLabel(p.group)} · {p.country ?? "—"}</span></div>
+                <div className="min-w-0 flex-1"><strong className="block truncate text-[13px]">{p.name}</strong><span className="text-[11px] text-white/55"><SegmentText names={[p.name]} fallback={roleLabel(p.group)} /> · {p.country ?? "—"}</span></div>
                 <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${DECISION_TONE[p.decision] ?? ""}`}>{decisionLabel(p.decision)}</span>
               </div>
               <p className="mt-1.5 text-[11px] text-white/65">{tactical(p)} · Bat {handOf(d(p)?.battingHand?.value) ?? "—"} · {style(p)}</p>

@@ -31,6 +31,7 @@ WINDOWS = {
 }
 
 
+# over_num is 1-20 here: the deliveries table stores 0-19 and the query adds 1.
 def phase_of(over_num: int) -> str:
     if over_num <= 6:
         return "pp"
@@ -49,7 +50,8 @@ def percentile_map(values: dict[str, float], higher_is_better: bool = True) -> d
         if n == 1:
             out[k] = 50
             continue
-        rank = sum(1 for x in sorted_vals if x <= v) - 1
+        # rank = how many sides this one is at least as good as (lower is better for economy)
+        rank = sum(1 for x in sorted_vals if (x <= v if higher_is_better else x >= v)) - 1
         out[k] = round(25 + (rank / (n - 1)) * 70)
     return out
 
@@ -115,17 +117,17 @@ def main() -> None:
     # Match timeline for 2026
     match_2026 = defaultdict(lambda: defaultdict(lambda: {"bat_pp_r": 0, "bat_pp_b": 0, "bat_death_r": 0, "bat_death_b": 0, "bowl_pp_r": 0, "bowl_pp_b": 0, "bowl_death_r": 0, "bowl_death_b": 0}))
 
-    # Counterstrategy: 2025-2026 partnerships & bowling pairs (BCEI)
-    pair_bat = defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "wkts": 0}))
-    inns_over_bowler = defaultdict(dict)
-    inns_over_runs = defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "wkts": 0})
+    # Counterstrategy & deployment across all 3 windows (2008_2026, 2025_2026, 2026)
+    pair_bat = {w: defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "wkts": 0})) for w in WINDOWS}
+    inns_over_bowler = {w: defaultdict(dict) for w in WINDOWS}
+    inns_over_runs = {w: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "wkts": 0}) for w in WINDOWS}
 
-    # Player deployment (2025-2026 & 2026)
-    bat_deploy = {w: defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "dots": 0, "inns": set(), "entry_overs": [], "pp_balls": 0, "pp_runs": 0, "mid_balls": 0, "mid_runs": 0, "death_balls": 0, "death_runs": 0})) for w in ("2025_2026", "2026")}
-    bowl_deploy = {w: defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "wkts": 0, "bnd": 0, "dots": 0, "inns": set(), "first_overs": {}, "over_balls": [0] * 20, "pp_balls": 0, "pp_runs": 0, "mid_balls": 0, "mid_runs": 0, "death_balls": 0, "death_runs": 0})) for w in ("2025_2026", "2026")}
+    # Player deployment (2008_2026, 2025_2026 & 2026)
+    bat_deploy = {w: defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "dots": 0, "inns": set(), "entry_overs": [], "pp_balls": 0, "pp_runs": 0, "mid_balls": 0, "mid_runs": 0, "death_balls": 0, "death_runs": 0})) for w in WINDOWS}
+    bowl_deploy = {w: defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "wkts": 0, "bnd": 0, "dots": 0, "inns": set(), "first_overs": {}, "over_balls": [0] * 20, "pp_balls": 0, "pp_runs": 0, "mid_balls": 0, "mid_runs": 0, "death_balls": 0, "death_runs": 0})) for w in WINDOWS}
 
     cur = conn.execute(
-        "SELECT delivery_id, match_id, innings_id, over_num, batter_id, non_striker_id, bowler_id, batter_runs, total_runs, is_wide, is_noball, is_boundary, is_dot_ball "
+        "SELECT delivery_id, match_id, innings_id, over_num + 1 AS over_num, batter_id, non_striker_id, bowler_id, batter_runs, total_runs, is_wide, is_noball, is_boundary, is_dot_ball "
         "FROM deliveries ORDER BY match_id, innings_id, delivery_seq"
     )
     for r in cur:
@@ -206,23 +208,22 @@ def main() -> None:
                 match_2026[bowl_team][r["match_id"]][f"bowl_{ph}_r"] += tot_runs
                 match_2026[bowl_team][r["match_id"]][f"bowl_{ph}_b"] += legal
 
-        if season in ("2025", "2026"):
+        for w, season_filter in WINDOWS.items():
+            if season_filter is not None and season not in season_filter:
+                continue
             p1, p2 = sorted([r["batter_id"], r["non_striker_id"] or r["batter_id"]])
-            pb = pair_bat[bat_team][(p1, p2)]
+            pb = pair_bat[w][bat_team][(p1, p2)]
             pb["runs"] += tot_runs
             pb["balls"] += legal
             pb["bnd"] += is_bnd
             pb["wkts"] += is_wkt
-            inns_over_bowler[r["innings_id"]][r["over_num"]] = r["bowler_id"]
-            iov = inns_over_runs[(bowl_team, r["innings_id"], r["over_num"])]
+            inns_over_bowler[w][r["innings_id"]][r["over_num"]] = r["bowler_id"]
+            iov = inns_over_runs[w][(bowl_team, r["innings_id"], r["over_num"])]
             iov["runs"] += tot_runs
             iov["balls"] += legal
             iov["bnd"] += is_bnd
             iov["wkts"] += is_wkt
 
-        for w in ("2025_2026", "2026"):
-            if season not in WINDOWS[w]:
-                continue
             b_rec = bat_deploy[w][bat_team][r["batter_id"]]
             if r["innings_id"] not in b_rec["inns"]:
                 b_rec["inns"].add(r["innings_id"])
@@ -357,7 +358,7 @@ def main() -> None:
 
     # Player deployment for 2025_2026 & 2026
     deployment_out = {}
-    for w in ("2025_2026", "2026"):
+    for w in WINDOWS:
         deployment_out[w] = {}
         for f in FRANCHISES:
             batters = []
@@ -468,79 +469,83 @@ def main() -> None:
         rows.sort(key=lambda x: x["date"])
         timeline_2026[f] = rows
 
-    # Counterstrategy: top batting partnerships + bowling combination pairs (BCEI) + 2027 opposition matrix
-    bowl_pair_stats = defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "wkts": 0, "overs": 0}))
-    for (bowl_team, iid, ov), stats_ov in inns_over_runs.items():
-        b_cur = inns_over_bowler[iid].get(ov)
-        b_prev = inns_over_bowler[iid].get(ov - 1)
-        if b_cur and b_prev and b_cur != b_prev:
-            bp_key = tuple(sorted([b_cur, b_prev]))
-            bp = bowl_pair_stats[bowl_team][bp_key]
-            bp["runs"] += stats_ov["runs"]
-            bp["balls"] += stats_ov["balls"]
-            bp["bnd"] += stats_ov["bnd"]
-            bp["wkts"] += stats_ov["wkts"]
-            bp["overs"] += 1
+    # Counterstrategy per window: top batting partnerships + bowling combination pairs (BCEI) + opposition matrix
+    counterstrategy_by_window = {w: {} for w in WINDOWS}
+    for w in WINDOWS:
+        bowl_pair_stats = defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "bnd": 0, "wkts": 0, "overs": 0}))
+        for (bowl_team, iid, ov), stats_ov in inns_over_runs[w].items():
+            b_cur = inns_over_bowler[w][iid].get(ov)
+            b_prev = inns_over_bowler[w][iid].get(ov - 1)
+            if b_cur and b_prev and b_cur != b_prev:
+                bp_key = tuple(sorted([b_cur, b_prev]))
+                bp = bowl_pair_stats[bowl_team][bp_key]
+                bp["runs"] += stats_ov["runs"]
+                bp["balls"] += stats_ov["balls"]
+                bp["bnd"] += stats_ov["bnd"]
+                bp["wkts"] += stats_ov["wkts"]
+                bp["overs"] += 1
 
-    counterstrategy_out = {}
-    w26 = windows_out.get("2026", {})
-    for f in FRANCHISES:
-        top_partners = []
-        for (p1, p2), d in pair_bat[f].items():
-            if d["balls"] < 30 or p1 == p2:
-                continue
-            rr_val = round((d["runs"] / d["balls"]) * 6, 2)
-            bnd_val = round((d["bnd"] / d["balls"]) * 100, 1)
-            top_partners.append({
-                "pair": f"{players.get(p1, p1)} & {players.get(p2, p2)}",
-                "runs": d["runs"],
-                "balls": d["balls"],
-                "rr": rr_val,
-                "bndPct": bnd_val,
-                "wkts": d["wkts"],
-            })
-        top_partners.sort(key=lambda x: x["runs"], reverse=True)
+        w_scores = windows_out.get(w, {})
+        min_pair_balls = 18 if w == "2026" else 30
+        min_bowl_balls = 24 if w == "2026" else 36
+        for f in FRANCHISES:
+            top_partners = []
+            for (p1, p2), d in pair_bat[w][f].items():
+                if d["balls"] < min_pair_balls or p1 == p2:
+                    continue
+                rr_val = round((d["runs"] / d["balls"]) * 6, 2)
+                bnd_val = round((d["bnd"] / d["balls"]) * 100, 1)
+                top_partners.append({
+                    "pair": f"{players.get(p1, p1)} & {players.get(p2, p2)}",
+                    "runs": d["runs"],
+                    "balls": d["balls"],
+                    "rr": rr_val,
+                    "bndPct": bnd_val,
+                    "wkts": d["wkts"],
+                })
+            top_partners.sort(key=lambda x: x["runs"], reverse=True)
 
-        top_bowl_pairs = []
-        for (b1, b2), d in bowl_pair_stats[f].items():
-            if d["balls"] < 36:
-                continue
-            econ = round((d["runs"] / d["balls"]) * 6, 2)
-            bnd_val = round((d["bnd"] / d["balls"]) * 100, 1)
-            bcei = max(20, min(98, round((11.5 - econ) * 14 + d["wkts"] * 3.5 + (25 - bnd_val) * 0.8)))
-            top_bowl_pairs.append({
-                "pair": f"{players.get(b1, b1)} + {players.get(b2, b2)}",
-                "overs": round(d["balls"] / 6, 1),
-                "econ": econ,
-                "wickets": d["wkts"],
-                "bndPct": bnd_val,
-                "bcei": bcei,
-            })
-        top_bowl_pairs.sort(key=lambda x: x["bcei"], reverse=True)
+            top_bowl_pairs = []
+            for (b1, b2), d in bowl_pair_stats[f].items():
+                if d["balls"] < min_bowl_balls:
+                    continue
+                econ = round((d["runs"] / d["balls"]) * 6, 2)
+                bnd_val = round((d["bnd"] / d["balls"]) * 100, 1)
+                bcei = max(20, min(98, round((11.5 - econ) * 14 + d["wkts"] * 3.5 + (25 - bnd_val) * 0.8)))
+                top_bowl_pairs.append({
+                    "pair": f"{players.get(b1, b1)} + {players.get(b2, b2)}",
+                    "overs": round(d["balls"] / 6, 1),
+                    "econ": econ,
+                    "wickets": d["wkts"],
+                    "bndPct": bnd_val,
+                    "bcei": bcei,
+                })
+            top_bowl_pairs.sort(key=lambda x: x["bcei"], reverse=True)
 
-        opp_matrix = []
-        my_ps = w26.get(f, {}).get("phaseScores", {})
-        for opp in FRANCHISES:
-            if opp == f:
-                continue
-            ops = w26.get(opp, {}).get("phaseScores", {})
-            pp_edge = (my_ps.get("ppBat", 50) - ops.get("ppBowl", 50))
-            death_edge = (my_ps.get("deathBowl", 50) - ops.get("deathBat", 50))
-            risk = "High" if min(pp_edge, death_edge) <= -20 else ("Medium" if min(pp_edge, death_edge) <= 5 else "Low")
-            bat_focus = "Powerplay new-ball attack" if ops.get("ppBowl", 50) >= 65 else "Middle-over spin control"
-            bowl_focus = "Death overs (16–20)" if ops.get("deathBat", 50) >= 65 else "Powerplay containment"
-            opp_matrix.append({
-                "opponent": opp,
-                "batMatchup": bat_focus,
-                "bowlMatchup": bowl_focus,
-                "risk": risk,
-            })
+            opp_matrix = []
+            my_ps = w_scores.get(f, {}).get("phaseScores", {})
+            for opp in FRANCHISES:
+                if opp == f:
+                    continue
+                ops = w_scores.get(opp, {}).get("phaseScores", {})
+                pp_edge = (my_ps.get("ppBat", 50) - ops.get("ppBowl", 50))
+                death_edge = (my_ps.get("deathBowl", 50) - ops.get("deathBat", 50))
+                risk = "High" if min(pp_edge, death_edge) <= -20 else ("Medium" if min(pp_edge, death_edge) <= 5 else "Low")
+                bat_focus = "Powerplay new-ball attack" if ops.get("ppBowl", 50) >= 65 else "Middle-over spin control"
+                bowl_focus = "Death overs (16–20)" if ops.get("deathBat", 50) >= 65 else "Powerplay containment"
+                opp_matrix.append({
+                    "opponent": opp,
+                    "batMatchup": bat_focus,
+                    "bowlMatchup": bowl_focus,
+                    "risk": risk,
+                })
 
-        counterstrategy_out[f] = {
-            "partnerships": top_partners[:6],
-            "bowlingPairs": top_bowl_pairs[:6],
-            "oppositionMatrix": opp_matrix,
-        }
+            counterstrategy_by_window[w][f] = {
+                "partnerships": top_partners[:6],
+                "bowlingPairs": top_bowl_pairs[:6],
+                "oppositionMatrix": opp_matrix,
+            }
+    counterstrategy_out = counterstrategy_by_window["2025_2026"]
 
     # Franchise Brain Map (10-team observed identity & era metrics)
     BRAIN_PROFILES = {
@@ -585,6 +590,7 @@ def main() -> None:
         "departureImpact": departure_impact,
         "matchTimeline2026": timeline_2026,
         "counterstrategy": counterstrategy_out,
+        "counterstrategyByWindow": counterstrategy_by_window,
         "brainMap": brain_map_out,
     }
     OUT_PATH.write_text(json.dumps(out, indent=2), encoding="utf-8")

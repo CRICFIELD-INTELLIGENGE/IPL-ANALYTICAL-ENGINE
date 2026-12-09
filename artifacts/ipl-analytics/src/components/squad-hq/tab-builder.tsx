@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Copy, Download, FilePlus2, HelpCircle, Lock, Plus, RotateCcw, Save, Trash2, X, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Copy, FilePlus2, HelpCircle, Lock, Plus, RotateCcw, Save, Trash2, X, XCircle } from "lucide-react";
 import { errorText } from "@/lib/discovery-api";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { crore, fetchCandidates, type ScoutRow, type Team } from "@/lib/scout-lab-3";
@@ -9,8 +9,10 @@ import { checks, composition, isActive, purchaseError, spent, squadOf, type Chec
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, h3, panel, sel, Title } from "./hq-shared";
 import { toPurchase } from "./tab-recruitment";
-import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
 import { SquadFieldingProjection } from "@/components/fielding/fielding-widgets";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { saveFeature } from "@/lib/feature-saves";
+import { LeagueStrength } from "./league-strength";
 
 const STATUS_ICON: Record<CheckStatus, ReactNode> = {
   Valid: <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-label="Valid" />, Warning: <AlertTriangle className="h-4 w-4 text-amber-300" aria-label="Warning" />,
@@ -33,16 +35,18 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
   const stale = s.snapshotVersion && scenarios.snapshot && s.snapshotVersion !== scenarios.snapshot;
   const set = (fn: (x: ScenarioV2) => ScenarioV2) => scenarios.update(fn);
 
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(s, null, 2)], { type: "application/json" });
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${team}-${s.name.replace(/\W+/g, "-")}.json` });
-    a.click(); URL.revokeObjectURL(a.href);
-  };
   const share = async () => {
     const lines = [`${s.name} (${team}, CricField simulation)`, `Spend ${crore(spent(s))}${left != null ? `, ${crore(left)} left` : ""}`, ...s.purchases.map((p) => `+ ${p.name} ${crore(p.priceLakh)}`), s.xi.length ? `XI: ${s.xi.map((id) => sq.members.find((m) => m.id === id)?.name ?? "?").join(", ")}` : ""].filter(Boolean);
-    try { await navigator.clipboard.writeText(lines.join("\n")); setNote("Summary copied to the clipboard."); } catch { setNote("Clipboard unavailable; use Export instead."); }
+    try { await navigator.clipboard.writeText(lines.join("\n")); setNote("Summary copied to the clipboard."); } catch { setNote("Clipboard unavailable."); }
   };
-  const save = () => setNote(scenarios.save() ? "Saved on this device." : "Could not save: browser storage is unavailable.");
+  const save = async () => {
+    if (!supabaseConfigured) { setNote("Accounts are unavailable right now, so squads cannot be saved."); return; }
+    const { data } = await getSupabase().auth.getUser().catch(() => ({ data: { user: null } }));
+    if (!data.user) { setNote("signin"); return; }
+    if (!scenarios.save()) { setNote("Could not save: browser storage is unavailable."); return; }
+    try { await saveFeature("squad"); setNote("Saved to your account."); }
+    catch (e) { setNote(`Saved on this device only. ${e instanceof Error ? e.message : "Account save failed."}`); }
+  };
 
   const poolPanel = <PoolPanel team={team} rows={pool.data?.rows} error={pool.isError ? errorText(pool.error) : null} s={s} ctx={ctx} set={set} />;
   return (
@@ -61,13 +65,12 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
           <button type="button" className={btn} onClick={scenarios.duplicate}><Copy className="h-3.5 w-3.5" />Duplicate</button>
           <button type="button" className={btn} onClick={() => { if (confirm("Clear purchases and XI in this scenario?")) scenarios.reset(); }}><RotateCcw className="h-3.5 w-3.5" />Reset</button>
           {scenarios.list.some((x) => x.id === s.id) && <button type="button" className={btn} onClick={() => { if (confirm(`Delete "${s.name}" from this device?`)) scenarios.remove(); }}><Trash2 className="h-3.5 w-3.5" />Delete</button>}
-          <button type="button" className={btn} onClick={exportJson}><Download className="h-3.5 w-3.5" />Export</button>
           <button type="button" className={btn} onClick={share}>Share</button>
           <select aria-label="Compare with" className={sel} value={compareId} onChange={(e) => setCompareId(e.target.value)}>
             <option value="">Compare…</option>{scenarios.list.filter((x) => x.id !== s.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </div>
-        {note && <p role="status" className="text-[11px] text-white/65">{note}</p>}
+        {note && <p role="status" className="text-[11px] text-white/65">{note === "signin" ? <>Sign in to save squads to your account. <Link href="/account" className="font-bold text-[var(--team-accent)] underline">Sign in or create an account</Link> · your draft stays in this browser meanwhile.</> : note}</p>}
         {stale && (
           <p role="alert" className="text-[12px] text-amber-300">The official squad has changed since this scenario was made. Check purchases and the XI, then{" "}
             <button type="button" className="underline" onClick={() => set((x) => ({ ...x, snapshotVersion: scenarios.snapshot }))}>mark it current</button>.</p>
@@ -125,10 +128,19 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
         </>
       )}
 
+<<<<<<< HEAD
       {(intelData?.team?.mandates?.length || tacticalDna?.counterstrategy?.oppositionMatrix?.length) && (
         <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
           <Title>Remaining Weaknesses &amp; Opposition-Specific Assessment</Title>
           <div className="mt-3 grid gap-4 lg:grid-cols-2 text-xs">
+=======
+      <LeagueStrength team={team} buys={s.purchases.map((p) => p.name)} without={(official?.players ?? []).filter((p) => s.removedOfficialIds.includes(p.id)).map((p) => p.name)} />
+
+      {!!intelData?.team?.mandates?.length && (
+        <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
+          <Title>Remaining priorities</Title>
+          <div className="mt-3 grid gap-4 text-xs">
+>>>>>>> origin/main
             <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
               <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
                 Remaining Priority Mandates ({intelData?.team?.mandates.filter((m) => m.priority === "P0" || m.priority === "P1").length ?? 0} P0/P1)
@@ -145,6 +157,7 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
                 ))}
               </ul>
             </div>
+<<<<<<< HEAD
             <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
               <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
                 Simulated XI vs IPL Rivals
@@ -163,11 +176,16 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
                 ))}
               </div>
             </div>
+=======
+>>>>>>> origin/main
           </div>
         </section>
       )}
 
+<<<<<<< HEAD
       <AuctionDigitalTwin team={team} defaultTab="resilience" focused />
+=======
+>>>>>>> origin/main
     </div>
   );
 }
@@ -214,8 +232,8 @@ function PoolPanel({ team, rows, error, s, ctx, set }: { team: string; rows?: Sc
         {list.slice(0, limit).map((r) => (
           <li key={r.listSrNo} className="rounded-lg border border-white/10 bg-black/20 px-2.5 py-1.5 text-[12px]">
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1"><strong className="block truncate">{r.name}</strong><span className="text-[10px] text-white/50">{r.setCode} · {r.role}{r.overseas ? " · OS" : ""} · reserve {crore(r.price.reserveLakh)}{r.price.modelLakh != null ? ` · model ${crore(r.price.modelLakh)}` : ""} · FFI {r.ffi.score ?? "—"}</span></span>
-              {pricing?.sr !== r.listSrNo && <button type="button" className={btn} aria-label={`Add ${r.name}`} onClick={() => setPricing({ sr: r.listSrNo, value: String(Math.max(r.price.reserveLakh, Math.round(r.price.modelLakh ?? 0)) / 100), err: null })}><Plus className="h-3 w-3" /></button>}
+              <span className="min-w-0 flex-1"><strong className="block truncate">{r.name}</strong><span className="text-[10px] text-white/50">{r.setCode} · {r.role}{r.overseas ? " · OS" : ""} · reserve {crore(r.price.reserveLakh)}{r.price.marketLakh != null ? ` · market ${crore(r.price.marketLakh)}` : ""} · FFI {r.ffi.score ?? "—"}</span></span>
+              {pricing?.sr !== r.listSrNo && <button type="button" className={btn} aria-label={`Add ${r.name}`} onClick={() => setPricing({ sr: r.listSrNo, value: String(Math.max(r.price.reserveLakh, Math.round(r.price.marketLakh ?? 0)) / 100), err: null })}><Plus className="h-3 w-3" /></button>}
             </div>
             {pricing?.sr === r.listSrNo && (
               <form className="mt-1.5 flex flex-wrap items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); confirm(r); }}>

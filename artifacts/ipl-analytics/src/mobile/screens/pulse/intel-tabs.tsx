@@ -80,6 +80,8 @@ function matchesTeamFilter(nodeLabel: string, teamFilter: string) {
 /* ═══════════════════════════════════════════════════════════════════════════
    TRANSFERS TAB (Mobile Touch Sankey + Source/Destination Filter + Sheet)
    ═══════════════════════════════════════════════════════════════════════════ */
+const isJsonResponse = (r: Response) => r.ok && (r.headers.get("content-type") ?? "").includes("json");
+
 export function MobileTransfersTab({ activeSeason }: { activeSeason: number }) {
   const boundedDefaultTo = String(Math.min(2026, Math.max(2009, activeSeason)));
   const [fromYear, setFromYear] = useState("2008");
@@ -163,8 +165,9 @@ export function MobileTransfersTab({ activeSeason }: { activeSeason: number }) {
   useEffect(() => {
     if (computedSquadTransfers.length > 0) return;
     fetch("/data/sankey.json")
-      .then((res) => (res.ok ? res : fetch("/api/ipl/sankey")))
-      .then((res) => res.json())
+      // The SPA host answers a missing file with index.html (200), so check the type, not just ok.
+      .then((res) => (isJsonResponse(res) ? res : fetch("/api/ipl/sankey")))
+      .then((res) => (isJsonResponse(res) ? res.json() : null))
       .then((data) => {
         if (data?.nodes && data?.links) {
           const nodeMap = new Map(data.nodes.map((n: any) => [n.id, n]));

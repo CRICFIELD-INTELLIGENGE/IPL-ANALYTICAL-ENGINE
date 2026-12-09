@@ -15,14 +15,20 @@ export interface Lot {
   groups: string[];      // need groups the player can fill (batter, wicketkeeper, all-rounder, pace, spin, bowler)
   prior: { median: number; sigma: number }; // value if wanted, lakh, lognormal
   fit: Partial<Record<TeamCode, { rpm: number; enters: boolean }>>;
+  /** Credible fits (suitability ≥ 50) to each team's auction mandates, the same mandates Squad HQ plans against; w = suitability/100 × priority weight. */
+  mandate?: Partial<Record<TeamCode, { id: string; w: number }[]>>;
 }
-export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number> }
+export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number>; mandates?: string[] }
 export interface Observed { id: number; team: TeamCode | null; price: number | null } // null team = unsold
 export interface Config {
   runs: number; seed: number;
   minSquad: number; maxSquad: number; maxOverseas: number; minBid: number;
   valueScale: number; teamSigma: number; accelerated: boolean; shuffleWithinSet: boolean;
+  /** Nomination-order scenario: set sequence (setNo list; unlisted sets keep their place after it), and lot ids called first/last inside their set. */
+  setOrder?: number[]; early?: number[]; late?: number[];
 }
+/** Stated assumption: a full-weight mandate fit raises a team's valuation by half. */
+export const MANDATE_PULL = 0.5;
 export const DEFAULT_CONFIG: Config = { runs: 1000, seed: 2027, minSquad: 18, maxSquad: 25, maxOverseas: 8, minBid: 30, valueScale: 1, teamSigma: 0.25, accelerated: true, shuffleWithinSet: true };
 
 /** Bid ladder (lakh). shortcut: commonly reported IPL increments, unverified for 2027; update if the auction rules say otherwise. */
@@ -46,18 +52,20 @@ export function settle(reserve: number, values: number[]): { winner: number; pri
   return { winner: w, price, bidders: values.filter((v) => v >= Math.max(reserve, 0.8 * price)).length };
 }
 
-export interface Sale { id: number; team: TeamCode | null; price: number | null; bidders: number; position: number; posInSet: number; setSize: number; round: "main" | "accelerated" | "observed" }
+export interface Sale { id: number; team: TeamCode | null; price: number | null; bidders: number; position: number; posInSet: number; setSize: number; round: "main" | "accelerated" | "observed"; /** The buyer's Squad HQ priority this purchase filled. */ mandate?: string }
 export interface RunResult { sales: Sale[]; teams: Record<TeamCode, { purse: number; squad: number; overseas: number; bought: number[] }>; violations: string[] }
 
 /** One complete auction. Agents see only the current state: no future draws, no rival values. */
 export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => number, observed: Observed[] = []): RunResult {
-  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, bought: [] as number[] }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; bought: number[] }>;
+  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, open: new Set(t.mandates ?? []), bought: [] as number[] }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; open: Set<string>; bought: number[] }>;
+  const mandateFit = (t: TeamCode, l: Lot) => { let b: { id: string; w: number } | null = null; for (const m of l.mandate?.[t] ?? []) if (st[t].open.has(m.id) && (!b || m.w > b.w)) b = m; return b; };
   const sales: Sale[] = [];
   const done = new Set<number>();
   const byId = new Map(lots.map((l) => [l.id, l]));
   const buy = (t: TeamCode, l: Lot, price: number) => {
     const s = st[t]; s.purse -= price; s.squad++; if (l.overseas) s.overseas++; s.bought.push(l.id);
     for (const g of l.groups) if (s.need[g] > 0) { s.need[g]--; break; } // one player covers one role, not every role he could play
+    const m = mandateFit(t, l); if (m) s.open.delete(m.id); // and fills at most one mandate
   };
   // Verified results first: the live auction prefix is fixed, the rest is simulated.
   for (const o of observed) {
@@ -69,11 +77,22 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   const v = new Map(lots.map((l) => [l.id, l.prior.median * Math.exp(cfg.valueScale * l.prior.sigma * gauss(r))]));
   const leagueAvg = () => { let p = 0, n = 0; for (const t of TEAMS) { const s = st[t]; const open = cfg.maxSquad - s.squad; if (open > 0) { p += s.purse; n += open; } } return n ? p / n : 1; };
   const open = lots.filter((l) => !done.has(l.id));
-  const sets = [...new Set(open.map((l) => l.setNo))].sort((a, b) => a - b);
+  const natural = [...new Set(open.map((l) => l.setNo))].sort((a, b) => a - b);
+  const sets = cfg.setOrder ? [...cfg.setOrder.filter((s) => natural.includes(s)), ...natural.filter((s) => !cfg.setOrder!.includes(s))] : natural;
+  const early = new Set(cfg.early ?? []), late = new Set(cfg.late ?? []);
   const remaining = new Set(open.map((l) => l.id));
+  // Credible mandate candidates still to be called, per mandate: a team holds a slot for each open mandate with one left.
+  const left = new Map<string, number>();
+  for (const l of open) for (const t of TEAMS) for (const m of l.mandate?.[t] ?? []) left.set(m.id, (left.get(m.id) ?? 0) + 1);
 
+  const rivalsFor = (c: Lot, self: TeamCode) => {
+    let n = 0;
+    for (const o of TEAMS) if (o !== self && st[o].squad < cfg.maxSquad && !(c.overseas && st[o].overseas >= cfg.maxOverseas) && (c.mandate?.[o] ?? []).some((x) => st[o].open.has(x.id))) n++;
+    return n;
+  };
   const values = (l: Lot, accelerated: boolean) => {
     const avg = leagueAvg();
+    const altCount = new Map<string, number>(); // remaining comparable players per role: same for every team, so count once per lot
     return TEAMS.map((t) => {
       const s = st[t];
       if (s.squad >= cfg.maxSquad || (l.overseas && s.overseas >= cfg.maxOverseas)) return 0;
@@ -81,35 +100,59 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       const maxBid = s.purse - mustKeep;
       if (maxBid < l.reserve) return 0;
       const fit = l.fit[t];
-      const needed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      const md = mandateFit(t, l);
+      const roleNeed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      // Squad HQ priorities drive tendencies: slots held for open mandates go only to mandate fits while candidates
+      // remain. Anyone else is bid on only with a slot no priority is holding (PR #24 let role gaps take held slots,
+      // which sent CSK after Shai Hope and Ben Stokes, neither a fit for any CSK priority).
+      if (!md) { let held = 0; for (const id of s.open) if ((left.get(id) ?? 0) > 0) held++; if (cfg.maxSquad - s.squad <= held) return 0; }
+      const needed = !!md || roleNeed;
       const needTotal = Object.values(s.need).reduce((a, b) => a + Math.max(0, b), 0);
       const spare = cfg.maxSquad - s.squad > needTotal; // slots beyond the role gaps: best-available depth
       const belowMin = s.squad < cfg.minSquad;
       if (!needed && !fit?.enters && !spare && !belowMin && !accelerated) return 0;
-      let m = needed ? 1 : 0.6;
-      if (fit?.enters) m *= 1.3;
+      // A role gap outside the priorities is worth less to the team than a priority fit.
+      let m = md ? 1 : roleNeed ? 0.8 : 0.6;
+      // "Walks into the best XI" and "fits a priority" both say the team needs him: take the larger premium, never both.
+      m *= Math.max(fit?.enters ? 1.3 : 1, md ? 1 + MANDATE_PULL * md.w : 1);
       // Alternatives: how many comparable players are still to come in this player's role.
       const g = l.groups.find((x) => (s.need[x] ?? 0) > 0) ?? l.groups[0];
-      let alts = 0; for (const id of altsOf(lots).get(l.id)?.get(g) ?? []) if (remaining.has(id)) alts++;
+      let alts = altCount.get(g);
+      if (alts === undefined) { alts = 0; for (const id of altsOf(lots).get(l.id)?.get(g) ?? []) if (remaining.has(id)) alts++; altCount.set(g, alts); }
       const need = Math.max(1, s.need[g] ?? 0);
       m *= alts >= 2 * need ? 0.85 : alts < need ? 1.15 : 1;
       m *= Math.sqrt((s.purse / Math.max(1, cfg.maxSquad - s.squad)) / avg); // budget pressure
       const val = v.get(l.id)! * m * Math.exp(cfg.teamSigma * gauss(r));
+      // Priority tactics: why overpay for this opener now if an equally useful one comes later? The team keeps the
+      // surplus it expects from the best later candidate, discounted by the rivals chasing that profile too.
+      if (md && !accelerated) {
+        let wait = 0;
+        for (const c of candidatesOf(lots).get(`${t}|${md.id}`) ?? []) {
+          if (c.id === l.id || !remaining.has(c.id) || (c.overseas && s.overseas + 1 >= cfg.maxOverseas)) continue;
+          const cw = c.mandate![t]!.find((x) => x.id === md.id)!.w;
+          const surplus = v.get(c.id)! * (1 + MANDATE_PULL * cw) - c.prior.median;
+          if (surplus <= wait) continue;
+          wait = Math.max(wait, surplus / (1 + rivalsFor(c, t)));
+        }
+        if (wait > 0) return Math.min(maxBid, Math.max(0, val - wait));
+      }
       return Math.min(val, maxBid);
     });
   };
   const auctionLot = (l: Lot, position: number, posInSet: number, setSize: number, round: Sale["round"]) => {
     remaining.delete(l.id);
+    if (round === "main") for (const t of TEAMS) for (const m of l.mandate?.[t] ?? []) left.set(m.id, (left.get(m.id) ?? 1) - 1);
     const res = settle(l.reserve, values(l, round === "accelerated"));
     if (!res) { sales.push({ id: l.id, team: null, price: null, bidders: 0, position, posInSet, setSize, round }); return false; }
-    const t = TEAMS[res.winner]; buy(t, l, res.price);
-    sales.push({ id: l.id, team: t, price: res.price, bidders: res.bidders, position, posInSet, setSize, round });
+    const t = TEAMS[res.winner]; const filled = mandateFit(t, l)?.id; buy(t, l, res.price);
+    sales.push({ id: l.id, team: t, price: res.price, bidders: res.bidders, position, posInSet, setSize, round, ...(filled ? { mandate: filled } : {}) });
     return true;
   };
   let pos = sales.length;
   for (const sn of sets) {
     const inSet = open.filter((l) => l.setNo === sn);
-    const order = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
+    const mixed = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
+    const order = [...mixed.filter((l) => early.has(l.id)), ...mixed.filter((l) => !early.has(l.id) && !late.has(l.id)), ...mixed.filter((l) => late.has(l.id))];
     order.forEach((l, i) => auctionLot(l, pos++, i, order.length, "main"));
   }
   // shortcut: one accelerated pass over unsold players in list order; the real list is picked by franchises.
@@ -125,6 +168,20 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   return { sales, teams: Object.fromEntries(TEAMS.map((t) => [t, { purse: st[t].purse, squad: st[t].squad, overseas: st[t].overseas, bought: st[t].bought }])) as RunResult["teams"], violations: validate(lots, start, cfg, sales, st) };
 }
 
+/** Stated assumption: a team weighs at most this many other candidates for the same priority when deciding to wait. */
+const WAIT_CANDIDATES = 8;
+const CANDS = new WeakMap<Lot[], Map<string, Lot[]>>();
+/** Candidates for each team's priority ("CSK|CSK-01"), best fit first. Static, so built once. */
+function candidatesOf(lots: Lot[]) {
+  let m = CANDS.get(lots);
+  if (!m) {
+    m = new Map();
+    for (const l of lots) for (const [t, ms] of Object.entries(l.mandate ?? {})) for (const x of ms ?? []) { const k = `${t}|${x.id}`; (m.get(k) ?? m.set(k, []).get(k)!).push(l); }
+    for (const [k, ls] of m) { const id = k.split("|")[1], t = k.split("|")[0] as TeamCode; ls.sort((a, b) => (b.mandate![t]!.find((x) => x.id === id)!.w) - (a.mandate![t]!.find((x) => x.id === id)!.w)); m.set(k, ls.slice(0, WAIT_CANDIDATES + 1)); }
+    CANDS.set(lots, m);
+  }
+  return m;
+}
 const ALTS = new WeakMap<Lot[], Map<number, Map<string, number[]>>>();
 /** Comparable players per role: same need group, prior value at least 80% of this player's. Static, so built once. */
 function altsOf(lots: Lot[]) {

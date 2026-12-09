@@ -81,6 +81,12 @@ export const scenarioMove = z.discriminatedUnion("action", [
 ]);
 export type ScenarioMove = z.infer<typeof scenarioMove>;
 
+export const squadStrengthBody = z.object({
+  team: z.enum(TEAMS),
+  buys: z.array(z.string().min(1).max(80)).max(25),
+  without: z.array(z.string().min(1).max(80)).max(25).optional(),
+}).strict();
+
 export const squadSimulateBody = z.object({
   team: z.enum(TEAMS),
   moves: z.array(scenarioMove).min(0).max(12),

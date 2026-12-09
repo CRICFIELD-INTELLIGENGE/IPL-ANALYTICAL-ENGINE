@@ -16,6 +16,8 @@ export const TRANSFER_TEAM_NAMES: Record<string, string> = {
 };
 const TEAM_NAMES = TRANSFER_TEAM_NAMES;
 
+const isJsonResponse = (r: Response) => r.ok && (r.headers.get("content-type") ?? "").includes("json");
+
 export function SankeyDiagram(props: any) {
   return <TransferFlowSankey onSelectPlayer={props.onSelectPlayer} />;
 }
@@ -255,11 +257,9 @@ export function TransferFlowSankey({ onSelectPlayer }: { onSelectPlayer?: (playe
   // Fetch full 2008-2026 dataset fallback
   useEffect(() => {
     fetch("/data/sankey.json")
-      .then(res => {
-        if (!res.ok) return fetch("/api/ipl/sankey");
-        return res;
-      })
-      .then(res => res.json())
+      // The SPA host answers a missing file with index.html (200), so check the type, not just ok.
+      .then(res => (isJsonResponse(res) ? res : fetch("/api/ipl/sankey")))
+      .then(res => (isJsonResponse(res) ? res.json() : null))
       .then(data => {
         if (data?.nodes && data?.links) {
           const nodeMap = new Map(data.nodes.map((n: any) => [n.id, n]));

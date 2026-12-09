@@ -206,6 +206,8 @@ export function TeamAnalyticsDashboard({
   }, [matches, team, preset.from, preset.to]);
 
   const d = analytics.data ?? fallbackAnalytics;
+  // The fallback only has results: matches.json carries no toss, ball or start-time data, so those sections hide.
+  const partial = !analytics.data;
 
   /**
    * Close-finish record.
@@ -326,8 +328,12 @@ export function TeamAnalyticsDashboard({
         <StatTile label="Win %" value={`${d.record.winPct}%`} accent={accent} />
       </div>
 
+      {partial && (
+        <p className="text-[11px] text-white/50">Ball-by-ball team analytics are unavailable right now, so only results and venues are shown. Toss, phase and pace-vs-spin figures return when the analytics service does.</p>
+      )}
+
       {/* Phase analytics */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      {!partial && <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <GlassCard id="team-sec-3" className="lg:col-span-2 p-3.5 sm:p-6">
           <SectionHeading
             icon={Zap} accent={accent}
@@ -384,8 +390,10 @@ export function TeamAnalyticsDashboard({
         </GlassCard>
       </div>
 
+      }
+
       {/* Toss, innings order, pace vs spin */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      {!partial && <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <GlassCard id="team-sec-5" className="p-3.5 sm:p-6">
           <SectionHeading icon={TrendingUp} accent={accent} title="Toss Impact" subtitle="Win rate by toss outcome" />
           <div className="space-y-3">
@@ -459,6 +467,8 @@ export function TeamAnalyticsDashboard({
         </GlassCard>
       </div>
 
+      }
+
       {/* Clutch + venues */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <GlassCard id="team-sec-8" className="p-3.5 sm:p-6">
@@ -466,8 +476,8 @@ export function TeamAnalyticsDashboard({
           <div className="grid grid-cols-2 gap-3">
             <StatTile label="Close finishes" value={`${clutch.closeWinPct}%`} sub={`${clutch.closeWon} of ${clutch.closePlayed} won`} accent={accent} />
             <StatTile label="Super Overs" value={`${clutch.tiesWon}/${clutch.ties}`} sub="Matches tied in regulation" />
-            <StatTile label="Collapse rate" value={`${d.collapses.collapsePct}%`} sub={`${d.collapses.collapseInnings} of ${d.collapses.inningsBatted} innings`} accent="#f87171" />
-            <StatTile label="Innings batted" value={String(d.collapses.inningsBatted)} sub="In this era" />
+            {!partial && <><StatTile label="Collapse rate" value={`${d.collapses.collapsePct}%`} sub={`${d.collapses.collapseInnings} of ${d.collapses.inningsBatted} innings`} accent="#f87171" />
+            <StatTile label="Innings batted" value={String(d.collapses.inningsBatted)} sub="In this era" /></>}
           </div>
           <p className="text-[10px] text-white/30 font-bold mt-4 leading-relaxed">
             A close finish is under 10 runs or 2 wickets or fewer. A collapse is three wickets inside fifteen deliveries.

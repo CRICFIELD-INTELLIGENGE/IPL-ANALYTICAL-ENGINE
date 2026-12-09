@@ -2,9 +2,9 @@
  * AUCTION WAR ROOM — Decision Intelligence OS, Phase 4 (Intelligence)
  * ─────────────────────────────────────────────────────────────────────────────
  * Two boards, each built only from data available at the time:
- *   • Next auction — the shared Player Intelligence model: expected price with
- *     an 80% range, a performance-against-price rank read and franchise fit.
- *     These are the same numbers shown on player profiles and in Scout Lab.
+ *   • Next auction — expected price and 80% range from the shared Auction Nexus market
+ *     estimate, plus the Player Intelligence performance-against-price rank read and fit.
+ *     The price and range match Auction Strategy, Scout Lab and Auction Nexus.
  *   • 2026 auction backtest — the real 369-player list valued on data to
  *     2025, checked against what each player sold for and delivered, using the
  *     earlier comparable-sales benchmark.
@@ -22,7 +22,7 @@ import { readParams, writeParams } from "@/lib/discovery-api";
 import { fetchModelStatus } from "@/lib/intelligence-api";
 import { ModelConfidenceIndicator } from "@/components/intelligence/intel-components";
 import { fetchAuctionPlayer, fetchBoard, money, type AuctionBoard, type AuctionRole, type AuctionRow, type AuctionView, type BoardQuery, type Signal } from "@/lib/sim-api";
-import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
+import { AuctionEnginesCard } from "@/components/auction/auction-engines-card";
 
 const SIGNAL_TONE: Record<Signal, "good" | "neutral" | "bad" | "info"> = { BUY: "good", HOLD: "neutral", AVOID: "bad", SCOUT: "info" };
 const SIGNAL_HELP: Record<Signal, string> = {
@@ -136,7 +136,7 @@ export default function AuctionWarRoomPage() {
               {b.rows.length > shown && <button onClick={() => setShown((s) => s + 60)} className="mt-3 text-xs text-green-300 hover:underline">Show {Math.min(60, b.rows.length - shown)} more of {b.rows.length - shown}</button>}
               {!b.rows.length && <p className="text-sm text-muted-foreground mt-3">No players match these filters.</p>}
             </Card>
-            <AuctionDigitalTwin team={team || "CSK"} />
+            <AuctionEnginesCard team={team || "CSK"} />
           </>
         )}
       </div>

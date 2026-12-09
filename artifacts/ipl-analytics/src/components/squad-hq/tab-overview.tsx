@@ -1,12 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { AlertCircle, ArrowRight, BarChart3, BookOpen, CheckCircle2, Compass, Crosshair, Search, Swords, Target } from "lucide-react";
+import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight, UserMinus, BarChart3, BookOpen, CheckCircle2, Compass, Crosshair, Search, Swords, Target } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { playerSlug } from "@/lib/aggregates";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
+import { strategyHref } from "@/lib/squad-hq-model";
 
 function scoreTone(score: number) {
   if (score >= 70) return { text: "text-emerald-300", bar: "bg-emerald-400" };
@@ -28,6 +29,14 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
   const xi = intel?.preferredXI ?? [];
   const xiFilled = xi.filter((s) => !s.vacant).length;
   const xiVacant = xi.filter((s) => s.vacant).length;
+  const [xiView, setXiView] = useState<"xi" | "impact">("xi");
+  const impactOpts = intel?.impactOptions ?? [];
+  // Biggest 2026 contributions that left the squad: share of the side's runs and of its overs by phase.
+  const lost = [...(tacticalDna?.departureImpact ?? [])]
+    .map((d) => ({ ...d, total: d.batRunSharePct + d.ppBowlSharePct + d.midBowlSharePct + d.deathBowlSharePct }))
+    .filter((d) => d.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 4);
   const xiOverseas = xi.filter((s) => !s.vacant && s.overseas).length;
   const priorityMandates = (intel?.mandates ?? []).slice(0, 5);
 
@@ -193,9 +202,38 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
       {/* 03. Preferred Playing XI | Key Strengths & Concerns | Top Recruitment Priorities */}
       <div className="grid gap-4 lg:grid-cols-12">
         <section className={`${panel} lg:col-span-4`} aria-label="Canonical preferred XI">
-          <Title right={<span className="text-[11px] text-white/60">{xiFilled}/11 · {xiOverseas} OS</span>}>
-            Preferred Playing XI
+          <Title right={
+            impactOpts.length > 0 ? (
+              <button type="button" onClick={() => setXiView(xiView === "xi" ? "impact" : "xi")} aria-pressed={xiView === "impact"}
+                className="inline-flex items-center gap-0.5 rounded-md border border-[var(--team-accent)]/50 bg-[var(--team-accent)]/10 px-2 py-1 text-[11px] font-bold text-white hover:bg-[var(--team-accent)]/20">
+                {xiView === "xi" ? <>Impact options <ChevronRight className="h-3.5 w-3.5" /></> : <><ChevronLeft className="h-3.5 w-3.5" /> Playing XI</>}
+              </button>
+            ) : <span className="text-[11px] text-white/60">{xiFilled}/11 · {xiOverseas} OS</span>
+          }>
+            {xiView === "xi" ? "Preferred Playing XI" : "Impact Player Options"}
           </Title>
+          {xiView === "impact" ? (
+            <>
+              <ol className="mt-2.5 space-y-1.5">
+                {impactOpts.map((o, i) => (
+                  <li key={o.option} className={`rounded-md border px-2.5 py-1.5 ${i === 0 ? "border-[var(--team-accent)]/50 bg-[var(--team-accent)]/[0.08]" : "border-white/10 bg-black/20"}`}>
+                    <div className="flex items-center gap-2">
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-black ${i === 0 ? "bg-[var(--team-accent)] text-black" : "bg-white/10 text-white/70"}`}>{o.option}</span>
+                      <b className="truncate text-[12px] text-white">{o.player}</b>
+                      {i === 0 ? <span className="ml-auto shrink-0 rounded bg-[var(--team-accent)]/20 px-1.5 py-0.5 text-[9px] font-black uppercase text-[var(--team-accent)]">First choice</span>
+                        : /^new /i.test(o.player) ? <span className="ml-auto shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-200">Auction target</span> : null}
+                    </div>
+                    <div className="mt-0.5 pl-7 text-[11px] leading-snug text-white/60">{o.purpose}</div>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-2 flex items-center justify-between text-[10px] text-white/55">
+                <span>{xiOverseas < 4 ? "A 4th overseas player can come in as the Impact Player" : "Four overseas in the XI: the Impact Player must be Indian"}</span>
+                <Link href={`/squad-hq/${team}?tab=tactical&sec=impact`} className="text-[var(--team-accent)] font-bold hover:underline">Full analysis →</Link>
+              </div>
+            </>
+          ) : (
+            <>
           <ol className="mt-2.5 space-y-1">
             {xi.map((slot) => (
               <li
@@ -224,37 +262,63 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
               Explore alternatives →
             </button>
           </div>
+            </>
+          )}
         </section>
 
-        <div className="space-y-4 lg:col-span-4">
-          <section className={panel} aria-label="Key strengths">
-            <Title>Key Strengths</Title>
-            <ul className="mt-2.5 space-y-1.5 text-xs">
-              {(strengths.length ? strengths : (intel?.tacticalCoverage ?? []).slice(0, 2)).map((c) => (
-                <li key={c.department} className="flex items-start gap-2 text-white/85">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400 mt-0.5" />
-                  <span><b>{c.department}:</b> {c.assessment}</span>
-                </li>
+        {/* Absolute on desktop so this column never makes the row taller than the XI / Priorities panels. */}
+        <div className="relative lg:col-span-4">
+          <div className="flex flex-col gap-3 lg:absolute lg:inset-0">
+          <section className={panel} aria-label="Key strengths and concerns">
+            <div className="grid grid-cols-2 gap-3">
+              {([
+                ["Key Strengths", strengths.length ? strengths : (intel?.tacticalCoverage ?? []).slice(0, 2), CheckCircle2, "text-emerald-400"],
+                ["Key Concerns", concerns.length ? concerns : (intel?.tacticalCoverage ?? []).slice(-2), AlertCircle, "text-rose-400"],
+              ] as const).map(([label, rows, Icon, tone]) => (
+                <div key={label} className="min-w-0">
+                  <h3 className={`flex items-center gap-1 text-[11px] font-black uppercase tracking-wide ${tone}`}><Icon className="h-3.5 w-3.5" /> {label}</h3>
+                  <ul className="mt-1.5 space-y-1.5 text-[11px] leading-snug">
+                    {rows.map((c) => (
+                      <li key={c.department} className="text-white/85" title={c.assessment}>
+                        <b className="block text-white">{c.department}</b>
+                        <span className="line-clamp-2 text-white/65">{c.assessment}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
 
-          <section className={panel} aria-label="Key concerns">
-            <Title>Key Concerns</Title>
-            <ul className="mt-2.5 space-y-1.5 text-xs">
-              {(concerns.length ? concerns : (intel?.tacticalCoverage ?? []).slice(-2)).map((c) => (
-                <li key={c.department} className="flex items-start gap-2 text-white/85">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-400 mt-0.5" />
-                  <span><b>{c.department}:</b> {c.assessment}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          {lost.length > 0 && (
+            <section className={`${panel} flex-1`} aria-label="What left with the departures">
+              <Title right={<span className="text-[10px] text-white/50">share of 2026 output</span>}>
+                <span className="inline-flex items-center gap-1.5"><UserMinus className="h-4 w-4 text-rose-300" /> What left</span>
+              </Title>
+              <ul className="mt-2 space-y-1.5">
+                {lost.map((d) => {
+                  const parts = [
+                    d.batRunSharePct > 0 && `${d.batRunSharePct}% of runs`,
+                    d.ppBowlSharePct > 0 && `${d.ppBowlSharePct}% PP overs`,
+                    d.midBowlSharePct > 0 && `${d.midBowlSharePct}% middle`,
+                    d.deathBowlSharePct > 0 && `${d.deathBowlSharePct}% death`,
+                  ].filter(Boolean);
+                  return (
+                    <li key={d.player} className="flex items-center justify-between gap-2 text-[11px]">
+                      <b className="truncate text-white">{d.player}</b>
+                      <span className="shrink-0 font-mono text-[10px] text-white/60">{parts.join(" · ")}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          </div>
         </div>
 
         {intel && (
           <section className={`${panel} lg:col-span-4`} aria-label="Top recruitment priorities">
-            <Title right={<button type="button" className={btn} onClick={() => setUrl({ tab: "recruitment" }, true)}>Full strategy <Target className="h-3 w-3" /></button>}>
+            <Title right={<Link href={strategyHref(team)} className={btn}>Full strategy <Target className="h-3 w-3" /></Link>}>
               Top Priorities ({intel.vacancies} vacancies)
             </Title>
             <ul className="mt-2.5 space-y-2">

@@ -116,7 +116,7 @@ export function FranchiseIntelligencePanel({
                       : "border-white/10 bg-white/5 text-muted-foreground hover:text-white"
                   }`}
                 >
-                  {opt.id === "case_a" ? "Case A: Shedge → GT / Gurnoor → PBKS" : "Case B: No Trade (Original)"}
+                  {opt.id === "case_a" ? "Trade completed (9 Dec): Shedge → GT, Brar → PBKS" : "Before the trade"}
                 </button>
               ))}
             </div>

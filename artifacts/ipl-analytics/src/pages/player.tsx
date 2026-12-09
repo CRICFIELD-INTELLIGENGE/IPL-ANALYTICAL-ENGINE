@@ -1,3 +1,4 @@
+import PlayerDossier from "@/components/squad-hq/tactical/player-dossier";
 import ScoutPlayerPage from "@/pages/scout-player";
 import { PlayerRetentionCard } from "@/components/retention/retention-widgets";
 import { PlayerFieldingTab } from "@/components/fielding/fielding-widgets";
@@ -13,8 +14,8 @@ import {
   PlayerIntelligenceHub,
   HeadToHeadGroundVisual,
 } from "@/components/player-intelligence-sections";
-import React, { useState, useMemo } from "react";
-import { useRoute, Link } from "wouter";
+import React, { useState, useMemo, useEffect } from "react";
+import { useRoute, Link, Redirect } from "wouter";
 import { useTheme } from "@/lib/theme";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout";
@@ -42,6 +43,8 @@ import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName 
 import { BatterLens } from "@/components/batter-lens";
 import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
 import { NoIndex } from "@/pages/not-found";
+import { SegmentChips } from "@/components/player/segment-tags";
+import { RegistryProfileCard, registryNumberForSlug, SquadProfileCard, squadEntriesForSlug } from "@/components/player/registry-profile-card";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
   usePlayerSeasonStats, useSquadsBySeason, usePlayerDisplayNames, useCaptains, usePlayerLatestTeams,
@@ -177,7 +180,16 @@ export default function PlayerProfilePage() {
   // Readable name for headings; falls back to the scorecard name when no
   // friendlier form is known.
   const displayNames = usePlayerDisplayNames();
-  const profileName = bio ? resolveProfileName(bio, playerKey, displayNames, identityIndex.data) : "";
+  const profileName = bio ? resolveProfileName(bio, playerKey, displayNames, identityIndex.data, playerBios.data) : "";
+
+  // Match the title the build writes into this page's HTML (vite.config.ts), so the readable name
+  // ("Virat Kohli") stays once the app loads instead of the slug-based route title ("V Kohli").
+  useEffect(() => {
+    if (!profileName) return;
+    const title = `${profileName}: IPL Stats & Career Record | CricField`;
+    document.title = title;
+    for (const sel of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) document.head.querySelector(sel)?.setAttribute("content", title);
+  }, [profileName]);
 
   /**
    * This player's captaincy record, if they ever led a side.
@@ -809,6 +821,16 @@ export default function PlayerProfilePage() {
 
   if (playerBios.isError || !bio) {
     if (scoutParams?.id) return <ScoutPlayerPage />;
+    // No IPL profile yet: a 2027 auction player gets a basic card from the registry instead of "not found".
+    const listNo = params?.slug ? registryNumberForSlug(params.slug) : null;
+    if (listNo != null) return <Layout><RegistryProfileCard listSrNo={listNo} /></Layout>;
+    // Not an IPL player but linked with his Cricsheet id (Pressure Lab, other leagues): open the cross-league profile.
+    const cs = new URLSearchParams(window.location.search).get("cs");
+    if (cs && /^[0-9a-f]{8}$/i.test(cs)) return <Redirect replace to={`/pressurelab/player/${cs}`} />;
+    // A squad member with no IPL profile (never played, or a debut not yet in our bios): his squad record, kept out of search.
+    const squadEntries = params?.slug ? squadEntriesForSlug(squadsBySeason.data, params.slug) : [];
+    if (squadEntries.length) return <Layout><SquadProfileCard entries={squadEntries} /></Layout>;
+    if (params?.slug && squadsBySeason.isLoading) return <Layout><div className="min-h-[70vh]" /></Layout>;
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
@@ -901,13 +923,7 @@ export default function PlayerProfilePage() {
                         #{jerseyNo}
                       </span>
                     )}
-                    <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-white/5 border border-white/10 text-white/80">
-                      {bio.role}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-emerald-400" />
-                      Elite Tier
-                    </span>
+                    <SegmentChips names={[playerKey, bio.playerName, bio.fullName]} fallback={bio.role} />
                   </div>
 
                   {/* Player Name Headlines */}
@@ -1302,7 +1318,7 @@ export default function PlayerProfilePage() {
               }`}
             >
               <Crosshair className="w-3.5 h-3.5" />
-              <span>Batter Lens</span>
+              <span>Batter Lens &amp; Dossier</span>
             </button>
             <button
               onClick={() => setActiveSubTab("intelligence")}
@@ -1748,7 +1764,6 @@ export default function PlayerProfilePage() {
                     </div>
                   )}
                 </GlassCard>
-                <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
               </>
             )}
 
@@ -1770,13 +1785,15 @@ export default function PlayerProfilePage() {
                 bio={bio}
                 playerImages={playerImages.data}
               />
-              <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
               </>
             )}
 
             {/* METRICS SUB-TAB */}
             {activeSubTab === "metrics" && (
               <>
+                <div className="lg:col-span-3 min-w-0">
+                  <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
+                </div>
                 {/* Radar Chart phase performance */}
                 <GlassCard className="p-5 flex flex-col justify-between">
                   <div className="mb-4">
@@ -1882,6 +1899,7 @@ export default function PlayerProfilePage() {
             {activeSubTab === "lens" && (
               <div className="lg:col-span-3 min-w-0">
                 <BatterLens names={[bio?.playerName, bio?.fullName]} />
+                {playerKey && <div className="mt-4"><PlayerDossier playerKey={playerKey} /></div>}
               </div>
             )}
 

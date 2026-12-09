@@ -9,6 +9,7 @@ import path from "node:path";
 import { getProjectRoot } from "../decision/db";
 import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
+import { marketFor } from "../auction-nexus/market";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
@@ -26,9 +27,73 @@ export interface RegistryPlayer {
   pressure: { status: "computed"; batting: PressureRole; bowling: PressureRole } | { status: "unavailable"; reason: string };
   role?: RoleDna | null;
   fit?: TeamFit | null;
+  /** Owner's 122-player audit (external/verification-audit-v5), verified by the owner on 2026-12-09. Only for players with no Cricsheet form. */
+  external?: ExternalForm | null;
 }
+type Form = NonNullable<RegistryPlayer["form"]>;
+export type ExternalForm = {
+  source: string; verifiedOn: string; unresolved: string | null; introduction: string | null; rows: number;
+  /** The audit's match rows in the same shape as Cricsheet form (12-month window only, scorecards, no ball-by-ball). */
+  form: Form | null;
+  season1: null | { matches: number; from: string; to: string; competitions: string[]; batting: { innings: number; runs: number; balls: number; strikeRate: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null } };
+};
+function attachExternal(players: RegistryPlayer[], registryFile: string) {
+  const fp = path.join(path.dirname(registryFile), "external", "verification-audit-v5", "evidence.json");
+  if (!fs.existsSync(fp)) return;
+  const ev = JSON.parse(fs.readFileSync(fp, "utf8")) as { source: { file: string; cutoff: string }; players: { listSrNo: number; name: string; introduction: string | null; unresolved: string | null; season1: ExternalForm["season1"]; rows: AuditRow[] }[] };
+  const by = new Map(ev.players.map((x) => [x.listSrNo, x]));
+  for (const p of players) {
+    const x = by.get(p.listSrNo);
+    // Same lot and same listed name, and never on top of a Cricsheet record.
+    if (!x || x.name !== p.displayName || p.form) continue;
+    const form = auditForm(x.listSrNo, x.rows, ev.source.cutoff);
+    p.external = { source: ev.source.file, verifiedOn: AUDIT_VERIFIED_ON, unresolved: x.unresolved, introduction: x.introduction, rows: x.rows.length, season1: x.season1, form };
+    if (form?.lastMatch) {
+      // Coverage reflects the verified audit; the Cricsheet identity link (p.identity) is untouched.
+      p.coverage = { ...p.coverage, status: x.unresolved ? p.coverage.status : "current", daysSinceLastMatch: Math.round((Date.parse(ev.source.cutoff) - Date.parse(form.lastMatch.date)) / 864e5),
+        gaps: [...p.coverage.gaps, "Form from the owner's verified 122-player audit: scorecards from the last 12 months, no ball-by-ball, boundaries or fielding"] };
+    }
+  }
+}
+/** The owner confirmed the V5 audit as verified on this date (the workbook itself still says HOLD). */
+export const AUDIT_VERIFIED_ON = "2026-12-09";
+type AuditRow = { date: string; competition: string; team: string; opponent: string; runs: number | null; balls: number | null; notOut: boolean | null; wickets: number | null; runsConceded: number | null; legalBalls: number | null; usedForForm: boolean };
+/** Builds Cricsheet-shaped windows from audit rows. Blank cells stay out of the totals; boundaries and fielding are not in the audit and read 0. */
+function auditForm(srNo: number, rows: AuditRow[], cutoff: string): Form | null {
+  const used = rows.filter((r) => r.usedForForm).sort((a, b) => b.date.localeCompare(a.date));
+  if (!used.length) return null;
+  const log: Form["log"] = used.map((r, i) => ({
+    matchId: -(srNo * 1000 + i), date: r.date, competition: r.competition, season: r.date.slice(0, 4), team: r.team, opponent: r.opponent,
+    batting: r.runs != null && r.balls != null ? { runs: r.runs, balls: r.balls, out: r.notOut === false } : null,
+    bowling: r.legalBalls != null && r.runsConceded != null ? { balls: r.legalBalls, runs: r.runsConceded, wickets: r.wickets ?? 0 } : null,
+    catches: 0, stumpings: 0,
+  }));
+  const tot = (xs: Form["log"]): Totals => {
+    const bat = xs.filter((m) => m.batting), bowl = xs.filter((m) => m.bowling);
+    const runs = bat.reduce((a, m) => a + m.batting!.runs, 0), balls = bat.reduce((a, m) => a + m.batting!.balls, 0), outs = bat.filter((m) => m.batting!.out).length;
+    const bb = bowl.reduce((a, m) => a + m.bowling!.balls, 0), br = bowl.reduce((a, m) => a + m.bowling!.runs, 0), bw = bowl.reduce((a, m) => a + m.bowling!.wickets, 0);
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    return {
+      matches: xs.length, from: xs.at(-1)?.date ?? null, to: xs[0]?.date ?? null, competitions: [...new Set(xs.map((m) => m.competition))],
+      batting: { innings: bat.length, runs, balls, outs, fours: 0, sixes: 0, fifties: bat.filter((m) => m.batting!.runs >= 50).length, strikeRate: balls ? r2((100 * runs) / balls) : null, average: outs ? r2(runs / outs) : null },
+      bowling: { innings: bowl.length, balls: bb, runs: br, wickets: bw, economy: bb ? r2((6 * br) / bb) : null, average: bw ? r2(br / bw) : null, strikeRate: bw ? r2(bb / bw) : null },
+      fielding: { catches: 0, stumpings: 0 },
+    };
+  };
+  const end = Date.parse(cutoff), since = (d: number) => log.filter((m) => end - Date.parse(m.date) <= d * 864e5);
+  // shortcut: the audit covers 12 months only, so season3 and career repeat the 12-month totals.
+  const year = tot(log);
+  const h = used[0];
+  return {
+    totalMatches: log.length, lastMatch: { date: h.date, competition: h.competition, team: h.team, opponent: h.opponent },
+    windows: { last5: tot(log.slice(0, 5)), last10: tot(log.slice(0, 10)), last20: tot(log.slice(0, 20)), days30: tot(since(30)), days90: tot(since(90)), days180: tot(since(180)), season1: year, season3: year, career: year },
+    log: log.slice(0, 10), // same as Cricsheet form: last ten matches, newest first
+  };
+}
+/** A player's form: Cricsheet when linked, otherwise the owner's verified audit. */
+export const formOf = (p: RegistryPlayer) => p.form ?? p.external?.form ?? null;
 type PhaseRow = { phase: string; batting: { balls: number; runs: number; outs: number; strikeRate: number; leagueStrikeRate: number } | null; bowling: { balls: number; runs: number; wickets: number; economy: number; leagueEconomy: number } | null };
-export type RoleDna = { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number }; phases: PhaseRow[] };
+export type RoleDna = { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number; recent?: { innings: number; top: number; middle: number; finisher: number; from: string | null } }; phases: PhaseRow[] };
 export type TeamFit = { model: string; rar: number; soldLikelihood: number | null; teams: { team: string; runsPerMatch: number; rawRunsPerMatch?: number; entersBestSide: boolean; replaces: string[]; gapsClosed: string[]; overseasBlocked: boolean }[] };
 export interface Registry {
   version: string; builtAt: string; season: number; cutoff: string;
@@ -56,6 +121,10 @@ export function getRegistry(): Registry | null {
   try { mtime = fs.statSync(fp).mtimeMs; } catch { return (cache = null); }
   if (cache?.mtime === mtime) return cache.registry;
   const registry = JSON.parse(fs.readFileSync(fp, "utf8")) as Registry;
+  attachExternal(registry.players, fp);
+  // The audit can move players to "current" coverage: recount so the summary matches the players.
+  const cov = registry.summary.coverage as Record<string, number> | undefined;
+  if (cov) { for (const k of Object.keys(cov)) cov[k] = 0; for (const p of registry.players) cov[p.coverage.status] = (cov[p.coverage.status] ?? 0) + 1; }
   const byName = new Map<string, RegistryPlayer[]>();
   for (const p of registry.players) { const k = normName(p.displayName); byName.set(k, [...(byName.get(k) ?? []), p]); }
   cache = { mtime, registry, byCanonical: new Map(registry.players.filter((p) => p.identity.canonicalId).map((p) => [p.identity.canonicalId!, p])), byName };
@@ -82,7 +151,7 @@ export function needGroups(p: RegistryPlayer): string[] {
 
 /** Compact row for lists of all 282 players (no match logs or evidence). */
 export function compactRow(p: RegistryPlayer) {
-  const w = p.form?.windows;
+  const w = formOf(p)?.windows;
   const pr = p.pressure.status === "computed" ? p.pressure : null;
   const q = (r?: PressureRole) => (r?.status === "qualified" ? { value: r.adjustedPer100, balls: r.pressureBalls } : r ? { value: null, balls: r.pressureBalls } : null);
   return {
@@ -90,15 +159,16 @@ export function compactRow(p: RegistryPlayer) {
     specialism: p.specialism, role: ROLE_OF[p.specialism], battingHand: p.battingHand, bowlingStyle: p.bowlingStyle, cappedStatus: p.cappedStatus,
     reservePriceLakh: p.reservePriceLakh, team2026: p.team2026, iplCaps: p.iplCaps, t20Caps: p.t20Caps,
     identity: p.identity.status, canonicalId: p.identity.canonicalId,
-    coverage: p.coverage.status, daysSinceLastMatch: p.coverage.daysSinceLastMatch, lastMatch: p.form?.lastMatch ?? null,
+    coverage: p.coverage.status, daysSinceLastMatch: p.coverage.daysSinceLastMatch, lastMatch: formOf(p)?.lastMatch ?? null,
     last10: w ? { matches: w.last10.matches, runs: w.last10.batting.runs, strikeRate: w.last10.batting.strikeRate, wickets: w.last10.bowling.wickets, economy: w.last10.bowling.economy } : null,
     season1Matches: w?.season1.matches ?? null,
     pressure: pr ? { batting: q(pr.batting), bowling: q(pr.bowling) } : null,
-    expectedLakh: modelValuation(p)?.marketLakh ?? null,
+    // Shared market estimate (Auction Nexus), the same figure every auction page shows.
+    expectedLakh: (() => { const m = marketFor(p); return m.source === "forecast" ? m.p50 : null; })(),
     jobs: p.role?.jobs ?? null,
-    soldLikelihood: p.fit?.soldLikelihood ?? null,
+    soldLikelihood: marketFor(p).sold,
     fitTop: p.fit ? p.fit.teams.filter((t) => t.runsPerMatch > 0).slice(0, 3).map((t) => ({ team: t.team, runsPerMatch: t.runsPerMatch })) : null,
-    last10Series: p.form?.log.map((m) => ({ runs: m.batting?.runs ?? null, wickets: m.bowling ? m.bowling.wickets : null, outcome: m.outcome ?? null })) ?? null,
+    last10Series: formOf(p)?.log.map((m) => ({ runs: m.batting?.runs ?? null, wickets: m.bowling ? m.bowling.wickets : null, outcome: m.outcome ?? null })) ?? null,
   };
 }
 
@@ -126,7 +196,7 @@ export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
     (!query.coverage || p.coverage.status === query.coverage) &&
     (!query.identity || p.identity.status === query.identity) &&
     (!query.need || needGroups(p).includes(query.need)) &&
-    (!query.minMatches || (p.form?.windows.season3.matches ?? 0) >= query.minMatches) &&
+    (!query.minMatches || (formOf(p)?.windows.season3.matches ?? 0) >= query.minMatches) &&
     (!query.pressure || (p.pressure.status === "computed" && p.pressure[query.pressure].status === "qualified")) &&
     (!query.job || !!p.role?.jobs.main.includes(query.job)) &&
     (!query.bowling || bowlingGroup(p) === query.bowling) &&
@@ -137,7 +207,7 @@ export function queryRegistry(query: RegistryQuery) {
   if (!r) return null;
   let rows = filterPlayers(r.players, query);
   const fitOf = (p: RegistryPlayer) => (query.fitTeam ? p.fit?.teams.find((t) => t.team === query.fitTeam)?.runsPerMatch : p.fit?.teams[0]?.runsPerMatch) ?? -99;
-  const last10 = (p: RegistryPlayer) => p.form?.windows.last10;
+  const last10 = (p: RegistryPlayer) => formOf(p)?.windows.last10;
   const pv = (p: RegistryPlayer) => { const x = p.pressure.status === "computed" ? p.pressure[query.pressure ?? "batting"] : null; return x?.status === "qualified" ? x.adjustedPer100 : -Infinity; };
   const sorters: Record<string, (a: RegistryPlayer, b: RegistryPlayer) => number> = {
     list: (a, b) => a.listSrNo - b.listSrNo,
@@ -172,5 +242,5 @@ export function dossier(srNo: number) {
   const r = getRegistry();
   const p = r?.players.find((x) => x.listSrNo === srNo);
   if (!r || !p) return null;
-  return { meta: meta(r), player: p, valuation: modelValuation(p) };
+  return { meta: meta(r), player: p, valuation: modelValuation(p), market: marketFor(p) };
 }

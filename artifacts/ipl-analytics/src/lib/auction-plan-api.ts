@@ -1,0 +1,102 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+
+// Client for /api/auction-plan (api-server/src/services/auction-plan). Prices are in lakh.
+export const STRATEGIES = [
+  ["balanced", "Balanced"],
+  ["premium-first", "Premium first"],
+  ["value-first", "Value first"],
+  ["specialist", "Specialist roles"],
+  ["youth", "Youth"],
+  ["overseas", "Overseas-led"],
+  ["indian-core", "Indian core"],
+] as const;
+export type Strategy = (typeof STRATEGIES)[number][0];
+
+export interface Market { p10: number; p50: number; p90: number; source: "forecast" | "reserve" }
+export interface Candidate {
+  /** direct | conditional | development | structural | thin: kept apart, never one mixed ranking. */
+  group?: "direct" | "conditional" | "development" | "structural" | "thin"; groupLabel?: string; pathway?: string;
+  srNo: number; name: string; set: string; country: string; overseas: boolean; age: number | null; reserveLakh: number;
+  score: number; evidence: "record" | "profile"; reasons: string[]; market: Market; maxBidLakh: number | null;
+  rivals: { team: string; priority: string }[]; orderClass: string;
+}
+export interface Budget { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number }
+export interface Tactics {
+  play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string;
+  fill: { filled: number; by: { id: number; name: string; set: string; share: number; priceP50: number }[] } | null;
+}
+export interface MandatePlan {
+  tactics?: Tactics;
+  /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
+  why?: string[];
+  req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
+  status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
+}
+export interface TeamPlan {
+  team: string; strategy: Strategy; phase: string;
+  purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number; capShare: number; primaryCapLakh: number; allocatedLakh: number; alternativesReserveLakh: number; spentLakh: number };
+  slots: { squad: number; overseas: number; openMandates: number };
+  bought: { srNo: number; name: string; priceLakh: number }[];
+  mandates: MandatePlan[];
+}
+export type Advice = "Must Pursue" | "Priority Buy" | "Buy at Value" | "Conditional Buy" | "Wait for Alternatives" | "Preserve Purse" | "Pass";
+export interface RoadSet {
+  setNo: number; code: string; importance: "None" | "High" | "Medium" | "Low";
+  items: { mandateId: string; role: string; priority: string; advice: Advice; waitingRisk: string; recommendedLakh: number;
+    laterAlternatives: { name: string; set: string }[];
+    targets: { srNo: number; name: string; score: number; market: { p10: number; p50: number; p90: number }; maxBidLakh: number | null; rivals: string[] }[] }[];
+}
+export interface Accelerated { srNo: number; name: string; set: string; status: string; mandateId: string; role: string; priority: string; kind: string; score: number; reasons: string[]; bidLimitLakh: number; rivals: string[]; ifMissed: string }
+/** Which outputs passed the 2026 replay backtest. Failed ones are not shown. */
+export interface Gates { saleChance: boolean; pricePoint: boolean; priceRange: boolean; likelyBuyer: boolean; teamSpendRange: boolean }
+export type AltClass = "Tactical Upgrade" | "Opportunistic Buy" | "Contingency" | "Structural Alternative" | "Future Investment" | "Squad Depth" | "Redundant" | "Avoid";
+export interface AltPick {
+  kind: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string;
+  score: number; evidence: "record" | "profile"; form: number | null; market: { p10: number; p50: number; p90: number; source: string }; maxBidLakh: number | null;
+  why: string[]; xi: string; complements: string; impactPlayer: boolean; slot: string; budgetEffect: string; sacrifice: string;
+}
+export interface AltRole { id: string; category: string; label: string; adds: string; overseas: boolean; classification: AltClass; reason: string; candidates: number; picks: AltPick[] }
+export interface AltSide { players: { name: string; role: string; score: number; priceLakh: number }[]; costLakh: number; slots: number; overseas: number; purseAfterLakh: number; xiPlaces: number | null }
+export interface Alternatives { team: string; strategy: Strategy; reserveLakh: number; roles: AltRole[]; assessments: { mandateId: string; role: string; priority: string; original: AltSide; alternative: AltSide; verdict: string }[] }
+export interface TeamBody { plan: TeamPlan; roadmap: RoadSet[]; accelerated: Accelerated[]; insights: string[]; gates: Gates; alternatives: Alternatives }
+export interface Range { low: number; high: number }
+export interface OrderResult {
+  simulated: true; runs: number;
+  team: { team: string; spendOfficial: { p10: number; p50: number; p90: number }; spendScenario: { p10: number; p50: number; p90: number } };
+  targets: { srNo: number; name: string; set: string; role: string; plan: string; official: Range | null; scenario: Range | null; shift: "up" | "down" | null; moved: "early" | "late" | null }[];
+  movers: { srNo: number; name: string; set: string; official: Range; scenario: Range; direction: "up" | "down" | null }[];
+}
+export interface Ripple {
+  demand: { srNo: number; name: string; set: string; before: number; after: number; gone: boolean }[];
+  teams: { team: string; purseBefore: number; purseAfter: number; newlyFilled: { role: string; by: string }[]; switchedPlanA: { mandateId: string; from: string | null; to: string | null }[] }[];
+}
+export type ScenarioEvent = { type: "sold"; srNo: number; team: string; priceLakh: number } | { type: "unsold" | "withdrawn" | "deferred"; srNo: number };
+
+const api = `${`${import.meta.env.BASE_URL}api`.replace(/\/+$/, "")}/auction-plan`;
+const json = async <T,>(r: Response): Promise<T> => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `auction plan ${r.status}`); return r.json(); };
+
+export function useTeamAuctionPlan(team: string, strategy: Strategy) {
+  return useQuery<TeamBody>({
+    queryKey: ["auction-plan", team, strategy],
+    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}`).then((r) => json<TeamBody>(r)),
+    staleTime: 60_000, retry: 1,
+  });
+}
+
+export function useAuctionScenario() {
+  return useMutation({
+    mutationFn: (body: { team: string; strategy: Strategy; events: ScenarioEvent[] }) =>
+      fetch(`${api}/scenario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then((r) => json<TeamBody & { simulated: true; ripple: Ripple; opportunities?: { srNo: number; teams: string[] }[] }>(r)),
+  });
+}
+
+export function useOrderScenario() {
+  return useMutation({
+    mutationFn: (body: { team: string; setOrder?: string[]; early?: number[]; late?: number[] }) =>
+      fetch(`${api}/order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<OrderResult>(r)),
+  });
+}
+
+export const cr = (lakh: number) => (lakh >= 100 ? `₹${(lakh / 100).toFixed(lakh % 100 ? 2 : 0)} Cr` : `₹${lakh} L`);
+export const crRange = (r: Range | null) => (r ? `${cr(r.low)}–${cr(r.high)}` : "—");

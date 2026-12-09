@@ -43,6 +43,11 @@ export interface Dossier {
   meta: RegistryMeta;
   auction: RegistryRow["auction"];
   valuation: { modelVersion: string | null; label: string; marketLakh: number; lowLakh: number; highLakh: number } | null;
+  /** The shared auction-market estimate (Auction Nexus): the same figures Strategy, Scout Lab and Nexus show. */
+  market: {
+    p10: number; p50: number; p90: number; sold: number | null; source: "forecast" | "reserve"; salaryCapLakh: number | null;
+    editorial: { label: string; researchDate: string; expectedLowLakh: number | null; expectedHighLakh: number | null; upperLakh: number } | null;
+  };
   player: {
     listSrNo: number; setNo: number; setCode: string; displayName: string; country: string; stateAssociation: string | null; dob: string | null; age: number | null;
     specialism: string; battingHand: string | null; bowlingStyle: string | null; testCaps: number | null; odiCaps: number | null; t20Caps: number | null; iplCaps: number | null;
@@ -51,7 +56,7 @@ export interface Dossier {
     coverage: { status: Coverage; daysSinceLastMatch: number | null; gaps: string[]; scorecardOnlyMatches: number };
     form: null | { totalMatches: number; lastMatch: RegistryRow["lastMatch"]; windows: Record<"last5" | "last10" | "days30" | "days90" | "season1" | "season3", Totals>; log: { matchId: number; date: string; competition: string; season: string; team: string; opponent: string; venue?: string | null; outcome?: string; batting: { runs: number; balls: number; out: boolean } | null; bowling: { balls: number; runs: number; wickets: number } | null; catches: number; stumpings: number }[] };
     pressure: { status: "computed"; batting: PressureRole; bowling: PressureRole } | { status: "unavailable"; reason: string };
-    role?: { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number };
+    role?: { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number; recent?: { innings: number; top: number; middle: number; finisher: number; from: string | null } };
       phases: { phase: string; batting: { balls: number; runs: number; outs: number; strikeRate: number; leagueStrikeRate: number } | null; bowling: { balls: number; runs: number; wickets: number; economy: number; leagueEconomy: number } | null }[] } | null;
     fit?: { model: string; rar: number; soldLikelihood: number | null; teams: { team: string; runsPerMatch: number; entersBestSide: boolean; replaces: string[]; gapsClosed: string[]; overseasBlocked: boolean }[] } | null;
   };

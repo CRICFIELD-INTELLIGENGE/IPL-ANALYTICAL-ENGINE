@@ -1,0 +1,87 @@
+import { Router, type IRouter } from "express";
+import { z } from "zod";
+import {
+  STRATEGIES, TEAMS, ScenarioError, validation, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
+  type AuctionEvent, type Strategy, type Team,
+} from "../services/auction-plan/plan";
+import { orderScenario } from "../services/auction-plan/order";
+import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
+
+// Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
+//   GET  /api/auction-plan/state                 official state (verified results only)
+//   GET  /api/auction-plan/team/:team?strategy=  budget, Plan A/B/C per role, set roadmap, accelerated shortlist, insights
+//   GET  /api/auction-plan/sets                  every set with battles, bargains and interested teams
+//   GET  /api/auction-plan/sets/:code            franchise x player demand matrix for one set
+//   POST /api/auction-plan/scenario              what-if: { events, team?, strategy? } → plan + ripple. Never touches official state.
+//   POST /api/auction-plan/order                 nomination-order what-if: { team, setOrder?, early?, late? } → price ranges vs official order
+const router: IRouter = Router();
+// Official-state reads change only when verified results are deployed, so the CDN can serve them.
+router.use("/auction-plan", (req, res, next) => { if (req.method === "GET") res.set("Cache-Control", "public, max-age=60, s-maxage=600, stale-while-revalidate=86400"); next(); });
+
+const strategyOf = (s: unknown): Strategy => ((STRATEGIES as readonly string[]).includes(String(s)) ? (s as Strategy) : "balanced");
+const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy) => {
+  const plan = teamPlan(team, st, strategy);
+  return { plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
+};
+
+router.get("/auction-plan/state", (_req, res) => {
+  const st = buildState();
+  res.json({ ...stateSummary(st), insights: insights(st) });
+});
+
+router.get("/auction-plan/team/:team", (req, res) => {
+  const team = req.params.team.toUpperCase();
+  if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
+  return res.json(teamBody(team, buildState(), strategyOf(req.query.strategy)));
+});
+
+router.get("/auction-plan/sets", (_req, res) => res.json({ sets: setsOverview(buildState()) }));
+
+router.get("/auction-plan/sets/:code", (req, res) => {
+  const v = setView(req.params.code.toUpperCase(), buildState());
+  return v ? res.json(v) : res.status(404).json({ error: "Unknown set" });
+});
+
+const sr = z.number().int().positive();
+const event = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("sold"), srNo: sr, team: z.enum(TEAMS), priceLakh: z.number().int().positive().max(5000) }),
+  z.object({ type: z.literal("unsold"), srNo: sr }),
+  z.object({ type: z.literal("withdrawn"), srNo: sr }),
+  z.object({ type: z.literal("deferred"), srNo: sr }),
+  z.object({ type: z.literal("nominated"), srNos: z.array(sr).max(400) }),
+  z.object({ type: z.literal("phase"), phase: z.enum(["regular", "accelerated", "complete"]) }),
+]);
+const scenarioBody = z.object({ events: z.array(event).max(300), team: z.enum(TEAMS).optional(), strategy: z.enum(STRATEGIES).optional() });
+
+router.post("/auction-plan/scenario", (req, res) => {
+  const p = scenarioBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid scenario", issues: p.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
+  let after;
+  try { after = buildState(p.data.events as AuctionEvent[]); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+  const before = buildState();
+  return res.json({
+    simulated: true,
+    state: stateSummary(after),
+    ripple: ripple(before, after),
+    // Unsold or deferred players are cheaper later: which franchises list them as an alternative pick.
+    opportunities: p.data.events.filter((e) => e.type === "unsold" || e.type === "deferred").slice(0, 20).map((e) => ({ srNo: (e as { srNo: number }).srNo, teams: opportunisticFor(after, (e as { srNo: number }).srNo) })),
+    insights: insights(after, p.data.team),
+    ...(p.data.team ? teamBody(p.data.team, after, p.data.strategy ?? "balanced") : {}),
+  });
+});
+
+const orderBody = z.object({
+  team: z.enum(TEAMS),
+  setOrder: z.array(z.string().max(8)).max(60).optional(),
+  early: z.array(sr).max(20).optional(),
+  late: z.array(sr).max(20).optional(),
+});
+router.post("/auction-plan/order", (req, res) => {
+  const p = orderBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid order scenario" });
+  try { return res.json(orderScenario(p.data)); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
+export default router;

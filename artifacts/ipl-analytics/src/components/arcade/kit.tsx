@@ -43,8 +43,8 @@ export function GameShell({
     <Layout hideRightPanel>
       <div className={`pav-game ${theme}${wide ? " pav-wide" : ""}`}>
         <div className="pav-game-bar">
-          <Link href="/arcade" className="pav-back">
-            <ArrowLeft size={15} aria-hidden="true" /> The Pavilion
+          <Link href="/auction" className="pav-back">
+            <ArrowLeft size={15} aria-hidden="true" /> Auction hub
           </Link>
           <span className="pav-game-crumb">
             {info.category} · {info.genre}
@@ -299,8 +299,8 @@ export function ResultPanel({
         >
           <Download size={15} aria-hidden="true" /> Result card
         </button>
-        <Link href="/arcade" className="pav-btn pav-btn-ghost">
-          Back to the Pavilion
+        <Link href="/auction" className="pav-btn pav-btn-ghost">
+          Back to the Auction hub
         </Link>
       </div>
       {copied && (

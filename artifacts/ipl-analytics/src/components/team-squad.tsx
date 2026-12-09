@@ -11,6 +11,7 @@
 // roles are used and no jersey number is shown.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { findSegment, roleGroup, segmentTags, usePlayerSegments } from "@/lib/player-segments";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -52,6 +53,8 @@ const keyOf = (p: RosterPlayer) => `${p.name}|${p.cricsheetName ?? ""}`;
 const isKeeper = (p: RosterPlayer) => p.keeper || p.role === "wicketkeeper" || p.role === "keeper";
 
 function roleLabel(p: RosterPlayer): string {
+  // The evidence role (what he did in recent IPL matches) beats the listing, which calls e.g. Shivang Kumar a batter.
+  if (p.segment?.role && p.segment.evidence === "matches") return p.segment.role;
   if (isKeeper(p)) return "Wicketkeeper-batter";
   switch (p.role) {
     case "batter": return "Batter";
@@ -244,7 +247,8 @@ export function TeamSquad({ franchise, accent, season: seasonProp, onSeasonChang
   });
   const officialList = season ? official.data?.seasons[season]?.[franchise] ?? null : null;
 
-  const { players, officialByKey } = useMemo(() => {
+  const segments = usePlayerSegments();
+  const { players: listedPlayers, officialByKey } = useMemo(() => {
     const base = roster.data?.players && roster.data.players.length > 0 ? roster.data.players : staticSquad.map(FallbackPlayer);
     if (!officialList?.length) return { players: base, officialByKey: new Map<string, OfficialPlayer>() };
     const pairs = matchOfficial(base, officialList, (p) => [p.name, p.cricsheetName, displayPlayerName(p.name, displayNames)]);
@@ -375,6 +379,13 @@ export function TeamSquad({ franchise, accent, season: seasonProp, onSeasonChang
     const resolvedUnlisted = unlisted.map(p => resolveSeasonFromDataset(p));
     return { players: [...merged, ...resolvedUnlisted], officialByKey: byKey };
   }, [roster.data, staticSquad, officialList, displayNames, season, playerTeamSeasonStats.data, playerCareerStats.data, franchise, code]);
+  // Role, keeper and style descriptors from match evidence where we have it; the listing stays the fallback.
+  const players = useMemo(() => listedPlayers.map((p) => {
+    const seg = findSegment(segments.data, p.cricsheetName, p.name, displayPlayerName(p.name, displayNames));
+    if (!seg) return p;
+    if (seg.evidence !== "matches") return { ...p, segment: seg };
+    return { ...p, segment: seg, role: roleGroup(seg.role) ?? p.role, keeper: seg.keeper };
+  }), [listedPlayers, segments.data, displayNames]);
   const officialFor = (p: RosterPlayer) => officialByKey.get(keyOf(p)) ?? null;
 
   const [filter, setFilter] = useState<RoleFilter>("all");
@@ -865,7 +876,7 @@ function SquadCard({ p, name, open, onToggle, onReadMore, captain, jersey, franc
               {p.priceDisplay ? ` · ${p.priceDisplay}` : ""}
             </div>
             <p className="text-[11px] text-white/50">
-              {bio?.batStyle || bio?.bowlStyle ? [bio.batStyle, bio.bowlStyle].filter(Boolean).join(" · ") : `${roleLabel(p)} registered for ${code}.`}
+              {p.segment?.evidence === "matches" ? segmentTags(p.segment).slice(1).join(" · ") || roleLabel(p) : bio?.batStyle || bio?.bowlStyle ? [bio.batStyle, bio.bowlStyle].filter(Boolean).join(" · ") : `${roleLabel(p)} registered for ${code}.`}
             </p>
           </div>
         )}

@@ -7,6 +7,7 @@
  * their order, a full-match simulation for the toss call, and context.
  */
 
+import { ReturnLink } from "@/components/squad-hq/tactical/evidence";
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -40,6 +41,7 @@ export default function OppositionMapPage() {
     <Layout hideRightPanel>
       <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
         <ModuleHeader phase="Phase 3 · Simulation" title="Opposition Exploit Map" tagline="A pre-match briefing built from both squads' IPL records — traps, matchups, rotation and the toss call." icon={<MapIcon className="w-5 h-5 text-rose-400" />} />
+        <ReturnLink />
         {catalog.isError && <ErrorBanner error={catalog.error} />}
         <Card>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

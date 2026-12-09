@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getRegistry } from "../src/services/auction-2027/registry";
 import { ffiFor, feasibility, identityClass, verdict, WEIGHTS, type TeamState } from "../src/services/scout-lab/engine";
-import { scoutCtx, verifiedCounts, strategy, heatmap, candidates, playerDossier, report } from "../src/services/scout-lab/service";
+import { scoutCtx, verifiedCounts, strategy, heatmap, candidates, playerDossier, report, TEAMS } from "../src/services/scout-lab/service";
+import { buildState, teamPlan } from "../src/services/auction-plan/plan";
 
 process.env.PLATFORM_DB_PATH = ":memory:";
 const c = scoutCtx()!;
@@ -30,7 +31,9 @@ test("FFI is the weighted mean of present components only; no neutral filling", 
 test("missing form is never scored as poor form", () => {
   for (const p of reg.players) {
     const s = c.scores.get(p.listSrNo)!;
-    if (!p.form) assert.equal(s.form, null, p.displayName);
+    if (!p.form && !p.external?.form) assert.equal(s.form, null, p.displayName);
+    // Without warehouse form, a score can only come from the verified audit, and says so.
+    if (!p.form && s.form) assert.equal(s.form.audit, true, p.displayName);
     for (const t of Object.values(c.ffi.get(p.listSrNo)!)) { const fc = t.components.find((x) => x.key === "form")!; assert.equal(fc.score, s.form?.score ?? null); }
   }
 });
@@ -66,12 +69,15 @@ test("verdicts are deterministic and every statement names its source", () => {
   }
 });
 
-test("strategy plans use each player once, skip blocked players, and follow need groups", () => {
-  for (const team of ["CSK", "GT", "RCB"] as const) {
+test("Scout Lab mandates and Plan A/B/C are the same as Squad HQ's for every franchise", () => {
+  const st = buildState();
+  for (const team of TEAMS) {
+    const hq = teamPlan(team, st).mandates.filter((m) => m.status === "open");
     const s = strategy(team, noLots)!;
-    const ids = s.plans.flatMap((n) => [...n.planA, ...n.planB, ...n.planC].map((t) => t.listSrNo));
-    assert.equal(new Set(ids).size, ids.length, team);
-    for (const n of s.plans) for (const t of [...n.planA, ...n.planB, ...n.planC]) assert.notEqual(t.feasibility, "blocked");
+    assert.deepEqual(s.team.mandates.map((m) => m.id), hq.map((m) => m.req.mandateId), team);
+    assert.deepEqual(s.plans.map((n) => [n.mandateId, ...[n.planA, n.planB, n.planC].map((x) => x[0]?.listSrNo ?? null)]),
+      hq.map((m) => [m.req.mandateId, ...[0, 1, 2].map((i) => m.plans[i]?.srNo ?? null)]), team);
+    for (const n of s.plans) for (const t of [...n.planA, ...n.planB, ...n.planC]) assert.notEqual(t.feasibility, "blocked", `${team} ${t.name}`);
   }
 });
 

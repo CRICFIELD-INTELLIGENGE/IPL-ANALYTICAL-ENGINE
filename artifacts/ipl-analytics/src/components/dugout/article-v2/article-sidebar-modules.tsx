@@ -1146,7 +1146,7 @@ export function ExploreUnderlyingData({
     {
       title: "Matchups & Bowling Matrix",
       desc: "Head-to-head batter vs bowler telemetry",
-      href: "/analytics",
+      href: "/stats",
       badge: "EXPLORER",
     },
     {

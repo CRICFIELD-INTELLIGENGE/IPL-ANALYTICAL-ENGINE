@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { RouteErrorBoundary } from "./components/route-error-boundary";
 import "./index.css";
+import { loadEditorialIndex } from "./lib/editorial-v2";
 
 // Polyfill legacy MediaQueryList.addListener/removeListener for libs that still call them.
 if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
@@ -50,5 +51,7 @@ if (typeof window !== "undefined") {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<RouteErrorBoundary><App /></RouteErrorBoundary>);
+// Article lists read the Dugout index synchronously, so render once it has loaded (or after 4 s without it).
+const render = () => createRoot(document.getElementById("root")!).render(<RouteErrorBoundary><App /></RouteErrorBoundary>);
+Promise.race([loadEditorialIndex(), new Promise((resolve) => setTimeout(resolve, 4000))]).finally(render);
 

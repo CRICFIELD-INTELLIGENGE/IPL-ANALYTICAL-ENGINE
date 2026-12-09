@@ -12,6 +12,8 @@
 
 import { RetentionFranchisePreview } from "@/components/retention/retention-widgets";
 import { FranchiseFieldingEvolutionCard } from "@/components/fielding/fielding-widgets";
+import { Squad2027 } from "@/components/dugout/squad-2027";
+import BrainMapSection from "@/components/squad-hq/tactical/brain-map";
 import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { useRoute, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -128,6 +130,7 @@ export default function DugoutPage() {
   }, [squadFile.data]);
 
   const [chosenSeason, setChosenSeason] = useState<string | null>(null);
+  const [view2027, setView2027] = useState(true);
   const season = (chosenSeason && playedSeasons.includes(chosenSeason) ? chosenSeason : null) ?? playedSeasons[0] ?? null;
 
   // Effective franchise record with resilient fallbacks
@@ -234,7 +237,14 @@ export default function DugoutPage() {
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-black uppercase text-white tracking-wide">Squad Explorer</h2>
-              <span className="text-[11px] text-white/40">{currentTeam.shortName} · {season ?? "2024"} Roster</span>
+              <span className="text-[11px] text-white/40">{currentTeam.shortName} · {view2027 ? "2027 pre-auction squad" : `${season ?? "2024"} roster`}</span>
+            </div>
+            <div className="flex gap-1" role="tablist" aria-label="Squad view">
+              {([[true, "2027 squad"], [false, "Past seasons"]] as const).map(([v, label]) => (
+                <button key={label} type="button" role="tab" aria-selected={view2027 === v} onClick={() => setView2027(v)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${view2027 === v ? "text-white" : "text-white/45 hover:text-white"}`}
+                  style={view2027 === v ? { background: `${currentTeam.accent}30` } : undefined}>{label}</button>
+              ))}
             </div>
             <Link href={`/teams/${teamSlug}`}>
               <span className="text-[11px] font-mono font-bold hover:underline cursor-pointer" style={{ color: currentTeam.accent }}>
@@ -242,14 +252,14 @@ export default function DugoutPage() {
               </span>
             </Link>
           </div>
-          <Suspense fallback={<SectionSkeleton height="h-72" />}>
+          {view2027 ? <Squad2027 team={activeTeamCode} accent={currentTeam.accent} /> : <Suspense fallback={<SectionSkeleton height="h-72" />}>
             <TeamSquad
               franchise={currentTeam.name}
               accent={currentTeam.accent}
               season={season ?? undefined}
               onSeasonChange={setChosenSeason}
             />
-          </Suspense>
+          </Suspense>}
         </section>
 
         {/* ── 3. FRANCHISE STORIES: a 10-article preview; the full 100 live on the Intelligence hub ── */}
@@ -266,11 +276,15 @@ export default function DugoutPage() {
         {season && (
           <div id="intelligence" className="scroll-mt-24 space-y-8">
             <Suspense fallback={<SectionSkeleton height="h-80" />}>
-              <RetentionFranchisePreview team={activeTeamCode} />
               <FranchiseIntelligence teamName={currentTeam.name} code={activeTeamCode} season={season} accent={currentTeam.accent} />
             </Suspense>
           </div>
         )}
+
+        {/* ── 4b. FRANCHISE BRAIN MAP (full history, live warehouse) ── */}
+        <div id="brain-map" className="scroll-mt-24">
+          <BrainMapSection team={activeTeamCode} />
+        </div>
 
         {/* ── 5. SEASON TIMELINE / HISTORY ── */}
         <div id="history" className="scroll-mt-24">

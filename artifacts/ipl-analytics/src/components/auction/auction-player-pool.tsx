@@ -13,7 +13,7 @@ const SORTS = [["value", "Highest expected price"], ["fit", "Biggest help to a t
 const PRICES = [[0, "Any price"], [50, "Up to ₹50 L"], [100, "Up to ₹1 Cr"], [200, "Up to ₹2 Cr"], [500, "Up to ₹5 Cr"], [1000, "Up to ₹10 Cr"]] as const;
 const ROLES = [["", "All types"], ["BAT", "Batters"], ["WK", "Wicketkeepers"], ["AR", "All-rounders"], ["BOWL", "Bowlers"]] as const;
 const sel = "rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-2 py-1.5 text-xs text-slate-800 dark:text-white";
-const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 10)} in 10`);
+const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
 export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialLot: number | null; initialTeam?: string; onLot: (lot: number | null) => void }) {
   const [f, setF] = useState<RegistryFilters>({ sort: initialTeam ? "fit" : "value", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
@@ -132,7 +132,7 @@ export function PlayerDossier({ lot }: { lot: number }) {
 }
 
 function DossierBody({ d }: { d: Dossier }) {
-  const p = d.player, v = d.valuation, role = p.role, fit = p.fit, form = p.form;
+  const p = d.player, mk = d.market, ed = mk.editorial, role = p.role, fit = p.fit, form = p.form;
   const league = d.meta.roleDna?.league;
   const best = fit?.teams.find((t) => t.runsPerMatch > 0);
   const maxFit = Math.max(0.01, ...(fit?.teams.map((t) => t.runsPerMatch) ?? [0]));
@@ -150,8 +150,9 @@ function DossierBody({ d }: { d: Dossier }) {
         </div>
         <div className="flex flex-wrap gap-3 mt-4">
           <Tile label="Base price" value={lakhLabel(p.reservePriceLakh)} sub="Official reserve" />
-          <Tile label="Expected price" value={v ? lakhLabel(Math.round(v.marketLakh)) : "—"} sub={v ? `Range ${lakhLabel(Math.round(v.lowLakh))}–${lakhLabel(Math.round(v.highLakh))}` : "No IPL record to price"} />
-          <Tile label="Chance sold" value={pct(fit?.soldLikelihood)} sub="Model estimate" />
+          <Tile label="Expected price" value={mk.source === "forecast" ? lakhLabel(mk.p50) : "—"} sub={mk.source === "forecast" ? `80% range ${lakhLabel(mk.p10)}–${lakhLabel(mk.p90)}` : "Rarely sold in the simulation"} />
+          <Tile label="Chance sold" value={pct(mk.sold)} sub="Auction Nexus simulation (not validated)" />
+          {ed && <Tile label="Editorial estimate" value={ed.expectedLowLakh != null && ed.expectedHighLakh != null ? `${lakhLabel(ed.expectedLowLakh)}–${lakhLabel(ed.expectedHighLakh)}` : `up to ${lakhLabel(ed.upperLakh)}`} sub={ed.label} />}
           <Tile label="Helps most" value={best ? best.team : "—"} sub={best ? `+${best.runsPerMatch.toFixed(2)} runs/match` : fit ? "Doesn't make a best XI" : "Not rated"} />
           <Tile label="Recent form" value={form ? `${w!.last10.matches} matches` : "—"} sub={COVERAGE_LABEL[p.coverage.status]} />
         </div>

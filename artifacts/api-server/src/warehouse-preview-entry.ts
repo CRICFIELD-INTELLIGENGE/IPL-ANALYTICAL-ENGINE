@@ -117,7 +117,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   req.url = path + target.search;
   // The AI route has its own rate limits and runs locally in the function.
   // The official auction registry is a published JSON file in artifacts/api-server/data, so it needs no database.
-  const franchiseRead = path === "/api/auction-2027" || /^\/api\/auction-2027\/(?:franchise-intelligence|tactical-dna|digital-twin|player-dna|registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path) ||
+  const franchiseRead = path === "/api/auction-2027" || /^\/api\/auction-2027\/(?:franchise-intelligence|tactical-dna|impact-player|digital-twin|player-dna|registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path) ||
     /^\/api\/retention\/2027\/(?:official|franchises\/[A-Z]{2,4}\/official)$/.test(path);
   if (franchiseRead) {
     if (req.method !== "GET") {
@@ -131,6 +131,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
     return app(req, res);
   }
+  // Auction planning reads bundled JSON only (registry, Nexus snapshot, mandates); the router validates methods and bodies.
+  if (path.startsWith("/api/auction-plan/")) return app(req, res);
+  // Auction Nexus reads the bundled nexus.json (simulate reruns the same bundled inputs).
+  if (path === "/api/auction-nexus" || path === "/api/auction-nexus/simulate") return app(req, res);
   // Arcade games read bundled JSON only (no warehouse); the app's own router validates methods.
   if (path === "/api/arcade" || path.startsWith("/api/arcade/")) return app(req, res);
   // AI Analyst tools: read-only engines over the IPL warehouse (some also read the Scout database).
@@ -144,7 +148,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       process.env.CRICFIELD_DB_READONLY = "1";
       process.env.CRICFIELD_SCOUT_DB_PATH = scoutPath;
       process.env.CRICFIELD_DB_PATH = iplPath;
-      const needsScout = /^\/api\/(scout|pool|war-room|squad-dna)(\/|$)/.test(path);
+      const needsScout = /^\/api\/(scout|pool|war-room|squad-dna|tactical\/deployment|tactical\/player)(\/|$)/.test(path);
       ipl ??= configureIpl().catch(error => { ipl = undefined; throw error; });
       if (needsScout) {
         scout ??= configureScout().catch(error => { scout = undefined; throw error; });

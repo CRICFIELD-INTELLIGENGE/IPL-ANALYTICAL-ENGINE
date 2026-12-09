@@ -2017,7 +2017,7 @@ function Dossier({
             {inTray ? "In Comparison ✓" : "+ Add to Comparison"}
           </button>
           <Link
-            href={`/players/${r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`}
+            href={`/players/${r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}?cs=${encodeURIComponent(r.id)}`}
             className="rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:text-white"
           >
             Player Dossier ↗

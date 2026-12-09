@@ -1,21 +1,30 @@
-// Dugout v2 articles (the 1,000-article programme): index, lazy loading, visibility and token resolution.
-// Article bodies and evidence files are code-split per article via import.meta.glob, so the Dugout
-// never loads all 1,000 articles at once. Only "published" articles are visible in a public build;
-// "review" articles render on localhost (import.meta.env.DEV) for editorial checking.
+// Dugout v2 articles (the 1,000-article programme): index, loading and token resolution.
+// Articles are served from the editorial CMS (Supabase), which returns published articles only.
+// The index is loaded once before the app renders (main.tsx); bodies load per article on demand.
 
-import indexData from "@/data/editorial/index.json";
 import type { ArticleStatus, ArticleV2, EvidenceFile, IndexEntry, PlanEntry } from "@/data/editorial/schema";
 import { TOKEN_RE } from "@/data/editorial/schema";
+import { fetchEditorialCms, fetchEditorialCmsAll } from "./editorial-cms-config";
 
 import { normalizeSiteOrigin, SITE_ORIGIN as DEFAULT_SITE_ORIGIN } from "./site-seo";
 export const SITE_ORIGIN = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN) ?? DEFAULT_SITE_ORIGIN;
 
-const articleLoaders = import.meta.glob<{ default: ArticleV2 | null }>("../data/editorial/articles/*/*.json");
-const evidenceLoaders = import.meta.glob<{ default: EvidenceFile | null }>("../data/editorial/evidence/*/*.json");
+export const isVisibleStatus = (status: ArticleStatus) => status === "published";
 
-export const isVisibleStatus = (status: ArticleStatus) => status === "published" || status === "review" || Boolean(import.meta.env?.DEV);
+let INDEX: IndexEntry[] = [];
+let indexPromise: Promise<IndexEntry[]> | null = null;
 
-const INDEX: IndexEntry[] = ((indexData as { articles: IndexEntry[] | null }).articles ?? []).filter((e) => isVisibleStatus(e.status));
+/** Loads the published index; a failed load leaves the index empty and is retried on the next call. */
+export function loadEditorialIndex(): Promise<IndexEntry[]> {
+  indexPromise ??= fetchEditorialCmsAll<IndexEntry>("editorial_index?select=*")
+    .then((rows) => (INDEX = rows.filter((e) => isVisibleStatus(e.status))))
+    .catch((error) => {
+      indexPromise = null;
+      console.error("Dugout article index unavailable", error instanceof Error ? error.message : error);
+      return INDEX;
+    });
+  return indexPromise;
+}
 
 export function getV2Index(): IndexEntry[] {
   return INDEX;
@@ -36,13 +45,11 @@ export interface LoadedArticle {
 }
 
 export async function loadArticleV2(entry: IndexEntry): Promise<LoadedArticle | null> {
-  const dir = entry.franchise.toLowerCase();
-  const a = articleLoaders[`../data/editorial/articles/${dir}/${entry.id}.json`];
-  const e = evidenceLoaders[`../data/editorial/evidence/${dir}/${entry.id}.json`];
-  if (!a || !e) return null;
-  const [article, evidence] = await Promise.all([a().then((m) => m.default), e().then((m) => m.default)]);
-  if (!article || !evidence || !isVisibleStatus(article.status)) return null;
-  return { article, evidence };
+  // A network failure resolves to null, which the article view shows as its failed state.
+  const rows = await fetchEditorialCms<LoadedArticle[]>(`editorial_article?id=eq.${encodeURIComponent(entry.id)}&select=article,evidence`).catch(() => []);
+  const row = rows[0];
+  if (!row?.article || !row.evidence || !isVisibleStatus(row.article.status)) return null;
+  return row;
 }
 
 let planPromise: Promise<PlanEntry[]> | null = null;

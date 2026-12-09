@@ -79,12 +79,28 @@
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/scout/:path*"
     },
     {
-      "source": "/api/:section(ask|decision|strategy|alt-universe|replay|opposition|pool|squad-dna|war-room|intel|optimizer|history|players|weakness|pressure|insights|intelligence)/:path*",
+      "source": "/api/:section(tactical|tactics|dugout|ask|decision|strategy|alt-universe|replay|opposition|pool|squad-dna|war-room|intel|optimizer|history|players|weakness|pressure|insights|intelligence)/:path*",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/:section/:path*"
     },
     {
       "source": "/api/retention/2027/franchises/:team/picks",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/retention/2027/franchises/:team/picks"
+    },
+    {
+      "source": "/api/auction-nexus",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-nexus"
+    },
+    {
+      "source": "/api/auction-nexus/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-nexus/:path*"
+    },
+    {
+      "source": "/api/retention/2027/players/:key",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/retention/2027/players/:key"
+    },
+    {
+      "source": "/api/auction-plan/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/auction-plan/:path*"
     },
     {
       "source": "/api/arcade/:path*",
