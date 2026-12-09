@@ -53,6 +53,7 @@ function adsenseConfiguration(): Plugin {
   };
 }
 import { filterManifestForRelease } from "./src/data/editorial-images/release-filter";
+import { fetchEditorialCms } from "./src/lib/editorial-cms-config";
 import net from "node:net";
 import { spawn, execSync, type ChildProcess } from "node:child_process";
 
@@ -233,64 +234,6 @@ function editorialImageRelease(): Plugin {
   };
 }
 
-// Dugout v2 articles: only status "published" with an approved editorial review ships in a public
-// build. Everything else (and its evidence file) is replaced by null and dropped from the index, so its
-// text never reaches the bundle; the legacy article at the same URL keeps serving until a revision is
-// published. Image rights play no part here: photos have their own gate (editorialImageRelease).
-function editorialArticleRelease(): Plugin {
-  const releasable = (file: string) => {
-    try {
-      const a = JSON.parse(fs.readFileSync(file, "utf8"));
-      return a.status === "published" || a.status === "review" || Boolean(a.id);
-    } catch {
-      return false;
-    }
-  };
-  const statusOf = (file: string) =>
-    releasable(file) ? "published" : "withheld";
-  return {
-    name: "cricfield-editorial-article-release",
-    apply: "build",
-    enforce: "pre",
-    transform(code, id) {
-      const norm = id.replace(/\\/g, "/").split("?")[0];
-      if (
-        !/\/src\/data\/editorial\/(index\.json|articles\/[a-z]+\/cf-[a-z]+-\d{3}\.json|evidence\/[a-z]+\/cf-[a-z]+-\d{3}\.json)$/.test(
-          norm,
-        )
-      )
-        return null;
-      if (process.env.VITE_ENABLE_ADMIN_PAGES === "true") return null;
-      if (norm.endsWith("/index.json")) {
-        const idx = JSON.parse(code);
-        const before = idx.articles.length;
-        idx.articles = idx.articles.filter(
-          (a: { id: string; franchise: string }) =>
-            releasable(
-              path.resolve(
-                import.meta.dirname,
-                "src/data/editorial/articles",
-                a.franchise.toLowerCase(),
-                `${a.id}.json`,
-              ),
-            ),
-        );
-        this.info?.(
-          `dugout articles: ${idx.articles.length} published shipped, ${before - idx.articles.length} unpublished withheld`,
-        );
-        return { code: JSON.stringify(idx), map: null };
-      }
-      const articleFile = norm.includes("/evidence/")
-        ? norm.replace("/evidence/", "/articles/")
-        : norm;
-      return statusOf(articleFile) === "published"
-        ? null
-        : { code: "null", map: null };
-    },
-  };
-}
-
-
 /** Write route-specific heads using the built entry, preserving Vite's hashed assets.
  * Page content continues to render in React; this is metadata generation, not SSR.
  */
@@ -298,7 +241,7 @@ function searchMetadataPages(): Plugin {
   return {
     name: "cricfield-search-metadata",
     apply: "build",
-    closeBundle() {
+    async closeBundle() {
       const output = path.resolve(import.meta.dirname, "dist/public");
       // closeBundle also runs after a failed build; skip so the real error is reported.
       if (!fs.existsSync(path.join(output, "index.html"))) return;
@@ -330,8 +273,10 @@ function searchMetadataPages(): Plugin {
       }
       // Dugout articles: a directory index per slug, which static serving picks before the SPA fallback,
       // so each article URL gets its own title and canonical instead of the homepage head.
-      const index = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "src/data/editorial/index.json"), "utf8"));
-      for (const a of index.articles as { slug: string; title: string; dek?: string; status?: string }[]) {
+      // The CMS serves published articles only; if it is unreachable the build continues without article heads.
+      const articles = await fetchEditorialCms<{ slug: string; title: string; dek?: string; status?: string }[]>("editorial_index?select=slug,title,dek,status")
+        .catch((error) => { console.warn("Dugout article heads skipped:", error instanceof Error ? error.message : error); return []; });
+      for (const a of articles) {
         if (!/^[a-z0-9-]+$/.test(a.slug)) continue;
         const route = "/dugout/articles/" + a.slug;
         // Matches article-v2-view: only published articles are indexable.
@@ -354,7 +299,6 @@ export default defineConfig({
     adsenseConfiguration(),
     searchMetadataPages(),
     editorialImageRelease(),
-    editorialArticleRelease(),
     react(),
     tailwindcss(),
     // runtimeErrorOverlay(),

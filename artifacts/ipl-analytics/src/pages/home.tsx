@@ -24,7 +24,7 @@ import { fetchOfficialLeague, fetchOfficialRoom, formatPurse } from "@/lib/reten
 import { getArticleHeroImage } from "@/lib/editorial-images";
 import { EditorialImageFigure } from "@/components/dugout/editorial-image-figure";
 import { EditorialCoverCanvas } from "@/components/dugout/editorial-cover-canvas";
-import editorialArchive from "@/data/editorial/index.json";
+import { getV2Index } from "@/lib/editorial-v2";
 
 const HEADLINES = [
   { prefix: "IPL IS NOT JUST ABOUT", highlight: "CRICKET.", darkColor: "#F9CD05", lightColor: "#D97706" },
@@ -76,7 +76,8 @@ export interface ArticleArchiveItem {
   featured: boolean;
 }
 
-const ALL_EDITORIAL_INSIGHTS: ArticleArchiveItem[] = (editorialArchive.articles || []).map((art) => {
+// A function, not a constant: the Dugout index loads from the CMS after this module is evaluated.
+const allEditorialInsights = (): ArticleArchiveItem[] => getV2Index().map((art) => {
   const franchise = art.franchise || "IPL";
   const tag =
     art.aspect === "auction-economics"
@@ -85,7 +86,7 @@ const ALL_EDITORIAL_INSIGHTS: ArticleArchiveItem[] = (editorialArchive.articles 
       ? "Tactics"
       : (art.players && art.players.length > 0)
       ? "Players"
-      : (art.aspect === "venues" || art.title.toLowerCase().includes("stadium") || art.title.toLowerCase().includes("ground"))
+      : (art.title.toLowerCase().includes("stadium") || art.title.toLowerCase().includes("ground"))
       ? "Venues"
       : "Teams";
 
@@ -223,7 +224,7 @@ export default function HomePage() {
 
   // Global Featured Editorial (MS Dhoni retirement during featured window, else top franchise story)
   const featuredStory = useMemo(() => {
-    const dhoniEntry = ALL_EDITORIAL_INSIGHTS.find((a) => a.slug === DHONI_SLUG);
+    const dhoniEntry = allEditorialInsights().find((a) => a.slug === DHONI_SLUG);
     const inDhoniWindow = nowMs <= DHONI_FEATURE_UNTIL_MS;
     if (dhoniEntry && dhoniEntry.status === "published" && inDhoniWindow) {
       return {
@@ -242,9 +243,9 @@ export default function HomePage() {
     }
 
     const fallback =
-      ALL_EDITORIAL_INSIGHTS.find((a) => a.franchise === activeTeamCode && a.status === "published") ??
-      ALL_EDITORIAL_INSIGHTS.find((a) => a.franchise === activeTeamCode) ??
-      ALL_EDITORIAL_INSIGHTS[0];
+      allEditorialInsights().find((a) => a.franchise === activeTeamCode && a.status === "published") ??
+      allEditorialInsights().find((a) => a.franchise === activeTeamCode) ??
+      allEditorialInsights()[0];
 
     return {
       isDhoniLead: false,
@@ -295,7 +296,7 @@ export default function HomePage() {
     if (selectedCategory === "All") {
       const retentionPicks: ArticleArchiveItem[] = [];
       for (const franchise of FRANCHISE_ORDER) {
-        const teamPool = ALL_EDITORIAL_INSIGHTS.filter(
+        const teamPool = allEditorialInsights().filter(
           (a) => a.franchise === franchise && !seenIds.has(a.id) && !seenSlugs.has(a.slug),
         );
         // Deterministic retention priority: explicit retention-mathematics/retention articles first, then auction-economics
@@ -316,7 +317,7 @@ export default function HomePage() {
 
     const cat = selectedCategory.toLowerCase();
     const results: ArticleArchiveItem[] = [];
-    for (const ins of ALL_EDITORIAL_INSIGHTS) {
+    for (const ins of allEditorialInsights()) {
       if (ins.tag.toLowerCase() === cat && !seenIds.has(ins.id) && !seenSlugs.has(ins.slug)) {
         seenIds.add(ins.id);
         seenSlugs.add(ins.slug);
