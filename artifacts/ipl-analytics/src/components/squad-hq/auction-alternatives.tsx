@@ -175,7 +175,7 @@ function RoleCard({ r, team, gates }: { r: AltRole; team: string; gates: Gates }
       </div>
       <p className="mt-1 text-[11px] text-white/70">{r.reason}</p>
       <ul className="mt-2 space-y-1">
-        {r.picks.slice(0, 5).map((p) => (
+        {r.picks.map((p) => (
           <li key={`${p.kind}-${p.srNo}`} className="rounded-md border border-white/10 bg-black/25">
             <button type="button" className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs" aria-expanded={open === p.srNo} onClick={() => setOpen(open === p.srNo ? null : p.srNo)}>
               <span className="w-20 shrink-0 text-[10px] font-bold uppercase text-[var(--team-accent)]">{p.kind}</span>
