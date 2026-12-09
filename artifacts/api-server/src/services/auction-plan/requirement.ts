@@ -115,6 +115,34 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
 const PHASE_ROW = { pp: "Overs 1-6", mid: "Overs 7-15", death: "Overs 16-20" } as const;
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
+/** The record figure a role is judged on, beside the league figure for the same overs. */
+export interface Metric { label: string; value: number; league: number | null; balls: number; lowerIsBetter: boolean; source: "record" | "audit" }
+
+/** One bowling and/or one batting figure for this role: the named phase, or all overs he bowled (ball-weighted). */
+export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
+  const out: Metric[] = [];
+  const phases = p.role?.phases ?? [];
+  const row = (k: keyof typeof PHASE_ROW) => phases.find((x) => x.phase === PHASE_ROW[k]);
+  const s1 = p.external?.season1 as Season;
+  if (q.discipline === "bowl" || q.discipline === "ar") {
+    const named = q.phase && q.phase !== "multi" ? row(q.phase)?.bowling : null;
+    if (named && named.balls >= 24) out.push({ label: `${PHASE_ROW[q.phase as keyof typeof PHASE_ROW]} economy`, value: named.economy, league: named.leagueEconomy, balls: named.balls, lowerIsBetter: true, source: "record" });
+    else if (!named) {
+      const rows = (q.bowl === "spin" ? [row("mid")] : [row("pp"), row("mid"), row("death")]).map((x) => x?.bowling).filter((b): b is NonNullable<typeof b> => !!b && b.balls > 0);
+      const balls = rows.reduce((a, b) => a + b.balls, 0);
+      if (balls >= 24) out.push({ label: q.bowl === "spin" ? "Overs 7-15 economy" : "Economy, all overs bowled", value: +(rows.reduce((a, b) => a + b.economy * b.balls, 0) / balls).toFixed(2), league: +(rows.reduce((a, b) => a + b.leagueEconomy * b.balls, 0) / balls).toFixed(2), balls, lowerIsBetter: true, source: "record" });
+      else if (s1?.bowling && s1.bowling.balls >= 24) out.push({ label: "Economy, whole match (verified audit)", value: +((s1.bowling.runs / s1.bowling.balls) * 6).toFixed(2), league: null, balls: s1.bowling.balls, lowerIsBetter: true, source: "audit" });
+    }
+  }
+  if (q.discipline !== "bowl" && q.bat) {
+    const k = q.bat === "opener" ? "pp" : q.bat === "finisher" ? "death" : "mid";
+    const b = row(k)?.batting;
+    if (b && b.balls >= 24) out.push({ label: `${PHASE_ROW[k]} strike rate`, value: b.strikeRate, league: b.leagueStrikeRate, balls: b.balls, lowerIsBetter: false, source: "record" });
+    else if (s1?.batting && s1.batting.balls >= 24) out.push({ label: "Strike rate, whole match (verified audit)", value: +((s1.batting.runs / s1.batting.balls) * 100).toFixed(1), league: null, balls: s1.batting.balls, lowerIsBetter: false, source: "audit" });
+  }
+  return out;
+}
+
 export interface Suitability { score: number; evidence: "record" | "profile"; reasons: string[] }
 
 /** 0–100 suitability for one requirement, from the player's own phase record. Null when ineligible. */

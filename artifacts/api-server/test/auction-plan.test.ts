@@ -180,3 +180,19 @@ test("specialist bowling roles take front-line bowlers; finisher roles need a fi
   const fin = role("Overseas finishing pace all-rounder");
   assert.ok(suitability(by("Tom Curran"), fin)!.score >= 50, "343 death-overs balls make Curran a finisher");
 });
+
+test("why this player: every open priority is explained, only with players on its own board", () => {
+  const st = buildState();
+  for (const t of TEAMS) for (const m of teamPlan(t, st).mandates) {
+    if (m.status !== "open") continue;
+    assert.ok(m.why?.length, `${t} ${m.req.role} has no comparison`);
+    const names = new Set(m.plans.map((x) => x.name));
+    const fits = m.plans.filter((x) => x.score >= 50);
+    if (fits.length >= 2) {
+      assert.match(m.why!.join(" "), new RegExp(`${fits[0].name} leads on fit`));
+      for (const x of fits.slice(0, 3)) assert.ok(m.why!.some((w) => w.includes(x.name)));
+    }
+    for (const w of m.why!) for (const n of reg().players.map((p) => p.displayName)) if (w.includes(n) && n.length > 6) assert.ok(names.has(n) || [...names].some((k) => k.includes(n)), `${t}: "${n}" is not on the board`);
+  }
+  function reg() { return getRegistry()!; }
+});

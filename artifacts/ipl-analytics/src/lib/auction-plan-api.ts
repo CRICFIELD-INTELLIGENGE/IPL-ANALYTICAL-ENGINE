@@ -25,6 +25,8 @@ export interface Tactics {
 }
 export interface MandatePlan {
   tactics?: Tactics;
+  /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
+  why?: string[];
   req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: Budget | null;
 }

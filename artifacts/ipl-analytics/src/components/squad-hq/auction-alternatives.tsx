@@ -49,7 +49,28 @@ export function PrioritiesView({ data, onOpen }: { data: TeamBody; onOpen: (mand
         </table>
       </div>
       <TacticsList data={data} />
+      <WhyList data={data} />
     </section>
+  );
+}
+
+/** Why this player? Plan A against B and C for every open priority, built from the record and the shared market. */
+function WhyList({ data }: { data: TeamBody }) {
+  const open = data.plan.mandates.filter((m) => m.status === "open" && m.why?.length);
+  if (!open.length) return null;
+  return (
+    <div className="mt-4">
+      <h4 className="text-[11px] font-bold uppercase tracking-wider text-white/70">Why this player?</h4>
+      <p className="mt-0.5 text-[10px] text-white/50">Plan A against the next two fits for each priority: the record figure the role is judged on (last 36 months, with the league figure for the same overs), fit score, median price across the simulated auctions, set order, rival priorities and what is left in the purse. Samples under 120 balls are flagged.</p>
+      <div className="mt-2 grid gap-2 md:grid-cols-2">
+        {open.map((m) => (
+          <details key={m.req.mandateId} className="rounded-lg border border-white/10 bg-black/20 p-2.5 text-xs">
+            <summary className="flex cursor-pointer items-center gap-2"><span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span><b className="text-white">{m.req.role}</b><span className="ml-auto text-white/55">{m.plans[0]?.name ?? "No fit"}</span></summary>
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-white/70">{m.why!.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          </details>
+        ))}
+      </div>
+    </div>
   );
 }
 
