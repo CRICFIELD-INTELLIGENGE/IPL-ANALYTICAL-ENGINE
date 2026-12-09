@@ -120,7 +120,7 @@ export function useMobilePlayer(slug: string) {
   );
   const bio = key ? bios.data?.[key] : undefined;
   const displayName = useMemo(
-    () => (bio ? resolveProfileName(bio, key, displayNames, identity.data) : ""),
+    () => (bio ? resolveProfileName(bio, key, displayNames, identity.data, bios.data) : ""),
     [bio, key, displayNames, identity.data],
   );
 
