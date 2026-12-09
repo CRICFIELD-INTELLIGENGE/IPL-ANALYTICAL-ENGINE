@@ -38,3 +38,12 @@ test("editorial layer: labelled, attached only to players it names, never the pr
   const named = new Set((JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "external", "market-buzz-2026-12-09", "estimates.json"), "utf8")) as { players: [string][] }).players.map((x) => x[0]));
   for (const p of reg.players) assert.equal(marketFor(p).editorial !== null, named.has(p.displayName), p.displayName);
 });
+
+test("no published price range tops the IPL auction record, and every range brackets its median", async () => {
+  const { RECORD_HAMMER_LAKH } = await import("../src/services/auction-nexus/market");
+  const n = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "nexus.json"), "utf8")) as { players: { name: string; price: { p10: number; p50: number; p90: number } | null }[] };
+  for (const p of n.players) if (p.price) {
+    assert.ok(p.price.p90 <= Math.max(RECORD_HAMMER_LAKH, p.price.p50), `${p.name} p90 ${p.price.p90}`);
+    assert.ok(p.price.p10 <= p.price.p50 && p.price.p50 <= p.price.p90, p.name);
+  }
+});

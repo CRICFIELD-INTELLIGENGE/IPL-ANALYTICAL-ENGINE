@@ -23,9 +23,16 @@
   "coverage80": 0.69
  },
  "range": {
-  "widen": 1.45,
+  "widenLow": 1,
+  "widenHigh": 1.65,
+  "widenHighCheap": 3.35,
+  "cheapBelowLakh": 200,
+  "cheapLots": 51,
+  "dearLots": 26,
   "coverageBefore": 0.69,
-  "coverageAfter": 0.82
+  "coverageAfter": 0.86,
+  "missBelow": 0.05,
+  "missAbove": 0.09
  },
  "buyer": {
   "players": 77,

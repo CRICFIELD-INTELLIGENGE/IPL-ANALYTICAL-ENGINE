@@ -8,7 +8,7 @@ import { officialRoom } from "../retention/official";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import { parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
-import { calibrate, editorialFor, purseCap } from "./market";
+import { calibrate, editorialFor, purseCap, type Widen } from "./market";
 
 const MEGA = new Set([2014, 2018, 2022, 2025]);
 const TEAM_ALIASES: Record<string, TeamCode> = {
@@ -102,10 +102,11 @@ function editorialPrior(p: RegistryPlayer) {
   return { median: Math.sqrt(lo * hi), sigma: Math.max(0.3, Math.log(hi / lo) / 2.56), source: "editorial" as const };
 }
 
-/** The 2026 replay's range-widening factor (written by writeReplay, which the build script runs first). */
-function replayWiden() {
+/** The 2026 replay's per-tail range-widening factors (written by writeReplay, which the build script runs first). */
+function replayWiden(): Widen {
   const fp = path.join(dataDir(), "backtest-2026.json");
-  return fs.existsSync(fp) ? (JSON.parse(fs.readFileSync(fp, "utf8")) as { range: { widen: number } }).range.widen : 1;
+  const r = fs.existsSync(fp) ? (JSON.parse(fs.readFileSync(fp, "utf8")) as { range: { widenLow?: number; widenHigh?: number; widenHighCheap?: number } }).range : null;
+  return { low: r?.widenLow ?? 1, high: r?.widenHigh ?? 1, highCheap: r?.widenHighCheap ?? r?.widenHigh ?? 1 };
 }
 
 // ---- Inputs -------------------------------------------------------------------------------------
@@ -248,7 +249,7 @@ export function buildNexus(opts: { runs?: number; seed?: number } = {}) {
     roleTargets: target, roles,
     teams: TEAMS.map((t) => { const s = teams.find((x) => x.team === t)!; return { team: t, purseLakh: s.purse, squad: s.squad, overseas: s.overseas, slots: cfg.maxSquad - s.squad, overseasSlots: cfg.maxOverseas - s.overseas, need: s.need, dna: dna[t], sim: sim.teams[t] }; }),
     // One calibrated range for every page (services/auction-nexus/market.ts); the raw simulated range is kept beside it.
-    calibration: { widen, capLakh: cap, note: "price = simulated 80% range stretched by the 2026 replay factor and capped at the biggest spendable purse; priceRaw = the simulation itself" },
+    calibration: { widen, capLakh: cap, note: "price = simulated 80% range, each side stretched by its 2026 replay factor, and capped at the biggest spendable purse; priceRaw = the simulation itself" },
     players: sim.players.map((p) => { const l = lots.find((x) => x.id === p.id)! as Lot & { _source: string }; const rp = reg.players.find((x) => x.listSrNo === p.id)!; return { ...p, price: p.price && p.price.p50 != null ? calibrate(p.price.p50, p.price.p10, p.price.p90, l.reserve, widen, cap) : p.price, priceRaw: p.price, name: l.name, set: l.set, setNo: l.setNo, reserve: l.reserve, overseas: l.overseas, country: rp.country, role: rp.specialism, capped: rp.cappedStatus, age: rp.age, groups: l.groups, valueSource: l._source, fit: l.fit }; }),
     sets, scenarios: sim.scenarios, runs: sim.runs, backtest: bt,
   };
