@@ -207,3 +207,12 @@ test("batters are assessed for their best batting slot only", () => {
   assert.equal(parseMandate({ id: "T", role: "Overseas middle-order power hitter", nationality: "OS", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "RR").bat, "middle");
   assert.ok(suitability(by("Shimron Hetmyer"), role("Overseas middle-order power hitter", "OS"))!.score >= 50);
 });
+
+test("thin samples are held near the fit line; long records can lead", () => {
+  const reg = getRegistry()!;
+  const by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  const q = parseMandate({ id: "T", role: "Indian death-over specialist pacer", nationality: "IND", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "DC");
+  const thin = suitability(by("Chetan Sakariya"), q)!, proven = suitability(by("Avesh Khan"), q)!; // 54 vs 405 death balls
+  assert.ok(proven.score > thin.score, `${proven.score} vs ${thin.score}`);
+  assert.ok(thin.reasons.some((r) => r.startsWith("Small sample")));
+});

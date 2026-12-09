@@ -112,6 +112,8 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle"));
 }
 
+/** Where an unproven record is held: just under the fit line (50), so thin evidence never makes a player a fit on its own. */
+export const RELIABILITY_PRIOR = 48;
 const PHASE_ROW = { pp: "Overs 1-6", mid: "Overs 7-15", death: "Overs 16-20" } as const;
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
@@ -247,5 +249,14 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
   if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
   if (!parts.length) return { score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] };
-  return { score: clamp(parts.reduce((a, b) => a + b, 0) / parts.length + bonus), evidence: "record", reasons };
+  // Reliability: shrink the whole score toward just under the fit line by how much record backs the role's key figure
+  // (half weight at 300 balls bowling / 400 batting; the verified audit counts as half, having no phase split).
+  // Share-of-overs, pressure and bonus parts are not sample-adjusted on their own, so a 42-ball spell cannot look proven.
+  const raw = parts.reduce((a, b) => a + b, 0) / parts.length + bonus;
+  const ms = keyMetrics(p, q);
+  const w = ms.length ? ms.reduce((acc, m) => { const n = m.source === "audit" ? m.balls / 2 : m.balls; return acc + n / (n + (m.lowerIsBetter ? 300 : 400)); }, 0) / ms.length : 0;
+  const score = clamp(RELIABILITY_PRIOR + (Math.min(100, raw) - RELIABILITY_PRIOR) * w);
+  const n = Math.max(0, ...ms.map((m) => m.balls));
+  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit is held near the line until he shows more`);
+  return { score, evidence: "record", reasons };
 }
