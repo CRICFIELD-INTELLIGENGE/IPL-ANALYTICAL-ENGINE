@@ -118,8 +118,10 @@ test("every form number traces to warehouse records", { skip: !fs.existsSync(dbP
 
 test("missing data is reported honestly, never as zero performance", () => {
   for (const p of reg.players) {
-    if (p.identity.status === "unmatched") assert.equal(p.coverage.status, "unavailable");
-    if (p.identity.status === "review" || p.identity.status === "ambiguous") assert.equal(p.coverage.status, "identity_review");
+    if (p.identity.status === "unmatched" && !p.external?.form) assert.equal(p.coverage.status, "unavailable");
+    // An unlinked player stays in identity review unless the owner's verified audit supplies his form.
+    if ((p.identity.status === "review" || p.identity.status === "ambiguous") && !p.external?.form) assert.equal(p.coverage.status, "identity_review");
+    if (p.external?.form && !p.external.unresolved) assert.equal(p.coverage.status, "current");
     if (!p.form) assert.equal(p.pressure.status, "unavailable");
     if (p.country === "India" && p.form) assert.ok(p.coverage.gaps.some((g) => /Mushtaq Ali/.test(g)), "SMAT gap is disclosed");
     if (p.coverage.status === "current") assert.ok((p.coverage.daysSinceLastMatch ?? 999) <= 365);
@@ -197,4 +199,20 @@ test("role DNA and team fit are consistent and never invented for unlinked playe
   }
   const page = queryRegistry({ sort: "fit", fitTeam: "DC", job: "Death", pageSize: 100 })!;
   assert.ok(page.rows.every((r) => r.jobs?.main.includes("Death")), "job filter uses main jobs");
+});
+
+test("verified audit form fills only players without Cricsheet form, and its totals add up", async () => {
+  const { getRegistry, formOf } = await import("../src/services/auction-2027/registry");
+  const reg = getRegistry();
+  const audit = reg.players.filter((p) => p.external?.form);
+  assert.ok(audit.length >= 100, `audit players with form: ${audit.length}`);
+  for (const p of audit) {
+    assert.equal(p.form, null, p.displayName);
+    const f = formOf(p)!;
+    assert.ok(f.log.length <= 10 && f.log.every((m, i) => i === 0 || f.log[i - 1].date >= m.date), `${p.displayName} log newest first`);
+    const y = f.windows.season1;
+    assert.equal(y.matches, f.totalMatches);
+    assert.ok(f.windows.last10.matches <= 10 && f.windows.last10.matches <= y.matches);
+    if (y.batting.balls) assert.equal(y.batting.strikeRate, Math.round((10000 * y.batting.runs) / y.batting.balls) / 100);
+  }
 });

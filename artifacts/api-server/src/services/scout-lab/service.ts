@@ -2,7 +2,7 @@
 // and answered from memory. Reads only published files: registry.json, the intelligence snapshot and the
 // official retention release, so it runs on Vercel without a database.
 
-import { getRegistry, filterPlayers, compactRow, modelValuation, needGroups, ROLE_OF, type RegistryPlayer, type RegistryQuery, type Registry } from "../auction-2027/registry";
+import { formOf, getRegistry, filterPlayers, compactRow, modelValuation, needGroups, ROLE_OF, type RegistryPlayer, type RegistryQuery, type Registry } from "../auction-2027/registry";
 import { officialRoom } from "../retention/official";
 import { getSnapshot, getSnapshotPlayer } from "../intelligence/service";
 import {
@@ -110,7 +110,7 @@ function row(c: Ctx, p: RegistryPlayer, team: Team, lots: Lots) {
   const f = c.ffi.get(p.listSrNo)![team];
   const fe = feasibility(p, c.teams[team], lots.get(p.listSrNo));
   const s = c.scores.get(p.listSrNo)!;
-  const w = p.form?.windows;
+  const w = formOf(p)?.windows;
   const pick = (k: "last5" | "last10" | "last20" | "days180" | "career") => (w ? { m: w[k].matches, runs: w[k].batting.runs, sr: w[k].batting.strikeRate, wk: w[k].bowling.wickets, eco: w[k].bowling.economy } : null);
   const sp = p.identity.canonicalId ? getSnapshotPlayer(p.identity.canonicalId) : null;
   const pr = c.price.get(p.listSrNo)!;
@@ -197,7 +197,7 @@ export function report() {
   const ps = c.reg.players;
   const by = (k: IdentityClass) => ps.filter((p) => c.idc.get(p.listSrNo) === k).map((p) => ({ listSrNo: p.listSrNo, name: p.displayName, country: p.country, method: p.identity.method, note: p.identity.note }));
   const missing = ps.filter((p) => !c.scores.get(p.listSrNo)!.form).map((p) => ({ listSrNo: p.listSrNo, name: p.displayName, country: p.country, coverage: p.coverage.status,
-    matches12m: p.form?.windows.season1.matches ?? null, reason: c.scores.get(p.listSrNo)!.formReason, gaps: p.coverage.gaps }));
+    matches12m: formOf(p)?.windows.season1.matches ?? null, reason: c.scores.get(p.listSrNo)!.formReason, gaps: p.coverage.gaps }));
   return { version: c.version, cutoff: c.reg.cutoff, counts: verifiedCounts(c),
     identity: { verified: by("verified"), high_confidence: by("high_confidence"), ambiguous: by("ambiguous"), unmatched: by("unmatched") },
     coverage: c.reg.summary.coverage, windows: c.reg.definitions.windows, formScored: ps.length - missing.length, missingForm: missing,

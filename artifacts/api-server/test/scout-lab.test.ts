@@ -23,9 +23,7 @@ test("FFI is the weighted mean of present components only; no neutral filling", 
     const w = have.reduce((s, x) => s + x.weight, 0);
     assert.equal(f.score, Math.round(have.reduce((s, x) => s + x.weight * x.score!, 0) / w));
     assert.equal(f.status, have.length === 4 ? "full" : "partial");
-    // Provisional form (owner's unverified audit) counts at half weight; everything else at full weight.
-    const provisional = c.scores.get(p.listSrNo)!.form?.provisional === true;
-    for (const x of f.components) assert.equal(x.weight, x.key === "form" && provisional ? WEIGHTS.form / 2 : WEIGHTS[x.key]);
+    for (const x of f.components) assert.equal(x.weight, WEIGHTS[x.key]);
   }
   assert.ok(insufficient > 0, "some players genuinely have no evidence");
 });
@@ -33,9 +31,9 @@ test("FFI is the weighted mean of present components only; no neutral filling", 
 test("missing form is never scored as poor form", () => {
   for (const p of reg.players) {
     const s = c.scores.get(p.listSrNo)!;
-    if (!p.form && !p.external?.season1) assert.equal(s.form, null, p.displayName);
-    // Without warehouse form, a score can only come from the audit and must say it is provisional.
-    if (!p.form && s.form) assert.equal(s.form.provisional, true, p.displayName);
+    if (!p.form && !p.external?.form) assert.equal(s.form, null, p.displayName);
+    // Without warehouse form, a score can only come from the verified audit, and says so.
+    if (!p.form && s.form) assert.equal(s.form.audit, true, p.displayName);
     for (const t of Object.values(c.ffi.get(p.listSrNo)!)) { const fc = t.components.find((x) => x.key === "form")!; assert.equal(fc.score, s.form?.score ?? null); }
   }
 });
