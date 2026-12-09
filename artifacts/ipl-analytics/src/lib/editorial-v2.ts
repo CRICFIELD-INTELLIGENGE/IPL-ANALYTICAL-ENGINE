@@ -4,7 +4,7 @@
 
 import type { ArticleStatus, ArticleV2, EvidenceFile, IndexEntry, PlanEntry } from "@/data/editorial/schema";
 import { TOKEN_RE } from "@/data/editorial/schema";
-import { fetchEditorialCms } from "./editorial-cms-config";
+import { fetchEditorialCms, fetchEditorialCmsAll } from "./editorial-cms-config";
 
 import { normalizeSiteOrigin, SITE_ORIGIN as DEFAULT_SITE_ORIGIN } from "./site-seo";
 export const SITE_ORIGIN = normalizeSiteOrigin(import.meta.env.VITE_SITE_ORIGIN) ?? DEFAULT_SITE_ORIGIN;
@@ -16,7 +16,7 @@ let indexPromise: Promise<IndexEntry[]> | null = null;
 
 /** Loads the published index; a failed load leaves the index empty and is retried on the next call. */
 export function loadEditorialIndex(): Promise<IndexEntry[]> {
-  indexPromise ??= fetchEditorialCms<IndexEntry[]>("editorial_index?select=*")
+  indexPromise ??= fetchEditorialCmsAll<IndexEntry>("editorial_index?select=*")
     .then((rows) => (INDEX = rows.filter((e) => isVisibleStatus(e.status))))
     .catch((error) => {
       indexPromise = null;

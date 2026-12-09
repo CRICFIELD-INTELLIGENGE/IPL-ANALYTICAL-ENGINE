@@ -53,7 +53,7 @@ function adsenseConfiguration(): Plugin {
   };
 }
 import { filterManifestForRelease } from "./src/data/editorial-images/release-filter";
-import { fetchEditorialCms } from "./src/lib/editorial-cms-config";
+import { fetchEditorialCmsAll } from "./src/lib/editorial-cms-config";
 import { articleHtml, escapeHtml, playerHtml, type CareerBatting, type CareerBowling, type CrawlArticle } from "./src/lib/crawl-html";
 import { buildPlayerDisplayNames } from "./src/lib/player-display-names";
 import net from "node:net";
@@ -309,11 +309,17 @@ function searchMetadataPages(): Plugin {
         "<h2>Most IPL wickets</h2>" + topList(topBowlers, (r) => r.wickets + " wickets, economy " + r.econ);
 
       // The CMS serves published articles only; if it is unreachable the build continues without article pages.
-      const published = await fetchEditorialCms<{ id: string; slug: string; title: string; dek?: string; status?: string }[]>("editorial_index?select=id,slug,title,dek,status")
+      type PublishedEntry = { id: string; slug: string; title: string; dek?: string; status?: string; publishedDate?: string };
+      const published: PublishedEntry[] = await fetchEditorialCmsAll<PublishedEntry>("editorial_index?select=id,slug,title,dek,status,publishedDate")
         .catch((error) => { console.warn("Dugout article pages skipped:", error instanceof Error ? error.message : error); return []; });
-      const bodies = new Map((await fetchEditorialCms<{ id: string; article: CrawlArticle; evidence: { metrics: Record<string, { display?: string }> } }[]>("editorial_article?select=id,article,evidence")
+      const bodies = new Map((await fetchEditorialCmsAll<{ id: string; article: CrawlArticle; evidence: { metrics: Record<string, { display?: string }> } }>("editorial_article?select=id,article,evidence", 100)
         .catch(() => [])).map((r) => [r.id, r]));
-      const articleLinks = "<h2>Latest analysis</h2><ul>" + published.map((a) => "<li>" + link("/dugout/articles/" + a.slug, a.title) + "</li>").join("") + "</ul>";
+      // Article sitemap from the CMS (replaces the hand-kept public/sitemap-dugout.xml in the build output).
+      if (published.length) fs.writeFileSync(path.join(output, "sitemap-dugout.xml"),
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        published.filter((a) => /^[a-z0-9-]+$/.test(a.slug)).map((a) => "  <url><loc>" + SITE_ORIGIN + "/dugout/articles/" + a.slug + "</loc>" + (a.publishedDate ? "<lastmod>" + a.publishedDate + "</lastmod>" : "") + "</url>").join("\n") + "\n</urlset>\n");
+      const latest = [...published].sort((a, b) => (b.publishedDate ?? "").localeCompare(a.publishedDate ?? "")).slice(0, 30);
+      const articleLinks = "<h2>Latest analysis</h2><ul>" + latest.map((a) => "<li>" + link("/dugout/articles/" + a.slug, a.title) + "</li>").join("") + "</ul>";
 
       const hubBody: Record<string, string> = {
         "/home": leaders + articleLinks,
