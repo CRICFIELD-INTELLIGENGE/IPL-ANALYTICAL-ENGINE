@@ -14,7 +14,7 @@ import {
   HeadToHeadGroundVisual,
 } from "@/components/player-intelligence-sections";
 import React, { useState, useMemo } from "react";
-import { useRoute, Link } from "wouter";
+import { useRoute, Link, Redirect } from "wouter";
 import { useTheme } from "@/lib/theme";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout";
@@ -813,6 +813,9 @@ export default function PlayerProfilePage() {
     // No IPL profile yet: a 2027 auction player gets a basic card from the registry instead of "not found".
     const listNo = params?.slug ? registryNumberForSlug(params.slug) : null;
     if (listNo != null) return <Layout><RegistryProfileCard listSrNo={listNo} /></Layout>;
+    // Not an IPL player but linked with his Cricsheet id (Pressure Lab, other leagues): open the cross-league profile.
+    const cs = new URLSearchParams(window.location.search).get("cs");
+    if (cs && /^[0-9a-f]{8}$/i.test(cs)) return <Redirect replace to={`/pressurelab/player/${cs}`} />;
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
