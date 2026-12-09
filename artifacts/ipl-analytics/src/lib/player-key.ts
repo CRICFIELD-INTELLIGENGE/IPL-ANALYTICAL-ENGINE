@@ -19,7 +19,13 @@ export function resolvePlayerKey(bios: Record<string, BioNames>, slug: string, i
   const s = slug.toLowerCase().trim();
   const keys = Object.keys(bios);
 
-  if (bios[s]) return s;
+  if (bios[s]) {
+    // A squad-list bio with no scorecard id ("varun-chakravarthy") opens the scorecard bio the registry ties it to
+    // ("cv-varun"): career stats are keyed by the scorecard name, so the squad bio alone showed 0 matches.
+    const id = !bios[s].playerId ? identity?.keys[s]?.[0] : undefined;
+    const scorecard = id ? keys.filter(k => k !== s && bios[k]?.playerId != null && identity!.keys[k]?.[0] === id) : [];
+    return scorecard.length === 1 ? scorecard[0] : s;
+  }
 
   const exactKey = keys.find(k => k.toLowerCase() === s);
   if (exactKey) return exactKey;
@@ -74,9 +80,13 @@ export function resolveProfileName(
   bioKey: string | null | undefined,
   displayNames: Map<string, string> | null | undefined,
   identity?: PlayerIdentityIndex | null,
+  bios?: Record<string, BioNames> | null,
 ): string {
-  const shown = displayPlayerName(bio.playerName, displayNames);
   const own = bioKey ? identity?.keys[bioKey]?.[0] : undefined;
+  // No squad display name: use the squad-list bio tied to the same registry id ("CV Varun" -> "Varun Chakravarthy").
+  const squadBio = own && bios ? Object.entries(bios).find(([k, b]) => k !== bioKey && b.playerId == null && b.playerName && identity!.keys[k]?.[0] === own)?.[1] : undefined;
+  const shown = displayPlayerName(bio.playerName, displayNames);
+  if (shown === bio.playerName && squadBio?.playerName) return squadBio.playerName;
   const slug = playerSlug(shown);
   const named = identity?.keys[slug]?.[0] ?? identity?.pages?.[slug];
   return own && named && named !== own ? bio.fullName || bio.playerName : shown;

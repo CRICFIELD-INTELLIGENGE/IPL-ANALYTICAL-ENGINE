@@ -179,7 +179,7 @@ export default function PlayerProfilePage() {
   // Readable name for headings; falls back to the scorecard name when no
   // friendlier form is known.
   const displayNames = usePlayerDisplayNames();
-  const profileName = bio ? resolveProfileName(bio, playerKey, displayNames, identityIndex.data) : "";
+  const profileName = bio ? resolveProfileName(bio, playerKey, displayNames, identityIndex.data, playerBios.data) : "";
 
   // Match the title the build writes into this page's HTML (vite.config.ts), so the readable name
   // ("Virat Kohli") stays once the app loads instead of the slug-based route title ("V Kohli").
