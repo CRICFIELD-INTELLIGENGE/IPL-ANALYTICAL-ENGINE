@@ -14,7 +14,7 @@ import { getV2Index } from "@/lib/editorial-v2";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { fetchRegistry, lakhLabel } from "@/lib/auction-2027-registry";
 import { FranchiseIntelligencePanel } from "@/components/auction/franchise-intelligence-panel";
-import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
+import { AuctionEnginesCard } from "@/components/auction/auction-engines-card";
 import "./feed-auction.css";
 
 const ROLE_COLORS: Record<string, string> = { Batter: "#30b8ff", "All-rounder": "#ef76bc", Bowler: "#b9ed56", Wicketkeeper: "#b087ff" };
@@ -111,7 +111,7 @@ function AuctionDesk({ team }: { team: HubTeam }) {
 
       <div style={{ marginTop: "1.25rem", marginBottom: "1.25rem", display: "grid", gap: "1.25rem" }}>
         <FranchiseIntelligencePanel team={team} />
-        <AuctionDigitalTwin team={team} />
+        <AuctionEnginesCard team={team} />
       </div>
 
       <div className="ah-bottom-grid"><section className="ah-panel ah-editorial"><div className="ah-section-head"><h2>EDITORIAL COVERAGE <span>STRATEGY / {team}</span></h2><Link href={`/feed?team=${team}`}>All coverage <ArrowRight size={12} /></Link></div><div className="ah-stories">{stories.map(s => <Link key={s.id} href={`/dugout/articles/${s.slug}`}><div><LibraryMedia imageId={s.id} title={s.title} accent={theme.accent} code={team} teamName={theme.name} aspect={s.aspect} /></div><span><b>{s.title}</b></span></Link>)}{!stories.length && <p>Franchise auction coverage is coming soon.</p>}</div></section><Link className="ah-pulse ah-panel" href={`/auction?team=${team}#auction`}><Radio size={38} /><div><h2>AFTER THE AUCTION</h2><p>Follow official updates, recorded purchases and final squads in Auction.</p><span className="ah-button purple">Open Auction <ArrowRight size={14} /></span></div></Link></div>

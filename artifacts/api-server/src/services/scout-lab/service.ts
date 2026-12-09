@@ -173,17 +173,18 @@ export function playerDossier(srNo: number, team: Team, lots: Lots) {
 export function strategy(team: Team, lots: Lots) {
   const c = scoutCtx(); if (!c) return null;
   // Plan A/B/C are Squad HQ's ranked candidates 1-3 for each open mandate, so both pages name the same players.
-  const toT = (sr: number): Target => {
+  const toT = (sr: number, x?: { score: number; group: string; groupLabel: string; pathway: string }): Target => {
     const p = c.bySr.get(sr)!, f = c.ffi.get(sr)![team], pr = c.price.get(sr)!;
-    return { listSrNo: sr, name: p.displayName, overseas: p.overseas, setCode: p.setCode, setNo: p.setNo, ffi: f.score, ffiStatus: f.status, priceLakh: pr.lakh, priceBasis: pr.basis, feasibility: feasibility(p, c.teams[team], lots.get(sr)).status };
+    return { roleFit: x?.score ?? null, group: x?.group ?? null, groupLabel: x?.groupLabel ?? null, pathway: x?.pathway ?? null, listSrNo: sr, name: p.displayName, overseas: p.overseas, setCode: p.setCode, setNo: p.setNo, ffi: f.score, ffiStatus: f.status, priceLakh: pr.lakh, priceBasis: pr.basis, feasibility: feasibility(p, c.teams[team], lots.get(sr)).status };
   };
   const plans = teamPlan(team, buildState()).mandates.filter((m) => m.status === "open").map((m) => ({
     mandateId: m.req.mandateId, need: m.req.role, priority: m.req.priority, deployment: m.req.deployment,
-    planA: m.plans.slice(0, 1).map((x) => toT(x.srNo)), planB: m.plans.slice(1, 2).map((x) => toT(x.srNo)), planC: m.plans.slice(2, 3).map((x) => toT(x.srNo)),
+    planA: m.plans.slice(0, 1).map((x) => toT(x.srNo, x)), planB: m.plans.slice(1, 2).map((x) => toT(x.srNo, x)), planC: m.plans.slice(2, 3).map((x) => toT(x.srNo, x)),
+    alternatives: (m.others ?? []).map((x) => toT(x.srNo, x)),
   }));
   const cost = (k: "planA" | "planB" | "planC") => plans.reduce((s, n) => s + n[k].reduce((x, t) => x + t.priceLakh, 0), 0);
   return { version: c.version, team: c.teams[team], plans, totals: { planA: cost("planA"), planB: cost("planB"), planC: cost("planC") }, sets: sets(c),
-    note: "Plan A/B/C are the same players Squad HQ ranks for each open auction priority. Prices are the model estimate where one exists, else the reserve; they are not bid recommendations." };
+    note: "Plan A/B/C are the same players Squad HQ ranks for each open auction priority: direct and conditional role matches only, ranked by role fit (the job), not FFI (overall value). Prices are the model estimate where one exists; 'base' means the official reserve with no market estimate. Neither is a bid recommendation." };
 }
 
 export function heatmap() {

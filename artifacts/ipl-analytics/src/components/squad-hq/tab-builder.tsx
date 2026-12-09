@@ -9,7 +9,9 @@ import { checks, composition, isActive, purchaseError, spent, squadOf, type Chec
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, h3, panel, sel, Title } from "./hq-shared";
 import { toPurchase } from "./tab-recruitment";
-import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { saveFeature } from "@/lib/feature-saves";
+import { LeagueStrength } from "./league-strength";
 
 const STATUS_ICON: Record<CheckStatus, ReactNode> = {
   Valid: <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-label="Valid" />, Warning: <AlertTriangle className="h-4 w-4 text-amber-300" aria-label="Warning" />,
@@ -36,7 +38,14 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
     const lines = [`${s.name} (${team}, CricField simulation)`, `Spend ${crore(spent(s))}${left != null ? `, ${crore(left)} left` : ""}`, ...s.purchases.map((p) => `+ ${p.name} ${crore(p.priceLakh)}`), s.xi.length ? `XI: ${s.xi.map((id) => sq.members.find((m) => m.id === id)?.name ?? "?").join(", ")}` : ""].filter(Boolean);
     try { await navigator.clipboard.writeText(lines.join("\n")); setNote("Summary copied to the clipboard."); } catch { setNote("Clipboard unavailable."); }
   };
-  const save = () => setNote(scenarios.save() ? "Saved on this device." : "Could not save: browser storage is unavailable.");
+  const save = async () => {
+    if (!supabaseConfigured) { setNote("Accounts are unavailable right now, so squads cannot be saved."); return; }
+    const { data } = await getSupabase().auth.getUser().catch(() => ({ data: { user: null } }));
+    if (!data.user) { setNote("signin"); return; }
+    if (!scenarios.save()) { setNote("Could not save: browser storage is unavailable."); return; }
+    try { await saveFeature("squad"); setNote("Saved to your account."); }
+    catch (e) { setNote(`Saved on this device only. ${e instanceof Error ? e.message : "Account save failed."}`); }
+  };
 
   const poolPanel = <PoolPanel team={team} rows={pool.data?.rows} error={pool.isError ? errorText(pool.error) : null} s={s} ctx={ctx} set={set} />;
   return (
@@ -60,7 +69,7 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
             <option value="">Compare…</option>{scenarios.list.filter((x) => x.id !== s.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </div>
-        {note && <p role="status" className="text-[11px] text-white/65">{note}</p>}
+        {note && <p role="status" className="text-[11px] text-white/65">{note === "signin" ? <>Sign in to save squads to your account. <Link href="/account" className="font-bold text-[var(--team-accent)] underline">Sign in or create an account</Link> · your draft stays in this browser meanwhile.</> : note}</p>}
         {stale && (
           <p role="alert" className="text-[12px] text-amber-300">The official squad has changed since this scenario was made. Check purchases and the XI, then{" "}
             <button type="button" className="underline" onClick={() => set((x) => ({ ...x, snapshotVersion: scenarios.snapshot }))}>mark it current</button>.</p>
@@ -116,10 +125,12 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
         </>
       )}
 
-      {(intelData?.team?.mandates?.length || tacticalDna?.counterstrategy?.oppositionMatrix?.length) && (
+      <LeagueStrength team={team} buys={s.purchases.map((p) => p.name)} without={(official?.players ?? []).filter((p) => s.removedOfficialIds.includes(p.id)).map((p) => p.name)} />
+
+      {!!intelData?.team?.mandates?.length && (
         <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
-          <Title>Remaining Weaknesses &amp; Opposition-Specific Assessment</Title>
-          <div className="mt-3 grid gap-4 lg:grid-cols-2 text-xs">
+          <Title>Remaining priorities</Title>
+          <div className="mt-3 grid gap-4 text-xs">
             <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
               <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
                 Remaining Priority Mandates ({intelData?.team?.mandates.filter((m) => m.priority === "P0" || m.priority === "P1").length ?? 0} P0/P1)
@@ -136,29 +147,10 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
-              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
-                Simulated XI vs IPL Rivals
-              </h4>
-              <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
-                {(tacticalDna?.counterstrategy?.oppositionMatrix ?? []).slice(0, 6).map((o) => (
-                  <div key={o.opponent} className="rounded border border-white/10 bg-black/25 p-2">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-white">vs {o.opponent}</strong>
-                      <span className={`text-[10px] font-bold ${o.risk === "High" ? "text-rose-300" : o.risk === "Medium" ? "text-amber-300" : "text-emerald-300"}`}>
-                        {o.risk}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[10px] text-white/60">{o.batMatchup}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </section>
       )}
 
-      <AuctionDigitalTwin team={team} defaultTab="resilience" focused />
     </div>
   );
 }

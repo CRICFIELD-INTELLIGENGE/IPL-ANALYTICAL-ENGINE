@@ -138,8 +138,8 @@ const Rung = ({ label, ts, picked, onToggle, onPick }: RungProps) => (
     {ts.length ? ts.map((t) => (
       <span key={t.listSrNo} className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] ${picked.has(t.listSrNo) ? "border-emerald-400/60 bg-emerald-400/10" : "border-white/15 bg-white/[0.03]"}`}>
         <input type="checkbox" checked={picked.has(t.listSrNo)} onChange={() => onToggle(t)} aria-label={`Add ${t.name} to scenario`} />
-        <button className="font-semibold text-white hover:underline" onClick={() => onPick(t.listSrNo)}>{t.name}</button>
-        <span className="text-slate-400">{t.setCode} · FFI {t.ffi ?? "–"}{t.ffiStatus === "partial" ? "ᵖ" : ""} · {crore(t.priceLakh)}{t.priceBasis === "reserve" ? " res" : ""}</span>
+        <button className="font-semibold text-white hover:underline" onClick={() => onPick(t.listSrNo)} title={t.pathway ?? undefined}>{t.name}</button>
+        <span className="text-slate-400">{t.pathway ? <span className="text-slate-300">{t.pathway} · </span> : null}{t.group === "conditional" ? <span className="text-amber-200">conditional · </span> : null}{t.setCode}{t.roleFit != null ? ` · fit ${t.roleFit}` : ""} · FFI {t.ffi ?? "–"}{t.ffiStatus === "partial" ? "ᵖ" : ""} · {t.priceBasis === "reserve" ? `base ${crore(t.priceLakh)}` : crore(t.priceLakh)}</span>
       </span>)) : <span className="text-[11px] text-slate-500">No candidate meets the rule</span>}
   </div>
 );
@@ -147,11 +147,18 @@ const Rung = ({ label, ts, picked, onToggle, onPick }: RungProps) => (
 export function TargetLadder({ plans, picked, onToggle, onPick }: { plans: Strategy["plans"]; picked: Set<number>; onToggle: (t: Target) => void; onPick: (sr: number) => void }) {
   return (
     <div className={box}>
-      <H note="ᵖ = partial FFI · res = reserve price (no model price)">Target ladder</H>
+      <H note="Ranked by role fit · ᵖ = partial FFI · base = official reserve, no market estimate">Target ladder</H>
       <div className="space-y-3">{plans.map((n) => (
         <div key={n.mandateId} className="space-y-1">
           <div className="text-[11px] font-bold text-white"><span className="font-mono text-amber-300">{n.priority}</span> {n.need} <span className="font-normal text-slate-400">· {n.deployment}</span></div>
           {([["A", n.planA], ["B", n.planB], ["C", n.planC]] as const).map(([l, ts]) => <Rung key={l} label={l} ts={ts} picked={picked} onToggle={onToggle} onPick={onPick} />)}
+          {!!n.alternatives?.length && (
+            <details className="pl-7 text-[11px] text-slate-400">
+              <summary className="cursor-pointer">Other routes ({n.alternatives.length}): development, structural, thin evidence</summary>
+              <ul className="mt-1 space-y-0.5">{n.alternatives.map((t) => (
+                <li key={t.listSrNo}><span className="text-slate-300">{t.groupLabel}</span> · <button className="font-semibold text-white hover:underline" onClick={() => onPick(t.listSrNo)}>{t.name}</button> · {t.pathway}{t.roleFit != null ? ` · fit ${t.roleFit}` : ""} · {t.priceBasis === "reserve" ? `base ${crore(t.priceLakh)}` : crore(t.priceLakh)}</li>))}</ul>
+            </details>
+          )}
         </div>))}</div>
     </div>
   );

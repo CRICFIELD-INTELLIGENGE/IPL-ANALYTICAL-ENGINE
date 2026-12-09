@@ -1,9 +1,9 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
-import { auctionSimulateBody, squadSimulateBody, TEAMS } from "../services/intelligence/schema";
+import { auctionSimulateBody, squadSimulateBody, squadStrengthBody, TEAMS } from "../services/intelligence/schema";
 import {
   citation, comparePlayers, diagnostics, fitEnvelope, getSnapshot, insights, leagueTeams, listPlayers, marketEnvelope, modelStatus, playerIntelligence,
-  replacementOptions, resolve, retentionEnvelope, setDeskReader, simulateAuction, simulateSquad, soldEnvelope, teamReport, valueAssessment,
+  replacementOptions, resolve, retentionEnvelope, setDeskReader, simulateAuction, simulateSquad, soldEnvelope, squadStrength2027, teamReport, valueAssessment,
 } from "../services/intelligence/service";
 import { getAuctionDeskSnapshot } from "./auction-2027";
 import { rateLimit } from "../lib/rate-limit";
@@ -134,6 +134,13 @@ router.post("/intelligence/squad/simulate", rateLimit({ name: "intel-squad", max
   const b = squadSimulateBody.safeParse(req.body ?? {});
   if (!b.success) return bad(res, b.error.issues);
   const r = simulateSquad(b.data.team, b.data.moves);
+  res.status("error" in r ? 400 : 200).json(r);
+});
+router.post("/intelligence/squad/strength", rateLimit({ name: "intel-strength", max: 120, windowMs: 60_000 }), (req, res) => {
+  if (!ready(res)) return;
+  const b = squadStrengthBody.safeParse(req.body ?? {});
+  if (!b.success) return bad(res, b.error.issues);
+  const r = squadStrength2027(b.data.team, b.data.buys, b.data.without);
   res.status("error" in r ? 400 : 200).json(r);
 });
 router.post("/intelligence/auction/simulate", rateLimit({ name: "intel-auction", max: 40, windowMs: 60_000 }), (req, res) => {

@@ -49,6 +49,7 @@ export interface WarRoom extends Envelope {
   team: string; opponent: string;
   historical: {
     window: string; matrix: MatrixRow[];
+    dangerPairs?: { stage: string; batters: { id: number; name: string }[]; runs: number; balls: number; stands: number; rpo: number | null; runsPerStand: number; vsUs: { stands: number; runs: number; rpo: number | null } | null }[];
     partnership: null | { batters: { id: number; name: string }[]; ours: StandRow | null; league: StandRow; bestRival: StandRow | null; bySide: StandRow[]; brokenBy: { id: number; name: string; archetype: string | null; breaks: number }[]; archetypePairs: CombinationRow[]; ourBowlerPairs: CombinationRow[] };
     overBoundaryRisk: { over: number; leagueBoundaryPct: number | null; leagueRpo: number | null; oursBoundaryPct: number | null; oursBalls: number }[];
     spinIntroduction: { early: { innings: number; rpo: number | null }; later: { innings: number; rpo: number | null } };
@@ -155,9 +156,9 @@ export const withReturn = (href: string) => `${href}${href.includes("?") ? "&" :
 
 interface Pair { ours: number | null; league: number | null }
 export interface FranchiseBuilding {
-  window: string; readings: string[];
+  window: string; skippedSeasons?: number[]; readings: string[];
   summary: { overseasSpendPct: Pair; averageAge: Pair; top3SpendPct: Pair; retainedAtMegaAuction: Pair; under25Pct: Pair; favouriteRole: string | null };
-  seasons: { season: number; squad: number; overseasPct: number | null; retained: number; bought: number; auctionSpendCr: number; overseasSpendPct: number | null; top3SpendPct: number | null; averageAge: number | null; under25Pct: number | null; over32Pct: number | null; topBuys: { name: string; priceCr: number; overseas: boolean; role: string | null }[]; league: { overseasPct: number | null; overseasSpendPct: number | null; averageAge: number | null; retained: number | null; top3SpendPct: number | null } }[];
+  seasons: { season: number; squad: number; overseasPct: number | null; retained: number | null; bought: number; auctionSpendCr: number; overseasSpendPct: number | null; top3SpendPct: number | null; averageAge: number | null; under25Pct: number | null; over32Pct: number | null; topBuys: { name: string; priceCr: number; overseas: boolean; role: string | null }[]; league: { overseasPct: number | null; overseasSpendPct: number | null; averageAge: number | null; retained: number | null; top3SpendPct: number | null } }[];
   megaAuctions: { season: number; retained: string[]; bought: number; spendCr: number | null; topBuys: { name: string; priceCr: number; overseas: boolean; role: string | null }[] }[];
 }
 export interface BattingCandidate { id: number; name: string; innings: number; balls: number; strikeRate: number; average: number | null; runsAbovePar100: number; xiPosition: number | null }

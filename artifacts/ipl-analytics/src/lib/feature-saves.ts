@@ -1,10 +1,13 @@
 import { defaultAnalyticsFilters, useAnalyticsFilterStore } from "@/lib/store";
 import { getStoredShortlist, saveStoredShortlist } from "@/lib/scout-shortlist";
 import { getSupabase } from "@/lib/supabase";
-export type SavedFeature = "scout" | "stats" | "arcade";
+import { loadScenarios, saveScenarios } from "@/lib/squad-hq-model";
+export type SavedFeature = "scout" | "stats" | "arcade" | "squad";
+const SQUAD_TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"];
 export function captureFeature(feature: SavedFeature): Record<string, unknown> {
   if (feature === "scout") return { version: 1, shortlist: getStoredShortlist() };
   if (feature === "stats") return { version: 1, filters: useAnalyticsFilterStore.getState().filters };
+  if (feature === "squad") return { version: 1, teams: Object.fromEntries(SQUAD_TEAMS.map((t) => [t, loadScenarios(t, null)]).filter(([, l]) => (l as unknown[]).length)) };
   return { version: 1, highScore: Number(localStorage.getItem("cricfield_hl_high_score") ?? 0), recent: JSON.parse(localStorage.getItem("cricfield_arcade_recent") ?? "[]") };
 }
 export function restoreFeature(feature: SavedFeature, value: Record<string, unknown>) {
@@ -12,6 +15,15 @@ export function restoreFeature(feature: SavedFeature, value: Record<string, unkn
   if (feature === "scout") {
     if (!Array.isArray(value.shortlist) || !value.shortlist.every(item => item && typeof item.cricsheet_id === "string")) throw new Error("Invalid Scout save.");
     saveStoredShortlist(value.shortlist);
+  } else if (feature === "squad") {
+    const teams = value.teams;
+    if (!teams || typeof teams !== "object") throw new Error("Invalid squad save.");
+    for (const [t, list] of Object.entries(teams as Record<string, unknown>)) {
+      if (!SQUAD_TEAMS.includes(t) || !Array.isArray(list)) throw new Error("Invalid squad save.");
+      // Round-trip through the loader's sanitiser so a bad entry is dropped, not stored.
+      saveScenarios(t, list as never);
+      saveScenarios(t, loadScenarios(t, null));
+    }
   } else if (feature === "stats") {
     const filters = value.filters;
     if (!filters || typeof filters !== "object") throw new Error("Invalid Stats save.");

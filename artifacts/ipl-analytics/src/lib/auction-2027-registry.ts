@@ -56,7 +56,7 @@ export interface Dossier {
     coverage: { status: Coverage; daysSinceLastMatch: number | null; gaps: string[]; scorecardOnlyMatches: number };
     form: null | { totalMatches: number; lastMatch: RegistryRow["lastMatch"]; windows: Record<"last5" | "last10" | "days30" | "days90" | "season1" | "season3", Totals>; log: { matchId: number; date: string; competition: string; season: string; team: string; opponent: string; venue?: string | null; outcome?: string; batting: { runs: number; balls: number; out: boolean } | null; bowling: { balls: number; runs: number; wickets: number } | null; catches: number; stumpings: number }[] };
     pressure: { status: "computed"; batting: PressureRole; bowling: PressureRole } | { status: "unavailable"; reason: string };
-    role?: { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number };
+    role?: { window: { from: string; to: string }; jobs: { main: string[]; also: string[] }; battingPositions: { innings: number; top: number; middle: number; finisher: number; recent?: { innings: number; top: number; middle: number; finisher: number; from: string | null } };
       phases: { phase: string; batting: { balls: number; runs: number; outs: number; strikeRate: number; leagueStrikeRate: number } | null; bowling: { balls: number; runs: number; wickets: number; economy: number; leagueEconomy: number } | null }[] } | null;
     fit?: { model: string; rar: number; soldLikelihood: number | null; teams: { team: string; runsPerMatch: number; entersBestSide: boolean; replaces: string[]; gapsClosed: string[]; overseasBlocked: boolean }[] } | null;
   };

@@ -228,14 +228,30 @@ function MandateDetail({ m, team, gates }: { m: MandatePlan; team: string; gates
         <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-              <tr><th className="px-3 py-2">Plan</th><th className="px-3 py-2">Player</th><th className="px-3 py-2">Set</th><th className="px-3 py-2">Fit</th><th className="px-3 py-2">{gates.pricePoint ? "Expected price" : "Likely price"}</th><th className="px-3 py-2">Stop at</th><th className="px-3 py-2">Also chasing</th></tr>
+              <tr><th className="px-3 py-2">Plan</th><th className="px-3 py-2">Player · what he does</th><th className="px-3 py-2">Set · base</th><th className="px-3 py-2" title="Role fit: how well his own record does this job (not overall value)">Role fit</th><th className="px-3 py-2">{gates.pricePoint ? "Expected price" : "Likely price"}</th><th className="px-3 py-2">Stop at</th><th className="px-3 py-2">Also chasing</th></tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {m.plans.map((p, i) => <PlanRow key={p.srNo} p={p} tag={PLAN[i]} point={gates.pricePoint} />)}
             </tbody>
           </table>
         </div>
-      ) : m.status === "open" && <p className="mt-3 text-xs text-white/60">No eligible player on the auction list fits this role.</p>}
+      ) : m.status === "open" && <p className="mt-3 text-xs text-white/60">No direct or conditional match on the auction list for this role.</p>}
+      {!!m.others?.length && (
+        <details className="mt-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-[11px] text-white/65">
+          <summary className="cursor-pointer font-bold text-white/80">Other routes to this role ({m.others.length})</summary>
+          {(["development", "structural", "thin"] as const).map((g) => {
+            const xs = m.others!.filter((p) => p.group === g);
+            return xs.length ? (
+              <div key={g} className="mt-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-white/45">{xs[0].groupLabel}</div>
+                <ul className="space-y-0.5">{xs.map((p) => (
+                  <li key={p.srNo}><Link href={`/players/${playerSlug(p.name)}`} className="font-bold text-white hover:underline">{p.name}</Link>{p.overseas && <span className="text-amber-300"> ✈</span>} · {p.pathway} · fit {p.score} · {p.market.source === "reserve" ? `base ${cr(p.reserveLakh)}, no market estimate` : `base ${cr(p.reserveLakh)}, likely ${cr(p.market.p10)}–${cr(p.market.p90)}`}</li>
+                ))}</ul>
+              </div>
+            ) : null;
+          })}
+        </details>
+      )}
     </>
   );
 }
@@ -243,15 +259,16 @@ function MandateDetail({ m, team, gates }: { m: MandatePlan; team: string; gates
 function PlanRow({ p, tag, point }: { p: Candidate; tag: string; point: boolean }) {
   return (
     <tr>
-      <td className="px-3 py-2 font-mono text-[11px] font-bold text-amber-300">{tag}</td>
+      <td className="px-3 py-2 font-mono text-[11px] font-bold text-amber-300">{tag}{p.group === "conditional" && <span className="block text-[9px] font-normal text-amber-200/80">conditional</span>}</td>
       <td className="px-3 py-2 font-bold text-white">
         <Link href={`/players/${playerSlug(p.name)}`} className="hover:underline">{p.name}</Link> {p.overseas && <span className="text-amber-300">✈</span>}
+        {p.pathway && <span className="block max-w-[260px] truncate text-[10px] font-normal text-white/75">{p.pathway}</span>}
         <span className="block max-w-[260px] truncate text-[10px] font-normal text-white/55" title={p.reasons.join(" · ")}>{p.reasons[0] ?? p.country}</span>
       </td>
-      <td className="px-3 py-2 font-mono text-white/70">{p.set}</td>
+      <td className="px-3 py-2 font-mono text-white/70">{p.set}<span className="block text-[10px] text-white/45">base {cr(p.reserveLakh)}</span></td>
       <td className="px-3 py-2 font-mono font-bold text-[var(--team-accent)]">{p.score}</td>
       <td className="px-3 py-2 font-mono text-sky-300">
-        {p.market.source === "reserve" ? <>{cr(p.reserveLakh)} <span className="text-[10px] text-white/45">near base</span></>
+        {p.market.source === "reserve" ? <span className="text-[10px] text-white/45">No market estimate</span>
           : point ? <>{cr(p.market.p50)} <span className="text-[10px] text-white/45">{cr(p.market.p10)}–{cr(p.market.p90)}</span></>
           : <>{cr(p.market.p10)}–{cr(p.market.p90)}</>}
       </td>

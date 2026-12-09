@@ -52,7 +52,13 @@ function Historical({ d }: { d: WarRoom }) {
         <div className="mt-3 grid gap-3 md:grid-cols-3 text-xs">
           <div className="rounded-lg border border-rose-400/40 bg-rose-500/[0.07] p-3">
             <div className="text-[10px] font-black uppercase tracking-wide text-rose-300">Danger · {d.opponent}</div>
-            {p ? (
+            {h.dangerPairs?.some((x) => x.batters.length) ? h.dangerPairs.map((x) => x.batters.length ? (
+              <div key={x.stage} className="mt-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-white/50">{x.stage}</div>
+                <div className="text-sm font-black text-white">{x.batters.map((b) => b.name).join(" & ")}</div>
+                <div className="text-white/70">{x.runs} runs in {x.stands} stands ({fmt(x.rpo)} rpo){x.vsUs ? ` · vs ${d.team}: ${x.vsUs.runs} in ${x.vsUs.stands}` : ""}</div>
+              </div>
+            ) : null) : p ? (
               <>
                 <div className="mt-1 text-sm font-black text-white">{p.batters.map((b) => b.name).join(" & ")}</div>
                 <div className="text-white/70">{p.ours ? `${p.ours.runsPerStand} runs per stand against ${d.team} (${fmt(p.ours.rpo)} rpo, ${p.ours.stands} stands)` : `${p.league.runsPerStand} runs per stand against all sides`}</div>

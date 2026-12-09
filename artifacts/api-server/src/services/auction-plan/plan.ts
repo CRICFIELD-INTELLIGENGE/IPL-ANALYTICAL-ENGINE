@@ -8,7 +8,7 @@ import path from "node:path";
 import { getRegistry, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { increment } from "../auction-nexus/engine";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
-import { parseMandate, suitability, keyMetrics, battingSlots, slotText, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
+import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -151,9 +151,9 @@ export function available(st: State, srNo: number): boolean {
 
 // ---- franchise plan -------------------------------------------------------------------------------
 export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
-export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
+export interface Candidate { group: Group; groupLabel: string; pathway: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
 export interface Tactics { play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string; fill: Fill | null }
-export interface MandatePlan { why?: string[]; tactics?: Tactics; req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
+export interface MandatePlan { why?: string[]; tactics?: Tactics; req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
 
 /** Other franchises whose open mandates want this player (suitability ≥ 50). */
 function rivalsFor(st: State, srNo: number, except: Team) {
@@ -194,9 +194,17 @@ function rankedFor(st: State, q: Requirement) {
 }
 function computeRanked(st: State, q: Requirement): [number, Suitability][] {
   const c = ctx();
+  const rank = (sr: number, s: Suitability) => { const g = groupOf(sr, q, s).group; return g === "direct" ? 0 : g === "conditional" ? 1 : 2; };
   return [...c.suit.get(q.mandateId)!.entries()]
     .filter(([sr, s]) => s.score >= 35 && available(st, sr))
-    .sort((a, b) => b[1].score - a[1].score || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50);
+    .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || b[1].score - a[1].score || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50);
+}
+const groupMemo = new Map<string, { group: Group; pathway: string }>();
+export function groupOf(sr: number, q: Requirement, s: Suitability) {
+  const c = ctx(), k = `${c.version}|${q.mandateId}|${sr}`;
+  let g = groupMemo.get(k);
+  if (!g) { if (groupMemo.size > 50_000) groupMemo.clear(); g = candidateGroup(c.bySr.get(sr)!, q, s); groupMemo.set(k, g); }
+  return g;
 }
 
 export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced") {
@@ -216,11 +224,15 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
 
   const rows = reqs.map((q) => {
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
-    const plans = ranked.slice(0, 5).map(([sr, s]): Candidate => {
-      const p = c.bySr.get(sr)!, m = marketOf(p);
-      return { srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
-    });
-    return { q, plans, credible: ranked.filter(([, s]) => s.score >= 50).length };
+    const toCandidate = ([sr, s]: [number, Suitability]): Candidate => {
+      const p = c.bySr.get(sr)!, m = marketOf(p), g = groupOf(sr, q, s);
+      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
+    };
+    const ladder = ranked.filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
+    const plans = ladder.slice(0, 5).map(toCandidate);
+    // Up to three of each other group, so development picks and structural alternatives stay discoverable.
+    const others = GROUP_ORDER.filter((g) => g !== "direct" && g !== "conditional").flatMap((g) => ranked.filter(([sr, s]) => groupOf(sr, q, s).group === g).slice(0, 3).map(toCandidate));
+    return { q, plans, others, credible: ladder.filter(([sr, s]) => s.score >= 50 && groupOf(sr, q, s).group === "direct").length };
   });
 
   // Budget: weight each open mandate's Plan A price by priority and strategy, then fit inside spendable purse.
@@ -261,7 +273,7 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
       const b = ts.bought.find((x) => x.srNo === filled)!;
       return { req: r.q, status: "filled", filledBy: { srNo: filled, name: c.bySr.get(filled)!.displayName, priceLakh: b.priceLakh }, credible: 0, plans: [], budget: null };
     }
-    if (!r.plans.length) return { req: r.q, status: "open", filledBy: null, credible: 0, plans: [], budget: null };
+    if (!r.plans.length) return { req: r.q, status: "open", filledBy: null, credible: 0, plans: [], others: r.others, budget: null };
     const id = r.q.mandateId, [a] = r.plans;
     const min = floorOf(r);
     const others = minTotal - minimum.get(id)!;
@@ -273,7 +285,7 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
       const ceil = floorToLadder(maximum * Math.max(0.6, Math.min(1, x.score / a.score)));
       x.maxBidLakh = ceil >= x.reserveLakh ? ceil : null;
     }
-    return { tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
+    return { tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, others: r.others, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
   for (const m of mandates) if (m.status === "open") m.why = whyFor(m.plans, ts.purse, minTotal - (m.budget?.minimum ?? 0), mandates.filter((x) => x !== m && x.status === "open").length);
   const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);

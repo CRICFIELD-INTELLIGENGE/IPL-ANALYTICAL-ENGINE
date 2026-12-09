@@ -36,6 +36,8 @@ export interface FranchiseRecord {
 }
 
 export interface RosterPlayer {
+  /** Evidence-based segmentation (lib/player-segments), attached on the client. */
+  segment?: import("./player-segments").Segment;
   name: string;
   cricsheetName: string | null;
   playerId: number | null;
