@@ -105,6 +105,16 @@
       "cricsheetId": "51ec3919",
       "evidence": "IPL 2026 Cricsheet files write 51ec3919 as 'T Vijay' in 1 match for Delhi Capitals, the bio's franchise; squads-by-season 2026 lists Delhi Capitals's 'Tripurana Vijay' with Cricsheet name 'T Vijay'. No other id with that written name played for Delhi Capitals.",
       "reviewed": "2026-12-09"
+    },
+    "varun-chakravarthy": {
+      "cricsheetId": "5b7ab5a9",
+      "evidence": "IPL Cricsheet files write 5b7ab5a9 as 'CV Varun' in 94 matches: 1 for Punjab Kings 2019 and 93 for Kolkata Knight Riders 2020–2026, matching every franchise and season squads-by-season lists for 'Varun Chakravarthy'. No other id written with 'Varun' played for those franchises in those seasons. Same id already serves the cv-varun page.",
+      "reviewed": "2026-12-10"
+    },
+    "vaibhav-sooryavanshi": {
+      "cricsheetId": "470f446b",
+      "evidence": "squads-by-season 2025 and 2026 list Rajasthan Royals's 'Vaibhav Sooryavanshi' with Cricsheet name 'V Suryavanshi'; IPL Cricsheet files write 470f446b as 'V Suryavanshi' in 23 matches for Rajasthan Royals 2025–2026. Same id already serves the v-suryavanshi page.",
+      "reviewed": "2026-12-10"
     }
   }
 }

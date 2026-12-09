@@ -9,7 +9,7 @@ import { TEAM_REGISTRY } from "@/lib/team-context";
 import { HUB_TEAMS, type HubTeam } from "@/lib/ipl-2027";
 import { readSaved } from "@/lib/auction-plan";
 import { venueImage, venueSlug, venueHref as venueDetailHref } from "@/lib/aggregates";
-import { readParams, writeParams } from "@/lib/discovery-api";
+import { ApiError, readParams, writeParams } from "@/lib/discovery-api";
 import { fetchCatalog, fetchOpposition, fetchTeamMatchup, type MatchupWindow, type PhaseBattle, type PlayerBattle, type PressureCard, type Record3, type TeamMatchup } from "@/lib/sim-api";
 import { getV2Index } from "@/lib/editorial-v2";
 import "./feed-tactics.css";
@@ -52,13 +52,14 @@ export default function FeedTacticsPage() {
   const [panel, setPanel] = useState<"saved" | "notes" | "compare" | null>(null);
   const [status, setStatus] = useState("");
   const [labTab, setLabTab] = useState<(typeof LAB_TABS)[number]>("Tools");
-  const catalog = useQuery({ queryKey: ["decision-catalog"], queryFn: fetchCatalog, staleTime: 3600000, retry: 1 });
+  const catalog = useQuery({ queryKey: ["decision-catalog"], queryFn: fetchCatalog, staleTime: 3600000, retry: 2 });
   const season = plan.season || catalog.data?.latestSeason || 2026;
   const venues = catalog.data?.venues ?? [];
   const venue = venues.find(v => v.key === plan.venue || (plan.venue && venueSlug(v.name) === venueSlug(plan.venue.replace(/-/g, " "))))?.key || plan.venue || venues.find(v => /chinnaswamy/i.test(v.name))?.key || "";
   const selectedVenue = venues.find(v => v.key === venue);
-  const report = useQuery({ queryKey: ["opposition", plan.team, plan.opponent, venue, season], queryFn: () => fetchOpposition(plan.team, plan.opponent, venue || undefined, season), enabled: Boolean(catalog.data) && plan.team !== plan.opponent, staleTime: 600000, retry: 1 });
-  const matchup = useQuery({ queryKey: ["team-matchup", plan.team, plan.opponent, venue, window, lens], queryFn: () => fetchTeamMatchup(plan.team, plan.opponent, venue || undefined, window, lens), enabled: plan.team !== plan.opponent, staleTime: 600000, retry: 1, placeholderData: prev => prev });
+  const report = useQuery({ queryKey: ["opposition", plan.team, plan.opponent, venue, season], queryFn: () => fetchOpposition(plan.team, plan.opponent, venue || undefined, season), enabled: Boolean(catalog.data) && plan.team !== plan.opponent, staleTime: 600000, retry: (n, e) => !(e instanceof ApiError && e.code) && n < 2 });
+  const matchup = useQuery({ queryKey: ["team-matchup", plan.team, plan.opponent, venue, window, lens], queryFn: () => fetchTeamMatchup(plan.team, plan.opponent, venue || undefined, window, lens), enabled: plan.team !== plan.opponent, staleTime: 600000, retry: 2, placeholderData: prev => prev });
+  const noSquad = report.error instanceof ApiError && report.error.code === "squad_unavailable" && !matchup.isError;
   const r = report.data;
   const d = matchup.data && matchup.data.team.short === plan.team && matchup.data.opponent.short === plan.opponent ? matchup.data : null;
   const win = r?.winProbability;
@@ -117,7 +118,8 @@ export default function FeedTacticsPage() {
       <label className="tb-field"><span>Timeframe</span><div><BarChart3 size={14} /><select value={window} onChange={e => setWindow(e.target.value as MatchupWindow)}>{WINDOWS.map(([w, l]) => <option key={w} value={w}>{l}</option>)}</select></div></label>
       <button className="tb-cta" onClick={analyse} disabled={matchup.isFetching}>{matchup.isFetching ? <RefreshCw size={14} className="animate-spin" /> : null}Analyze Matchup <ArrowRight size={15} /></button>
     </section>
-    {(catalog.isError || report.isError || matchup.isError) && <div className="tb-status" role="alert">{catalog.isError ? "The match catalogue could not load." : "Some match intelligence could not load for this selection."}<button onClick={() => { catalog.refetch(); report.refetch(); matchup.refetch(); }}>Try again <RefreshCw size={12} /></button></div>}
+    {noSquad ? <div className="tb-status" role="alert">{plan.team} or {plan.opponent} has no {season} squad on record (the franchise may not have existed yet).<button onClick={() => update({ season: catalog.data?.latestSeason ?? 0 })}>Use {catalog.data?.latestSeason ?? "latest"} squads <RefreshCw size={12} /></button></div>
+    : (catalog.isError || report.isError || matchup.isError) && <div className="tb-status" role="alert">{catalog.isError ? "The match catalogue could not load." : "Some match intelligence could not load for this selection."}<button onClick={() => { catalog.refetch(); report.refetch(); matchup.refetch(); }}>Try again <RefreshCw size={12} /></button></div>}
     {status && <div role="status" className="tb-status">{status}<button onClick={() => setStatus("")} aria-label="Dismiss notification"><X size={13} /></button></div>}
 
     <div className="tb-layout">

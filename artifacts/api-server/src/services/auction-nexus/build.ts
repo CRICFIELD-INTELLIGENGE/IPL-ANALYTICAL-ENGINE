@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { officialRoom } from "../retention/official";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
-import { parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
+import { functionalRole, parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
 import { calibrate, editorialFor, purseCap, type Widen } from "./market";
 
@@ -109,6 +109,24 @@ function replayWiden(): Widen {
   return { low: r?.widenLow ?? 1, high: r?.widenHigh ?? 1, highCheap: r?.widenHighCheap ?? r?.widenHigh ?? 1 };
 }
 
+/**
+ * The squad roles a player fills in the simulation, by what he does (functional role) rather than his auction category,
+ * primary role first: a listed all-rounder who only bowls fills bowling demand, a listed batter who also bowls a
+ * full share counts as an all-rounder. Without 8+ logged T20s the official category stands.
+ */
+export function demandGroups(p: RegistryPlayer): string[] {
+  const g = needGroups(p), f = functionalRole(p)?.type;
+  const bowling = g.filter((x) => x === "pace" || x === "spin" || x === "bowler");
+  const batting = g.filter((x) => x === "batter" || x === "wicketkeeper");
+  if (p.specialism === "ALL-ROUNDER") {
+    if (f === "Specialist bowler" || f === "Bowler with secondary batting") return bowling;
+    if (f === "Specialist batter" || f === "Batter with secondary bowling") return ["batter"];
+    if (f === "Bowling-first all-rounder") return [...bowling.slice(0, 1), "all-rounder", ...bowling.slice(1)];
+  }
+  if ((p.specialism === "BATTER" || p.specialism === "WICKETKEEPER") && (f === "Batting-first all-rounder" || f === "Balanced all-rounder")) return [...batting, "all-rounder"];
+  return g;
+}
+
 // ---- Inputs -------------------------------------------------------------------------------------
 export function buildInputs() {
   const reg = getRegistry();
@@ -127,7 +145,7 @@ export function buildInputs() {
     for (const f of p.fit?.teams ?? []) if ((TEAMS as readonly string[]).includes(f.team)) fit[f.team as TeamCode] = { rpm: f.runsPerMatch, enters: f.entersBestSide };
     const mandate: NonNullable<Lot["mandate"]> = {};
     for (const q of reqs) { const s = suitability(p, q); if (s && s.score >= 50) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((s.score / 100) * PRIO_W[q.priority]).toFixed(3) }); }
-    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: needGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" | "editorial" };
+    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: demandGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" | "editorial" };
   });
   const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
   // Target depth per role = the league median of last season's count (retained + departed) in that role.
