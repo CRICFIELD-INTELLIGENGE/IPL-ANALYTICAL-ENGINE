@@ -442,3 +442,16 @@ export function budgetPlans(pool: PlanPick[], size: number, budgetLakh: number, 
   };
   return [build(), build(), build()];
 }
+/** Auction Strategy moved from Squad HQ to the Auction War Room page. */
+export const strategyHref = (team: string) => `/ai-analyst/auction-war-room?tab=strategy&team=${team}`;
+
+/** Black or white text, whichever reads better on the team colour. */
+const luma = (hex: string) => { const n = parseInt(hex.slice(1, 7), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+export const inkOn = (hex: string) => (luma(hex) > 150 ? "#000" : "#fff");
+/** Lifts a dark team colour (e.g. MI navy) toward white until it reads on the navy page; light colours pass through. */
+export const vivid = (hex: string) => {
+  let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16));
+  const out = () => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+  for (let i = 0; i < 10 && luma(out()) < 120; i++) [r, g, b] = [r, g, b].map((v) => v + (255 - v) * 0.15);
+  return out();
+};

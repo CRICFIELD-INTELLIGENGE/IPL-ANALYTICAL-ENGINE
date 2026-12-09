@@ -56,7 +56,10 @@ export function addEditorial(n: Omit<EditorialNote, "id" | "recordedAt">, now = 
 }
 /** Latest note per subject. Earlier notes stay in the table as the audit trail. */
 export function editorialFor(season: number, team: string, kind: EditorialNote["kind"]): Map<string, EditorialNote> {
-  const rows = db().prepare("SELECT * FROM retention_editorial WHERE season=? AND team=? AND kind=? ORDER BY recorded_at, rowid").all(season, team, kind) as unknown as { id: string; season: number; team: string; kind: EditorialNote["kind"]; subject: string; payload: string; recorded_at: number }[];
+  let conn: DatabaseSync;
+  // Read-only hosts (Vercel) have no platform database; editorial notes are an optional overlay, so show none.
+  try { conn = db(); } catch { return new Map(); }
+  const rows = conn.prepare("SELECT * FROM retention_editorial WHERE season=? AND team=? AND kind=? ORDER BY recorded_at, rowid").all(season, team, kind) as unknown as { id: string; season: number; team: string; kind: EditorialNote["kind"]; subject: string; payload: string; recorded_at: number }[];
   return new Map(rows.map((r) => [r.subject, { id: r.id, season: r.season, team: r.team, kind: r.kind, subject: r.subject, payload: JSON.parse(r.payload), recordedAt: r.recorded_at }]));
 }
 

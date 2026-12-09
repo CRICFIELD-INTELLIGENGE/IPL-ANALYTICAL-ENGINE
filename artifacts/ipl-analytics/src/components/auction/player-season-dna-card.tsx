@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Activity, ArrowRight, Target } from "lucide-react";
 import { usePlayerDna } from "@/lib/franchise-intelligence-api";
+import { strategyHref } from "@/lib/squad-hq-model";
 
 export function PlayerSeasonDnaCard({ playerName }: { playerName?: string }) {
   const { data, isLoading } = usePlayerDna(playerName);
@@ -152,7 +153,7 @@ export function PlayerSeasonDnaCard({ playerName }: { playerName?: string }) {
               <span>
                 Released/Traded from <b className="text-white">{d.team}</b>: Bat {d.impact.batRunSharePct}% · PP {d.impact.ppBowlSharePct}% · Mid {d.impact.midBowlSharePct}% · Death {d.impact.deathBowlSharePct}%
               </span>
-              <Link href={`/squad-hq/${d.team}?tab=recruitment`} className="text-amber-300 hover:underline font-semibold">
+              <Link href={strategyHref(d.team)} className="text-amber-300 hover:underline font-semibold">
                 View {d.team} Replacement Need →
               </Link>
             </div>
@@ -176,7 +177,7 @@ export function PlayerSeasonDnaCard({ playerName }: { playerName?: string }) {
               {data.auctionProfile.fits.slice(0, 4).map((f) => (
                 <Link
                   key={`${f.team}-${f.mandateId}`}
-                  href={`/squad-hq/${f.team}?tab=recruitment`}
+                  href={strategyHref(f.team)}
                   className="rounded-[6px] border border-white/10 bg-white/[0.03] px-2.5 py-1 hover:border-white/30"
                 >
                   <b className="text-white">{f.team}</b> · Fit {f.fitScore}/100 ({f.priority}) · Max ₹{f.recommendedMaxBidCr} Cr

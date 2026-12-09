@@ -8,6 +8,7 @@ import { useCaptaincy, useTacticalSeasons, withReturn } from "@/lib/tactical-api
 import { useImpactPlayer, type FranchiseIntelligenceTeam } from "@/lib/franchise-intelligence-api";
 import type { HqUrl } from "@/pages/squad-hq";
 import { box, cell, Failed, fmt, Loading, Table } from "./evidence";
+import { strategyHref } from "@/lib/squad-hq-model";
 
 const Stat = ({ label, ours, league, unit = "" }: { label: string; ours: number | null; league?: number | null; unit?: string }) => (
   <div className={`${box} p-3`}>
@@ -78,7 +79,7 @@ export function ImpactRecruitment({ team, intel, setUrl, from, to }: { team: str
       </section>
 
       <section className={`${panel} lg:col-span-7`} aria-label="How the rule changed recruitment">
-        <Title right={<button type="button" className={btn} onClick={() => setUrl({ tab: "recruitment" }, true)}>Auction Strategy <Target className="h-3 w-3" /></button>}>How the rule changes recruitment</Title>
+        <Title right={<Link href={strategyHref(team)} className={btn}>Auction Strategy <Target className="h-3 w-3" /></Link>}>How the rule changes recruitment</Title>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 text-[11px]">
           <div className={`${box} p-2.5`}>
             <b className="text-white">Before (2018–22)</b>

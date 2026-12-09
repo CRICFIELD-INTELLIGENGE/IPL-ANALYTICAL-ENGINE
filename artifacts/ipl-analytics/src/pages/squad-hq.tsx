@@ -1,5 +1,5 @@
 /**
- * Squad HQ 2.0: /squad-hq/:team?tab=overview|official|recruitment|builder
+ * Squad HQ 2.0: /squad-hq/:team?tab=overview|official|tactical|builder (Auction Strategy lives on the Auction War Room page)
  * One franchise context shared by four tabs. Official facts come from the published retention release;
  * recruitment from Scout Lab 3 (official 282-player registry); My Squad Builder is a local simulation.
  * Retention decisions, predictions and the retention board live on /retentions.
@@ -16,21 +16,19 @@ import { isTeamCode, TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/te
 import { fetchOfficialRoom, formatPurse, type OfficialRoom } from "@/lib/retention-official-api";
 import { publishedOfficialRoom } from "@/lib/retention-published";
 import { errorText } from "@/lib/discovery-api";
-import { isActive, loadScenarios, newScenario, officialSquadSnapshot, saveScenarios, type ScenarioV2 } from "@/lib/squad-hq-model";
+import { inkOn, isActive, loadScenarios, newScenario, officialSquadSnapshot, saveScenarios, strategyHref, vivid, type ScenarioV2 } from "@/lib/squad-hq-model";
 import { useRoleDna } from "@/components/squad-hq/hq-shared";
 import { useFranchiseIntelligence, useTacticalDna } from "@/lib/franchise-intelligence-api";
 
 const OverviewTab = lazy(() => import("@/components/squad-hq/tab-overview"));
 const OfficialTab = lazy(() => import("@/components/squad-hq/tab-official"));
 const TacticalTab = lazy(() => import("@/components/squad-hq/tab-tactical"));
-const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
 const BuilderTab = lazy(() => import("@/components/squad-hq/tab-builder"));
 
 export const TABS = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
   { id: "official", label: "Squad", icon: ShieldCheck },
   { id: "tactical", label: "Tactical Intelligence", icon: BarChart3 },
-  { id: "recruitment", label: "Auction Strategy", icon: Search },
   { id: "builder", label: "Squad Builder", icon: Wrench },
 ] as const;
 export type TabId = (typeof TABS)[number]["id"];
@@ -104,6 +102,9 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const { selectedTeam, setSelectedTeam } = useTeamTheme();
   const team: TeamCode = isTeamCode(requested) ? requested : selectedTeam ?? "RCB";
   useEffect(() => { if (selectedTeam !== team) setSelectedTeam(team); }, [team, selectedTeam, setSelectedTeam]);
+  // Old links to the Auction Strategy tab go to its new home.
+  const movedStrategy = new URLSearchParams(window.location.search).get("tab") === "recruitment";
+  useEffect(() => { if (movedStrategy) go(strategyHref(team), { replace: true }); }, [movedStrategy, team, go]);
 
   const official = useQuery({ queryKey: ["retention-official", 2027, team], queryFn: () => fetchOfficialRoom(2027, team), staleTime: 300_000, initialData: () => publishedOfficialRoom(team), initialDataUpdatedAt: 0, retry: false });
   const dna = useRoleDna();
@@ -143,7 +144,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
           {TABS.map(({ id, label, icon: Icon }, idx) => {
             const on = url.tab === id;
             return (
-              <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: id === "recruitment" ? url.need : undefined }, true)}
+              <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: undefined }, true)}
                 className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-[12px] font-extrabold uppercase tracking-[0.6px] transition-all ${on ? "bg-[var(--team-accent)] text-[var(--team-ink,#fff)] shadow-[0_4px_14px_rgba(0,0,0,0.35)]" : "text-[#8fa2bc] hover:bg-[#122544]/70 hover:text-white"}`}>
                 <Icon className={`h-4 w-4 ${on ? "" : "text-[var(--team-accent)]/80"}`} />
                 <span>{idx + 1}. {label}</span>
@@ -159,7 +160,6 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
           {url.tab === "overview" && <OverviewTab {...props} />}
           {url.tab === "official" && <OfficialTab {...props} />}
           {url.tab === "tactical" && <TacticalTab {...props} />}
-          {url.tab === "recruitment" && <RecruitmentTab {...props} />}
           {url.tab === "builder" && <BuilderTab {...props} />}
         </Suspense>
       </div>
@@ -167,17 +167,6 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   );
   return mobile ? content : <Layout hideRightPanel>{content}</Layout>;
 }
-
-/** Black or white text, whichever reads better on the team colour. */
-const luma = (hex: string) => { const n = parseInt(hex.slice(1, 7), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
-const inkOn = (hex: string) => (luma(hex) > 150 ? "#000" : "#fff");
-/** Lifts a dark team colour (e.g. MI navy) toward white until it reads on the navy page; light colours pass through. */
-const vivid = (hex: string) => {
-  let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16));
-  const out = () => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
-  for (let i = 0; i < 10 && luma(out()) < 120; i++) [r, g, b] = [r, g, b].map((v) => v + (255 - v) * 0.15);
-  return out();
-};
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 

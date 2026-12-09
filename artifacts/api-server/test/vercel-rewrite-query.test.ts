@@ -16,7 +16,7 @@ async function withServer(handler: http.RequestListener, fn: (base: string) => P
 
 test("rewrite params in the URL are stripped; unknown keys still rejected", () =>
   withServer(app, async (base) => {
-    assert.equal((await fetch(`${base}?team=CSK&pageSize=5&__warehouseRoute=/x&path=candidates`)).status, 200);
+    assert.equal((await fetch(`${base}?team=CSK&pageSize=5&__warehouseRoute=/x&path=candidates&section=auction-2027`)).status, 200);
     assert.equal((await fetch(`${base}?team=CSK&pageSize=5&bogus=1`)).status, 400);
   }));
 
@@ -28,3 +28,8 @@ test("rewrite params only in a pre-set req.query (as on Vercel) are stripped", (
   }, async (base) => {
     assert.equal((await fetch(`${base}?team=CSK&pageSize=5`)).status, 200);
   }));
+
+test("pages that 404ed on production are on the function allowlist", async () => {
+  const { analystMethod } = await import("../src/lib/analytics-routes");
+  for (const p of ["/api/tactics/matchup", "/api/dugout/franchise", "/api/dugout/squad", "/api/retention/2027/players/cs:f29185a1"]) assert.equal(analystMethod(p), "GET", p);
+});
