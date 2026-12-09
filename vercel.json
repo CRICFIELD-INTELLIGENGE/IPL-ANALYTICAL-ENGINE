@@ -71,6 +71,10 @@
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/ipl/:path*"
     },
     {
+      "source": "/api/fielding/:path*",
+      "destination": "/api/warehouse-preview?__warehouseRoute=/api/fielding/:path*"
+    },
+    {
       "source": "/api/scout/:path*",
       "destination": "/api/warehouse-preview?__warehouseRoute=/api/scout/:path*"
     },
