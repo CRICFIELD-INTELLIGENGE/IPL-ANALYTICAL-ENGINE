@@ -265,7 +265,7 @@ function searchMetadataPages(): Plugin {
           html = html.replace(new RegExp('<meta ' + attribute + '="' + key + '" content="[^"]*"\\s*/?>'), '<meta ' + attribute + '="' + key + '" content="' + content + '" />');
         }
         // One canonical only: drop the template's homepage canonical before adding this page's own.
-        html = html.replace(/<link rel="canonical" href="[^"]*"s*/?>s*/, "");
+        html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>\s*/, "");
         html = html.replace("</head>", '<link rel="canonical" href="' + url + '" /><meta property="og:url" content="' + url + '" /></head>');
         // Do not repeat the homepage fallback on unrelated pages.
         // Real page text for crawlers that do not run JavaScript; it sits below the full-height loader and React replaces it.
