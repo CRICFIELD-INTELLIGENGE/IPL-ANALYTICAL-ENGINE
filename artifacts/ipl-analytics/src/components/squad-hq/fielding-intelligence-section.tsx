@@ -205,7 +205,9 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     },
-    staleTime: 120_000,
+    staleTime: 300_000,
+    gcTime: 900_000,
+    placeholderData: (prev) => prev,
   });
 
   if (isLoading) {

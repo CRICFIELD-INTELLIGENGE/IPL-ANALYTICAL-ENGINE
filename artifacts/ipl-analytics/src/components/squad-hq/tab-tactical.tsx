@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ArrowRight, BarChart3, BookOpen, Brain, Download, Info, Printer, Swords } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
@@ -16,6 +17,19 @@ export default function TacticalTab({ team, official, setUrl, intelData, tactica
   const [win, setWin] = useState<"2026" | "2025_2026" | "2008_2026">("2026");
   const [matchIdx, setMatchIdx] = useState(0);
   const [selectedOpp, setSelectedOpp] = useState<string>("");
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    void queryClient.prefetchQuery({
+      queryKey: ["fielding-team", team, win],
+      queryFn: async () => {
+        const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      },
+      staleTime: 300_000,
+    });
+  }, [queryClient, team, win]);
 
   const dna = tacticalDna;
   const wData = dna?.windows[win] ?? dna?.windows["2025_2026"] ?? dna?.windows["2008_2026"];

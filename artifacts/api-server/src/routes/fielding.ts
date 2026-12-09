@@ -3,6 +3,28 @@ import { getSqliteClient } from "@workspace/db";
 
 const router: IRouter = Router();
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const responseCache = new Map<string, { ts: number; payload: unknown }>();
+
+function getCached<T>(key: string): T | null {
+  const hit = responseCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.ts > CACHE_TTL_MS) {
+    responseCache.delete(key);
+    return null;
+  }
+  return hit.payload as T;
+}
+
+function setCached(key: string, payload: unknown, res: Response) {
+  if (responseCache.size > 250) {
+    const firstKey = responseCache.keys().next().value;
+    if (firstKey) responseCache.delete(firstKey);
+  }
+  responseCache.set(key, { ts: Date.now(), payload });
+  res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+}
+
 const TEAM_CODE_ALIASES: Record<string, string[]> = {
   SRH: ["SRH", "SH"],
   SH: ["SH", "SRH"],
@@ -55,6 +77,13 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
     }
     const displayCode = normalizeDisplayCode(team.short_name);
     const windowParam = typeof req.query.season === "string" ? req.query.season : "2026";
+    const cacheKey = `team:${displayCode}:${windowParam}`;
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+      res.json(cached);
+      return;
+    }
     const sf = seasonFilterClause(windowParam);
 
     const aggRows = db.prepare(`
@@ -306,7 +335,7 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       opponent: normalizeDisplayCode(r.opponentRaw),
     }));
 
-    res.json({
+    const payload = {
       team: { teamId: team.team_id, code: displayCode, name: team.name, color: team.color },
       window: windowParam,
       windowLabel: sf.label,
@@ -340,7 +369,9 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       squadFielders,
       dropCounterfactuals,
       matchReviews,
-    });
+    };
+    setCached(cacheKey, payload, res);
+    res.json(payload);
   } catch (err) {
     console.error("Fielding team error:", err);
     res.status(500).json({ error: "fielding_team_error" });
