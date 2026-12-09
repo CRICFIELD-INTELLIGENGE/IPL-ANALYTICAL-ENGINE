@@ -5,6 +5,7 @@ import { playerSlug } from "@/lib/aggregates";
 import { useImpactPlayer, type FranchiseIntelligenceTeam } from "@/lib/franchise-intelligence-api";
 import type { HqUrl } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
+import { strategyHref } from "@/lib/squad-hq-model";
 
 interface ImpactSectionProps {
   team: string;
@@ -150,9 +151,9 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
                   Bowling First
                 </button>
               </div>
-              <button type="button" className={btnHi} onClick={() => setUrl({ tab: "recruitment" }, true)}>
+              <Link href={strategyHref(team)} className={btnHi}>
                 <Target className="h-3 w-3" /> Auction Implications
-              </button>
+              </Link>
             </div>
           }
         >

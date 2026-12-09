@@ -32,7 +32,7 @@ type View = (typeof VIEWS)[number][0];
 const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
 const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
 
-export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
+export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team" | "intelData">) {
   const [strategy, setStrategy] = useState<Strategy>("balanced");
   const [view, setView] = useState<View>("priorities");
   const [selected, setSelected] = useState("");
@@ -65,7 +65,7 @@ export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
                   {STRATEGIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
               </label>
-              <button type="button" className={btn} onClick={() => setUrl({ tab: "tactical" }, true)}>Tactical Evidence <ArrowRight className="h-3 w-3" /></button>
+              <Link href={`/squad-hq/${team}?tab=tactical`} className={btn}>Tactical Evidence <ArrowRight className="h-3 w-3" /></Link>
               <Link href={`/scout?team=${team}&mode=fit`} className={btnHi}><Search className="h-3 w-3" /> Scout Lab</Link>
             </div>
           }

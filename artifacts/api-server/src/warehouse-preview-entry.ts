@@ -133,6 +133,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
   // Auction planning reads bundled JSON only (registry, Nexus snapshot, mandates); the router validates methods and bodies.
   if (path.startsWith("/api/auction-plan/")) return app(req, res);
+  // Auction Nexus reads the bundled nexus.json (simulate reruns the same bundled inputs).
+  if (path === "/api/auction-nexus" || path === "/api/auction-nexus/simulate") return app(req, res);
   // Arcade games read bundled JSON only (no warehouse); the app's own router validates methods.
   if (path === "/api/arcade" || path.startsWith("/api/arcade/")) return app(req, res);
   // AI Analyst tools: read-only engines over the IPL warehouse (some also read the Scout database).

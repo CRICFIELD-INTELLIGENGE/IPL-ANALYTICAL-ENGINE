@@ -2,7 +2,7 @@
  * AUCTION NEXUS — the 2027 auction as a market. Ten rule-based franchise agents bid through the official
  * 39-set list 10,000 times (api-server/src/services/auction-nexus). This page only reads the published runs.
  */
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lucide-react";
@@ -14,14 +14,19 @@ import { paletteForCode } from "@/lib/team-palette";
 import { readParams, writeParams } from "@/lib/discovery-api";
 import { ROLE_LABEL, cr, fetchNexus, fetchNexusRun, pct, type Nexus, type NexusPlayer } from "@/lib/auction-nexus";
 import { useTeamAuctionPlan } from "@/lib/auction-plan-api";
+import { useFranchiseIntelligence } from "@/lib/franchise-intelligence-api";
+import { inkOn, vivid } from "@/lib/squad-hq-model";
+import type { TeamCode } from "@/lib/team-context";
 
-type Tab = "market" | "teams" | "sets" | "players" | "squads" | "method";
+const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
+
+type Tab = "strategy" | "market" | "teams" | "sets" | "players" | "squads" | "method";
 const TIER_TONE: Record<string, "bad" | "info" | "neutral" | "good"> = { Hotcake: "bad", "High demand": "info", Selective: "neutral", "Low demand": "neutral" };
 const accent = (t: string) => paletteForCode(t)?.accent ?? "#94a3b8";
 
 export default function AuctionNexusPage() {
   const p = readParams();
-  const [tab, setTab] = useState<Tab>((p.get("tab") as Tab) || "market");
+  const [tab, setTab] = useState<Tab>((p.get("tab") as Tab) || "strategy");
   const [team, setTeam] = useState(p.get("team") ?? "MI");
   const [player, setPlayer] = useState<number | null>(p.get("player") ? Number(p.get("player")) : null);
   const q = useQuery({ queryKey: ["auction-nexus"], queryFn: fetchNexus, staleTime: 5 * 60_000 });
@@ -51,10 +56,11 @@ export default function AuctionNexusPage() {
             </div>
             <div className="overflow-x-auto -mx-1 px-1">
               <Segmented label="View" value={tab} onChange={(t) => go(t)} options={[
-                { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
+                { value: "strategy", label: "Auction Strategy" }, { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
                 { value: "players", label: "Price lab" }, { value: "squads", label: "Projected squads" }, { value: "method", label: "Method" },
               ]} />
             </div>
+            {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
             {tab === "market" && <Market n={n} open={openPlayer} pickTeam={(t) => { setTeam(t); go("teams", { team: t }); }} />}
             {tab === "teams" && <Teams n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} byId={byId} open={openPlayer} />}
             {tab === "sets" && <Sets n={n} byId={byId} open={openPlayer} />}
@@ -192,7 +198,7 @@ function Teams({ n, team, setTeam, byId, open }: { n: Nexus; team: string; setTe
               </div>
             ))}
           </div>
-          <Link href={`/squad-hq/${t.team}?tab=recruitment`} className="mt-3 inline-block text-[11px] text-amber-500 hover:underline">Full plan, budgets and set roadmap in Squad HQ →</Link>
+          <Link href={`/ai-analyst/auction-war-room?tab=strategy&team=${t.team}`} className="mt-3 inline-block text-[11px] text-amber-500 hover:underline">Full plan, budgets and set roadmap in Squad HQ →</Link>
           </>) : (<>
           <SectionTitle icon={<Users className="w-4 h-4 text-amber-400" />} title="Targets by role" sub={`Plan A → D, by how often ${t.team} buys them`} />
           <div className="mt-3 grid sm:grid-cols-2 gap-4">
@@ -404,6 +410,27 @@ function Method({ n }: { n: Nexus }) {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** Auction Strategy (moved here from Squad HQ): the franchise's priorities, budget, alternatives and scenarios. */
+function Strategy({ n, team, setTeam }: { n: Nexus; team: string; setTeam: (t: string) => void }) {
+  const t = (n.teams.find((x) => x.team === team) ?? n.teams[0]).team as TeamCode;
+  const intel = useFranchiseIntelligence(t);
+  const a = vivid(accent(t));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Franchise">{n.teams.map((x) => (
+        <button key={x.team} onClick={() => setTeam(x.team)} aria-pressed={x.team === t} className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${x.team === t ? "border-amber-400 bg-amber-400/10 text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-muted-foreground"}`}>
+          <TeamLogo team={x.team} size="w-5 h-5" /> {x.team}
+        </button>
+      ))}</div>
+      <div className="squad-hq rounded-xl p-3 sm:p-4 text-[#e8eef7]" style={{ "--team-accent": a, "--team-ink": inkOn(a), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
+        <Suspense fallback={<p className="text-[12px] text-white/60">Loading…</p>}>
+          <RecruitmentTab team={t} intelData={intel.data} />
+        </Suspense>
+      </div>
     </div>
   );
 }

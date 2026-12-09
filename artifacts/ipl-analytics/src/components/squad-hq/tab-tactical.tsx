@@ -15,6 +15,7 @@ import { ImpactRecruitment, ImpactSeasonUsage } from "./tactical/impact-usage";
 import { readParam, writeParams } from "./tactical/evidence";
 import { dnaWindow, readScope, scopeLabel, SeasonScopePicker, writeScope, type Scope } from "./tactical/season-scope";
 import { useTacticalSeasons } from "@/lib/tactical-api";
+import { strategyHref } from "@/lib/squad-hq-model";
 
 const SUBS = ["season", "batting", "bowling", "utilization", "opposition", "captaincy", "impact", "brain", "playbook"] as const;
 const LEGACY: Record<string, SubTab> = { counterstrategy: "opposition", "war-room": "opposition", gaps: "playbook" };
@@ -54,9 +55,9 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
         <Title
           right={
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={btnHi} onClick={() => setUrl({ tab: "recruitment" }, true)}>
+              <Link href={strategyHref(team)} className={btnHi}>
                 Auction Strategy <ArrowRight className="h-3 w-3" />
-              </button>
+              </Link>
             </div>
           }
         >

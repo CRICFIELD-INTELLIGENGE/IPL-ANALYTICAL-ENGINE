@@ -7,6 +7,7 @@ import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
+import { strategyHref } from "@/lib/squad-hq-model";
 
 function scoreTone(score: number) {
   if (score >= 70) return { text: "text-emerald-300", bar: "bg-emerald-400" };
@@ -317,7 +318,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
 
         {intel && (
           <section className={`${panel} lg:col-span-4`} aria-label="Top recruitment priorities">
-            <Title right={<button type="button" className={btn} onClick={() => setUrl({ tab: "recruitment" }, true)}>Full strategy <Target className="h-3 w-3" /></button>}>
+            <Title right={<Link href={strategyHref(team)} className={btn}>Full strategy <Target className="h-3 w-3" /></Link>}>
               Top Priorities ({intel.vacancies} vacancies)
             </Title>
             <ul className="mt-2.5 space-y-2">
