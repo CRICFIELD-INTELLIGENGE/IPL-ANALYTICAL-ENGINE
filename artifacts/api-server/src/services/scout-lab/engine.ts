@@ -9,7 +9,7 @@
 // Feasibility (slots, overseas, purse, sold) is separate and never changes the FFI.
 
 import { percentileRanks } from "../scout/scout-service";
-import { needGroups, ROLE_OF, type RegistryPlayer } from "../auction-2027/registry";
+import { formOf, needGroups, ROLE_OF, type RegistryPlayer } from "../auction-2027/registry";
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -30,7 +30,7 @@ export interface TeamState {
 export interface Component { key: ComponentKey; weight: number; score: number | null; detail: string; source: string }
 export interface Ffi { score: number | null; status: "full" | "partial" | "insufficient"; components: Component[]; coverage: string }
 export interface Feasibility { status: "feasible" | "blocked" | "unverified"; reasons: string[] }
-export interface PlayerScores { form: { score: number; basis: string; provisional?: boolean } | null; pressure: { score: number; basis: string } | null; formReason: string; pressureReason: string }
+export interface PlayerScores { form: { score: number; basis: string; audit?: boolean } | null; pressure: { score: number; basis: string } | null; formReason: string; pressureReason: string }
 
 /** Identity class from the evidence the registry build stored. Never from name similarity. */
 export function identityClass(p: RegistryPlayer): IdentityClass {
@@ -51,8 +51,8 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Pool-relative form and pressure scores (0-100 percentiles). Players below a gate get no score. */
 export function playerScores(players: RegistryPlayer[]): Map<number, PlayerScores> {
-  // Cricsheet first; the owner's audit (unverified public scorecards) only fills players with no Cricsheet record.
-  const w = (p: RegistryPlayer) => p.form?.windows.season1 ?? p.external?.season1 ?? undefined;
+  // Cricsheet first; the owner's verified audit fills players with no Cricsheet record.
+  const w = (p: RegistryPlayer) => formOf(p)?.windows.season1;
   const batOk = (p: RegistryPlayer) => usesBat(p) && (w(p)?.batting.innings ?? 0) >= FORM_GATE.battingInnings;
   const bowlOk = (p: RegistryPlayer) => usesBowl(p) && (w(p)?.bowling.balls ?? 0) >= FORM_GATE.bowlingBalls;
   const rpi = percentileRanks(players.map((p) => (batOk(p) ? w(p)!.batting.runs / w(p)!.batting.innings : null)), "higher");
@@ -73,11 +73,11 @@ export function playerScores(players: RegistryPlayer[]): Map<number, PlayerScore
     if (priBat[i] != null) pparts.push([`batting PRI P${priBat[i]}`, priBat[i]!]);
     if (priBowl[i] != null) pparts.push([`bowling PRI P${priBowl[i]}`, priBowl[i]!]);
     const mean = (xs: [string, number][]) => r1(xs.reduce((s, x) => s + x[1], 0) / xs.length);
-    const formReason = !p.form && !p.external?.season1 ? "No linked T20 record" : `Below the 12-month sample gate (${FORM_GATE.battingInnings} innings batting / ${FORM_GATE.bowlingBalls} balls bowling)`;
+    const formReason = !formOf(p) ? "No linked T20 record" : `Below the 12-month sample gate (${FORM_GATE.battingInnings} innings batting / ${FORM_GATE.bowlingBalls} balls bowling)`;
     const pressureReason = p.pressure.status !== "computed" ? p.pressure.reason : "Below the Pressure Reliability gate (120 pressure balls, 10 matches) in this role";
     out.set(p.listSrNo, {
-      form: !parts.length ? null : !p.form && p.external?.season1
-        ? { score: mean(parts), provisional: true, basis: `Provisional, from ${p.external.season1.matches} unverified scorecards (${p.external.season1.competitions.join(", ")}): ${parts.map((x) => x[0]).join(", ")}. Competition strength not adjusted` }
+      form: !parts.length ? null : !p.form && p.external?.form
+        ? { score: mean(parts), audit: true, basis: `${parts.map((x) => x[0]).join(", ")}, from ${p.external.form.totalMatches} scorecards (${p.external.form.windows.season1.competitions.join(", ")})` }
         : { score: mean(parts), basis: parts.map((x) => x[0]).join(", ") },
       pressure: pparts.length ? { score: mean(pparts), basis: pparts.map((x) => x[0]).join(", ") } : null,
       formReason, pressureReason,
@@ -116,8 +116,7 @@ export function ffiFor(p: RegistryPlayer, t: TeamState, s: PlayerScores, impactR
     { key: "impact", weight: WEIGHTS.impact, score: inc == null ? null : Math.round(Math.min(100, (100 * Math.max(0, inc)) / impactRef)),
       detail: inc == null ? "No IPL rating: squad impact not measured" : `${inc > 0 ? "+" : ""}${inc.toFixed(2)} runs/match to ${t.team}'s best XII${fr!.replaces.length ? `, replaces ${fr!.replaces.join(", ")}` : ""}`,
       source: "Squad optimizer on the 2027 retained squad" },
-    // Provisional form (audit HOLD) counts at half weight.
-    { key: "form", weight: s.form?.provisional ? WEIGHTS.form / 2 : WEIGHTS.form, score: s.form?.score ?? null, detail: s.form?.basis ?? s.formReason, source: s.form?.provisional ? "Owner's 122-player audit V5 (release HOLD), pool percentiles" : "Registry 12-month window, pool percentiles" },
+    { key: "form", weight: WEIGHTS.form, score: s.form?.score ?? null, detail: s.form?.basis ?? s.formReason, source: s.form?.audit ? "Verified 122-player audit (12-month scorecards), pool percentiles" : "Registry 12-month window, pool percentiles" },
     { key: "pressure", weight: WEIGHTS.pressure, score: s.pressure?.score ?? null, detail: s.pressure?.basis ?? s.pressureReason, source: "Pressure Reliability snapshot, pool percentiles" },
   ];
   const have = components.filter((c) => c.score != null);
@@ -143,7 +142,7 @@ export function verdict(p: RegistryPlayer, t: TeamState, f: Ffi, fe: Feasibility
   const st: Verdict["statements"] = [];
   st.push({ text: `Identity ${idc.replace("_", "-")}${p.identity.registerName ? ` (${p.identity.registerName})` : ""}.`, source: `Registry identity: ${p.identity.method}` });
   for (const c of f.components) st.push({ text: `${c.key[0].toUpperCase()}${c.key.slice(1)}: ${c.score == null ? "no score" : `${c.score}/100`}. ${c.detail}.`, source: c.source });
-  const l10 = p.form?.windows.last10;
+  const l10 = formOf(p)?.windows.last10;
   if (l10?.matches) st.push({ text: `Last ${l10.matches}: ${l10.batting.runs} runs${l10.batting.strikeRate != null ? ` at SR ${l10.batting.strikeRate}` : ""}, ${l10.bowling.wickets} wickets${l10.bowling.economy != null ? ` at ${l10.bowling.economy} an over` : ""}.`, source: `Cricsheet, ${l10.from} to ${l10.to}` });
   st.push({ text: `Feasibility: ${fe.status}. ${fe.reasons.join("; ")}.`, source: "Official retentions, purse claims, auction desk" });
   const label = f.status === "insufficient" ? "Insufficient evidence" : fe.status === "blocked" ? "Not feasible"
