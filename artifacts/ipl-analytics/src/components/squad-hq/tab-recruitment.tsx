@@ -7,6 +7,7 @@ import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
 import { STRATEGIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
+import { AlternativesView, BudgetView, PrioritiesView } from "./auction-alternatives";
 
 export const toPurchase = (r: Pick<ScoutRow, "listSrNo" | "name" | "overseas" | "setCode" | "role" | "bowlingStyle"> & { reserveLakh: number }): Omit<Purchase, "priceLakh"> =>
   ({ listSrNo: r.listSrNo, name: r.name, reserveLakh: r.reserveLakh, overseas: r.overseas, group: groupOfRegistry(r), setCode: r.setCode });
@@ -26,14 +27,14 @@ const ADVICE: Record<Advice, string> = {
   Pass: "bg-white/5 text-white/40 border-white/10",
 };
 const IMPORTANCE: Record<string, string> = { High: "text-red-300", Medium: "text-amber-300", Low: "text-white/50" };
-const VIEWS = [["board", "Target Board"], ["sets", "Set Roadmap"], ["order", "Auction Order"], ["late", "Late Rounds"], ["whatif", "What If"]] as const;
+const VIEWS = [["priorities", "01 Recruitment Priorities"], ["budget", "02 Budget Planning"], ["board", "03 Target Board"], ["alts", "04 Alternative Opportunities"], ["sets", "05 Set-wise Strategy"], ["whatif", "06 Auction Scenarios"]] as const;
 type View = (typeof VIEWS)[number][0];
 const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
 const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
 
 export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
   const [strategy, setStrategy] = useState<Strategy>("balanced");
-  const [view, setView] = useState<View>("board");
+  const [view, setView] = useState<View>("priorities");
   const [selected, setSelected] = useState("");
   const { data, isLoading, error } = useTeamAuctionPlan(team, strategy);
   useEffect(() => setSelected(""), [team]);
@@ -44,6 +45,12 @@ export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
   const { plan } = data;
   const open = plan.mandates.filter((m) => m.status === "open");
   const active = plan.mandates.find((m) => m.req.mandateId === selected) ?? open[0] ?? plan.mandates[0];
+  // Alternative picks (from 04) by set, so the set-wise and late-round plans carry them too.
+  const altBySet = new Map<string, { name: string; role: string; cls: string; priceLakh: number }[]>();
+  for (const r of data.alternatives.roles) if (["Tactical Upgrade", "Opportunistic Buy", "Future Investment"].includes(r.classification)) for (const p of r.picks.slice(0, 3)) {
+    const l = altBySet.get(p.set) ?? altBySet.set(p.set, []).get(p.set)!;
+    if (!l.some((x) => x.name === p.name)) l.push({ name: p.name, role: r.label, cls: r.classification, priceLakh: p.market.p50 });
+  }
 
   return (
     <div className="space-y-4">
@@ -69,7 +76,8 @@ export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
           {([
             [Wallet, "Purse", cr(plan.purse.totalLakh)],
             [Wallet, "Kept for squad fill", cr(plan.purse.reservedForSquadFillLakh)],
-            [Wallet, "Free after cheapest options", cr(plan.purse.freeAfterMinimumsLakh)],
+            [Wallet, "Allocated to priorities", cr(plan.purse.allocatedLakh)],
+            [Wallet, "Free for alternatives", cr(plan.purse.alternativesReserveLakh)],
             [Target, "Open roles", String(plan.slots.openMandates)],
             [Users, "Squad slots", `${plan.slots.squad} (${plan.slots.overseas} overseas)`],
           ] as const).map(([Icon, label, value]) => (
@@ -88,6 +96,10 @@ export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
           ))}
         </div>
       </section>
+
+      {view === "priorities" && <PrioritiesView data={data} onOpen={(id) => { setSelected(id); setView("board"); }} />}
+      {view === "budget" && <BudgetView data={data} />}
+      {view === "alts" && <AlternativesView data={data} team={team} />}
 
       {view === "board" && (
         <div className="grid gap-4 lg:grid-cols-12">
@@ -149,13 +161,18 @@ export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
                     );
                   })}
                 </div>
+                {(altBySet.get(s.code)?.length ?? 0) > 0 && (
+                  <div className="mt-2 border-t border-white/10 pt-1.5 text-[10px] text-white/60">
+                    <b className="text-cyan-300">Alternatives in this set: </b>{altBySet.get(s.code)!.slice(0, 3).map((x) => `${x.name} (${x.role.toLowerCase()}, ~${cr(x.priceLakh)})`).join(" · ")}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {view === "late" && (
+      {view === "sets" && (
         <section className={panel} aria-label="Accelerated round shortlist">
           <Title><span className="inline-flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-[var(--team-accent)]" /> Late Rounds Shortlist</span></Title>
           <p className="mt-1 text-xs text-white/60">Players {team} should nominate if they go unsold or are not reached before the accelerated rounds. Which names are actually called up is decided on the day.</p>
@@ -178,12 +195,15 @@ export default function RecruitmentTab({ team, setUrl, intelData }: TabProps) {
               </tbody>
             </table>
           </div>
+          {altBySet.size > 0 && (
+            <p className="mt-2 text-[11px] text-white/65"><b className="text-cyan-300">Alternative names to nominate if unsold: </b>
+              {[...altBySet.values()].flat().filter((x) => x.priceLakh <= plan.purse.alternativesReserveLakh).sort((a, b) => a.priceLakh - b.priceLakh).slice(0, 8).map((x) => `${x.name} (${x.role.toLowerCase()})`).join(" · ") || "none affordable"}</p>
+          )}
         </section>
       )}
 
-      {view === "order" && <OrderView team={team} mandates={plan.mandates} sets={data.roadmap} />}
-
       {view === "whatif" && <WhatIf team={team} strategy={strategy} mandates={plan.mandates} />}
+      {view === "whatif" && <OrderView team={team} mandates={plan.mandates} sets={data.roadmap} />}
     </div>
   );
 }
@@ -281,6 +301,10 @@ function WhatIf({ team, strategy, mandates }: { team: string; strategy: Strategy
           onClick={() => run.mutate({ team, strategy, events: [{ type: "sold", srNo: player.srNo, team: buyerTeam, priceLakh: Math.round(priceLakh) }] })}>
           {run.isPending ? "Running…" : "Run"}
         </button>
+        <button type="button" className={btn} disabled={run.isPending}
+          onClick={() => run.mutate({ team, strategy, events: [{ type: "unsold", srNo: player.srNo }] })}>
+          Goes unsold
+        </button>
       </div>
       {run.error && <p className="mt-3 text-xs text-red-300">{(run.error as Error).message}</p>}
       {run.data && (
@@ -303,6 +327,9 @@ function WhatIf({ team, strategy, mandates }: { team: string; strategy: Strategy
             <ul className="mt-1.5 space-y-1 text-white/80">
               {run.data.ripple.teams.filter((t) => t.team !== team).slice(0, 5).map((t) => (
                 <li key={t.team}><b>{t.team}</b>: {[...t.newlyFilled.map((f) => `fills ${f.role}`), ...(t.switchedPlanA.length ? [`${t.switchedPlanA.length} Plan A change${t.switchedPlanA.length > 1 ? "s" : ""}`] : [])].join(", ") || `purse ${cr(t.purseAfter)}`}</li>
+              ))}
+              {run.data.opportunities?.map((o) => (
+                <li key={`opp-${o.srNo}`}>Unsold, so cheaper later: an alternative pick for {o.teams.length ? <b>{o.teams.join(", ")}</b> : "no franchise"}.</li>
               ))}
               {run.data.ripple.demand.filter((d) => !d.gone).slice(0, 5).map((d) => (
                 <li key={d.srNo}>{d.name} ({d.set}): teams keen {d.before} → {d.after}</li>

@@ -123,7 +123,7 @@ def main() -> None:
         if r["match_id"] not in recent_matches:
             continue
         legal = 0 if (r["is_wide"] or r["is_noball"]) else 1
-        ov = r["over_num"]
+        ov = r["over_num"] + 1  # deliveries.over_num is 0-19
         ph = "pp" if ov <= 6 else ("mid" if ov <= 15 else "death")
 
         b = bat_stats[r["batter_id"]]

@@ -140,7 +140,11 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
     const shortlisted=getRegistry()?.players.filter(p=>needGroups(p).includes(g.key)).length ?? null;
     return {role:g.key,remaining:g.count,departures:lost.length,priority:g.count===0 ? "high" : "review",evidence,scoutUrl:lost[0].scoutUrl,shortlisted,note:`${lost.length} departure${lost.length===1?"":"s"}; ${g.count} player${g.count===1?"":"s"} remain in this role group. Review coverage before recruiting.`};
   });
-  const purse=resolvePurse(t.purseClaims,data.sources);
+  const purse={...resolvePurse(t.purseClaims,data.sources),adjustments:[] as {entryId:string;player:string;deltaLakh:number;announcedOn:string}[]};
+  // Official trades announced after the purse figure was published move it by the traded fees (out minus in).
+  const purseAsOf=t.purseClaims.map(c=>data.sources[c.source]?.publishedOn ?? "").sort().at(-1) ?? "";
+  for(const m of moves) if(m.announcedOn && m.announcedOn>purseAsOf && m.feeLakh!=null && (m.from===team || m.to===team)) purse.adjustments.push({entryId:m.id,player:m.player,deltaLakh:m.from===team ? m.feeLakh : -m.feeLakh,announcedOn:m.announcedOn});
+  if(purse.valueLakh!=null) purse.valueLakh+=purse.adjustments.reduce((a,x)=>a+x.deltaLakh,0);
   const retainedAnywhere=new Set(data.teams.flatMap(t=>t.retained.map(name=>canonical(name,data))).filter(Boolean));
   const unavailable=new Set(data.availability.filter(a=>a.status!=="uncertain").map(a=>canonical(a.name,data)).filter(Boolean));
   const registry=getRegistry();

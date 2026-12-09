@@ -6,7 +6,7 @@ import { Swords } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
 import { HUB_TEAMS } from "@/lib/ipl-2027";
 import { btn, panel, sel, Title } from "../hq-shared";
-import { useTacticalSeasons, useWarRoom, withReturn, type WarRoom } from "@/lib/tactical-api";
+import { useTacticalSeasons, useWarRoom, withReturn, type ThreatBatter, type ThreatBowler, type WarRoom } from "@/lib/tactical-api";
 import { box, cell, Chip, Failed, fmt, Loading, SubNav, Table, writeParams } from "./evidence";
 
 export default function WarRoomSection({ team, opponent, setOpponent, since, until }: { team: string; opponent: string | null; setOpponent: (o: string) => void; since: number; until: number }) {
@@ -70,6 +70,8 @@ function Historical({ d }: { d: WarRoom }) {
           </div>
         </div>
       </section>
+
+      <ThreatBoard d={d} />
 
       <section className={panel} aria-label="Comparative matrix">
         <Title>Comparative matrix · {d.team} bowling at {d.opponent} ({h.window})</Title>
@@ -187,3 +189,64 @@ function Projected({ d }: { d: WarRoom }) {
   );
 }
 
+
+function ThreatBoard({ d }: { d: WarRoom }) {
+  const t = d.historical.threats;
+  const [mode, setMode] = useState<"vsUs" | "overall">("vsUs");
+  const g = t[mode];
+  return (
+    <section className={panel} aria-label="Threat board">
+      <Title right={<SubNav label="Threat view" value={mode} onChange={(v) => setMode(v)} items={[["vsUs", `Against ${d.team}`], ["overall", "Against everyone"]] as const} />}>
+        Most dangerous {d.opponent} players · {mode === "vsUs" ? `against ${d.team}` : "against every side"}
+      </Title>
+      <p className="mt-1 text-[11px] text-white/55">{t.scope} · {t.window} · {g.note}</p>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <div className="space-y-2">
+          <div className="text-[10px] font-black uppercase tracking-wide text-rose-300">Batters</div>
+          {g.batters.length ? g.batters.map((b) => <BatterThreat key={b.id} b={b} mode={mode} team={d.team} />) : <p className="text-xs text-white/55">No batter with enough balls in this window.</p>}
+        </div>
+        <div className="space-y-2">
+          <div className="text-[10px] font-black uppercase tracking-wide text-rose-300">Bowlers</div>
+          {g.bowlers.length ? g.bowlers.map((b) => <BowlerThreat key={b.id} b={b} mode={mode} />) : <p className="text-xs text-white/55">No bowler with enough balls in this window.</p>}
+        </div>
+      </div>
+      <p className="mt-2 text-[10px] text-white/45">Weak spots are the bowling type or phase with his lowest scoring rate (batters) or highest economy (bowlers), on 30+ balls. History, not a guarantee.</p>
+    </section>
+  );
+}
+
+function BatterThreat({ b, mode, team }: { b: ThreatBatter; mode: "vsUs" | "overall"; team: string }) {
+  const w = b.weakness;
+  return (
+    <div className={`${box} p-3 text-xs`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm font-black text-white">{b.name}</span>
+        <span className="font-mono text-white/80">{b.runs} runs · {b.balls} balls · SR {fmt(b.strikeRate)}{b.outs ? ` · out ${b.outs}×` : ""}</span>
+      </div>
+      {mode === "vsUs" && <div className="text-[10px] text-white/50">Against everyone: SR {fmt(b.overall.strikeRate)} on {b.overall.balls} balls</div>}
+      <div className="mt-2 rounded-md border border-emerald-400/30 bg-emerald-500/[0.06] px-2 py-1.5 text-white/85"><b className="text-emerald-300">Weak spot · </b>{w.plan}</div>
+      {(w.bestContainers.length > 0 || w.dismissedMostBy.length > 0) && (
+        <div className="mt-1.5 text-[11px] text-white/70">
+          <b className="text-white/85">How {mode === "vsUs" ? `sides other than ${team}` : "other sides"} handled him: </b>
+          {w.bestContainers.map((c) => `${c.team} held him to SR ${c.strikeRate} (${c.balls} balls, ${c.outs} out)`).join(" · ")}
+          {w.dismissedMostBy.length > 0 && <>{w.bestContainers.length ? " · " : ""}dismissed most by {w.dismissedMostBy.map((x) => `${x.name}${x.type ? ` (${x.type})` : ""} ×${x.dismissals}`).join(", ")}</>}
+        </div>
+      )}
+      {w.byType.length > 1 && <div className="mt-1 text-[10px] text-white/50">By bowling type: {w.byType.map((x) => `${x.type} SR ${x.strikeRate} (${x.balls}b)`).join(" · ")}</div>}
+    </div>
+  );
+}
+
+function BowlerThreat({ b, mode }: { b: ThreatBowler; mode: "vsUs" | "overall" }) {
+  return (
+    <div className={`${box} p-3 text-xs`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm font-black text-white">{b.name} <span className="text-[10px] font-normal text-white/50">{b.type ?? ""}</span></span>
+        <span className="font-mono text-white/80">{b.wickets} wkts · {b.balls} balls · econ {fmt(b.economy)}</span>
+      </div>
+      {mode === "vsUs" && <div className="text-[10px] text-white/50">Against everyone: econ {fmt(b.overall.economy)} on {b.overall.balls} balls</div>}
+      <div className="mt-2 rounded-md border border-emerald-400/30 bg-emerald-500/[0.06] px-2 py-1.5 text-white/85"><b className="text-emerald-300">Weak spot · </b>{b.weakness.plan}</div>
+      {b.weakness.byPhase.length > 0 && <div className="mt-1 text-[10px] text-white/50">By phase: {b.weakness.byPhase.map((x) => `${x.phase.split(" ")[0]} ${fmt(x.economy)} (${x.balls}b, ${x.wickets}w)`).join(" · ")}</div>}
+    </div>
+  );
+}

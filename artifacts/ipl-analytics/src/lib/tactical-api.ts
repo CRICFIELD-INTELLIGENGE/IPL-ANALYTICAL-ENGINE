@@ -40,6 +40,11 @@ export interface MatrixRow {
   status: string; recommendation: string;
 }
 export interface StandRow { team: string; stands: number; runs: number; balls: number; rpo: number | null; runsPerStand: number }
+export interface ThreatBatter { id: number; name: string; runs: number; balls: number; strikeRate: number | null; outs: number; overall: { strikeRate: number | null; balls: number };
+  weakness: { byType: { type: string; balls: number; strikeRate: number; outs: number; ballsPerOut: number | null }[]; weakestType: { type: string; strikeRate: number; balls: number } | null; weakestPhase: { phase: string; balls: number; strikeRate: number | null; outs: number } | null; bestContainers: { team: string; balls: number; strikeRate: number; outs: number }[]; dismissedMostBy: { name: string; type: string | null; dismissals: number }[]; plan: string } }
+export interface ThreatBowler { id: number; name: string; type: string | null; wickets: number; balls: number; economy: number | null; overall: { economy: number | null; balls: number };
+  weakness: { byPhase: { phase: string; balls: number; economy: number | null; wickets: number }[]; weakestPhase: { phase: string; balls: number; economy: number | null } | null; plan: string } }
+export interface Threats { scope: string; window: string; league: { strikeRate: number; economy: number }; vsUs: { batters: ThreatBatter[]; bowlers: ThreatBowler[]; note: string }; overall: { batters: ThreatBatter[]; bowlers: ThreatBowler[]; note: string } }
 export interface WarRoom extends Envelope {
   team: string; opponent: string;
   historical: {
@@ -50,6 +55,7 @@ export interface WarRoom extends Envelope {
     openingStandBreakers: { archetype: string; dismissals: number; balls: number; ballsPerBreak: number | null }[];
     powerplayArchetypePairs: CombinationRow[];
     venues: { venue: string; rpo: number | null; balls: number }[];
+    threats: Threats;
   };
   projected2027: { note: string; opponentBowlingForecast: BowlerForecast[]; opponentUnrated: string[]; ourRetainedAttack: { name: string; archetype: string | null; ppBalls: number; ppEcon: number | null; deathBalls: number; deathEcon: number | null }[]; bestObservedPairing: { label: string; rpo: number; balls: number } | null; canExecuteBestPairing: boolean | null };
 }

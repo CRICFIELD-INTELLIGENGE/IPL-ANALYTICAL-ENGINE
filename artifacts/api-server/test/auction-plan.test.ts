@@ -126,3 +126,22 @@ test("playing specialism follows a clear T20 record, otherwise the official cate
   const changed = reg.players.filter((p) => playingSpecialism(p) !== p.specialism).map((p) => p.displayName).sort();
   assert.deepEqual(changed, ["Ajay Mandal", "Jason Smith", "M Hemanth Reddy"]);
 });
+
+test("strategy caps the priority budget and alternatives never list unavailable players", async () => {
+  const { alternatives, CLASSES } = await import("../src/services/auction-plan/alternatives");
+  const st = buildState();
+  for (const t of TEAMS) {
+    const v = teamPlan(t, st, "value-first").purse, b = teamPlan(t, st, "balanced").purse, p = teamPlan(t, st, "premium-first").purse;
+    for (const x of [v, b, p]) {
+      assert.ok(x.allocatedLakh <= x.primaryCapLakh || x.primaryCapLakh === x.spendableLakh, `${t} allocation within cap`);
+      assert.equal(x.alternativesReserveLakh, Math.max(0, x.spendableLakh - x.allocatedLakh));
+    }
+    assert.ok(v.primaryCapLakh <= b.primaryCapLakh && b.primaryCapLakh <= p.primaryCapLakh, `${t} caps follow strategy`);
+    assert.ok(v.allocatedLakh <= p.allocatedLakh, `${t} value-first never allocates more than premium-first`);
+    const a = alternatives(t, st);
+    for (const r of a.roles) {
+      assert.ok(CLASSES.includes(r.classification));
+      for (const pk of r.picks) assert.ok(available(st, pk.srNo), `${t} ${pk.name} is available`);
+    }
+  }
+});

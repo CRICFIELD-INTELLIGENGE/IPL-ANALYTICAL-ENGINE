@@ -30,6 +30,8 @@ const MIN_BID = 30; // lowest reserve on the official list (lakh)
 export { PRIO_W } from "./requirement";
 import { PRIO_W } from "./requirement";
 const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1 } as const;
+/** Share of the spendable purse a strategy may commit to the curated priorities; the rest funds alternatives and late value. */
+export const PRIMARY_CAP: Record<Strategy, number> = { balanced: 0.75, "premium-first": 0.85, "value-first": 0.55, specialist: 0.75, youth: 0.65, overseas: 0.75, "indian-core": 0.75 };
 
 // ---- inputs ---------------------------------------------------------------------------------------
 export interface Market { p10: number; p50: number; p90: number; sold: number | null; bidders: number | null; war: number | null; buyers: { team: string; share: number }[]; early: number | null; late: number | null; sensitivity: number | null; source: "forecast" | "reserve" }
@@ -159,7 +161,7 @@ export function available(st: State, srNo: number): boolean {
 }
 
 // ---- franchise plan -------------------------------------------------------------------------------
-const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
+export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
 export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string }
 export interface MandatePlan { req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
 
@@ -256,10 +258,12 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
   // Recommended = strategy weight, never below Plan A's reserve, P0/P1 at least Plan A's expected price;
   // when those wants exceed the purse, only the part above each floor is scaled down.
   const floorOf = (r: (typeof rows)[number]) => Math.max(minimum.get(r.q.mandateId) ?? 0, r.plans[0]?.reserveLakh ?? 0);
-  const want = new Map(openRows.filter((r) => r.plans.length).map((r) => [r.q.mandateId, Math.max(floorOf(r), bases.get(r.q.mandateId) ?? 0, r.q.priority === "P2" ? 0 : r.plans[0].market.p50)]));
+  const want = new Map(openRows.filter((r) => r.plans.length).map((r) => [r.q.mandateId, Math.max(floorOf(r), bases.get(r.q.mandateId) ?? 0, r.q.priority === "P2" || strategy === "value-first" ? 0 : r.plans[0].market.p50)]));
   const floorTotal = openRows.filter((r) => r.plans.length).reduce((a, r) => a + floorOf(r), 0);
   const wantTotal = [...want.values()].reduce((a, b) => a + b, 0);
-  const squeeze = wantTotal > spendable ? Math.max(0, spendable - floorTotal) / Math.max(1, wantTotal - floorTotal) : 1;
+  // The strategy cap limits what the priorities may take; the floors (cheapest credible prices) always fit if the purse allows.
+  const primaryCap = Math.min(spendable, Math.max(Math.round(spendable * PRIMARY_CAP[strategy]), floorTotal));
+  const squeeze = wantTotal > primaryCap ? Math.max(0, primaryCap - floorTotal) / Math.max(1, wantTotal - floorTotal) : 1;
 
   const mandates: MandatePlan[] = rows.map((r) => {
     const filled = ts.filled[r.q.mandateId];
@@ -272,7 +276,7 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     const min = floorOf(r);
     const others = minTotal - minimum.get(id)!;
     const recommended = Math.floor(min + (want.get(id)! - min) * squeeze);
-    const maximum = Math.max(recommended, Math.min(Math.max(a.market.p90, recommended), Math.round(recommended * STRETCH[r.q.priority]), spendable - others));
+    const maximum = Math.max(recommended, Math.min(Math.max(a.market.p90, recommended), Math.round(recommended * STRETCH[r.q.priority]), primaryCap - others));
     const fallbacks = r.plans.slice(1).filter((x) => x.score >= 50).map((x) => x.market.p50);
     for (const x of r.plans) {
       // Ceiling for this player: the mandate maximum scaled by how well he fits versus Plan A, on the bid ladder.
@@ -281,9 +285,14 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     }
     return { req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
+  const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);
   return {
     team, strategy, phase: st.phase,
-    purse: { totalLakh: ts.purse, reservedForSquadFillLakh: fillerSlots * MIN_BID, spendableLakh: spendable, freeAfterMinimumsLakh: Math.max(0, spendable - minTotal) },
+    purse: {
+      totalLakh: ts.purse, reservedForSquadFillLakh: fillerSlots * MIN_BID, spendableLakh: spendable, freeAfterMinimumsLakh: Math.max(0, spendable - minTotal),
+      capShare: PRIMARY_CAP[strategy], primaryCapLakh: primaryCap, allocatedLakh: allocated, alternativesReserveLakh: Math.max(0, spendable - allocated),
+      spentLakh: ts.bought.reduce((a, b) => a + b.priceLakh, 0),
+    },
     slots: { squad: ts.slots, overseas: ts.overseasSlots, openMandates: open.length },
     bought: ts.bought.map((b) => ({ ...b, name: c.bySr.get(b.srNo)!.displayName })),
     mandates,

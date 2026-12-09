@@ -31,6 +31,7 @@ WINDOWS = {
 }
 
 
+# over_num is 1-20 here: the deliveries table stores 0-19 and the query adds 1.
 def phase_of(over_num: int) -> str:
     if over_num <= 6:
         return "pp"
@@ -126,7 +127,7 @@ def main() -> None:
     bowl_deploy = {w: defaultdict(lambda: defaultdict(lambda: {"runs": 0, "balls": 0, "wkts": 0, "bnd": 0, "dots": 0, "inns": set(), "first_overs": {}, "over_balls": [0] * 20, "pp_balls": 0, "pp_runs": 0, "mid_balls": 0, "mid_runs": 0, "death_balls": 0, "death_runs": 0})) for w in WINDOWS}
 
     cur = conn.execute(
-        "SELECT delivery_id, match_id, innings_id, over_num, batter_id, non_striker_id, bowler_id, batter_runs, total_runs, is_wide, is_noball, is_boundary, is_dot_ball "
+        "SELECT delivery_id, match_id, innings_id, over_num + 1 AS over_num, batter_id, non_striker_id, bowler_id, batter_runs, total_runs, is_wide, is_noball, is_boundary, is_dot_ball "
         "FROM deliveries ORDER BY match_id, innings_id, delivery_seq"
     )
     for r in cur:
