@@ -345,13 +345,13 @@ function Squads({ n, byId, open }: { n: Nexus; byId: Map<number, NexusPlayer>; o
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Segmented label="Scenario" value={String(i)} onChange={(v) => setI(Number(v))} options={n.scenarios.map((x, k) => ({ value: String(k), label: x.label }))} />
-        <span className="text-xs text-slate-500 dark:text-muted-foreground">One complete simulated auction · {cr(s.totalSpend)} spent</span>
+        <span className="text-xs text-slate-500 dark:text-muted-foreground">One complete simulated auction decides who goes where · {cr(s.totalSpend)} spent in it. Prices shown are each player's median across all runs, the same figure as every other page; a single run's price is noted when it differs a lot.</span>
       </div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-5 gap-3">{n.teams.map((t) => { const x = s.teams[t.team]; return (
         <Card key={t.team}>
           <div className="flex items-center gap-2"><TeamLogo team={t.team} size="w-7 h-7" /><span className="font-bold text-slate-900 dark:text-white">{t.team}</span><span className="ml-auto text-[11px] text-slate-500 tabular-nums">{x.squad}/25 · {cr(x.purseLeft)} left</span></div>
           <div className="mt-2 space-y-1">{x.buys.map((b) => { const pl = byId.get(b.id); return (
-            <button key={b.id} onClick={() => open(b.id)} className="w-full flex justify-between gap-2 text-[11px] hover:text-amber-500"><span className="truncate text-left text-slate-700 dark:text-slate-200">{pl?.name}{pl?.overseas ? " ✈" : ""}</span><span className="tabular-nums shrink-0">{cr(b.price)}</span></button>
+            <button key={b.id} onClick={() => open(b.id)} className="w-full flex justify-between gap-2 text-[11px] hover:text-amber-500"><span className="truncate text-left text-slate-700 dark:text-slate-200">{pl?.name}{pl?.overseas ? " ✈" : ""}</span><span className="tabular-nums shrink-0">{pl?.price ? cr(pl.price.p50) : cr(b.price)}{pl?.price && (b.price > 1.5 * pl.price.p50 || b.price < pl.price.p50 / 1.5) && <span className="ml-1 text-[10px] text-slate-500" title="Price in this one simulated run">(this run {cr(b.price)})</span>}</span></button>
           ); })}{!x.buys.length && <div className="text-[11px] text-slate-500">No signings</div>}</div>
         </Card>
       ); })}</div>

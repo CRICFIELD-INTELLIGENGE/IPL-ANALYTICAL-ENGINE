@@ -124,7 +124,7 @@ test("playing specialism follows a clear T20 record, otherwise the official cate
   assert.equal(playingSpecialism(by("Ajay Mandal")), "ALL-ROUNDER");
   assert.equal(playingSpecialism(by("Jason Smith")), "BATTER");
   const changed = reg.players.filter((p) => playingSpecialism(p) !== p.specialism).map((p) => p.displayName).sort();
-  assert.deepEqual(changed, ["Ajay Mandal", "Jason Smith", "M Hemanth Reddy"]);
+  assert.deepEqual(changed, ["Ajay Mandal", "Deepak Hooda", "Jason Smith", "M Hemanth Reddy", "Nehal Wadhera", "Sanvir Singh"]);
 });
 
 test("strategy caps the priority budget and alternatives never list unavailable players", async () => {
@@ -144,4 +144,75 @@ test("strategy caps the priority budget and alternatives never list unavailable 
       for (const pk of r.picks) assert.ok(available(st, pk.srNo), `${t} ${pk.name} is available`);
     }
   }
+});
+
+test("priority tactics follow the simulated fills", async () => {
+  const { tacticsFor } = await import("../src/services/auction-plan/plan");
+  const cand = (name: string, setNo: number, rivals = 0) => ({ name, set: `S${setNo}`, setNo, score: 80, rivals: Array(rivals).fill({ team: "DC", priority: "P0", mandateId: "x" }) }) as never;
+  const fill = (by: [string, number, number][], filled = 0.95) => ({ filled, by: by.map(([name, setNo, share], i) => ({ id: i, name, set: `S${setNo}`, setNo, share, priceP50: 200 })) });
+  assert.equal(tacticsFor([cand("A", 1), cand("B", 3)], 2, fill([["B", 3, 0.5], ["A", 1, 0.2]])).play, "be-patient");
+  assert.equal(tacticsFor([cand("A", 1), cand("B", 3)], 2, fill([["A", 1, 0.5]], 0.4)).play, "hard-to-fill");
+  assert.equal(tacticsFor([cand("A", 1, 4), cand("B", 2)], 2, fill([["A", 1, 0.6]])).play, "go-early");
+  assert.equal(tacticsFor([cand("A", 1), cand("B", 1), cand("C", 1)], 6, fill([["A", 1, 0.3]])).play, "spread");
+});
+
+test("an all-rounder role needs a bowling record: batting evidence alone never makes a spin all-rounder fit", () => {
+  const reg = getRegistry()!;
+  const all = reg.players.filter((p) => !p.overseas);
+  const q = { team: "SRH", overseas: false, discipline: "ar", bowl: "spin", spin: "leg", bat: "middle", phase: null } as Parameters<typeof suitability>[1];
+  for (const p of all) {
+    const s = suitability(p, q);
+    if (!s || s.score < 50) continue;
+    const balls = (p.role?.phases ?? []).reduce((a, x) => a + (x.bowling?.balls ?? 0), 0);
+    const audit = (p.external?.season1 as { bowling?: { balls: number } } | null)?.bowling?.balls ?? 0;
+    assert.ok(balls >= 48 || audit >= 120, `${p.displayName} scored ${s.score} for a leg-spin AR role with ${balls} balls bowled`);
+  }
+  const w = reg.players.find((p) => p.displayName === "Nehal Wadhera");
+  if (w) assert.ok((suitability(w, q)?.score ?? 0) < 50);
+});
+
+test("specialist bowling roles take front-line bowlers; finisher roles need a finishing record", () => {
+  const reg = getRegistry()!;
+  const by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  const role = (r: string) => parseMandate({ id: "T", role: r, nationality: "OS", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "KKR");
+  assert.equal(suitability(by("Shamar Springer"), role("Overseas specialist death-over pacer")), null);
+  assert.notEqual(suitability(by("Shamar Springer"), role("Overseas multi-phase fast bowler")), null);
+  const fin = role("Overseas finishing pace all-rounder");
+  assert.ok(suitability(by("Tom Curran"), fin)!.score >= 50, "343 death-overs balls make Curran a finisher");
+});
+
+test("why this player: every open priority is explained, only with players on its own board", () => {
+  const st = buildState();
+  for (const t of TEAMS) for (const m of teamPlan(t, st).mandates) {
+    if (m.status !== "open") continue;
+    assert.ok(m.why?.length, `${t} ${m.req.role} has no comparison`);
+    const names = new Set(m.plans.map((x) => x.name));
+    const fits = m.plans.filter((x) => x.score >= 50);
+    if (fits.length >= 2) {
+      assert.match(m.why!.join(" "), new RegExp(`${fits[0].name} leads on fit`));
+      for (const x of fits.slice(0, 3)) assert.ok(m.why!.some((w) => w.includes(x.name)));
+    }
+    for (const w of m.why!) for (const n of reg().players.map((p) => p.displayName)) if (w.includes(n) && n.length > 6) assert.ok(names.has(n) || [...names].some((k) => k.includes(n)), `${t}: "${n}" is not on the board`);
+  }
+  function reg() { return getRegistry()!; }
+});
+
+test("batters are assessed for their best batting slot only", () => {
+  const reg = getRegistry()!;
+  const by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  const role = (r: string, os = "IND") => parseMandate({ id: "T", role: r, nationality: os, priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "LSG");
+  const az = by("Mohammed Azharuddeen"); // 8 of 8 innings at No. 1-3
+  assert.ok(suitability(az, role("Indian starting XI middle-order batter"))!.score < 50);
+  assert.ok(suitability(az, role("Indian aggressive opener"))!.score >= 50);
+  assert.equal(parseMandate({ id: "T", role: "Overseas middle-order power hitter", nationality: "OS", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "RR").bat, "middle");
+  assert.ok(suitability(by("Shimron Hetmyer"), role("Overseas middle-order power hitter", "OS"))!.score >= 50);
+});
+
+test("thin samples are held near the fit line; long records can lead", () => {
+  const reg = getRegistry()!;
+  const by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  const q = parseMandate({ id: "T", role: "Indian death-over specialist pacer", nationality: "IND", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "DC");
+  const thin = suitability(by("Chetan Sakariya"), q)!, proven = suitability(by("Avesh Khan"), q)!; // 54 vs 405 death balls
+  assert.ok(proven.score > thin.score, `${proven.score} vs ${thin.score}`);
+  assert.ok(thin.reasons.some((r) => r.startsWith("Small sample")));
 });

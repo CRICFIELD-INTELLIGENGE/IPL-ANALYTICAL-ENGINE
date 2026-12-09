@@ -8,7 +8,7 @@ import path from "node:path";
 import { getRegistry, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { increment } from "../auction-nexus/engine";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
-import { parseMandate, suitability, type Mandate, type Requirement, type Suitability } from "./requirement";
+import { parseMandate, suitability, keyMetrics, battingSlots, slotText, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -37,7 +37,9 @@ export const PRIMARY_CAP: Record<Strategy, number> = { balanced: 0.75, "premium-
 // The market estimate is the shared one (Auction Nexus, Scout Lab, valuation pages read the same).
 import { marketFor, type Market, type Widen } from "../auction-nexus/market";
 export type { Market };
-type NexusTeam = { team: Team; purseLakh: number; squad: number; overseas: number; slots: number; overseasSlots: number };
+type NexusTeam = { team: Team; purseLakh: number; squad: number; overseas: number; slots: number; overseasSlots: number; sim?: { mandateFill?: Record<string, Fill> } };
+/** How Auction Nexus filled one priority across its simulated auctions. */
+export interface Fill { filled: number; by: { id: number; name: string; set: string; setNo: number; share: number; priceP50: number }[] }
 type NexusPlayer = { id: number; sold: number; price: { p10: number | null; p50: number | null; p90: number | null } | null; buyers: { team: string; share: number }[]; bidders: number; war: number; order?: { earlyPrice: number | null; latePrice: number | null }; orderSensitivity: number | null };
 
 let nexusCache: { mtime: number; checked: number; version: string; teams: Map<Team, NexusTeam>; players: Map<number, NexusPlayer>; market: Map<number, Market> } | null = null;
@@ -149,8 +151,9 @@ export function available(st: State, srNo: number): boolean {
 
 // ---- franchise plan -------------------------------------------------------------------------------
 export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
-export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string }
-export interface MandatePlan { req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
+export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
+export interface Tactics { play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string; fill: Fill | null }
+export interface MandatePlan { why?: string[]; tactics?: Tactics; req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
 
 /** Other franchises whose open mandates want this player (suitability ≥ 50). */
 function rivalsFor(st: State, srNo: number, except: Team) {
@@ -215,7 +218,7 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
     const plans = ranked.slice(0, 5).map(([sr, s]): Candidate => {
       const p = c.bySr.get(sr)!, m = marketOf(p);
-      return { srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0) };
+      return { srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     });
     return { q, plans, credible: ranked.filter(([, s]) => s.score >= 50).length };
   });
@@ -270,8 +273,9 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
       const ceil = floorToLadder(maximum * Math.max(0.6, Math.min(1, x.score / a.score)));
       x.maxBidLakh = ceil >= x.reserveLakh ? ceil : null;
     }
-    return { req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
+    return { tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
+  for (const m of mandates) if (m.status === "open") m.why = whyFor(m.plans, ts.purse, minTotal - (m.budget?.minimum ?? 0), mandates.filter((x) => x !== m && x.status === "open").length);
   const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);
   return {
     team, strategy, phase: st.phase,
@@ -284,6 +288,76 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     bought: ts.bought.map((b) => ({ ...b, name: c.bySr.get(b.srNo)!.displayName })),
     mandates,
   };
+}
+
+/**
+ * Why Plan A ahead of B and C, in plain statements built only from the record figure the role is judged on, the
+ * fit score, the shared market median, set order, rival priorities and the purse. No statement without its numbers.
+ */
+export function whyFor(plans: Candidate[], purse: number, othersMinimum: number, othersOpen: number): string[] {
+  const cr = (l: number) => `₹${(l / 100).toFixed(l % 100 ? 2 : 0)} Cr`;
+  const top = plans.filter((x) => x.score >= 50).slice(0, 3);
+  if (!top.length) return ["No player in the 282-player pool fits this role on his record, so it cannot be filled at this auction. Plan for it another way, or relax the role."];
+  if (top.length < 2) return top.length ? [`${top[0].name} is the only player in the pool who fits this role (fit ${top[0].score}); there is no like-for-like alternative.`] : [];
+  const [a, ...rest] = top;
+  const out: string[] = [];
+  const fmt = (x: Candidate, m: Metric) => `${x.name} ${m.value}${m.balls < 120 ? ` (only ${m.balls} balls)` : ` (${m.balls} balls)`}`;
+  for (const label of new Set(top.flatMap((x) => (x.metrics ?? []).map((m) => m.label)))) {
+    const have = top.map((x) => [x, x.metrics?.find((m) => m.label === label)] as const).filter((r): r is readonly [Candidate, Metric] => !!r[1]);
+    if (!have.length) continue;
+    const lg = have.find(([, m]) => m.league != null)?.[1].league;
+    out.push(`${label}: ${have.map(([x, m]) => fmt(x, m)).join(", ")}${lg != null ? `; league ${lg}` : ""}.`);
+  }
+  const sl = top.filter((x) => x.slots);
+  if (sl.length) out.push(`Batting slots: ${sl.map((x) => `${x.name} ${x.slots}`).join("; ")}.`);
+  out.push(`${a.name} leads on fit for this role: ${top.map((x) => `${x.name} ${x.score}`).join(", ")}.`);
+  for (const x of rest) {
+    const save = a.market.p50 - x.market.p50, gap = a.score - x.score;
+    if (save >= 150 && gap <= 12) out.push(`${x.name} costs about ${cr(save)} less at the median for ${gap} fit point${gap === 1 ? "" : "s"} less: the value pick if that money is needed elsewhere.`);
+    else if (save >= 150) out.push(`${x.name} is about ${cr(save)} cheaper, but ${gap} fit points behind: a backup, not an equal.`);
+    else if (save <= -150) out.push(`${x.name} would cost about ${cr(-save)} more than ${a.name} at the median and fits less: no reason to prefer him.`);
+    if (x.evidence === "profile") out.push(`${x.name} has too little record in this role to judge; buying him is a gamble on the profile.`);
+    if (x.setNo > a.setNo) out.push(`${x.name} comes up later (${x.set}, after ${a.name} in ${a.set}), so you see ${a.name}'s price first and can still fall back.`);
+    else if (x.setNo < a.setNo) out.push(`${x.name} comes up first (${x.set}); buying him means skipping ${a.name} in ${a.set}.`);
+  }
+  if (a.evidence === "profile") out.push(`Even ${a.name} is judged on profile, not record: treat the order as provisional.`);
+  // Safest choice: a much better-documented fit within 8 points of Plan A, when Plan A rests on a thin sample.
+  const balls = (x: Candidate) => Math.max(0, ...(x.metrics ?? []).filter((m) => m.source === "record").map((m) => m.balls));
+  if (balls(a) < 120) {
+    const safe = plans.filter((x) => x !== a && x.score >= a.score - 8 && balls(x) >= 300).sort((x, y) => y.score - x.score)[0];
+    if (safe) {
+      const m = (safe.metrics ?? []).find((z) => z.source === "record" && z.balls >= 300)!;
+      out.push(`Safest choice: ${safe.name} is ${a.score - safe.score} fit point${a.score - safe.score === 1 ? "" : "s"} behind on ${balls(safe)} balls (${m.label} ${m.value}${m.league != null ? ` vs league ${m.league}` : ""}), against ${a.name}'s ${balls(a) || "no"} balls; at a median of ${cr(safe.market.p50)}.`);
+    }
+  }
+  const r = (x: Candidate) => (x.rivals.length ? `${x.rivals.length} other team${x.rivals.length === 1 ? "" : "s"} (${x.rivals.map((y) => y.team).join(", ")})` : "no other team");
+  out.push(`Competition: ${top.map((x) => `${x.name} is wanted by ${r(x)}`).join("; ")}.`);
+  const left = purse - a.market.p50;
+  out.push(`Buying ${a.name} at his median (${cr(a.market.p50)}) leaves ${cr(Math.max(0, left))} of ${cr(purse)}${othersOpen ? `; the other ${othersOpen} open priorit${othersOpen === 1 ? "y needs" : "ies need"} at least ${cr(othersMinimum)}` : ""}${othersOpen && left < othersMinimum ? ", so he does not fit the purse at that price" : ""}.`);
+  return out;
+}
+
+/**
+ * How to play one priority in the room, read off the Auction Nexus simulation (which already weighs waiting for a
+ * later candidate against rivals chasing the same profile) and the candidate list. Deterministic rules, each stated.
+ */
+export function tacticsFor(plans: Candidate[], credible: number, fill: Fill | null): Tactics {
+  const cr = (l: number) => `₹${(l / 100).toFixed(l % 100 ? 2 : 0)} Cr`;
+  const top = plans.filter((x) => x.score >= 50);
+  const first = top.length ? Math.min(...top.map((x) => x.setNo)) : null;
+  const inFirst = top.filter((x) => x.setNo === first);
+  const best = fill?.by[0] ?? null;
+  const a = top[0];
+  if (!fill || fill.filled < 0.6)
+    return { play: "hard-to-fill", fill, headline: `Hard to fill: open after ${Math.round((1 - (fill?.filled ?? 0)) * 100)}% of simulated auctions`, detail: a ? `${credible <= 4 ? `Only ${credible} credible fit${credible === 1 ? "" : "s"}` : `${credible} fits, but rivals with the same need take most of them`}. Bid firmly for ${a.name} (${a.set}) rather than waiting, or widen the profile.` : "No credible fit on the list: widen the profile or plan a trade." };
+  const later = fill.by.filter((x) => first != null && x.setNo > first).reduce((t, x) => t + x.share, 0), early = fill.by.filter((x) => x.setNo === first).reduce((t, x) => t + x.share, 0);
+  if (best && first != null && best.setNo > first && later > early)
+    return { play: "be-patient", fill, headline: `Be patient: likeliest buy is ${best.name} in ${best.set}`, detail: `The first fits called (${inFirst.slice(0, 3).map((x) => x.name).join(", ")}) are often taken by rivals or cost more; in the simulation this priority is filled more often in later sets, most commonly by ${best.name} at about ${cr(best.priceP50)}. Keep budget for that set.` };
+  if (a && a.rivals.length >= 3 && credible <= 3)
+    return { play: "go-early", fill, headline: `Go early and firm on ${a.name}`, detail: `${a.rivals.length} rival franchises want this profile and only ${credible} credible fits exist. Waiting risks losing all of them; bid up to the max on Plan A.` };
+  if (inFirst.length >= 3)
+    return { play: "spread", fill, headline: `Plenty of supply in ${inFirst[0].set}: don't chase the first name`, detail: `${inFirst.length} fits are called in ${inFirst[0].set} (${inFirst.slice(0, 4).map((x) => x.name).join(", ")}). Let rivals pay up for the first and bid on the one they leave.` };
+  return { play: "steady", fill, headline: best ? `Likeliest buy: ${best.name} (${best.set})` : "Steady market", detail: best ? `Filled in ${Math.round(fill.filled * 100)}% of simulated auctions; ${best.name} at about ${cr(best.priceP50)} is the most common outcome.` : "" };
 }
 
 // ---- demand matrix & sets -------------------------------------------------------------------------

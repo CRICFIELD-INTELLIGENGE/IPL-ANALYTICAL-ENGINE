@@ -161,7 +161,7 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
   const n = runs.length;
   const idx = new Map(lots.map((l, i) => [l.id, i]));
   const P = lots.map(() => ({ sold: 0, prices: [] as number[], buyers: {} as Record<string, number>, bidders: 0, wars: 0, early: [] as number[], late: [] as number[], earlyN: 0, lateN: 0, accel: 0 }));
-  const T = Object.fromEntries(TEAMS.map((t) => [t, { spend: [] as number[], squad: [] as number[], buys: {} as Record<number, number>, groups: {} as Record<string, number> }]));
+  const T = Object.fromEntries(TEAMS.map((t) => [t, { spend: [] as number[], squad: [] as number[], buys: {} as Record<number, number>, groups: {} as Record<string, number>, fills: {} as Record<string, { n: number; by: Record<number, number[]> }> }]));
   const half = (k: number) => k < n / 2;
   const halfSold = [lots.map(() => 0), lots.map(() => 0)];
   runs.forEach((run, k) => {
@@ -175,6 +175,7 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
       if (s.round === "main") (early ? a.early : a.late).push(s.price);
       halfSold[half(k) ? 0 : 1][idx.get(s.id)!]++;
       const tt = T[s.team]; tt.buys[s.id] = (tt.buys[s.id] ?? 0) + 1;
+      if (s.mandate) { const f = (tt.fills[s.mandate] ??= { n: 0, by: {} }); f.n++; (f.by[s.id] ??= []).push(s.price); }
       const g = lots[idx.get(s.id)!].groups[0]; tt.groups[g] = (tt.groups[g] ?? 0) + 1;
     }
     for (const t of TEAMS) { const st = teams.find((x) => x.team === t)!; T[t].spend.push(st.purse - run.teams[t].purse); T[t].squad.push(run.teams[t].squad); }
@@ -210,15 +211,24 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
       squad: { p50: Math.round(q(x.squad, 0.5)), full: +(x.squad.filter((s) => s >= DEFAULT_CONFIG.maxSquad).length / n).toFixed(2) },
       targets: Object.entries(x.buys).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, c]) => ({ id: +id, share: +(c / n).toFixed(3) })),
       roleBuys: Object.fromEntries(Object.entries(x.groups).map(([g, c]) => [g, +(c / n).toFixed(2)])),
+      // How each Squad HQ priority gets filled: who, how often, at what price, and in which set.
+      mandateFill: Object.fromEntries((st.mandates ?? []).map((mid) => {
+        const f = x.fills[mid];
+        const by = f ? Object.entries(f.by).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([id, ps]) => { const l = lots[idx.get(+id)!]; return { id: +id, name: l.name, set: l.set, setNo: l.setNo, share: +(ps.length / n).toFixed(3), priceP50: Math.round(q(ps, 0.5)) }; }) : [];
+        return [mid, { filled: +((f?.n ?? 0) / n).toFixed(3), by }];
+      })),
     }];
   }));
   // Projected squads: real, internally consistent runs — the most typical one and the spend extremes.
-  const typicality = runs.map((run) => run.sales.reduce((acc, s) => acc + (s.team ? Math.log((P[idx.get(s.id)!].buyers[s.team] ?? 1) / n) : Math.log(Math.max(1e-3, 1 - P[idx.get(s.id)!].sold / n))), 0));
+  // Typical = likely buyers AND prices near each player's median, so one run's extreme price draws are not shown as typical.
+  const med = P.map((a) => (a.prices.length ? q(a.prices, 0.5) : 0));
+  const typicality = runs.map((run) => run.sales.reduce((acc, s) => { const i = idx.get(s.id)!; return acc + (s.team ? Math.log((P[i].buyers[s.team] ?? 1) / n) - 2 * Math.abs(Math.log(s.price! / Math.max(1, med[i]))) : Math.log(Math.max(1e-3, 1 - P[i].sold / n))); }, 0));
   const total = runs.map((run) => TEAMS.reduce((a, t) => a + (teams.find((s) => s.team === t)!.purse - run.teams[t].purse), 0));
   const order = total.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
   const pick = (i: number, label: string) => ({ label, run: i, totalSpend: Math.round(total[i]), teams: Object.fromEntries(TEAMS.map((t) => [t, { purseLeft: runs[i].teams[t].purse, squad: runs[i].teams[t].squad, buys: runs[i].sales.filter((s) => s.team === t).map((s) => ({ id: s.id, price: s.price! })) }])) });
-  const typical = typicality.indexOf(Math.max(...typicality));
-  const scenarios = n ? [pick(typical, "Most typical"), pick(order[Math.floor(0.1 * (n - 1))][1], "Low spend"), pick(order[Math.floor(0.9 * (n - 1))][1], "High spend")] : [];
+  // Each scenario is the most typical run within its spend band (5% of runs around the median / 10th / 90th percentile).
+  const band = (pct: number) => { const c = Math.floor(pct * (n - 1)), w = Math.max(1, Math.floor(0.025 * n)); let best = order[c][1]; for (let k = Math.max(0, c - w); k <= Math.min(n - 1, c + w); k++) { const i = order[k][1]; if (typicality[i] > typicality[best]) best = i; } return best; };
+  const scenarios = n ? [pick(band(0.5), "Most typical"), pick(band(0.1), "Low spend"), pick(band(0.9), "High spend")] : [];
   return {
     runs: { requested: cfg.runs, valid: n, invalid: cfg.runs - n, invalidSamples: invalid.slice(0, 5), ms, convergence: { maxSaleRateDrift: +drift.toFixed(3), maxStdError: +Math.max(...players.map((p) => Math.sqrt(p.sold * (1 - p.sold) / Math.max(1, n)))).toFixed(3) } },
     players: withHeat, teams: teamOut, scenarios,

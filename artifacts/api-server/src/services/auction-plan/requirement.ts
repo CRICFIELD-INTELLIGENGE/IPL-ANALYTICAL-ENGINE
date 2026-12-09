@@ -1,6 +1,20 @@
 // Mandate → structured requirement → per-player suitability. A player is judged by the problem he solves
 // (powerplay pacer vs death specialist), not by his registered auction set. Pure: no I/O.
-import type { RegistryPlayer } from "../auction-2027/registry";
+import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
+
+type Season = { batting?: { runs: number; balls: number } | null; bowling?: { balls: number; runs: number; wickets: number } | null } | null | undefined;
+/** Pooled whole-match benchmarks of the owner's 122-player audit (same competitions), built once per registry. */
+let auditBench: { version: string; economy: number; strikeRate: number } | null = null;
+function benchmarks() {
+  const reg = getRegistry();
+  if (!reg) return null;
+  if (auditBench?.version !== reg.version) {
+    let br = 0, bb = 0, rr = 0, rb = 0;
+    for (const x of reg.players) { const s1 = x.external?.season1 as Season; if (s1?.bowling) { br += s1.bowling.runs; bb += s1.bowling.balls; } if (s1?.batting) { rr += s1.batting.runs; rb += s1.batting.balls; } }
+    auditBench = { version: reg.version, economy: bb ? (br / bb) * 6 : 0, strikeRate: rb ? (rr / rb) * 100 : 0 };
+  }
+  return auditBench;
+}
 
 export type Priority = "P0" | "P1" | "P2";
 /** Mandate priority weights, shared by Squad HQ budgets, Scout Lab need and Nexus agents. */
@@ -19,6 +33,7 @@ export interface Requirement {
   wkCapable: boolean;
   young: boolean;
   startingXi: boolean;        // Starting XI hole vs backup / rotation
+  specialist?: boolean;       // "specialist" bowling role: a front-line bowler, not an all-rounder (unless it asks for batting)
 }
 
 export function parseMandate(m: Mandate, team: string): Requirement {
@@ -35,11 +50,12 @@ export function parseMandate(m: Mandate, team: string): Requirement {
   const spin = /leg-spin/.test(r) ? "leg" : /wrist/.test(r) ? "wrist" : /off-spin/.test(r) ? "off" : null;
   const phase = /powerplay/.test(r) ? "pp" : /death/.test(r) ? "death" : /multi-phase|all-phase/.test(r) ? "multi" : null;
   const phaseFlexible = /death (or|\/) all-phase|death \/ multi-phase|preferred/.test(r);
-  const bat = /opener|opening/.test(r) ? "opener" : /finish|power hitter|lower-order/.test(r) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
+  const bat = /opener|opening/.test(r) ? "opener" : /finish|lower-order/.test(r) || (/power hitter/.test(r) && !/middle-order/.test(r)) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
   return {
     mandateId: m.id, team, priority: (["P0", "P1", "P2"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
     overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
     startingXi: /starting xi|no\. ?\d/.test(d) && !/backup|cover|rotation|competition/.test(d),
+    specialist: discipline === "bowl" && r.includes("specialist") && !r.includes("/bat"),
   };
 }
 
@@ -49,13 +65,27 @@ export const isSpin = (p: RegistryPlayer) => /spin|orthodox|unorthodox/.test(sty
 
 /** The official category, corrected only when 8+ logged T20s clearly contradict it: a listed batter who bowls
  * in half his matches (2+ overs a game) also counts as an all-rounder; a listed all-rounder who bowls in under a fifth counts as a batter. */
+/** Which side a listed all-rounder leans to, from overs bowled and balls faced per match. Null when not an AR or too little record. */
+export function arLean(p: RegistryPlayer): string | null {
+  const log = p.form?.log ?? [];
+  if (p.specialism !== "ALL-ROUNDER" || log.length < 8) return null;
+  const overs = log.reduce((a, m) => a + (m.bowling?.balls ?? 0), 0) / 6 / log.length;
+  const faced = log.reduce((a, m) => a + (m.batting?.balls ?? 0), 0) / log.length;
+  const fig = `${overs.toFixed(1)} overs and ${faced.toFixed(0)} balls faced a match`;
+  if (overs < 1) return `Batting-side: listed all-rounder but a batter in practice (${fig})`;
+  const deathBalls = (p.role?.phases ?? []).find((x) => x.phase === "Overs 16-20")?.batting?.balls ?? 0;
+  if (faced < 6 && deathBalls < 60) return `Bowling-side all-rounder (${fig})`;
+  return `Genuine all-rounder (${fig})`;
+}
+
 export function playingSpecialism(p: RegistryPlayer): string {
   const log = p.form?.log ?? [];
   if (log.length < 8 || (p.specialism !== "BATTER" && p.specialism !== "ALL-ROUNDER")) return p.specialism;
   const bowled = log.filter((m) => (m.bowling?.balls ?? 0) > 0).length / log.length;
   const overs = log.reduce((a, m) => a + (m.bowling?.balls ?? 0), 0) / 6 / log.length;
   if (p.specialism === "BATTER" && bowled >= 0.5 && overs >= 2 && p.bowlingStyle) return "ALL-ROUNDER";
-  if (p.specialism === "ALL-ROUNDER" && bowled < 0.2) return "BATTER";
+  // Listed all-rounders who bowl under an over a match are batters in practice (e.g. part-time spinners).
+  if (p.specialism === "ALL-ROUNDER" && (bowled < 0.2 || overs < 1)) return "BATTER";
   return p.specialism;
 }
 
@@ -74,7 +104,7 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     if (q.leftArm && !/^left arm/.test(st)) return false;
     return true;
   };
-  if (q.discipline === "bowl") return (s === "BOWLER" || s === "ALL-ROUNDER") && bowlsRightType();
+  if (q.discipline === "bowl") return (s === "BOWLER" || (s === "ALL-ROUNDER" && !q.specialist)) && bowlsRightType();
   if (q.discipline === "ar") return s === "ALL-ROUNDER" && bowlsRightType();
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
@@ -82,8 +112,58 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle"));
 }
 
+/** Where an unproven record is held: just under the fit line (50), so thin evidence never makes a player a fit on its own. */
+export const RELIABILITY_PRIOR = 48;
 const PHASE_ROW = { pp: "Overs 1-6", mid: "Overs 7-15", death: "Overs 16-20" } as const;
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+
+export type Slot = "top" | "middle" | "finisher";
+export const SLOT_LABEL: Record<Slot, string> = { top: "No. 1-3", middle: "No. 4-5", finisher: "No. 6-8" };
+export interface Slots { innings: number; best: Slot[]; also: Slot[]; counts: Record<Slot, number> }
+/** Where he actually bats (last 36 months): best slot(s) = within 80% of his most common one; also = 25%+ of innings. Null under 5 innings. */
+export function battingSlots(p: RegistryPlayer): Slots | null {
+  const b = p.role?.battingPositions;
+  if (!b || b.innings < 5) return null;
+  const counts: Record<Slot, number> = { top: b.top, middle: b.middle, finisher: b.finisher };
+  const max = Math.max(counts.top, counts.middle, counts.finisher);
+  const order: Slot[] = ["top", "middle", "finisher"];
+  const best = order.filter((k) => counts[k] > 0 && counts[k] >= 0.8 * max);
+  const also = order.filter((k) => !best.includes(k) && counts[k] >= 3 && counts[k] >= 0.25 * b.innings);
+  return { innings: b.innings, best, also, counts };
+}
+export const slotOf = (q: Requirement): Slot | null => (q.bat === "opener" || q.bat === "top" ? "top" : q.bat === "middle" ? "middle" : q.bat === "finisher" ? "finisher" : null);
+export function slotText(s: Slots): string {
+  const part = (k: Slot) => `${SLOT_LABEL[k]} (${s.counts[k]} of ${s.innings})`;
+  return `best at ${s.best.map(part).join(" and ")}${s.also.length ? `; can also bat ${s.also.map(part).join(", ")}` : ""}`;
+}
+
+/** The record figure a role is judged on, beside the league figure for the same overs. */
+export interface Metric { label: string; value: number; league: number | null; balls: number; lowerIsBetter: boolean; source: "record" | "audit" }
+
+/** One bowling and/or one batting figure for this role: the named phase, or all overs he bowled (ball-weighted). */
+export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
+  const out: Metric[] = [];
+  const phases = p.role?.phases ?? [];
+  const row = (k: keyof typeof PHASE_ROW) => phases.find((x) => x.phase === PHASE_ROW[k]);
+  const s1 = p.external?.season1 as Season;
+  if (q.discipline === "bowl" || q.discipline === "ar") {
+    const named = q.phase && q.phase !== "multi" ? row(q.phase)?.bowling : null;
+    if (named && named.balls >= 24) out.push({ label: `${PHASE_ROW[q.phase as keyof typeof PHASE_ROW]} economy`, value: named.economy, league: named.leagueEconomy, balls: named.balls, lowerIsBetter: true, source: "record" });
+    else if (!named) {
+      const rows = (q.bowl === "spin" ? [row("mid")] : [row("pp"), row("mid"), row("death")]).map((x) => x?.bowling).filter((b): b is NonNullable<typeof b> => !!b && b.balls > 0);
+      const balls = rows.reduce((a, b) => a + b.balls, 0);
+      if (balls >= 24) out.push({ label: q.bowl === "spin" ? "Overs 7-15 economy" : "Economy, all overs bowled", value: +(rows.reduce((a, b) => a + b.economy * b.balls, 0) / balls).toFixed(2), league: +(rows.reduce((a, b) => a + b.leagueEconomy * b.balls, 0) / balls).toFixed(2), balls, lowerIsBetter: true, source: "record" });
+      else if (s1?.bowling && s1.bowling.balls >= 24) out.push({ label: "Economy, whole match (verified audit)", value: +((s1.bowling.runs / s1.bowling.balls) * 6).toFixed(2), league: null, balls: s1.bowling.balls, lowerIsBetter: true, source: "audit" });
+    }
+  }
+  if (q.discipline !== "bowl" && q.bat) {
+    const k = q.bat === "opener" ? "pp" : q.bat === "finisher" ? "death" : "mid";
+    const b = row(k)?.batting;
+    if (b && b.balls >= 24) out.push({ label: `${PHASE_ROW[k]} strike rate`, value: b.strikeRate, league: b.leagueStrikeRate, balls: b.balls, lowerIsBetter: false, source: "record" });
+    else if (s1?.batting && s1.batting.balls >= 24) out.push({ label: "Strike rate, whole match (verified audit)", value: +((s1.batting.runs / s1.batting.balls) * 100).toFixed(1), league: null, balls: s1.batting.balls, lowerIsBetter: false, source: "audit" });
+  }
+  return out;
+}
 
 export interface Suitability { score: number; evidence: "record" | "profile"; reasons: string[] }
 
@@ -112,25 +192,71 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
       reasons.push(`${Math.round(share * 100)}% of his overs in ${PHASE_ROW[q.phase]}`);
     }
   }
+  let bowled = parts.length > 0; // only the bowling block has pushed so far
+  const bowlBalls = phases.reduce((a, x) => a + (x.bowling?.balls ?? 0), 0);
   const batsInReq = q.discipline !== "bowl";
+  let batted = false;
   if (batsInReq && q.bat) {
     const k = q.bat === "opener" ? "pp" : q.bat === "finisher" ? "death" : "mid";
     const b = row(k)?.batting;
     if (b && b.balls >= 60) {
       parts.push(clamp(55 + (b.strikeRate / b.leagueStrikeRate - 1) * (b.balls / (b.balls + 150)) * 200)); // shrunk like bowling
+      batted = true;
       reasons.push(`${PHASE_ROW[k]}: SR ${b.strikeRate} vs league ${b.leagueStrikeRate} (${b.balls} balls)`);
     }
   }
+  const lean = arLean(p);
+  if (lean) reasons.push(lean);
   const jobs = p.role?.jobs.main ?? [];
   const jobWanted = q.phase === "pp" ? "New ball" : q.phase === "death" ? "Death" : q.bat === "finisher" ? "Finisher" : q.bat === "opener" ? "Top order" : q.bat === "middle" ? "Middle order" : q.bowl === "spin" ? "Middle overs" : null;
   let bonus = 0;
   if (jobWanted && jobs.includes(jobWanted)) { bonus += 8; reasons.push(`Main job: ${jobWanted}`); }
   if (p.pressure.status === "computed") {
-    const pr = bowlsInReq && q.discipline !== "ar" ? p.pressure.bowling : batsInReq && q.discipline === "bat" ? p.pressure.batting : p.pressure.bowling.status === "qualified" ? p.pressure.bowling : p.pressure.batting;
+    const pr = bowlsInReq && q.discipline !== "ar" ? p.pressure.bowling : batsInReq && q.discipline === "bat" ? p.pressure.batting : p.pressure.bowling.status === "qualified" ? p.pressure.bowling : bowled ? p.pressure.batting : p.pressure.bowling;
     if (pr.status === "qualified") { parts.push(clamp(55 + pr.adjustedPer100 * 1.5)); reasons.push(`Under pressure: ${pr.adjustedPer100 > 0 ? "+" : ""}${pr.adjustedPer100} per 100 balls vs expected`); }
   }
   const fit = p.fit?.teams.find((t) => t.team === q.team);
   if (fit?.entersBestSide) { bonus += 10; reasons.push(`Enters ${q.team}'s best XI on the composition model`); }
+  // No phase record: the owner's verified audit gives whole-match totals only. Compare them with the audit pool and
+  // shrink twice as hard as a phase record, since a whole-match number cannot say which overs he bowled or batted.
+  const s1 = p.external?.season1 as Season;
+  const bench = s1 && ((bowlsInReq && !bowled) || (batsInReq && q.bat && !batted)) ? benchmarks() : null;
+  if (bench && s1) {
+    const b = s1.bowling;
+    if (bowlsInReq && !bowled && b && b.balls >= 120 && bench.economy) {
+      bowled = true;
+      const econ = (b.runs / b.balls) * 6;
+      parts.push(clamp(55 + ((bench.economy - econ) / bench.economy) * (b.balls / (b.balls + 240)) * 250));
+      reasons.push(`Whole-match record (verified audit): econ ${econ.toFixed(2)} vs audit pool ${bench.economy.toFixed(2)}, ${b.wickets} wkts in ${b.balls} balls; no phase split`);
+    }
+    const t = s1.batting;
+    if (batsInReq && q.bat && !batted && t && t.balls >= 60 && bench.strikeRate) {
+      const sr = (t.runs / t.balls) * 100;
+      parts.push(clamp(55 + (sr / bench.strikeRate - 1) * (t.balls / (t.balls + 300)) * 200));
+      batted = true;
+      reasons.push(`Whole-match record (verified audit): SR ${sr.toFixed(1)} vs audit pool ${bench.strikeRate.toFixed(1)} (${t.balls} balls); no phase split`);
+    }
+  }
+  // An all-rounder role needs a bowling record: batting alone must not fill it (below 50 = not a fit). Specialist
+  // bowler roles keep the profile fallback, since recent domestic T20 is missing from the warehouse.
+  if (q.discipline === "ar" && !bowled) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] };
+  // Batting roles: judge him for his best slot only. Batting elsewhere is shown, never scored as a fit.
+  const want = q.discipline !== "bowl" ? slotOf(q) : null, sl = want ? battingSlots(p) : null;
+  if (want && sl) {
+    if (!sl.best.includes(want)) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [`Bats ${slotText(sl)}: assessed for that slot, not ${SLOT_LABEL[want]}`, ...reasons] };
+    reasons.push(`Batting slot: ${slotText(sl)}`);
+  }
+  // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
+  if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
   if (!parts.length) return { score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] };
-  return { score: clamp(parts.reduce((a, b) => a + b, 0) / parts.length + bonus), evidence: "record", reasons };
+  // Reliability: shrink the whole score toward just under the fit line by how much record backs the role's key figure
+  // (half weight at 300 balls bowling / 400 batting; the verified audit counts as half, having no phase split).
+  // Share-of-overs, pressure and bonus parts are not sample-adjusted on their own, so a 42-ball spell cannot look proven.
+  const raw = parts.reduce((a, b) => a + b, 0) / parts.length + bonus;
+  const ms = keyMetrics(p, q);
+  const w = ms.length ? ms.reduce((acc, m) => { const n = m.source === "audit" ? m.balls / 2 : m.balls; return acc + n / (n + (m.lowerIsBetter ? 300 : 400)); }, 0) / ms.length : 0;
+  const score = clamp(RELIABILITY_PRIOR + (Math.min(100, raw) - RELIABILITY_PRIOR) * w);
+  const n = Math.max(0, ...ms.map((m) => m.balls));
+  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit is held near the line until he shows more`);
+  return { score, evidence: "record", reasons };
 }

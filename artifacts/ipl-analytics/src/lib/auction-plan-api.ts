@@ -19,7 +19,14 @@ export interface Candidate {
   rivals: { team: string; priority: string }[]; orderClass: string;
 }
 export interface Budget { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number }
+export interface Tactics {
+  play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string;
+  fill: { filled: number; by: { id: number; name: string; set: string; share: number; priceP50: number }[] } | null;
+}
 export interface MandatePlan {
+  tactics?: Tactics;
+  /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
+  why?: string[];
   req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: Budget | null;
 }
