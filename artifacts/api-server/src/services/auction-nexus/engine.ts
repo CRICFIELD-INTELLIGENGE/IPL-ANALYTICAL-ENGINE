@@ -113,8 +113,8 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (!needed && !fit?.enters && !spare && !belowMin && !accelerated) return 0;
       // A role gap outside the priorities is worth less to the team than a priority fit.
       let m = md ? 1 : roleNeed ? 0.8 : 0.6;
-      if (fit?.enters) m *= 1.3;
-      if (md) m *= 1 + MANDATE_PULL * md.w;
+      // "Walks into the best XI" and "fits a priority" both say the team needs him: take the larger premium, never both.
+      m *= Math.max(fit?.enters ? 1.3 : 1, md ? 1 + MANDATE_PULL * md.w : 1);
       // Alternatives: how many comparable players are still to come in this player's role.
       const g = l.groups.find((x) => (s.need[x] ?? 0) > 0) ?? l.groups[0];
       let alts = altCount.get(g);

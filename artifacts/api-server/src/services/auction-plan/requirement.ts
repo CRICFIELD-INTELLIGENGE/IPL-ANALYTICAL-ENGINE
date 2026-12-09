@@ -33,6 +33,7 @@ export interface Requirement {
   wkCapable: boolean;
   young: boolean;
   startingXi: boolean;        // Starting XI hole vs backup / rotation
+  specialist?: boolean;       // "specialist" bowling role: a front-line bowler, not an all-rounder (unless it asks for batting)
 }
 
 export function parseMandate(m: Mandate, team: string): Requirement {
@@ -54,6 +55,7 @@ export function parseMandate(m: Mandate, team: string): Requirement {
     mandateId: m.id, team, priority: (["P0", "P1", "P2"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
     overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
     startingXi: /starting xi|no\. ?\d/.test(d) && !/backup|cover|rotation|competition/.test(d),
+    specialist: discipline === "bowl" && r.includes("specialist") && !r.includes("/bat"),
   };
 }
 
@@ -71,7 +73,8 @@ export function arLean(p: RegistryPlayer): string | null {
   const faced = log.reduce((a, m) => a + (m.batting?.balls ?? 0), 0) / log.length;
   const fig = `${overs.toFixed(1)} overs and ${faced.toFixed(0)} balls faced a match`;
   if (overs < 1) return `Batting-side: listed all-rounder but a batter in practice (${fig})`;
-  if (faced < 6) return `Bowling-side all-rounder (${fig})`;
+  const deathBalls = (p.role?.phases ?? []).find((x) => x.phase === "Overs 16-20")?.batting?.balls ?? 0;
+  if (faced < 6 && deathBalls < 60) return `Bowling-side all-rounder (${fig})`;
   return `Genuine all-rounder (${fig})`;
 }
 
@@ -101,7 +104,7 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     if (q.leftArm && !/^left arm/.test(st)) return false;
     return true;
   };
-  if (q.discipline === "bowl") return (s === "BOWLER" || s === "ALL-ROUNDER") && bowlsRightType();
+  if (q.discipline === "bowl") return (s === "BOWLER" || (s === "ALL-ROUNDER" && !q.specialist)) && bowlsRightType();
   if (q.discipline === "ar") return s === "ALL-ROUNDER" && bowlsRightType();
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
@@ -180,12 +183,15 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
     if (batsInReq && q.bat && !batted && t && t.balls >= 60 && bench.strikeRate) {
       const sr = (t.runs / t.balls) * 100;
       parts.push(clamp(55 + (sr / bench.strikeRate - 1) * (t.balls / (t.balls + 300)) * 200));
+      batted = true;
       reasons.push(`Whole-match record (verified audit): SR ${sr.toFixed(1)} vs audit pool ${bench.strikeRate.toFixed(1)} (${t.balls} balls); no phase split`);
     }
   }
   // An all-rounder role needs a bowling record: batting alone must not fill it (below 50 = not a fit). Specialist
   // bowler roles keep the profile fallback, since recent domestic T20 is missing from the warehouse.
   if (q.discipline === "ar" && !bowled) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] };
+  // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
+  if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
   if (!parts.length) return { score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] };
   return { score: clamp(parts.reduce((a, b) => a + b, 0) / parts.length + bonus), evidence: "record", reasons };
 }

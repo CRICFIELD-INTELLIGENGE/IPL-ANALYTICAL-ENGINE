@@ -170,3 +170,13 @@ test("an all-rounder role needs a bowling record: batting evidence alone never m
   const w = reg.players.find((p) => p.displayName === "Nehal Wadhera");
   if (w) assert.ok((suitability(w, q)?.score ?? 0) < 50);
 });
+
+test("specialist bowling roles take front-line bowlers; finisher roles need a finishing record", () => {
+  const reg = getRegistry()!;
+  const by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  const role = (r: string) => parseMandate({ id: "T", role: r, nationality: "OS", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "KKR");
+  assert.equal(suitability(by("Shamar Springer"), role("Overseas specialist death-over pacer")), null);
+  assert.notEqual(suitability(by("Shamar Springer"), role("Overseas multi-phase fast bowler")), null);
+  const fin = role("Overseas finishing pace all-rounder");
+  assert.ok(suitability(by("Tom Curran"), fin)!.score >= 50, "343 death-overs balls make Curran a finisher");
+});
