@@ -11,6 +11,7 @@
  */
 
 import { RetentionFranchisePreview } from "@/components/retention/retention-widgets";
+import { FranchiseFieldingEvolutionCard } from "@/components/fielding/fielding-widgets";
 import { useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { useRoute, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -224,6 +225,9 @@ export default function DugoutPage() {
             />
           </Suspense>
         </div>
+
+        {/* ── HISTORICAL EVOLUTION OF FRANCHISE FIELDING STANDARDS ── */}
+        <FranchiseFieldingEvolutionCard team={activeTeamCode} />
 
         {/* ── 2. SQUAD EXPLORER (REDESIGNED STADIUM CARDS) ── */}
         <section id="squad" className="scroll-mt-24 space-y-3 min-w-0">

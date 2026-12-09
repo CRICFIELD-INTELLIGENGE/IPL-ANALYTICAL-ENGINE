@@ -10,6 +10,7 @@ import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, h3, panel, sel, Title } from "./hq-shared";
 import { toPurchase } from "./tab-recruitment";
 import { AuctionDigitalTwin } from "@/components/auction/auction-digital-twin";
+import { SquadFieldingProjection } from "@/components/fielding/fielding-widgets";
 
 const STATUS_ICON: Record<CheckStatus, ReactNode> = {
   Valid: <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-label="Valid" />, Warning: <AlertTriangle className="h-4 w-4 text-amber-300" aria-label="Warning" />,
@@ -19,7 +20,7 @@ const PHASES = [["pp", "PP"], ["middle", "Mid"], ["death", "Death"]] as const;
 const BOWLS = ["pace", "spin", "bowler", "all-rounder"];
 const PAGE = 30;
 
-export default function BuilderTab({ team, official, scenarios, mobile, intelData }: TabProps) {
+export default function BuilderTab({ team, official, scenarios, mobile, intelData, tacticalDna }: TabProps) {
   const s = scenarios.active;
   const ctx = useMemo(() => ({ officialActive: official?.players.filter(isActive) ?? [], purseLakh: official?.purse.valueLakh ?? null }), [official]);
   const pool = useQuery({ queryKey: ["scout3-pool", team], queryFn: () => fetchCandidates(team as Team, { sort: "ffi", pageSize: 300 }), staleTime: 300_000, retry: 1 });
@@ -92,6 +93,8 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
         </section>
       )}
 
+      <SquadFieldingProjection team={team} />
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,0.85fr)]">
         {!mobile && poolPanel}
         <SquadPanel team={team} s={s} ctx={ctx} set={set} poolRows={pool.data?.rows} />
@@ -120,6 +123,48 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
             </div>
           )}
         </>
+      )}
+
+      {(intelData?.team?.mandates?.length || tacticalDna?.counterstrategy?.oppositionMatrix?.length) && (
+        <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
+          <Title>Remaining Weaknesses &amp; Opposition-Specific Assessment</Title>
+          <div className="mt-3 grid gap-4 lg:grid-cols-2 text-xs">
+            <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
+                Remaining Priority Mandates ({intelData?.team?.mandates.filter((m) => m.priority === "P0" || m.priority === "P1").length ?? 0} P0/P1)
+              </h4>
+              <ul className="mt-2 space-y-1.5">
+                {(intelData?.team?.mandates ?? []).slice(0, 4).map((m) => (
+                  <li key={m.id} className="flex items-center justify-between gap-2 rounded border border-white/10 bg-black/25 px-2.5 py-1.5">
+                    <span className="truncate text-white/85">
+                      <span className="mr-1.5 font-mono text-[10px] font-bold text-rose-300">{m.priority}</span>
+                      {m.role} ({m.nationality})
+                    </span>
+                    <span className="shrink-0 text-[10px] text-white/55">{m.gapType}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
+              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                Simulated XI vs IPL Rivals
+              </h4>
+              <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                {(tacticalDna?.counterstrategy?.oppositionMatrix ?? []).slice(0, 6).map((o) => (
+                  <div key={o.opponent} className="rounded border border-white/10 bg-black/25 p-2">
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white">vs {o.opponent}</strong>
+                      <span className={`text-[10px] font-bold ${o.risk === "High" ? "text-rose-300" : o.risk === "Medium" ? "text-amber-300" : "text-emerald-300"}`}>
+                        {o.risk}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[10px] text-white/60">{o.batMatchup}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       )}
 
       <AuctionDigitalTwin team={team} defaultTab="resilience" focused />

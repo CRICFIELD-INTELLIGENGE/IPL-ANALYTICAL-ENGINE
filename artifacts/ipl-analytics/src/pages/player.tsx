@@ -1,5 +1,6 @@
 import ScoutPlayerPage from "@/pages/scout-player";
 import { PlayerRetentionCard } from "@/components/retention/retention-widgets";
+import { PlayerFieldingTab } from "@/components/fielding/fielding-widgets";
 import {ScoringRing} from '@/components/visualizations/scoring-ring';
 import {PlayerCareerMilestones} from '@/components/player-career-milestones';
 import {
@@ -147,7 +148,7 @@ export default function PlayerProfilePage() {
     staleTime: 1000 * 60 * 60,
   });
 
-  const [activeSubTab, setActiveSubTab] = useState<"overview" | "metrics" | "lens" | "intelligence" | "clutch" | "tactical" | "venue" | "recent" | "matchups">("overview");
+  const [activeSubTab, setActiveSubTab] = useState<"overview" | "metrics" | "lens" | "intelligence" | "clutch" | "tactical" | "venue" | "recent" | "matchups" | "fielding">("overview");
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [showAskAIModal, setShowAskAIModal] = useState(false);
   const [showAllAuction, setShowAllAuction] = useState(false);
@@ -1336,6 +1337,17 @@ export default function PlayerProfilePage() {
               <CalendarDays className="w-3.5 h-3.5" />
               <span>Recent Form</span>
             </button>
+            <button
+              onClick={() => setActiveSubTab("fielding")}
+              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                activeSubTab === "fielding"
+                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
+              }`}
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Fielding</span>
+            </button>
           </div>
         </div>
 
@@ -1881,6 +1893,12 @@ export default function PlayerProfilePage() {
                   pColor={pColor}
                   articles={playerArticles}
                 />
+              </div>
+            )}
+
+            {activeSubTab === "fielding" && (
+              <div className="lg:col-span-3">
+                <PlayerFieldingTab playerKey={bio?.playerName ?? profileName} />
               </div>
             )}
 

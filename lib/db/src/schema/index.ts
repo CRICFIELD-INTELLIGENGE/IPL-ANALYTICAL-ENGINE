@@ -454,6 +454,188 @@ export const partnershipStatsTable = sqliteTable("partnership_stats", {
 });
 
 // ============================================================================
+// FIELDING INTELLIGENCE WAREHOUSE TABLES
+// ============================================================================
+
+export const fieldingEventsTable = sqliteTable("fielding_events", {
+  eventId: integer("event_id").primaryKey({ autoIncrement: true }),
+  matchId: text("match_id").references(() => matchesTable.matchId, { onDelete: "cascade" }).notNull(),
+  inningsId: integer("innings_id").references(() => inningsTable.inningsId, { onDelete: "cascade" }).notNull(),
+  deliveryId: integer("delivery_id").references(() => deliveriesTable.deliveryId, { onDelete: "cascade" }).notNull(),
+  seasonId: text("season_id").notNull(),
+  fieldingTeamId: integer("fielding_team_id").references(() => teamsTable.teamId),
+  battingTeamId: integer("batting_team_id").references(() => teamsTable.teamId),
+  fielderId: integer("fielder_id").references(() => playersTable.playerId),
+  fielderNameRaw: text("fielder_name_raw"),
+  batterId: integer("batter_id").references(() => playersTable.playerId),
+  bowlerId: integer("bowler_id").references(() => playersTable.playerId),
+  overNum: integer("over_num").notNull(),
+  ballNum: integer("ball_num").notNull(),
+  phase: text("phase").notNull(), // 'powerplay' | 'middle' | 'death'
+  pressureState: text("pressure_state").default("Standard").notNull(),
+  primaryCategory: text("primary_category").notNull(), // Catching, Ground fielding, Throwing, Run-outs, Wicketkeeping, Boundary fielding, Fielding coordination, Pressure fielding
+  subClassification: text("sub_classification").notNull(), // dropped_catch, successful_catch, misfield, fumble, boundary_save, clean_stop, direct_hit, inaccurate_throw, overthrow, relay_error, successful_run_out, clear_missed_chance, possible_missed_chance, keeper_catch, stumping, missed_stumping, handling_error, drop_resulting_in_six, collision, communication_error, failed_relay, pressure_save, pressure_error
+  tagsJson: text("tags_json", { mode: "json" }).notNull(), // string[] multi-tag taxonomy without double counting
+  outcome: text("outcome").notNull(), // 'success' | 'error' | 'neutral'
+  isError: integer("is_error", { mode: "boolean" }).default(false).notNull(),
+  isSave: integer("is_save", { mode: "boolean" }).default(false).notNull(),
+  directRunCost: integer("direct_run_cost"), // NULL when unknown, never 0
+  directRunsSaved: integer("direct_runs_saved"), // NULL when unknown
+  fieldingPosition: text("fielding_position"),
+  sourceRef: text("source_ref").notNull(), // 'cricsheet_dismissal' | 'commentary_nlp' | 'cricsheet+commentary'
+  commentaryExcerpt: text("commentary_excerpt"),
+  verificationStatus: text("verification_status").default("commentary_derived").notNull(), // 'verified_dismissal' | 'commentary_derived' | 'benchmark_only'
+  confidence: real("confidence").default(0.75).notNull(),
+}, (t) => [
+  index("idx_fe_match_innings").on(t.matchId, t.inningsId),
+  index("idx_fe_team_season").on(t.fieldingTeamId, t.seasonId),
+  index("idx_fe_fielder_season").on(t.fielderId, t.seasonId),
+  index("idx_fe_delivery").on(t.deliveryId),
+]);
+
+export const fieldingOpportunitiesTable = sqliteTable("fielding_opportunities", {
+  opportunityId: integer("opportunity_id").primaryKey({ autoIncrement: true }),
+  eventId: integer("event_id").references(() => fieldingEventsTable.eventId, { onDelete: "cascade" }),
+  matchId: text("match_id").references(() => matchesTable.matchId, { onDelete: "cascade" }).notNull(),
+  deliveryId: integer("delivery_id").references(() => deliveriesTable.deliveryId, { onDelete: "cascade" }).notNull(),
+  seasonId: text("season_id").notNull(),
+  fieldingTeamId: integer("fielding_team_id").references(() => teamsTable.teamId),
+  fielderId: integer("fielder_id").references(() => playersTable.playerId),
+  opportunityType: text("opportunity_type").notNull(), // 'catch' | 'run_out' | 'stumping' | 'boundary_save' | 'ground_stop'
+  converted: integer("converted", { mode: "boolean" }).notNull(),
+  difficultyScore: real("difficulty_score"), // NULL unless verified tracking/position data exists
+  expectedConversionProb: real("expected_conversion_prob"), // p_i when modeled, else NULL
+  sourceRef: text("source_ref").notNull(),
+}, (t) => [
+  index("idx_fo_team_season").on(t.fieldingTeamId, t.seasonId),
+  index("idx_fo_fielder").on(t.fielderId),
+]);
+
+export const fieldingEventParticipantsTable = sqliteTable("fielding_event_participants", {
+  participantId: integer("participant_id").primaryKey({ autoIncrement: true }),
+  eventId: integer("event_id").references(() => fieldingEventsTable.eventId, { onDelete: "cascade" }).notNull(),
+  playerId: integer("player_id").references(() => playersTable.playerId),
+  playerNameRaw: text("player_name_raw"),
+  roleInEvent: text("role_in_event").notNull(), // 'primary_fielder' | 'relay_fielder' | 'keeper' | 'thrower' | 'collector'
+  sequenceOrder: integer("sequence_order").default(1).notNull(),
+}, (t) => [
+  index("idx_fep_event").on(t.eventId),
+  index("idx_fep_player").on(t.playerId),
+]);
+
+export const fieldingPlayerSeasonTable = sqliteTable("fielding_player_season", {
+  playerId: integer("player_id").references(() => playersTable.playerId, { onDelete: "cascade" }).notNull(),
+  seasonId: text("season_id").notNull(),
+  teamId: integer("team_id").references(() => teamsTable.teamId, { onDelete: "cascade" }).notNull(),
+  matches: integer("matches").default(0).notNull(),
+  catches: integer("catches").default(0).notNull(),
+  droppedCatches: integer("dropped_catches").default(0).notNull(),
+  runOuts: integer("run_outs").default(0).notNull(),
+  missedRunOuts: integer("missed_run_outs").default(0).notNull(),
+  stumpings: integer("stumpings").default(0).notNull(),
+  missedStumpings: integer("missed_stumpings").default(0).notNull(),
+  keeperErrors: integer("keeper_errors").default(0).notNull(),
+  groundSaves: integer("ground_saves").default(0).notNull(),
+  boundarySaves: integer("boundary_saves").default(0).notNull(),
+  misfields: integer("misfields").default(0).notNull(),
+  throwingErrors: integer("throwing_errors").default(0).notNull(),
+  directHits: integer("direct_hits").default(0).notNull(),
+  pressureSaves: integer("pressure_saves").default(0).notNull(),
+  pressureErrors: integer("pressure_errors").default(0).notNull(),
+  directRunsSaved: integer("direct_runs_saved"), // NULL if none quantified
+  directRunsConceded: integer("direct_runs_conceded"), // NULL if none quantified
+  fraaDirect: real("fraa_direct"), // NULL when insufficient data
+  cae: real("cae"), // Catches Above Expected, NULL when difficulty not available
+  primaryPosition: text("primary_position"),
+}, (t) => [
+  primaryKey({ columns: [t.playerId, t.seasonId, t.teamId] }),
+]);
+
+export const fieldingTeamSeasonTable = sqliteTable("fielding_team_season", {
+  teamId: integer("team_id").references(() => teamsTable.teamId, { onDelete: "cascade" }).notNull(),
+  seasonId: text("season_id").notNull(),
+  matches: integer("matches").default(0).notNull(),
+  legalBalls: integer("legal_balls").default(0).notNull(),
+  registeredErrors: integer("registered_errors").default(0).notNull(),
+  errorsPer100Balls: real("errors_per_100_balls").default(0.0).notNull(),
+  directExtraRuns: integer("direct_extra_runs").default(0).notNull(),
+  directRunsSaved: integer("direct_runs_saved").default(0).notNull(),
+  catches: integer("catches").default(0).notNull(),
+  droppedCatches: integer("dropped_catches").default(0).notNull(),
+  runOuts: integer("run_outs").default(0).notNull(),
+  clearMissedRunOuts: integer("clear_missed_run_outs").default(0).notNull(),
+  possibleMissedRunOuts: integer("possible_missed_run_outs").default(0).notNull(),
+  stumpings: integer("stumpings").default(0).notNull(),
+  missedStumpings: integer("missed_stumpings").default(0).notNull(),
+  keeperErrors: integer("keeper_errors").default(0).notNull(),
+  groundMisfields: integer("ground_misfields").default(0).notNull(),
+  throwRelayErrors: integer("throw_relay_errors").default(0).notNull(),
+  boundarySaves: integer("boundary_saves").default(0).notNull(),
+  dropsResultingInSix: integer("drops_resulting_in_six").default(0).notNull(),
+  pressureSaves: integer("pressure_saves").default(0).notNull(),
+  pressureErrors: integer("pressure_errors").default(0).notNull(),
+  phaseErrorsJson: text("phase_errors_json", { mode: "json" }).notNull(), // { powerplay: number, middle: number, death: number }
+  coveragePct: real("coverage_pct").default(0.0).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.teamId, t.seasonId] }),
+]);
+
+export const fieldingCoverageTable = sqliteTable("fielding_coverage", {
+  matchId: text("match_id").primaryKey().references(() => matchesTable.matchId, { onDelete: "cascade" }),
+  seasonId: text("season_id").notNull(),
+  totalDeliveries: integer("total_deliveries").default(0).notNull(),
+  commentaryDeliveries: integer("commentary_deliveries").default(0).notNull(),
+  coveragePct: real("coverage_pct").default(0.0).notNull(),
+  hasCricsheetDismissals: integer("has_cricsheet_dismissals", { mode: "boolean" }).default(true).notNull(),
+  sourceQuality: text("source_quality").default("commentary_partial").notNull(), // 'commentary_high' | 'commentary_partial' | 'cricsheet_only'
+});
+
+export const fieldingBenchmarksTable = sqliteTable("fielding_benchmarks", {
+  benchmarkId: integer("benchmark_id").primaryKey({ autoIncrement: true }),
+  teamCode: text("team_code").notNull(),
+  seasonId: text("season_id").notNull(),
+  source: text("source").notNull(), // e.g. 'Cricbuzz Fielding Report', 'Infographic Benchmark'
+  registeredErrors: integer("registered_errors"),
+  errorsPer100Balls: real("errors_per_100_balls"),
+  directExtraRuns: integer("direct_extra_runs"),
+  droppedCatches: integer("dropped_catches"),
+  clearMissedRunOuts: integer("clear_missed_run_outs"),
+  groundMisfields: integer("ground_misfields"),
+  throwRelayErrors: integer("throw_relay_errors"),
+  keeperHandlingErrors: integer("keeper_handling_errors"),
+  notes: text("notes"),
+}, (t) => [
+  unique("unique_fielding_benchmark").on(t.teamCode, t.seasonId, t.source),
+]);
+
+export const fieldingImpactModelsTable = sqliteTable("fielding_impact_models", {
+  impactId: integer("impact_id").primaryKey({ autoIncrement: true }),
+  eventId: integer("event_id").references(() => fieldingEventsTable.eventId, { onDelete: "cascade" }).notNull(),
+  matchId: text("match_id").references(() => matchesTable.matchId, { onDelete: "cascade" }).notNull(),
+  deliveryId: integer("delivery_id").notNull(),
+  seasonId: text("season_id").notNull(),
+  batterId: integer("batter_id").references(() => playersTable.playerId),
+  fielderId: integer("fielder_id").references(() => playersTable.playerId),
+  fieldingTeamId: integer("fielding_team_id").references(() => teamsTable.teamId),
+  batterScoreWhenDropped: integer("batter_score_when_dropped"),
+  subsequentRuns: integer("subsequent_runs"),
+  subsequentBoundaries: integer("subsequent_boundaries"),
+  partnershipImpact: integer("partnership_impact"),
+  expectedWicketValue: real("expected_wicket_value"),
+  winProbAfterDrop: real("win_prob_after_drop"),
+  winProbIfCaught: real("win_prob_if_caught"),
+  counterfactualWpDiff: real("counterfactual_wp_diff"),
+  estimatedCatchProb: real("estimated_catch_prob"),
+  difficultyAdjustedCost: real("difficulty_adjusted_cost"),
+  fraaDirect: real("fraa_direct"),
+  modelVersion: text("model_version").default("v1.0-counterfactual").notNull(),
+}, (t) => [
+  index("idx_fim_event").on(t.eventId),
+  index("idx_fim_match").on(t.matchId),
+  index("idx_fim_season").on(t.seasonId),
+]);
+
+// ============================================================================
 // MIGRATION SCHEMAS FOR INSERT VALIDATION
 // ============================================================================
 

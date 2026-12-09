@@ -2,23 +2,31 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight, BarChart3, BookOpen, Brain, Download, Info, Printer, Swords } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
+import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
+import { CaptaincySection, PlaybookSection, UtilizationSection } from "./tactical-extra-sections";
+import { ImpactPlayerSection } from "./impact-player-section";
+import { FieldingIntelligenceSection } from "./fielding-intelligence-section";
 
-type SubTab = "season" | "batting" | "bowling" | "counterstrategy" | "brain" | "gaps";
+type SubTab = "season" | "batting" | "bowling" | "fielding" | "utilization" | "opposition" | "captaincy" | "impact" | "brain" | "playbook";
 
-export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: TabProps) {
+export default function TacticalTab({ team, official, setUrl, intelData, tacticalDna }: TabProps) {
   const [sub, setSub] = useState<SubTab>("season");
   const [win, setWin] = useState<"2026" | "2025_2026" | "2008_2026">("2026");
   const [matchIdx, setMatchIdx] = useState(0);
+  const [selectedOpp, setSelectedOpp] = useState<string>("");
 
   const dna = tacticalDna;
   const wData = dna?.windows[win] ?? dna?.windows["2025_2026"] ?? dna?.windows["2008_2026"];
-  const depWin = win === "2008_2026" ? "2025_2026" : win;
-  const depData = dna?.deployment[depWin] ?? dna?.deployment["2025_2026"];
+  const depData = dna?.deployment[win] ?? dna?.deployment["2025_2026"];
+  const csData = dna?.counterstrategyByWindow?.[win] ?? dna?.counterstrategy;
   const timeline = dna?.matchTimeline2026 ?? [];
   const selectedMatch = timeline[matchIdx] ?? timeline[0];
   const intel = intelData?.team;
+  const activePlayers = official?.players.filter(isActive) ?? [];
+  const oppList = csData?.oppositionMatrix ?? [];
+  const activeOpp = oppList.find((o) => o.opponent === selectedOpp) ?? oppList[0];
 
   const exportDossier = () => {
     const payload = { team, season: 2027, window: win, tacticalDna: wData, deployment: depData, departureImpact: dna?.departureImpact ?? [], matchTimeline2026: timeline, strategy: intel };
@@ -65,27 +73,31 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Tactical Intelligence sections">
             {(
               [
-                ["season", "Season Review & Timeline"],
-                ["batting", "Batting Scoring Lab"],
-                ["bowling", "Bowling Over Lab"],
-                ["counterstrategy", "Counterstrategy & BCEI"],
+                ["season", "Season Review"],
+                ["batting", "Batting Intelligence"],
+                ["bowling", "Bowling Intelligence"],
+                ["fielding", "Fielding Intelligence"],
+                ["utilization", "Player Utilization"],
+                ["opposition", "Opposition Analysis"],
+                ["captaincy", "Captaincy & Tactics"],
+                ["impact", "Impact Player Intelligence"],
                 ["brain", "Franchise Brain Map"],
-                ["gaps", "Departure & Gap Diagnosis"],
+                ["playbook", "2027 Tactical Playbook"],
               ] as const
-            ).map(([id, label]) => (
+            ).map(([id, label], idx) => (
               <button
                 key={id}
                 type="button"
                 role="tab"
                 aria-selected={sub === id}
                 onClick={() => setSub(id)}
-                className={`rounded-md border px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                   sub === id
                     ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white"
                     : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"
                 }`}
               >
-                {label}
+                {idx + 1}. {label}
               </button>
             ))}
           </div>
@@ -280,7 +292,7 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
 
           {depData && (
             <section className={panel} aria-label="Batting deployment table">
-              <Title>Batter Deployment &amp; Phase Strike Rates ({depWin === "2026" ? "2026" : "2025–2026"})</Title>
+              <Title>Batter Deployment &amp; Phase Strike Rates ({win.replace("_", "–")})</Title>
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -366,7 +378,7 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
 
           {depData && (
             <section className={panel} aria-label="Bowling over-utilization heatmap">
-              <Title>Bowler Over-Utilization Heatmap ({depWin === "2026" ? "2026" : "2025–2026"})</Title>
+              <Title>Bowler Over-Utilization Heatmap ({win.replace("_", "–")})</Title>
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -417,12 +429,100 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
         </div>
       )}
 
-      {/* SUB-TAB 4: Counterstrategy & BCEI */}
-      {sub === "counterstrategy" && dna.counterstrategy && (
+      {/* SUB-TAB 4: Fielding Intelligence */}
+      {sub === "fielding" && <FieldingIntelligenceSection team={team} win={win} />}
+
+      {/* SUB-TAB 5: Player Utilization */}
+      {sub === "utilization" && (
+        <UtilizationSection
+          team={team}
+          win={win}
+          wData={wData}
+          depData={depData}
+          timeline={timeline}
+          dna={dna}
+          intel={intel}
+          activePlayers={activePlayers}
+          setUrl={setUrl}
+        />
+      )}
+
+      {/* SUB-TAB 5: Opposition Analysis & Counterstrategy */}
+      {sub === "opposition" && csData && (
         <div className="space-y-4">
+          {csData.partnerships.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 text-xs">
+                <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                  Best Partnership We Are At ({win.replace("_", "–")})
+                </div>
+                <div className="mt-1 text-sm font-black text-white">
+                  Partnership focus · {csData.partnerships[0].pair}
+                </div>
+                <div className="mt-0.5 text-[11px] text-white/80">
+                  {csData.partnerships[0].runs} runs ({csData.partnerships[0].balls} balls) · RR {csData.partnerships[0].rr} · {csData.partnerships[0].bndPct}% boundaries
+                </div>
+              </div>
+              {(() => {
+                const danger = [...csData.partnerships].sort((a, b) => b.rr - a.rr)[0];
+                return (
+                  <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 text-xs">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-rose-300">
+                      Highest-Threat / Danger Tempo ({win.replace("_", "–")})
+                    </div>
+                    <div className="mt-1 text-sm font-black text-white">
+                      {danger.pair}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-white/80">
+                      Run Rate {danger.rr} RPO · {danger.bndPct}% boundary rate ({danger.runs} off {danger.balls} balls)
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+          {activeOpp && (
+            <section className={panel} aria-label="Opposition selector and counterstrategy">
+              <Title right={<Link href={`/ai-analyst/opposition-map?team=${team}&opp=${activeOpp.opponent}`} className={btnHi}><Swords className="h-3 w-3" /> Deep Dive vs {activeOpp.opponent}</Link>}>
+                Opposition Selector &amp; Counterstrategy Blueprint
+              </Title>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {oppList.map((o) => (
+                  <button
+                    key={o.opponent}
+                    type="button"
+                    onClick={() => setSelectedOpp(o.opponent)}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] font-bold ${
+                      activeOpp.opponent === o.opponent
+                        ? "border-[var(--team-accent)] bg-[var(--team-accent)]/20 text-white"
+                        : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"
+                    }`}
+                  >
+                    vs {o.opponent} ({o.risk})
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3 text-xs">
+                <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Batting Matchup Focus</div>
+                  <p className="mt-1 text-white/90">{activeOpp.batMatchup}</p>
+                </div>
+                <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Bowling-Window Exploitation</div>
+                  <p className="mt-1 text-white/90">{activeOpp.bowlMatchup}</p>
+                </div>
+                <div className="rounded-lg border border-white/10 bg-black/25 p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--team-accent)] font-bold">Matchup Risk &amp; Venue Plan</div>
+                  <p className="mt-1 text-white/90">
+                    <b>{activeOpp.risk} Risk</b> · Prioritize early spin / death-pace matchups from BCEI pairs below.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
           <div className="grid gap-4 lg:grid-cols-2">
             <section className={panel} aria-label="Partnership scoring intelligence">
-              <Title>Top Batting Partnerships (2025–2026)</Title>
+              <Title>Top Batting Partnerships ({win.replace("_", "–")})</Title>
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -434,7 +534,7 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
-                    {dna.counterstrategy.partnerships.map((p) => (
+                    {csData.partnerships.map((p) => (
                       <tr key={p.pair}>
                         <td className="px-3 py-2 font-bold text-white">{p.pair}</td>
                         <td className="px-3 py-2 font-mono">{p.runs} ({p.balls})</td>
@@ -448,7 +548,7 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
             </section>
 
             <section className={panel} aria-label="Bowling combination effectiveness index">
-              <Title>Bowling Combination Effectiveness (BCEI · Alternating Overs)</Title>
+              <Title>Bowling Combination Effectiveness (BCEI · {win.replace("_", "–")})</Title>
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -461,7 +561,7 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
-                    {dna.counterstrategy.bowlingPairs.map((bp) => (
+                    {csData.bowlingPairs.map((bp) => (
                       <tr key={bp.pair}>
                         <td className="px-3 py-2 font-bold text-white">{bp.pair}</td>
                         <td className="px-3 py-2 font-mono">{bp.overs}</td>
@@ -481,7 +581,7 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
               2027 Projected Opposition Matrix ({team} vs 9 Rivals)
             </Title>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {dna.counterstrategy.oppositionMatrix.map((o) => (
+              {csData.oppositionMatrix.map((o) => (
                 <div key={o.opponent} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <Link href={`/squad-hq/${o.opponent}?tab=overview`} className="font-black text-white hover:underline">vs {o.opponent}</Link>
@@ -498,21 +598,41 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
         </div>
       )}
 
-      {/* SUB-TAB 5: Franchise Brain Map */}
+      {/* SUB-TAB 6: Captaincy & Tactics */}
+      {sub === "captaincy" && (
+        <CaptaincySection
+          team={team}
+          win={win}
+          wData={wData}
+          depData={depData}
+          timeline={timeline}
+          dna={dna}
+          intel={intel}
+          activePlayers={activePlayers}
+          setUrl={setUrl}
+        />
+      )}
+
+      {/* SUB-TAB 7: Impact Player Intelligence */}
+      {sub === "impact" && (
+        <ImpactPlayerSection team={team} intel={intel} setUrl={setUrl} />
+      )}
+
+      {/* SUB-TAB 7: Franchise Brain Map */}
       {sub === "brain" && dna.brainMap && (
         <section className={panel} aria-label="Franchise Brain Map">
-          <Title right={<Link href={`/dugout/${team}`} className={btnHi}><BookOpen className="h-3 w-3" /> Full History in Team Dugout</Link>}>
+          <Title right={<Link href={`/dugout/${team}`} className={btnHi}><BookOpen className="h-3 w-3" /> Historical Evolution in Team Dugout</Link>}>
             <span className="inline-flex items-center gap-1.5">
               <Brain className="h-4 w-4 text-[var(--team-accent)]" />
               Franchise Brain Map · {dna.brainMap.archetype}
             </span>
           </Title>
           <p className="mt-2 text-xs text-white/80">{dna.brainMap.summary}</p>
-          <p className="mt-1 text-[11px] text-[var(--team-accent)]">Research hypothesis: {dna.brainMap.researchQuestion}</p>
+          <p className="mt-1 text-[11px] text-[var(--team-accent)]">Research thesis: {dna.brainMap.researchQuestion}</p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 text-xs">
             <div className="rounded-lg border border-white/10 bg-black/20 p-3">
-              <div className="text-[10px] text-white/55">2027 Retention Rate</div>
-              <div className="mt-1 text-xl font-black text-white">{dna.brainMap.retentionRatePct}%</div>
+              <div className="text-[10px] text-white/55">2027 Retention Pattern</div>
+              <div className="mt-1 text-xl font-black text-white">{dna.brainMap.retentionRatePct}% Retained</div>
             </div>
             <div className="rounded-lg border border-white/10 bg-black/20 p-3">
               <div className="text-[10px] text-white/55">Win % (All-Time → 2025–26)</div>
@@ -527,47 +647,37 @@ export default function TacticalTab({ team, setUrl, intelData, tacticalDna }: Ta
               <div className="mt-1 text-xl font-black text-amber-300">{dna.brainMap.deathBowlAllTime} → {dna.brainMap.deathBowlRecent}</div>
             </div>
           </div>
+          {intel && (
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs">
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Team-Building &amp; Coaching Philosophy</div>
+                <p className="mt-1 text-[#a7b9d1]">{intel.philosophy}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-black/20 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Recruitment &amp; Archetype Preferences</div>
+                <p className="mt-1 text-[#a7b9d1]">
+                  {intel.indianSlots} Indian &amp; {intel.overseasSlots} OS slots open · Priority archetypes:{" "}
+                  {intel.mandates.slice(0, 3).map((m) => m.role).join(", ")}.
+                </p>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
-      {/* SUB-TAB 6: Departure & Gap Diagnosis */}
-      {sub === "gaps" && (
-        <div className="space-y-4">
-          {dna.departureImpact.length > 0 && (
-            <section className={panel} aria-label="Departure workload impact">
-              <Title>2027 Departure Workload Impact (2025–2026 Team Share Lost)</Title>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {dna.departureImpact.map((d) => (
-                  <div key={d.player} className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs space-y-1">
-                    <Link href={`/players/${playerSlug(d.player)}`} className="font-bold text-white hover:underline block">{d.player}</Link>
-                    <div className="flex flex-wrap gap-2 text-[11px] text-white/70">
-                      {d.batRunSharePct > 0 && <span>Bat Runs: <b className="text-sky-300">{d.batRunSharePct}%</b></span>}
-                      {d.ppBowlSharePct > 0 && <span>PP Overs: <b className="text-[var(--team-accent)]">{d.ppBowlSharePct}%</b></span>}
-                      {d.midBowlSharePct > 0 && <span>Mid Overs: <b className="text-[var(--team-accent)]">{d.midBowlSharePct}%</b></span>}
-                      {d.deathBowlSharePct > 0 && <span>Death Overs: <b className="text-amber-300">{d.deathBowlSharePct}%</b></span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {intel && (
-            <section className={panel} aria-label="Evidence-backed tactical gap diagnosis">
-              <Title right={<button type="button" className={btnHi} onClick={() => setUrl({ tab: "recruitment" }, true)}>Go to Recruitment Strategy <ArrowRight className="h-3 w-3" /></button>}>
-                Tactical Gap Diagnosis &amp; Recruitment Rationale
-              </Title>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {intel.tacticalCoverage.map((c) => (
-                  <div key={c.department} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs">
-                    <span className="font-semibold text-white">{c.department}</span>
-                    <span className="text-white/65 text-right">{c.assessment}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+      {/* SUB-TAB 8: 2027 Tactical Playbook */}
+      {sub === "playbook" && (
+        <PlaybookSection
+          team={team}
+          win={win}
+          wData={wData}
+          depData={depData}
+          timeline={timeline}
+          dna={dna}
+          intel={intel}
+          activePlayers={activePlayers}
+          setUrl={setUrl}
+        />
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import { Scale } from "lucide-react";
 import { LeagueValuePanel } from "@/components/intelligence/intel-components";
 import { FeatureSaveButton } from "@/components/feature-save-button";
 import { PressureReliabilityPanel } from "@/components/pressure-reliability-panel";
+import { StatsFieldingPanel } from "@/components/fielding/fielding-widgets";
 import { BatterLensRankings } from "@/components/batter-lens-rankings";
 import { SelectPopover, SeasonPopover, type SeasonValue, type Option } from "@/components/stats-slicing/slicing-popover";
 import { MatchStatePopover, MATCH_STATE_FIELDS, type MatchState } from "@/components/stats-slicing/match-state";
@@ -66,6 +67,7 @@ const TABS = [
   { id: "teams", label: "Teams", Icon: Users },
   { id: "records", label: "Record Book", Icon: Trophy },
   { id: "head2head", label: "Head to Head", Icon: Crosshair },
+  { id: "fielding", label: "Fielding", Icon: Shield },
 ] as const;
 type Tab = typeof TABS[number]["id"] | "dimensional" | "stat-builder" | "scenario-intelligence" | "tactics" | "batter-lens";
 
@@ -2354,6 +2356,8 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
                 </div>
               )}
 
+              {activeTab === "fielding" && <StatsFieldingPanel />}
+
               {activeTab === "teams" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-fade-in">
                   {(filters.team !== "All Teams" || filters.season !== "All Seasons" || filters.opposition !== "All Opponents" || filters.venue !== "All Venues") && (
@@ -2747,7 +2751,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   );
   return mobilePresentation ? <MobileStatsPresentation
     filters={filters} setFilter={setFilter} seasons={seasons.data?.map(s => s.season) ?? []} teams={teamOptions}
-    activeTab={activeTab} setActiveTab={setActiveTab} search={searchQuery} setSearch={setSearchQuery}
+    activeTab={activeTab === "fielding" ? "teams" : activeTab} setActiveTab={(t) => setActiveTab(t)} search={searchQuery} setSearch={setSearchQuery}
     rows={activeTab === "bowlers" ? activeData.bowlers : activeData.batters}
     images={playerImages.data} getBio={getBioFor} getTeam={getPlayerTeam}
     displayName={name => displayPlayerName(name, displayNames)} filterControls={filterControls}
