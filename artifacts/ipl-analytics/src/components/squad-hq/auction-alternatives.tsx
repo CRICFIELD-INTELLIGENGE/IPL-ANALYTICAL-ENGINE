@@ -48,7 +48,30 @@ export function PrioritiesView({ data, onOpen }: { data: TeamBody; onOpen: (mand
           </tbody>
         </table>
       </div>
+      <TacticsList data={data} />
     </section>
+  );
+}
+
+const PLAY_TONE: Record<string, string> = { "go-early": "text-rose-300", "be-patient": "text-cyan-300", spread: "text-amber-300", "hard-to-fill": "text-orange-300", steady: "text-emerald-300" };
+/** How to play each open priority in the room, from the Auction Nexus simulation (the same data as the Nexus page). */
+function TacticsList({ data }: { data: TeamBody }) {
+  const open = data.plan.mandates.filter((m) => m.status === "open" && m.tactics);
+  if (!open.length) return null;
+  return (
+    <div className="mt-4">
+      <h4 className="text-[11px] font-bold uppercase tracking-wider text-white/70">How to play each priority</h4>
+      <p className="mt-0.5 text-[10px] text-white/50">From 10,000 simulated auctions in which every franchise weighs buying now against a later candidate and the rivals chasing the same profile. Shares are simulation outputs, not validated predictions.</p>
+      <ul className="mt-2 grid gap-2 md:grid-cols-2">
+        {open.map((m) => { const t = m.tactics!; return (
+          <li key={m.req.mandateId} className="rounded-lg border border-white/10 bg-black/20 p-2.5 text-xs">
+            <div className="flex items-center gap-2"><span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span><b className="text-white">{m.req.role}</b></div>
+            <div className={`mt-1 font-semibold ${PLAY_TONE[t.play] ?? ""}`}>{t.headline}</div>
+            <p className="mt-0.5 text-white/65">{t.detail}</p>
+            {t.fill && t.fill.by.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{t.fill.by.map((b) => <span key={b.id} className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-white/75">{b.name} · {b.set} · {Math.round(b.share * 100)}% · ~{cr(b.priceP50)}</span>)}</div>}
+          </li>); })}
+      </ul>
+    </div>
   );
 }
 

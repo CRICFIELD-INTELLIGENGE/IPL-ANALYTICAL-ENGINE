@@ -37,7 +37,9 @@ export const PRIMARY_CAP: Record<Strategy, number> = { balanced: 0.75, "premium-
 // The market estimate is the shared one (Auction Nexus, Scout Lab, valuation pages read the same).
 import { marketFor, type Market, type Widen } from "../auction-nexus/market";
 export type { Market };
-type NexusTeam = { team: Team; purseLakh: number; squad: number; overseas: number; slots: number; overseasSlots: number };
+type NexusTeam = { team: Team; purseLakh: number; squad: number; overseas: number; slots: number; overseasSlots: number; sim?: { mandateFill?: Record<string, Fill> } };
+/** How Auction Nexus filled one priority across its simulated auctions. */
+export interface Fill { filled: number; by: { id: number; name: string; set: string; setNo: number; share: number; priceP50: number }[] }
 type NexusPlayer = { id: number; sold: number; price: { p10: number | null; p50: number | null; p90: number | null } | null; buyers: { team: string; share: number }[]; bidders: number; war: number; order?: { earlyPrice: number | null; latePrice: number | null }; orderSensitivity: number | null };
 
 let nexusCache: { mtime: number; checked: number; version: string; teams: Map<Team, NexusTeam>; players: Map<number, NexusPlayer>; market: Map<number, Market> } | null = null;
@@ -150,7 +152,8 @@ export function available(st: State, srNo: number): boolean {
 // ---- franchise plan -------------------------------------------------------------------------------
 export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
 export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string }
-export interface MandatePlan { req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
+export interface Tactics { play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string; fill: Fill | null }
+export interface MandatePlan { tactics?: Tactics; req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
 
 /** Other franchises whose open mandates want this player (suitability ≥ 50). */
 function rivalsFor(st: State, srNo: number, except: Team) {
@@ -270,7 +273,7 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
       const ceil = floorToLadder(maximum * Math.max(0.6, Math.min(1, x.score / a.score)));
       x.maxBidLakh = ceil >= x.reserveLakh ? ceil : null;
     }
-    return { req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
+    return { tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
   const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);
   return {
@@ -284,6 +287,29 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     bought: ts.bought.map((b) => ({ ...b, name: c.bySr.get(b.srNo)!.displayName })),
     mandates,
   };
+}
+
+/**
+ * How to play one priority in the room, read off the Auction Nexus simulation (which already weighs waiting for a
+ * later candidate against rivals chasing the same profile) and the candidate list. Deterministic rules, each stated.
+ */
+export function tacticsFor(plans: Candidate[], credible: number, fill: Fill | null): Tactics {
+  const cr = (l: number) => `₹${(l / 100).toFixed(l % 100 ? 2 : 0)} Cr`;
+  const top = plans.filter((x) => x.score >= 50);
+  const first = top.length ? Math.min(...top.map((x) => x.setNo)) : null;
+  const inFirst = top.filter((x) => x.setNo === first);
+  const best = fill?.by[0] ?? null;
+  const a = top[0];
+  if (!fill || fill.filled < 0.6)
+    return { play: "hard-to-fill", fill, headline: `Hard to fill: open after ${Math.round((1 - (fill?.filled ?? 0)) * 100)}% of simulated auctions`, detail: a ? `${credible <= 4 ? `Only ${credible} credible fit${credible === 1 ? "" : "s"}` : `${credible} fits, but rivals with the same need take most of them`}. Bid firmly for ${a.name} (${a.set}) rather than waiting, or widen the profile.` : "No credible fit on the list: widen the profile or plan a trade." };
+  const later = fill.by.filter((x) => first != null && x.setNo > first).reduce((t, x) => t + x.share, 0), early = fill.by.filter((x) => x.setNo === first).reduce((t, x) => t + x.share, 0);
+  if (best && first != null && best.setNo > first && later > early)
+    return { play: "be-patient", fill, headline: `Be patient: likeliest buy is ${best.name} in ${best.set}`, detail: `The first fits called (${inFirst.slice(0, 3).map((x) => x.name).join(", ")}) are often taken by rivals or cost more; in the simulation this priority is filled more often in later sets, most commonly by ${best.name} at about ${cr(best.priceP50)}. Keep budget for that set.` };
+  if (a && a.rivals.length >= 3 && credible <= 3)
+    return { play: "go-early", fill, headline: `Go early and firm on ${a.name}`, detail: `${a.rivals.length} rival franchises want this profile and only ${credible} credible fits exist. Waiting risks losing all of them; bid up to the max on Plan A.` };
+  if (inFirst.length >= 3)
+    return { play: "spread", fill, headline: `Plenty of supply in ${inFirst[0].set}: don't chase the first name`, detail: `${inFirst.length} fits are called in ${inFirst[0].set} (${inFirst.slice(0, 4).map((x) => x.name).join(", ")}). Let rivals pay up for the first and bid on the one they leave.` };
+  return { play: "steady", fill, headline: best ? `Likeliest buy: ${best.name} (${best.set})` : "Steady market", detail: best ? `Filled in ${Math.round(fill.filled * 100)}% of simulated auctions; ${best.name} at about ${cr(best.priceP50)} is the most common outcome.` : "" };
 }
 
 // ---- demand matrix & sets -------------------------------------------------------------------------

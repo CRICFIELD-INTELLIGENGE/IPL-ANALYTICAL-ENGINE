@@ -145,3 +145,13 @@ test("strategy caps the priority budget and alternatives never list unavailable 
     }
   }
 });
+
+test("priority tactics follow the simulated fills", async () => {
+  const { tacticsFor } = await import("../src/services/auction-plan/plan");
+  const cand = (name: string, setNo: number, rivals = 0) => ({ name, set: `S${setNo}`, setNo, score: 80, rivals: Array(rivals).fill({ team: "DC", priority: "P0", mandateId: "x" }) }) as never;
+  const fill = (by: [string, number, number][], filled = 0.95) => ({ filled, by: by.map(([name, setNo, share], i) => ({ id: i, name, set: `S${setNo}`, setNo, share, priceP50: 200 })) });
+  assert.equal(tacticsFor([cand("A", 1), cand("B", 3)], 2, fill([["B", 3, 0.5], ["A", 1, 0.2]])).play, "be-patient");
+  assert.equal(tacticsFor([cand("A", 1), cand("B", 3)], 2, fill([["A", 1, 0.5]], 0.4)).play, "hard-to-fill");
+  assert.equal(tacticsFor([cand("A", 1, 4), cand("B", 2)], 2, fill([["A", 1, 0.6]])).play, "go-early");
+  assert.equal(tacticsFor([cand("A", 1), cand("B", 1), cand("C", 1)], 6, fill([["A", 1, 0.3]])).play, "spread");
+});

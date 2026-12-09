@@ -161,7 +161,7 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
   const n = runs.length;
   const idx = new Map(lots.map((l, i) => [l.id, i]));
   const P = lots.map(() => ({ sold: 0, prices: [] as number[], buyers: {} as Record<string, number>, bidders: 0, wars: 0, early: [] as number[], late: [] as number[], earlyN: 0, lateN: 0, accel: 0 }));
-  const T = Object.fromEntries(TEAMS.map((t) => [t, { spend: [] as number[], squad: [] as number[], buys: {} as Record<number, number>, groups: {} as Record<string, number> }]));
+  const T = Object.fromEntries(TEAMS.map((t) => [t, { spend: [] as number[], squad: [] as number[], buys: {} as Record<number, number>, groups: {} as Record<string, number>, fills: {} as Record<string, { n: number; by: Record<number, number[]> }> }]));
   const half = (k: number) => k < n / 2;
   const halfSold = [lots.map(() => 0), lots.map(() => 0)];
   runs.forEach((run, k) => {
@@ -175,6 +175,7 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
       if (s.round === "main") (early ? a.early : a.late).push(s.price);
       halfSold[half(k) ? 0 : 1][idx.get(s.id)!]++;
       const tt = T[s.team]; tt.buys[s.id] = (tt.buys[s.id] ?? 0) + 1;
+      if (s.mandate) { const f = (tt.fills[s.mandate] ??= { n: 0, by: {} }); f.n++; (f.by[s.id] ??= []).push(s.price); }
       const g = lots[idx.get(s.id)!].groups[0]; tt.groups[g] = (tt.groups[g] ?? 0) + 1;
     }
     for (const t of TEAMS) { const st = teams.find((x) => x.team === t)!; T[t].spend.push(st.purse - run.teams[t].purse); T[t].squad.push(run.teams[t].squad); }
@@ -210,6 +211,12 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
       squad: { p50: Math.round(q(x.squad, 0.5)), full: +(x.squad.filter((s) => s >= DEFAULT_CONFIG.maxSquad).length / n).toFixed(2) },
       targets: Object.entries(x.buys).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, c]) => ({ id: +id, share: +(c / n).toFixed(3) })),
       roleBuys: Object.fromEntries(Object.entries(x.groups).map(([g, c]) => [g, +(c / n).toFixed(2)])),
+      // How each Squad HQ priority gets filled: who, how often, at what price, and in which set.
+      mandateFill: Object.fromEntries((st.mandates ?? []).map((mid) => {
+        const f = x.fills[mid];
+        const by = f ? Object.entries(f.by).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([id, ps]) => { const l = lots[idx.get(+id)!]; return { id: +id, name: l.name, set: l.set, setNo: l.setNo, share: +(ps.length / n).toFixed(3), priceP50: Math.round(q(ps, 0.5)) }; }) : [];
+        return [mid, { filled: +((f?.n ?? 0) / n).toFixed(3), by }];
+      })),
     }];
   }));
   // Projected squads: real, internally consistent runs — the most typical one and the spend extremes.
