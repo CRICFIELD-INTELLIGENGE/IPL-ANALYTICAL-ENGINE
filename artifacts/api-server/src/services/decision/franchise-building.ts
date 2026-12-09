@@ -1,7 +1,7 @@
 // Tactical Playbook — how a franchise builds its squad (Franchise Brain Map): overseas vs Indian balance, experience vs
 // youth, auction behaviour and retention patterns, season by season against the league. From the season squads file
-// (acquisition and price per player) and player birth dates. Acquisition is recorded reliably from 2018, so the
-// patterns start there. Ages cover only players with a known birth date; the coverage is returned with each value.
+// (acquisition and price per player) and player birth dates. Seasons whose acquisition records are too patchy
+// are skipped (see MIN_ACQUISITION_COVERAGE). Ages cover only players with a known birth date; the coverage is returned with each value.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -9,8 +9,17 @@ import { getProjectRoot } from "./db";
 import { normalizeName } from "../player-bio-lookup";
 import { franchiseOrThrow, pct, r1 } from "./tactical-common";
 
-export const FIRST_SEASON = 2018;
-export const MEGA_AUCTIONS = [2018, 2022, 2025];
+// A season is used only when at least this share of its squad rows record how the player was acquired
+// (2014 and 2018 onward today; 2008–13 and 2015–17 are too patchy and would skew the percentages).
+export const MIN_ACQUISITION_COVERAGE = 0.8;
+export const MEGA_AUCTIONS = [2014, 2018, 2022, 2025];
+const coverage = (rows: SquadRow[][]) => { const all = rows.flat(); return all.length ? all.filter((p) => p.acquisition).length / all.length : 0; };
+/** "2014, 2018–2026" */
+export function seasonRanges(seasons: number[]) {
+  const out: string[] = [];
+  for (let i = 0; i < seasons.length; i++) { let j = i; while (seasons[j + 1] === seasons[j] + 1) j++; out.push(j > i ? `${seasons[i]}–${seasons[j]}` : String(seasons[i])); i = j; }
+  return out.join(", ");
+}
 
 interface SquadRow { name: string; cricsheetName?: string | null; country: string | null; role: string | null; acquisition: string | null; priceLakh: number | null; played?: boolean }
 type SquadFile = Record<string, Record<string, SquadRow[]>>;
@@ -79,7 +88,9 @@ export function franchiseBuilding(team: string) {
   const data = load();
   if (!data) return null;
   const { squads, birthYear } = data;
-  const seasons = Object.keys(squads).map(Number).filter((s) => s >= FIRST_SEASON).sort((a, b) => a - b);
+  const all = Object.keys(squads).map(Number).sort((a, b) => a - b);
+  const seasons = all.filter((s) => coverage(Object.values(squads[String(s)])) >= MIN_ACQUISITION_COVERAGE);
+  const skipped = all.filter((s) => !seasons.includes(s));
   const ours: Line[] = [], league = new Map<number, Line[]>();
   for (const s of seasons) {
     for (const [name, rows] of Object.entries(squads[String(s)])) {
@@ -93,7 +104,9 @@ export function franchiseBuilding(team: string) {
     const use = ours.filter((l) => !onlySeasons || onlySeasons.includes(l.season));
     return { ours: avg(use.map((l) => l[k]).filter((x): x is number => x !== null)), league: avg(use.map((l) => leagueMean(l.season, k)).filter((x): x is number => x !== null)) };
   };
-  const megas = MEGA_AUCTIONS.filter((y) => seasons.includes(y));
+  // 2014 lists auction buys but leaves the retained players unlabelled, so only seasons that mark retentions count here.
+  const marksRetained = (y: number) => Object.values(squads[String(y)]).flat().some((p) => p.acquisition === "retained");
+  const megas = MEGA_AUCTIONS.filter((y) => seasons.includes(y) && marksRetained(y));
   const roleTotals: Record<string, number> = {};
   for (const l of ours) for (const [k, v] of Object.entries(l.spendByRolePct)) roleTotals[k] = (roleTotals[k] ?? 0) + (v ?? 0);
   const favouriteRole = Object.entries(roleTotals).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -109,10 +122,11 @@ export function franchiseBuilding(team: string) {
   ].filter((x): x is string => !!x);
 
   return {
-    window: `${seasons[0]}–${seasons.at(-1)}`,
+    window: seasonRanges(seasons),
+    skippedSeasons: skipped,
     readings,
     summary: { overseasSpendPct: ov, averageAge: age, top3SpendPct: conc, retainedAtMegaAuction: ret, under25Pct: young, favouriteRole },
-    seasons: ours.map((l) => ({ ...l, league: { overseasPct: leagueMean(l.season, "overseasPct"), overseasSpendPct: leagueMean(l.season, "overseasSpendPct"), averageAge: leagueMean(l.season, "averageAge"), retained: leagueMean(l.season, "retained"), top3SpendPct: leagueMean(l.season, "top3SpendPct") } })),
+    seasons: ours.map((l) => ({ ...l, retained: marksRetained(l.season) ? l.retained : null, league: { overseasPct: leagueMean(l.season, "overseasPct"), overseasSpendPct: leagueMean(l.season, "overseasSpendPct"), averageAge: leagueMean(l.season, "averageAge"), retained: leagueMean(l.season, "retained"), top3SpendPct: leagueMean(l.season, "top3SpendPct") } })),
     megaAuctions: megas.map((y) => { const l = ours.find((x) => x.season === y); return { season: y, retained: l?.retainedPlayers ?? [], bought: l?.bought ?? 0, spendCr: l?.auctionSpendCr ?? null, topBuys: l?.topBuys ?? [] }; }),
   };
 }

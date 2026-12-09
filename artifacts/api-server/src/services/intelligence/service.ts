@@ -456,6 +456,11 @@ export function squadStrength2027(team: Team, buys: string[], without: string[] 
     modelVersion: s.version, dataCutoff: s.dataCutoff, units: "runs above replacement per match (best XII)",
     team, before, after, delta: round(after.strength - before.strength),
     xii: best.xii.map((p) => ({ name: p.name, rar: round(p.rar), overseas: p.overseas, evidence: p.evidence })),
+    // Resilience: the best XII rebuilt without each of the six most valuable players, from the same squad.
+    resilience: [...best.xii].sort((x, y) => y.rar - x.rar).slice(0, 6).map((p) => {
+      const w = bestSide(squad.filter((x) => x.id !== p.id));
+      return w.feasible ? { name: p.name, without: round(w.strength), loss: round(after.strength - w.strength), gaps: w.gaps, note: null } : { name: p.name, without: null, loss: null, gaps: w.gaps, note: w.message };
+    }),
     added, unknown, unratedRetained: base.unrated,
     league: leagueRetained.rows.map((x) => ({ ...(x.team === team ? after : x), retainedStrength: x.strength })).sort((a, b) => b.strength - a.strength),
     caveat: FIT_CAVEAT,

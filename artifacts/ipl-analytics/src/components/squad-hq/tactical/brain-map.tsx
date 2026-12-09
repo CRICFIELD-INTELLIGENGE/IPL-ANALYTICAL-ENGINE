@@ -91,6 +91,7 @@ function Building({ b }: { b: FranchiseBuilding }) {
   return (
     <section className={panel} aria-label="How the squad is built">
       <Title>How the squad is built · {b.window}</Title>
+      {!!b.skippedSeasons?.length && <p className="mt-1 text-[10px] text-white/45">Left out: {b.skippedSeasons.join(", ")}. Too few squad records say how players were signed in those seasons, so their percentages would mislead.</p>}
       <ul className="mt-2 space-y-1 text-[12px] text-white/85">{b.readings.map((r) => <li key={r}>• {r}</li>)}</ul>
       <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-5">
         {tiles.map(([label, v, unit]) => (
@@ -106,7 +107,7 @@ function Building({ b }: { b: FranchiseBuilding }) {
         {[...b.seasons].reverse().map((x) => (
           <tr key={x.season}>
             <td className={`${cell} font-bold text-white`}>{x.season}</td>
-            <td className={`${cell} font-mono`}>{x.retained}</td>
+            <td className={`${cell} font-mono`} title={x.retained == null ? "Not recorded for this season" : undefined}>{fmt(x.retained)}</td>
             <td className={`${cell} font-mono`}>{x.bought}</td>
             <td className={`${cell} font-mono`}>₹{x.auctionSpendCr} Cr</td>
             <td className={`${cell} font-mono`}>{fmt(x.overseasSpendPct, "%")}</td>
