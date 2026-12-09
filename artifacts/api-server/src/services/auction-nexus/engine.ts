@@ -97,15 +97,17 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       const fit = l.fit[t];
       const md = mandateFit(t, l);
       const roleNeed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
-      // Stated assumption: slots held for open mandates go only to mandate fits while candidates remain. A player who
-      // fills a role gap may take a held slot, but never the last one. (Blocking role gaps too left Ben Stokes unbid.)
-      if (!md && !(roleNeed && cfg.maxSquad - s.squad > 1)) { let held = 0; for (const id of s.open) if ((left.get(id) ?? 0) > 0) held++; if (cfg.maxSquad - s.squad <= held) return 0; }
+      // Squad HQ priorities drive tendencies: slots held for open mandates go only to mandate fits while candidates
+      // remain. Anyone else is bid on only with a slot no priority is holding (PR #24 let role gaps take held slots,
+      // which sent CSK after Shai Hope and Ben Stokes, neither a fit for any CSK priority).
+      if (!md) { let held = 0; for (const id of s.open) if ((left.get(id) ?? 0) > 0) held++; if (cfg.maxSquad - s.squad <= held) return 0; }
       const needed = !!md || roleNeed;
       const needTotal = Object.values(s.need).reduce((a, b) => a + Math.max(0, b), 0);
       const spare = cfg.maxSquad - s.squad > needTotal; // slots beyond the role gaps: best-available depth
       const belowMin = s.squad < cfg.minSquad;
       if (!needed && !fit?.enters && !spare && !belowMin && !accelerated) return 0;
-      let m = needed ? 1 : 0.6;
+      // A role gap outside the priorities is worth less to the team than a priority fit.
+      let m = md ? 1 : roleNeed ? 0.8 : 0.6;
       if (fit?.enters) m *= 1.3;
       if (md) m *= 1 + MANDATE_PULL * md.w;
       // Alternatives: how many comparable players are still to come in this player's role.

@@ -7,6 +7,8 @@ import { getRegistry, compactRow, dossier, registryPath } from "../src/services/
 import { marketFor, editorialFor } from "../src/services/auction-nexus/market";
 import { marketOf } from "../src/services/auction-plan/plan";
 import { scoutCtx } from "../src/services/scout-lab/service";
+import intelJson from "../data/retention/franchise-intelligence-2027.json";
+import { parseMandate, suitability } from "../src/services/auction-plan/requirement";
 
 const reg = getRegistry()!;
 const nexus = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "nexus.json"), "utf8")) as { players: { id: number; sold: number; price: { p10: number; p50: number | null; p90: number } | null }[] };
@@ -46,4 +48,16 @@ test("no published price range tops the IPL auction record, and every range brac
     assert.ok(p.price.p90 <= Math.max(RECORD_HAMMER_LAKH, p.price.p50), `${p.name} p90 ${p.price.p90}`);
     assert.ok(p.price.p10 <= p.price.p50 && p.price.p50 <= p.price.p90, p.name);
   }
+});
+
+test("each team's most-bought Nexus players are fits for its Squad HQ priorities", () => {
+  const n = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "nexus.json"), "utf8")) as { players: { id: number; name: string; buyers: { team: string; share: number }[] }[] };
+  let top = 0, fits = 0;
+  for (const t of (intelJson as unknown as { teams: { team: string; mandates: never[] }[] }).teams) {
+    const reqs = t.mandates.map((m) => parseMandate(m, t.team));
+    const ids = new Set(reg.players.filter((p) => reqs.some((q) => (suitability(p, q)?.score ?? 0) >= 50)).map((p) => p.listSrNo));
+    const buys = n.players.map((p) => ({ p, s: p.buyers.find((b) => b.team === t.team)?.share ?? 0 })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 8);
+    top += buys.length; fits += buys.filter((x) => ids.has(x.p.id)).length;
+  }
+  assert.ok(fits / top >= 0.95, `${fits}/${top} top buys are priority fits`);
 });

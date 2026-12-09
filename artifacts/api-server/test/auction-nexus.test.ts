@@ -86,10 +86,11 @@ test("a team holds its last slot for an open mandate and spends it on the mandat
   }
 });
 
-test("a player who fills a role gap may take a held slot when it is not the team's last", () => {
-  // CSK has two slots and two open mandates; lot 1 fits no mandate but fills CSK's batter gap.
+test("held slots stay with Squad HQ priorities: a role-gap player outside them gets no bid", () => {
+  // CSK has two slots and two open mandates; lot 1 fits neither but fills CSK's batter gap.
   const lots: Lot[] = [lot(1, 1, 30, 300, ["batter"]), { ...lot(2, 2, 30, 300, ["spin", "bowler"]), mandate: { CSK: [{ id: "CSK-1", w: 1 }, { id: "CSK-2", w: 1 }] } }];
   const start: TeamStart[] = TEAMS.map((t) => ({ team: t, purse: 5000, squad: t === "CSK" ? 23 : 25, overseas: 0, need: { batter: 1 }, mandates: t === "CSK" ? ["CSK-1", "CSK-2"] : [] }));
   const res = runOnce(lots, start, { ...cfg, accelerated: false }, rng(3));
-  assert.equal(res.sales.find((s) => s.id === 1)!.team, "CSK");
+  assert.equal(res.sales.find((s) => s.id === 1)!.team, null);
+  assert.equal(res.sales.find((s) => s.id === 2)!.team, "CSK");
 });
