@@ -34,12 +34,16 @@ export function getScoutDbPath(): string {
 }
 
 export function getGlobalDb(): DatabaseSync | null {
-  if (db || dbError) return db;
+  if (db) return db;
   const fp = getScoutDbPath();
+  // A missing file is not cached: on Vercel the file is still loading when another route first asks for it,
+  // and caching that left a warm instance answering 503 for its whole life.
   if (!fs.existsSync(fp)) {
     dbError = `global.db not found at ${fp}`;
     return null;
   }
+  if (dbError && !dbError.startsWith("global.db not found")) return null;
+  dbError = null;
   try {
     db = new DatabaseSync(fp, { readOnly: true });
     db.exec("PRAGMA query_only = ON; PRAGMA temp_store = MEMORY;");
