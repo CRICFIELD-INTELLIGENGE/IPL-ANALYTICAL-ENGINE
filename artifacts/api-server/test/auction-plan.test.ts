@@ -196,3 +196,14 @@ test("why this player: every open priority is explained, only with players on it
   }
   function reg() { return getRegistry()!; }
 });
+
+test("batters are assessed for their best batting slot only", () => {
+  const reg = getRegistry()!;
+  const by = (n: string) => reg.players.find((p) => p.displayName === n)!;
+  const role = (r: string, os = "IND") => parseMandate({ id: "T", role: r, nationality: os, priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "LSG");
+  const az = by("Mohammed Azharuddeen"); // 8 of 8 innings at No. 1-3
+  assert.ok(suitability(az, role("Indian starting XI middle-order batter"))!.score < 50);
+  assert.ok(suitability(az, role("Indian aggressive opener"))!.score >= 50);
+  assert.equal(parseMandate({ id: "T", role: "Overseas middle-order power hitter", nationality: "OS", priority: "P0", deployment: "", gapType: "" } as Parameters<typeof parseMandate>[0], "RR").bat, "middle");
+  assert.ok(suitability(by("Shimron Hetmyer"), role("Overseas middle-order power hitter", "OS"))!.score >= 50);
+});

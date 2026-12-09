@@ -50,7 +50,7 @@ export function parseMandate(m: Mandate, team: string): Requirement {
   const spin = /leg-spin/.test(r) ? "leg" : /wrist/.test(r) ? "wrist" : /off-spin/.test(r) ? "off" : null;
   const phase = /powerplay/.test(r) ? "pp" : /death/.test(r) ? "death" : /multi-phase|all-phase/.test(r) ? "multi" : null;
   const phaseFlexible = /death (or|\/) all-phase|death \/ multi-phase|preferred/.test(r);
-  const bat = /opener|opening/.test(r) ? "opener" : /finish|power hitter|lower-order/.test(r) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
+  const bat = /opener|opening/.test(r) ? "opener" : /finish|lower-order/.test(r) || (/power hitter/.test(r) && !/middle-order/.test(r)) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
   return {
     mandateId: m.id, team, priority: (["P0", "P1", "P2"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
     overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
@@ -114,6 +114,26 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
 
 const PHASE_ROW = { pp: "Overs 1-6", mid: "Overs 7-15", death: "Overs 16-20" } as const;
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+
+export type Slot = "top" | "middle" | "finisher";
+export const SLOT_LABEL: Record<Slot, string> = { top: "No. 1-3", middle: "No. 4-5", finisher: "No. 6-8" };
+export interface Slots { innings: number; best: Slot[]; also: Slot[]; counts: Record<Slot, number> }
+/** Where he actually bats (last 36 months): best slot(s) = within 80% of his most common one; also = 25%+ of innings. Null under 5 innings. */
+export function battingSlots(p: RegistryPlayer): Slots | null {
+  const b = p.role?.battingPositions;
+  if (!b || b.innings < 5) return null;
+  const counts: Record<Slot, number> = { top: b.top, middle: b.middle, finisher: b.finisher };
+  const max = Math.max(counts.top, counts.middle, counts.finisher);
+  const order: Slot[] = ["top", "middle", "finisher"];
+  const best = order.filter((k) => counts[k] > 0 && counts[k] >= 0.8 * max);
+  const also = order.filter((k) => !best.includes(k) && counts[k] >= 3 && counts[k] >= 0.25 * b.innings);
+  return { innings: b.innings, best, also, counts };
+}
+export const slotOf = (q: Requirement): Slot | null => (q.bat === "opener" || q.bat === "top" ? "top" : q.bat === "middle" ? "middle" : q.bat === "finisher" ? "finisher" : null);
+export function slotText(s: Slots): string {
+  const part = (k: Slot) => `${SLOT_LABEL[k]} (${s.counts[k]} of ${s.innings})`;
+  return `best at ${s.best.map(part).join(" and ")}${s.also.length ? `; can also bat ${s.also.map(part).join(", ")}` : ""}`;
+}
 
 /** The record figure a role is judged on, beside the league figure for the same overs. */
 export interface Metric { label: string; value: number; league: number | null; balls: number; lowerIsBetter: boolean; source: "record" | "audit" }
@@ -218,6 +238,12 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   // An all-rounder role needs a bowling record: batting alone must not fill it (below 50 = not a fit). Specialist
   // bowler roles keep the profile fallback, since recent domestic T20 is missing from the warehouse.
   if (q.discipline === "ar" && !bowled) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] };
+  // Batting roles: judge him for his best slot only. Batting elsewhere is shown, never scored as a fit.
+  const want = q.discipline !== "bowl" ? slotOf(q) : null, sl = want ? battingSlots(p) : null;
+  if (want && sl) {
+    if (!sl.best.includes(want)) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [`Bats ${slotText(sl)}: assessed for that slot, not ${SLOT_LABEL[want]}`, ...reasons] };
+    reasons.push(`Batting slot: ${slotText(sl)}`);
+  }
   // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
   if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
   if (!parts.length) return { score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] };

@@ -8,7 +8,7 @@ import path from "node:path";
 import { getRegistry, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { increment } from "../auction-nexus/engine";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
-import { parseMandate, suitability, keyMetrics, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
+import { parseMandate, suitability, keyMetrics, battingSlots, slotText, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -151,7 +151,7 @@ export function available(st: State, srNo: number): boolean {
 
 // ---- franchise plan -------------------------------------------------------------------------------
 export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
-export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[] }
+export interface Candidate { srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
 export interface Tactics { play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string; fill: Fill | null }
 export interface MandatePlan { why?: string[]; tactics?: Tactics; req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
 
@@ -218,7 +218,7 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
     const plans = ranked.slice(0, 5).map(([sr, s]): Candidate => {
       const p = c.bySr.get(sr)!, m = marketOf(p);
-      return { srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q) };
+      return { srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     });
     return { q, plans, credible: ranked.filter(([, s]) => s.score >= 50).length };
   });
@@ -308,6 +308,8 @@ export function whyFor(plans: Candidate[], purse: number, othersMinimum: number,
     const lg = have.find(([, m]) => m.league != null)?.[1].league;
     out.push(`${label}: ${have.map(([x, m]) => fmt(x, m)).join(", ")}${lg != null ? `; league ${lg}` : ""}.`);
   }
+  const sl = top.filter((x) => x.slots);
+  if (sl.length) out.push(`Batting slots: ${sl.map((x) => `${x.name} ${x.slots}`).join("; ")}.`);
   out.push(`${a.name} leads on fit for this role: ${top.map((x) => `${x.name} ${x.score}`).join(", ")}.`);
   for (const x of rest) {
     const save = a.market.p50 - x.market.p50, gap = a.score - x.score;
