@@ -220,12 +220,15 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
     }];
   }));
   // Projected squads: real, internally consistent runs — the most typical one and the spend extremes.
-  const typicality = runs.map((run) => run.sales.reduce((acc, s) => acc + (s.team ? Math.log((P[idx.get(s.id)!].buyers[s.team] ?? 1) / n) : Math.log(Math.max(1e-3, 1 - P[idx.get(s.id)!].sold / n))), 0));
+  // Typical = likely buyers AND prices near each player's median, so one run's extreme price draws are not shown as typical.
+  const med = P.map((a) => (a.prices.length ? q(a.prices, 0.5) : 0));
+  const typicality = runs.map((run) => run.sales.reduce((acc, s) => { const i = idx.get(s.id)!; return acc + (s.team ? Math.log((P[i].buyers[s.team] ?? 1) / n) - 2 * Math.abs(Math.log(s.price! / Math.max(1, med[i]))) : Math.log(Math.max(1e-3, 1 - P[i].sold / n))); }, 0));
   const total = runs.map((run) => TEAMS.reduce((a, t) => a + (teams.find((s) => s.team === t)!.purse - run.teams[t].purse), 0));
   const order = total.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
   const pick = (i: number, label: string) => ({ label, run: i, totalSpend: Math.round(total[i]), teams: Object.fromEntries(TEAMS.map((t) => [t, { purseLeft: runs[i].teams[t].purse, squad: runs[i].teams[t].squad, buys: runs[i].sales.filter((s) => s.team === t).map((s) => ({ id: s.id, price: s.price! })) }])) });
-  const typical = typicality.indexOf(Math.max(...typicality));
-  const scenarios = n ? [pick(typical, "Most typical"), pick(order[Math.floor(0.1 * (n - 1))][1], "Low spend"), pick(order[Math.floor(0.9 * (n - 1))][1], "High spend")] : [];
+  // Each scenario is the most typical run within its spend band (5% of runs around the median / 10th / 90th percentile).
+  const band = (pct: number) => { const c = Math.floor(pct * (n - 1)), w = Math.max(1, Math.floor(0.025 * n)); let best = order[c][1]; for (let k = Math.max(0, c - w); k <= Math.min(n - 1, c + w); k++) { const i = order[k][1]; if (typicality[i] > typicality[best]) best = i; } return best; };
+  const scenarios = n ? [pick(band(0.5), "Most typical"), pick(band(0.1), "Low spend"), pick(band(0.9), "High spend")] : [];
   return {
     runs: { requested: cfg.runs, valid: n, invalid: cfg.runs - n, invalidSamples: invalid.slice(0, 5), ms, convergence: { maxSaleRateDrift: +drift.toFixed(3), maxStdError: +Math.max(...players.map((p) => Math.sqrt(p.sold * (1 - p.sold) / Math.max(1, n)))).toFixed(3) } },
     players: withHeat, teams: teamOut, scenarios,

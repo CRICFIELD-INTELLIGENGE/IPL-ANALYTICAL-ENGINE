@@ -124,7 +124,7 @@ test("playing specialism follows a clear T20 record, otherwise the official cate
   assert.equal(playingSpecialism(by("Ajay Mandal")), "ALL-ROUNDER");
   assert.equal(playingSpecialism(by("Jason Smith")), "BATTER");
   const changed = reg.players.filter((p) => playingSpecialism(p) !== p.specialism).map((p) => p.displayName).sort();
-  assert.deepEqual(changed, ["Ajay Mandal", "Jason Smith", "M Hemanth Reddy"]);
+  assert.deepEqual(changed, ["Ajay Mandal", "Deepak Hooda", "Jason Smith", "M Hemanth Reddy", "Nehal Wadhera", "Sanvir Singh"]);
 });
 
 test("strategy caps the priority budget and alternatives never list unavailable players", async () => {
@@ -154,4 +154,19 @@ test("priority tactics follow the simulated fills", async () => {
   assert.equal(tacticsFor([cand("A", 1), cand("B", 3)], 2, fill([["A", 1, 0.5]], 0.4)).play, "hard-to-fill");
   assert.equal(tacticsFor([cand("A", 1, 4), cand("B", 2)], 2, fill([["A", 1, 0.6]])).play, "go-early");
   assert.equal(tacticsFor([cand("A", 1), cand("B", 1), cand("C", 1)], 6, fill([["A", 1, 0.3]])).play, "spread");
+});
+
+test("an all-rounder role needs a bowling record: batting evidence alone never makes a spin all-rounder fit", () => {
+  const reg = getRegistry()!;
+  const all = reg.players.filter((p) => !p.overseas);
+  const q = { team: "SRH", overseas: false, discipline: "ar", bowl: "spin", spin: "leg", bat: "middle", phase: null } as Parameters<typeof suitability>[1];
+  for (const p of all) {
+    const s = suitability(p, q);
+    if (!s || s.score < 50) continue;
+    const balls = (p.role?.phases ?? []).reduce((a, x) => a + (x.bowling?.balls ?? 0), 0);
+    const audit = (p.external?.season1 as { bowling?: { balls: number } } | null)?.bowling?.balls ?? 0;
+    assert.ok(balls >= 48 || audit >= 120, `${p.displayName} scored ${s.score} for a leg-spin AR role with ${balls} balls bowled`);
+  }
+  const w = reg.players.find((p) => p.displayName === "Nehal Wadhera");
+  if (w) assert.ok((suitability(w, q)?.score ?? 0) < 50);
 });
