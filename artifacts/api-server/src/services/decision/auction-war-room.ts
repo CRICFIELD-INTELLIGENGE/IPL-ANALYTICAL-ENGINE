@@ -30,6 +30,7 @@ import { squadProfile } from "./squad-dna";
 import { franchiseOf, getFranchiseRefs, resolveFranchise } from "./stats-engine";
 import { getSnapshot, playerByWarehouseId, retentionEnvelope, valueAssessment } from "../intelligence/service";
 import { pickFor } from "../retention/service";
+import { marketFor, type Market } from "../auction-nexus/market";
 
 export type AuctionView = "backtest" | "live";
 export type Signal = "BUY" | "HOLD" | "AVOID" | "SCOUT";
@@ -310,6 +311,8 @@ export interface AuctionRow {
   maxBid: number | null; // lakh
   /** Live board only: 80% range of the shared auction model, and its performance-versus-price rank gap. */
   marketRange?: { low: number; high: number } | null;
+  /** Listed players: share of simulated auctions in which he is sold (Auction Nexus). */
+  soldChance?: number | null;
   valueGap?: number | null;
   verdict?: string | null;
   retentionPick?: { index: number; category: string } | null;
@@ -323,7 +326,7 @@ export interface AuctionRow {
 }
 
 type RegistryFit = { team: string; runsPerMatch: number; entersBestSide: boolean; replaces: string[] };
-type Listing = { srNo: number; set: string; reserveLakh: number; releasedBy: string | null; fit: RegistryFit[] };
+type Listing = { srNo: number; set: string; reserveLakh: number; releasedBy: string | null; fit: RegistryFit[]; market: Market };
 
 /** Official 2027 list entries with a confirmed IPL identity, by warehouse id. Fit is measured against each team's 2027 retained core. */
 function auctionListing(): { byId: Map<number, Listing>; listed: number } {
@@ -333,7 +336,7 @@ function auctionListing(): { byId: Map<number, Listing>; listed: number } {
     const cs = p.identity?.status === "matched" ? p.identity.cricsheetId : null;
     const id = cs ? byCs.get(cs) : undefined;
     const fit = p.fit?.teams ?? [];
-    if (id !== undefined) byId.set(id, { srNo: p.listSrNo, set: p.setCode, reserveLakh: p.reservePriceLakh, releasedBy: p.team2026 ?? null, fit });
+    if (id !== undefined) byId.set(id, { srNo: p.listSrNo, set: p.setCode, reserveLakh: p.reservePriceLakh, releasedBy: p.team2026 ?? null, fit, market: marketFor(p) });
   }
   return { byId, listed: reg?.players.length ?? 0 };
 }
@@ -675,6 +678,8 @@ export function auctionBoard(q: AuctionQuery): AuctionBoardResult {
       const tf = shortTeam ? l.fit.find((x) => x.team === shortTeam) : undefined;
       return [{
         ...liveRow(r, shortTeam), reserve: l.reserveLakh, contract: null, retentionPick: null,
+        // The shared auction-market estimate (Auction Nexus), so this page matches Strategy, Scout Lab and Nexus.
+        market: l.market.p50, marketRange: { low: l.market.p10, high: l.market.p90 }, soldChance: l.market.sold,
         listing: { srNo: l.srNo, set: l.set, releasedBy: l.releasedBy },
         ...(shortTeam ? { fit: tf ? { score: round(tf.runsPerMatch, 2), reasons: tf.entersBestSide && tf.replaces[0] ? [`Replaces ${tf.replaces[0]} in the 2027 best XII`] : tf.entersBestSide ? ["Enters the 2027 best XII"] : ["Would not make the 2027 best XII"] } : null } : {}),
       }];

@@ -1,0 +1,40 @@
+// Cross-page consistency: every auction surface shows one price range and one sale chance per player.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { getRegistry, compactRow, dossier, registryPath } from "../src/services/auction-2027/registry";
+import { marketFor, editorialFor } from "../src/services/auction-nexus/market";
+import { marketOf } from "../src/services/auction-plan/plan";
+import { scoutCtx } from "../src/services/scout-lab/service";
+
+const reg = getRegistry()!;
+const nexus = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "nexus.json"), "utf8")) as { players: { id: number; sold: number; price: { p10: number; p50: number | null; p90: number } | null }[] };
+const site = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "..", "..", "..", "ipl-analytics", "public", "data", "auction-nexus.json"), "utf8")) as typeof nexus;
+
+test("Nexus file, its static copy, Strategy, Scout Lab and the registry agree for every listed player", () => {
+  const c = scoutCtx()!;
+  const byId = new Map(nexus.players.map((p) => [p.id, p])), siteById = new Map(site.players.map((p) => [p.id, p]));
+  for (const p of reg.players) {
+    const m = marketFor(p), n = byId.get(p.listSrNo)!;
+    assert.deepEqual(marketOf(p), m, `${p.displayName}: Strategy market`);
+    assert.equal(m.sold, n.sold, `${p.displayName}: sale chance`);
+    if (n.price?.p50 != null) assert.deepEqual([m.p10, m.p50, m.p90], [n.price.p10, n.price.p50, n.price.p90], `${p.displayName}: Nexus range`);
+    assert.deepEqual(siteById.get(p.listSrNo)?.price, n.price, `${p.displayName}: static site copy`);
+    const row = compactRow(p);
+    assert.equal(row.soldLikelihood, m.sold, `${p.displayName}: registry sale chance`);
+    assert.equal(row.expectedLakh, m.source === "forecast" ? m.p50 : null, `${p.displayName}: registry price`);
+    assert.equal(c.price.get(p.listSrNo)!.lakh, m.p50, `${p.displayName}: Scout Lab price`);
+    assert.deepEqual(dossier(p.listSrNo)!.market, m, `${p.displayName}: dossier`);
+  }
+});
+
+test("editorial layer: labelled, attached only to players it names, never the price itself", () => {
+  const stokes = reg.players.find((p) => p.displayName === "Ben Stokes")!;
+  const e = editorialFor(stokes.displayName)!;
+  assert.deepEqual([e.expectedLowLakh, e.expectedHighLakh, e.upperLakh], [1000, 1600, 2000]);
+  assert.match(e.label, /unverified/);
+  assert.equal(marketFor(stokes).salaryCapLakh, 1800);
+  const named = new Set((JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "external", "market-buzz-2026-12-09", "estimates.json"), "utf8")) as { players: [string][] }).players.map((x) => x[0]));
+  for (const p of reg.players) assert.equal(marketFor(p).editorial !== null, named.has(p.displayName), p.displayName);
+});

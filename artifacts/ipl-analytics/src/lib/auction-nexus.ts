@@ -4,7 +4,7 @@ import { apiGet } from "./discovery-api";
 export type Quant = { p10: number; p50: number; p90: number; mean?: number };
 export interface NexusPlayer {
   id: number; name: string; set: string; setNo: number; reserve: number; overseas: boolean; country: string | null; role: string; capped: string; age: number | null;
-  groups: string[]; valueSource: "model" | "history"; prior: { median: number; sigma: number };
+  groups: string[]; valueSource: "model" | "history" | "editorial"; prior: { median: number; sigma: number };
   fit: Record<string, { rpm: number; enters: boolean }>;
   sold: number; unsold: number; price: Quant | null; buyers: { team: string; share: number }[]; bidders: number; war: number; accelerated: number;
   order: { earlyPrice: number | null; latePrice: number | null; earlySold: number | null; lateSold: number | null };

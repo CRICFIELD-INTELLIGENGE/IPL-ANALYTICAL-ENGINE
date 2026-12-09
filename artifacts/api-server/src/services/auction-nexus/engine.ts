@@ -96,9 +96,11 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (maxBid < l.reserve) return 0;
       const fit = l.fit[t];
       const md = mandateFit(t, l);
-      // Stated assumption: slots held for open mandates are spent only on mandate fits while candidates remain.
-      if (!md) { let held = 0; for (const id of s.open) if ((left.get(id) ?? 0) > 0) held++; if (cfg.maxSquad - s.squad <= held) return 0; }
-      const needed = !!md || l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      const roleNeed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      // Stated assumption: slots held for open mandates go only to mandate fits while candidates remain. A player who
+      // fills a role gap may take a held slot, but never the last one. (Blocking role gaps too left Ben Stokes unbid.)
+      if (!md && !(roleNeed && cfg.maxSquad - s.squad > 1)) { let held = 0; for (const id of s.open) if ((left.get(id) ?? 0) > 0) held++; if (cfg.maxSquad - s.squad <= held) return 0; }
+      const needed = !!md || roleNeed;
       const needTotal = Object.values(s.need).reduce((a, b) => a + Math.max(0, b), 0);
       const spare = cfg.maxSquad - s.squad > needTotal; // slots beyond the role gaps: best-available depth
       const belowMin = s.squad < cfg.minSquad;
