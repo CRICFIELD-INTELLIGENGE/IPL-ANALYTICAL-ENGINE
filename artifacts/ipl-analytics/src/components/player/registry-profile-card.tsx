@@ -6,7 +6,8 @@ import { GlassCard } from "@/components/glass-card";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { fetchDossier, lakhLabel, type Dossier } from "@/lib/auction-2027-registry";
 import officialList2027 from "@/data/auction-2027-official-list.json";
-import { playerSlug } from "@/lib/aggregates";
+import { playerSlug, type SquadPlayer, type SquadsBySeason } from "@/lib/aggregates";
+import { NoIndex } from "@/pages/not-found";
 
 type ListEntry = { listSrNo: number; name: string };
 const LIST = (officialList2027 as { players: ListEntry[] }).players;
@@ -103,6 +104,51 @@ export function RegistryProfileCard({ listSrNo }: { listSrNo: number }) {
           <p className="text-[11px] text-white/45">Ball-by-ball splits appear here once he has an IPL record.</p>
         </GlassCard>
       )}
+    </div>
+  );
+}
+
+/** Every squad entry (season, franchise) whose slug matches, oldest first. */
+export function squadEntriesForSlug(squads: SquadsBySeason | undefined, slug: string): { season: string; team: string; p: SquadPlayer }[] {
+  if (!squads) return [];
+  const s = slug.toLowerCase(), out: { season: string; team: string; p: SquadPlayer }[] = [];
+  for (const [season, teams] of Object.entries(squads))
+    for (const [team, list] of Object.entries(teams))
+      for (const p of list) if (playerSlug(p.cricsheetName ?? p.name) === s || playerSlug(p.name) === s) out.push({ season, team, p });
+  return out.sort((a, b) => a.season.localeCompare(b.season));
+}
+
+/** Squad member with no IPL profile: the squad record only. Thin by nature, so the page is kept out of search (noindex). */
+export function SquadProfileCard({ entries }: { entries: { season: string; team: string; p: SquadPlayer }[] }) {
+  const last = entries[entries.length - 1].p;
+  const played = entries.some((e) => e.p.played);
+  return (
+    <div className="max-w-3xl mx-auto w-full px-4 py-8 space-y-4">
+      <NoIndex />
+      <GlassCard className="p-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <PlayerAvatar name={last.name} className="w-20 h-20" />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black text-white">{last.name}</h1>
+            <div className="text-sm text-white/70">{[last.role, last.country].filter(Boolean).join(" · ") || "Role not listed"}</div>
+          </div>
+          <span className="ml-auto rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+            {played ? "IPL profile being built" : "Yet to debut in IPL"}
+          </span>
+        </div>
+      </GlassCard>
+      <GlassCard className="p-5 space-y-2">
+        <h2 className="text-sm font-black uppercase tracking-widest text-white/80">IPL squads</h2>
+        {entries.map(({ season, team, p }) => (
+          <div key={`${season}-${team}`} className="flex flex-wrap justify-between gap-2 rounded-lg bg-white/[0.03] border border-white/10 px-3 py-2 text-xs">
+            <span className="font-bold text-white">{season} · {team}</span>
+            <span className="text-white/65">
+              {p.acquisition ? (p.acquisition === "retained" ? "Retained" : "Bought at auction") : "Joined"}{p.priceDisplay ? ` · ${p.priceDisplay}` : ""} · {p.played ? "played" : "did not play"}
+            </span>
+          </div>
+        ))}
+        <p className="text-[11px] text-white/45">Ball-by-ball splits appear here once his IPL matches are in our data.</p>
+      </GlassCard>
     </div>
   );
 }

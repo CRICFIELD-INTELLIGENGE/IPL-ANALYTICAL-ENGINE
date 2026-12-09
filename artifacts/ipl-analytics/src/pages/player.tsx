@@ -42,7 +42,7 @@ import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName 
 import { BatterLens } from "@/components/batter-lens";
 import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
 import { NoIndex } from "@/pages/not-found";
-import { RegistryProfileCard, registryNumberForSlug } from "@/components/player/registry-profile-card";
+import { RegistryProfileCard, registryNumberForSlug, SquadProfileCard, squadEntriesForSlug } from "@/components/player/registry-profile-card";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
   usePlayerSeasonStats, useSquadsBySeason, usePlayerDisplayNames, useCaptains, usePlayerLatestTeams,
@@ -816,6 +816,10 @@ export default function PlayerProfilePage() {
     // Not an IPL player but linked with his Cricsheet id (Pressure Lab, other leagues): open the cross-league profile.
     const cs = new URLSearchParams(window.location.search).get("cs");
     if (cs && /^[0-9a-f]{8}$/i.test(cs)) return <Redirect replace to={`/pressurelab/player/${cs}`} />;
+    // A squad member with no IPL profile (never played, or a debut not yet in our bios): his squad record, kept out of search.
+    const squadEntries = params?.slug ? squadEntriesForSlug(squadsBySeason.data, params.slug) : [];
+    if (squadEntries.length) return <Layout><SquadProfileCard entries={squadEntries} /></Layout>;
+    if (params?.slug && squadsBySeason.isLoading) return <Layout><div className="min-h-[70vh]" /></Layout>;
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
