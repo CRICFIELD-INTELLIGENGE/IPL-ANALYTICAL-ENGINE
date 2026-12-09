@@ -9,3 +9,13 @@ export async function fetchEditorialCms<T>(query: string): Promise<T> {
   if (!res.ok) throw new Error(`Editorial CMS request failed: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
+
+/** Every row of a list query: the CMS returns at most 1,000 rows per request, so page through it by id. */
+export async function fetchEditorialCmsAll<T>(query: string, pageSize = 1000): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await fetchEditorialCms<T[]>(`${query}&order=id&limit=${pageSize}&offset=${offset}`);
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
