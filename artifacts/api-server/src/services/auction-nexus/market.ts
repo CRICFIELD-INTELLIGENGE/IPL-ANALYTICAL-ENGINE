@@ -30,10 +30,24 @@ export interface Market {
   editorial: Editorial | null;
 }
 
-/** Stretches a simulated 80% range by the replay factor and caps it at the biggest spendable purse. */
-export function calibrate(p50: number, p10: number | null, p90: number | null, reserve: number, widen: number, capLakh: number) {
+/**
+ * Per-tail multipliers for the simulated 80% range (p10 ÷ low, p90 × high), fitted on the 2026 replay (backtest-2026.json).
+ * The top end has its own multiplier for players the simulation prices under CHEAP_BELOW_LAKH.
+ */
+export type Widen = { low: number; high: number; highCheap: number };
+export const CHEAP_BELOW_LAKH = 200;
+/**
+ * Highest hammer price in IPL auction history (Rishabh Pant, 2025: data/player-auctions.json). A range above it would
+ * say a record sale is routine; no 2026 price was above it, so the cap leaves the replay's coverage unchanged.
+ * Raise it if a sale ever beats the record.
+ */
+export const RECORD_HAMMER_LAKH = 2700;
+/** Moves each end of a simulated 80% range out by its replay multiplier; the top is capped at the biggest spendable purse and the auction record. */
+export function calibrate(p50: number, p10: number | null, p90: number | null, reserve: number, widen: Widen, capLakh: number) {
   const lo = p10 ?? reserve, hi = p90 ?? p50 * 2;
-  return { p10: Math.max(reserve, Math.round(p50 * (lo / p50) ** widen)), p50, p90: Math.min(capLakh, Math.round(p50 * (hi / p50) ** widen)) };
+  const top = Math.min(capLakh, Math.max(RECORD_HAMMER_LAKH, p50));
+  const up = p50 < CHEAP_BELOW_LAKH ? widen.highCheap : widen.high;
+  return { p10: Math.max(reserve, Math.min(p50, Math.round(lo / widen.low))), p50, p90: Math.min(top, Math.max(p50, Math.round(hi * up))) };
 }
 /** Nobody can bid more than the biggest purse left after keeping the minimum for the rest of the squad. */
 export const purseCap = (teams: { purseLakh: number; slots: number }[]) => Math.max(...teams.map((t) => t.purseLakh - MIN_BID * Math.max(0, t.slots - 1)));

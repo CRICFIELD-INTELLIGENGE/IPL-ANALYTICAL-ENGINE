@@ -7,6 +7,7 @@ import { registryPath } from "../auction-2027/registry";
 import { cellLogs, fitCells, history, q } from "./build";
 import { DEFAULT_CONFIG, TEAMS, type Lot, type TeamCode, type TeamStart } from "./engine";
 import { simulate } from "./build";
+import { CHEAP_BELOW_LAKH } from "./market";
 
 const TEAM: Record<string, TeamCode> = {
   "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR", "Lucknow Super Giants": "LSG",
@@ -77,11 +78,22 @@ export function replay2026(runs = 2000, seed = 2026) {
     reserveMaeLakh: Math.round(priced.reduce((s, x) => s + Math.abs(x.reserve - x.a.price!), 0) / priced.length),
     coverage80: +(priced.filter((x) => x.a.price! >= x.p!.p10 && x.a.price! <= x.p!.p90).length / priced.length).toFixed(2),
   };
-  // Range widening: smallest log-scale stretch of the simulated 10–90 range that would have held 80% of 2026 prices.
-  // Fit on 2026 alone and applied to 2027, so it is a calibration, not an out-of-sample result.
-  const covered = (k: number) => priced.filter((x) => { const m = x.p!.p50; return x.a.price! >= m * (x.p!.p10 / m) ** k && x.a.price! <= m * (x.p!.p90 / m) ** k; }).length / priced.length;
-  let widen = 1; while (covered(widen) < 0.8 && widen < 3) widen = +(widen + 0.05).toFixed(2);
-  const range = { widen, coverageBefore: price.coverage80, coverageAfter: +covered(widen).toFixed(2) };
+  // Range widening, one multiplier per tail: the smallest factor that moves each end of the simulated 10–90 range far
+  // enough out to leave at most 10% of 2026 prices beyond it (p10 ÷ low, p90 × high). The top end is fitted separately
+  // for players the simulation prices under ₹2 Cr: in 2026 nearly all misses were cheap lots that went big (two at
+  // ₹14.2 Cr from a ₹1 Cr top end), and one shared factor stretched the stars' ranges to the record. Fit on 2026 alone
+  // and applied to 2027: a calibration, not an out-of-sample result.
+  const cheap = (x: (typeof priced)[number]) => x.p!.p50 < CHEAP_BELOW_LAKH;
+  const share = (xs: typeof priced, f: (x: (typeof priced)[number]) => boolean) => (xs.length ? xs.filter(f).length / xs.length : 0);
+  const fit = (miss: (k: number) => number) => { let k = 1; while (miss(k) > 0.1 && k < 5) k = +(k + 0.05).toFixed(2); return k; };
+  const cheapLots = priced.filter(cheap), dearLots = priced.filter((x) => !cheap(x));
+  const widenLow = fit((k) => share(priced, (x) => x.a.price! < x.p!.p10 / k));
+  const widenHighCheap = fit((k) => share(cheapLots, (x) => x.a.price! > x.p!.p90 * k));
+  const widenHigh = fit((k) => share(dearLots, (x) => x.a.price! > x.p!.p90 * k));
+  const missBelow = share(priced, (x) => x.a.price! < x.p!.p10 / widenLow);
+  const missAbove = share(priced, (x) => x.a.price! > x.p!.p90 * (cheap(x) ? widenHighCheap : widenHigh));
+  const range = { widenLow, widenHigh, widenHighCheap, cheapBelowLakh: CHEAP_BELOW_LAKH, cheapLots: cheapLots.length, dearLots: dearLots.length,
+    coverageBefore: price.coverage80, coverageAfter: +(1 - missBelow - missAbove).toFixed(2), missBelow: +missBelow.toFixed(2), missAbove: +missAbove.toFixed(2) };
   // Buyer: most likely buyer vs always naming the team with the most open slots.
   const bought = actual.map((a, i) => ({ a, top: pred[i].buyers[0]?.team })).filter((x) => x.a.sold && x.a.team);
   const mostSlots = [...start.teams].sort((x, y) => y.slots - x.slots)[0].team;
@@ -94,7 +106,7 @@ export function replay2026(runs = 2000, seed = 2026) {
   const gates = {
     saleChance: sale.auc >= 0.6 && sale.brier < sale.baselineBrier,
     pricePoint: price.maeLakh < price.reserveMaeLakh,
-    priceRange: range.coverageAfter >= 0.8 && widen < 3, // published only after widening
+    priceRange: range.coverageAfter >= 0.8 && widenLow < 3 && widenHigh < 3, // published only after widening
     likelyBuyer: buyer.topBuyerHit > buyer.baselineHit,
     teamSpendRange: spendCover >= 7,
   };

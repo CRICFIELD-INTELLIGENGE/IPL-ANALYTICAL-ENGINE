@@ -27,6 +27,11 @@ function db(): DatabaseSync {
   return conn;
 }
 
+/** For public reads: read-only hosts (Vercel) have no platform database, which reads as no rows. Writes still throw. */
+function readDb(): DatabaseSync | null {
+  try { return db(); } catch { return null; }
+}
+
 /** Tests run against their own in-memory store. */
 export function useRetentionStore(store: PlatformStore | null) { override = store; }
 export const retentionDb = db;
@@ -46,7 +51,7 @@ export function getBallot(userId: string, season: number, team: string): Ballot 
   return r ? toBallot(r) : null;
 }
 export const userBallots = (userId: string): Ballot[] => (db().prepare("SELECT season,team,choices,created_at,updated_at FROM retention_ballots WHERE user_id=? ORDER BY updated_at DESC").all(userId) as unknown as BallotRow[]).map(toBallot);
-export const teamBallots = (season: number, team: string): Ballot[] => (db().prepare("SELECT season,team,choices,created_at,updated_at FROM retention_ballots WHERE season=? AND team=?").all(season, team) as unknown as BallotRow[]).map(toBallot);
+export const teamBallots = (season: number, team: string): Ballot[] => ((readDb()?.prepare("SELECT season,team,choices,created_at,updated_at FROM retention_ballots WHERE season=? AND team=?").all(season, team) ?? []) as unknown as BallotRow[]).map(toBallot);
 
 export interface EditorialNote { id: string; season: number; team: string; kind: "override" | "dilemma"; subject: string; payload: Record<string, string>; recordedAt: number }
 export function addEditorial(n: Omit<EditorialNote, "id" | "recordedAt">, now = Date.now()) {
@@ -56,9 +61,8 @@ export function addEditorial(n: Omit<EditorialNote, "id" | "recordedAt">, now = 
 }
 /** Latest note per subject. Earlier notes stay in the table as the audit trail. */
 export function editorialFor(season: number, team: string, kind: EditorialNote["kind"]): Map<string, EditorialNote> {
-  let conn: DatabaseSync;
-  // Read-only hosts (Vercel) have no platform database; editorial notes are an optional overlay, so show none.
-  try { conn = db(); } catch { return new Map(); }
+  const conn = readDb();
+  if (!conn) return new Map();
   const rows = conn.prepare("SELECT * FROM retention_editorial WHERE season=? AND team=? AND kind=? ORDER BY recorded_at, rowid").all(season, team, kind) as unknown as { id: string; season: number; team: string; kind: EditorialNote["kind"]; subject: string; payload: string; recorded_at: number }[];
   return new Map(rows.map((r) => [r.subject, { id: r.id, season: r.season, team: r.team, kind: r.kind, subject: r.subject, payload: JSON.parse(r.payload), recordedAt: r.recorded_at }]));
 }
@@ -71,6 +75,7 @@ export function insertFreeze(season: number, reason: string, modelVersion: strin
   return row;
 }
 export function listFreezes(season?: number): FreezeRow[] {
+  if (!readDb()) return [];
   const rows = (season ? db().prepare("SELECT id,season,frozen_at,reason,model_version,hash FROM retention_freezes WHERE season=? ORDER BY frozen_at DESC").all(season) : db().prepare("SELECT id,season,frozen_at,reason,model_version,hash FROM retention_freezes ORDER BY frozen_at DESC").all()) as unknown as { id: string; season: number; frozen_at: number; reason: string; model_version: string; hash: string }[];
   return rows.map((r) => ({ id: r.id, season: r.season, frozenAt: r.frozen_at, reason: r.reason, modelVersion: r.model_version, hash: r.hash }));
 }

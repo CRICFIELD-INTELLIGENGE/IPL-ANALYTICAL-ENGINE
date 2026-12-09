@@ -8,7 +8,8 @@ test("2026 replay scores every presented player and sets publish gates", () => {
   const r = replay2026(300, 1);
   assert.equal(r.sale.players, 156);
   assert.equal(r.price.players, 77);
-  assert.ok(r.range.widen >= 1 && r.range.coverageAfter >= r.range.coverageBefore);
+  assert.ok(r.range.widenLow >= 1 && r.range.widenHigh >= 1 && r.range.widenHighCheap >= 1 && r.range.coverageAfter >= r.range.coverageBefore);
+  assert.ok(r.range.missBelow <= 0.1 && r.range.missAbove <= 0.1, "each tail misses at most 10% of 2026 prices");
   for (const g of Object.values(r.gates)) assert.equal(typeof g, "boolean");
   assert.equal(r.spend.teams.length, 10);
 });

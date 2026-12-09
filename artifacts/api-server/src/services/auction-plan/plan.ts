@@ -35,7 +35,7 @@ export const PRIMARY_CAP: Record<Strategy, number> = { balanced: 0.75, "premium-
 
 // ---- inputs ---------------------------------------------------------------------------------------
 // The market estimate is the shared one (Auction Nexus, Scout Lab, valuation pages read the same).
-import { marketFor, type Market } from "../auction-nexus/market";
+import { marketFor, type Market, type Widen } from "../auction-nexus/market";
 export type { Market };
 type NexusTeam = { team: Team; purseLakh: number; squad: number; overseas: number; slots: number; overseasSlots: number };
 type NexusPlayer = { id: number; sold: number; price: { p10: number | null; p50: number | null; p90: number | null } | null; buyers: { team: string; share: number }[]; bidders: number; war: number; order?: { earlyPrice: number | null; latePrice: number | null }; orderSensitivity: number | null };
@@ -54,13 +54,13 @@ function nexus() {
 }
 // Publish gates from the 2026 replay (scripts/auction-nexus/build.ts). Missing file = nothing validated.
 export interface Gates { saleChance: boolean; pricePoint: boolean; priceRange: boolean; likelyBuyer: boolean; teamSpendRange: boolean }
-let gateCache: { mtime: number; gates: Gates; widen: number } | null = null;
+let gateCache: { mtime: number; gates: Gates; widen: Widen } | null = null;
 export function validation() {
   const fp = path.join(path.dirname(registryPath()), "backtest-2026.json");
   const mtime = fs.existsSync(fp) ? fs.statSync(fp).mtimeMs : 0;
   if (!gateCache || gateCache.mtime !== mtime) {
-    const raw = mtime ? (JSON.parse(fs.readFileSync(fp, "utf8")) as { gates: Gates; range: { widen: number } }) : null;
-    gateCache = { mtime, gates: raw?.gates ?? { saleChance: false, pricePoint: false, priceRange: false, likelyBuyer: false, teamSpendRange: false }, widen: raw?.range.widen ?? 1 };
+    const raw = mtime ? (JSON.parse(fs.readFileSync(fp, "utf8")) as { gates: Gates; range: { widenLow?: number; widenHigh?: number; widenHighCheap?: number } }) : null;
+    gateCache = { mtime, gates: raw?.gates ?? { saleChance: false, pricePoint: false, priceRange: false, likelyBuyer: false, teamSpendRange: false }, widen: { low: raw?.range.widenLow ?? 1, high: raw?.range.widenHigh ?? 1, highCheap: raw?.range.widenHighCheap ?? raw?.range.widenHigh ?? 1 } };
   }
   return gateCache;
 }
