@@ -217,11 +217,7 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
 
           {depData && (
             <section className={panel} aria-label="Batting deployment table">
-<<<<<<< HEAD
-              <Title>Batter Deployment &amp; Phase Strike Rates ({win.replace("_", "–")})</Title>
-=======
               <Title>Batter Deployment &amp; Phase Strike Rates ({winLabel})</Title>
->>>>>>> origin/main
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
@@ -334,11 +330,7 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
 
           {depData && (
             <section className={panel} aria-label="Bowling over-utilization heatmap">
-<<<<<<< HEAD
-              <Title>Bowler Over-Utilization Heatmap ({win.replace("_", "–")})</Title>
-=======
               <Title>Bowling rotation: who bowls which over ({winLabel})</Title>
->>>>>>> origin/main
               <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
