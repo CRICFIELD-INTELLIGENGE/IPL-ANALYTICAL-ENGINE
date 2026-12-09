@@ -235,7 +235,7 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
         </section>
 
         <section className={`${panel} lg:col-span-7`} aria-label="Individual Impact Player IPV rankings">
-          <Title right={<Link href={`/pressure-lab?team=${team}`} className={btn}><Flame className="h-3 w-3 text-amber-300" /> Pressure Lab</Link>}>
+          <Title right={<Link href={`/pressurelab?team=${team}`} className={btn}><Flame className="h-3 w-3 text-amber-300" /> Pressure Lab</Link>}>
             Individual Impact Player Effectiveness &amp; IPV ({rl})
           </Title>
           <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">

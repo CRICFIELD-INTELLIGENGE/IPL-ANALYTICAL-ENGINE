@@ -2,6 +2,7 @@ import { readLedger } from "../services/retention/ledger";
 import { buildOfficialRoom, officialRelease } from "../services/retention/official";
 import franchiseIntelligenceJson from "../../data/retention/franchise-intelligence-2027.json";
 import tacticalDnaJson from "../../data/retention/tactical-dna-2027.json";
+import seasonDnaJson from "../../data/retention/player-season-dna.json";
 import digitalTwinJson from "../../data/retention/auction-digital-twin-2027.json";
 import impactPlayerJson from "../../data/retention/impact-player-2027.json";
 import fs from "node:fs";
@@ -393,12 +394,20 @@ router.get("/auction-2027/player-dna", (req, res) => {
     if (hit) departures.push({ team, impact: hit });
   }
   const auctionProfile = digitalTwinJson.pool.find((p) => samePlayer(p.name, name)) ?? null;
+  // Every IPL season he played (raw sums; the card adds up the seasons picked). Exact name first, else a unique initials match.
+  const histNames = Object.keys(seasonDnaJson.players);
+  const exact = histNames.find((n) => n.toLowerCase() === name.toLowerCase());
+  const fuzzy = exact ? [] : histNames.filter((n) => samePlayer(n, name));
+  const histName = exact ?? (fuzzy.length === 1 ? fuzzy[0] : null);
+  const history = histName ? (seasonDnaJson.players as Record<string, unknown[]>)[histName] : [];
   res.set("cache-control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400").json({
     name,
     sourceDb: tacticalDnaJson.sourceDb,
     seasons,
     departures,
     auctionProfile,
+    history,
+    historySource: seasonDnaJson.source,
   });
 });
 
