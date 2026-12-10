@@ -77,7 +77,7 @@ export default function StrategyPlaybook({ initialTeam = "DC" }: { initialTeam?:
         {scenario.isFetching && <span className="text-[11px] text-amber-500">re-planning…</span>}
       </div>
       <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-        <TeamLogo team={team} size="inline w-4 h-4 mr-1 align-[-3px]" /><b className="text-slate-900 dark:text-white">{team}</b> has <b>{cr(t.purseLakh)}</b> for <b>{t.slots}</b> slots ({t.overseasSlots} overseas) and {t.roles.length} open roles. It can plan to spend up to <b>{cr(t.spendCapLakh)}</b> on them, keeping {cr(t.contingencyLakh)} spare{t.fillerReserveLakh ? ` and ${cr(t.fillerReserveLakh)} for squad-fillers` : ""}.
+        <span className="mr-1 inline-block h-4 w-4 align-[-3px]"><TeamLogo team={team} size="w-4 h-4" /></span><b className="text-slate-900 dark:text-white">{team}</b> has <b>{cr(t.purseLakh)}</b> for <b>{t.slots}</b> slots ({t.overseasSlots} overseas) and {t.roles.length} open roles. It can plan to spend up to <b>{cr(t.spendCapLakh)}</b> on them, keeping {cr(t.contingencyLakh)} spare{t.fillerReserveLakh ? ` and ${cr(t.fillerReserveLakh)} for squad-fillers` : ""}.
       </p>
 
       {useLive && base && pb !== official.data && (
@@ -155,7 +155,7 @@ export default function StrategyPlaybook({ initialTeam = "DC" }: { initialTeam?:
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
               {rivals.map((r) => (
                 <tr key={r.team} className={r.team === team ? "bg-amber-400/10" : ""}>
-                  <td className="px-2 py-1.5 font-semibold"><TeamLogo team={r.team} size="inline w-4 h-4 mr-1 align-[-3px]" />{r.team}</td>
+                  <td className="px-2 py-1.5 font-semibold"><span className="mr-1 inline-block h-4 w-4 align-[-3px]"><TeamLogo team={r.team} size="w-4 h-4" /></span>{r.team}</td>
                   <td className="px-2 py-1.5">{cr(r.purseLakh)}</td><td className="px-2 py-1.5">{cr(r.protectedLakh)}</td><td className="px-2 py-1.5 font-semibold">{cr(r.flexibleLakh)}</td>
                   <td className="px-2 py-1.5">{r.slots} ({r.overseasSlots} OS)</td>
                   {["Batting", "Pace", "Spin", "All-rounder"].map((f) => <td key={f} className="px-2 py-1.5">{r.demand[f] ?? "—"}</td>)}
