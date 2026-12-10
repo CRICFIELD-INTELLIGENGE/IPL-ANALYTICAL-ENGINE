@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight, BarChart3, BookOpen, Brain } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
@@ -33,19 +32,6 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, t
   const [scope, setScopeState] = useState<Scope>(readScope);
   const setScope = (s: Scope) => { setScopeState(s); writeScope(s); };
   const win = dnaWindow(scope);
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    void queryClient.prefetchQuery({
-      queryKey: ["fielding-team", team, win],
-      queryFn: async () => {
-        const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      },
-      staleTime: 300_000,
-    });
-  }, [queryClient, team, win]);
 
   // Match-level views cover one season: the last season of the chosen range that this franchise played.
   const teamSeasons = useTacticalSeasons(team).data?.seasons;
