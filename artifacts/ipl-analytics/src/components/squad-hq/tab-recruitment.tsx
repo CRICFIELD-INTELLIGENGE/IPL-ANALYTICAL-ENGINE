@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUp, FlaskConical, Layers, Lightbulb, ListOr
 import { playerSlug } from "@/lib/aggregates";
 import { type ScoutRow, TEAMS } from "@/lib/scout-lab-3";
 import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
-import { POLICIES, STRATEGIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
+import { POLICIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
 import { AlternativesView, BudgetView, PrioritiesView } from "./auction-alternatives";
@@ -35,7 +35,8 @@ const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
 const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
 
 export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team" | "intelData">) {
-  const [strategy, setStrategy] = useState<Strategy>("balanced");
+  // One allocation rule (the budget split); the old seven strategy presets only reshuffled money inside it.
+  const strategy: Strategy = "balanced";
   const [policy, setPolicy] = useState("");
   const [view, setView] = useState<View>("priorities");
   const [selected, setSelected] = useState("");
@@ -61,13 +62,6 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
         <Title
           right={
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70">
-                Strategy
-                <select value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)}
-                  className="rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] font-bold text-white">
-                  {STRATEGIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              </label>
               <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70" title="Priority : flexibility split of the spendable purse">
                 Budget split
                 <select value={policy} onChange={(e) => setPolicy(e.target.value)}
@@ -94,6 +88,11 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
             <span key={label} className={chip}><Icon className="h-3.5 w-3.5 text-[var(--team-accent)]" /><span className="text-white/55">{label}</span><b className="font-mono text-white">{value}</b></span>
           ))}
         </div>
+        <p className="mt-2 text-xs text-white/70">
+          {plan.budgetPolicy ? <>Split <b className="text-white">{plan.budgetPolicy.selected.key}</b>{!policy && " (recommended)"}: </> : null}
+          up to <b className="text-white">{cr(plan.purse.primaryCapLakh)}</b> for the {plan.slots.openMandates} priority roles below (plan uses {cr(plan.purse.allocatedLakh)}),
+          the rest stays free for value buys and backups.
+        </p>
         {data.insights.length > 0 && (
           <ul className="mt-2.5 space-y-1">
             {data.insights.map((t) => <li key={t} className="flex gap-1.5 text-xs text-white/80"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />{t}</li>)}
@@ -109,7 +108,7 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
 
       <SquadFieldingProjection team={team} />
 
-      {view === "priorities" && <PrioritiesView data={data} onOpen={(id) => { setSelected(id); setView("board"); }} />}
+      {view === "priorities" && <PrioritiesView data={data} replacing={new Map((intelData?.team?.mandates ?? []).map((m) => [m.id, m.replacing]))} onOpen={(id) => { setSelected(id); setView("board"); }} />}
       {view === "budget" && <BudgetView data={data} />}
       {view === "alts" && <AlternativesView data={data} team={team} />}
 

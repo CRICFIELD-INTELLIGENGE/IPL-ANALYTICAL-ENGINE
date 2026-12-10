@@ -34,7 +34,7 @@ export interface MandatePlan {
   req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
 }
-export const POLICIES = [["", "Recommended"], ["90:10", "90:10"], ["80:20", "80:20"], ["70:30", "70:30"]] as const;
+export const POLICIES = [["", "Recommended"], ["90:10", "90% priorities · 10% free"], ["80:20", "80% priorities · 20% free"], ["70:30", "70% priorities · 30% free"]] as const;
 export type PolicyKey = "90:10" | "80:20" | "70:30" | "custom";
 export interface PolicyEval { key: PolicyKey; share: number; priorityLakh: number; flexibilityLakh: number; feasible: boolean; coversWanted: boolean; shortfallLakh: number; note: string }
 export interface BudgetPolicy { protectedLakh: number; protectedSlots: number; spendableLakh: number; essentialLakh: number; wantedLakh: number; policies: PolicyEval[]; recommended: PolicyEval; reason: string; selected: PolicyEval }
