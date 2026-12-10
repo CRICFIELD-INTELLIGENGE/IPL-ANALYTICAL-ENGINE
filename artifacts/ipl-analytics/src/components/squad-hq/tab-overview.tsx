@@ -10,6 +10,7 @@ import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
 import { strategyHref } from "@/lib/squad-hq-model";
 
 const FranchiseDnaSection = lazy(() => import("./franchise-dna-section"));
+const XiPermutationsSection = lazy(() => import("./xi-permutations-section"));
 
 function scoreTone(score: number) {
   if (score >= 70) return { text: "text-emerald-300", bar: "bg-emerald-400" };
@@ -343,6 +344,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
         )}
       </div>
 
+      <Suspense fallback={null}><XiPermutationsSection team={team} /></Suspense>
       <Suspense fallback={null}><FranchiseDnaSection team={team} /></Suspense>
 
       {/* Go Deeper — Connected CricField Workspaces */}
