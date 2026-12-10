@@ -6,6 +6,8 @@ import { suitability, type Requirement } from "../auction-plan/requirement";
 import { marketFor } from "../auction-nexus/market";
 import { valuationFor } from "./valuation";
 import { competitionSnapshot } from "./competition-index";
+import { buildState } from "../auction-plan/plan";
+import { outlookOf, RELIABLE, FORMAT } from "../auction-plan/timing";
 
 type Base = Omit<Requirement, "mandateId" | "team" | "priority" | "role" | "deployment" | "gapType" | "overseas" | "young" | "startingXi">;
 const none = { bowl: null, spin: null, leftArm: false, phase: null, phaseFlexible: false, bat: null, wkCapable: false } as const;
@@ -48,6 +50,7 @@ export function navigatorSnapshot() {
 
 function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof competitionSnapshot>>) {
   const compBy = new Map(comp.players.map((p) => [p.listSrNo, p]));
+  const st = buildState();
   const fits = new Map<number, { pos: string; score: number; evidence: string; reasons: string[] }[]>();
   for (const p of players) for (const pos of POSITIONS) {
     const s = [pos.req, pos.alt].filter((x): x is Base => !!x).map((r) => suitability(p, reqFor(pos, p.overseas, r))).filter((x) => !!x).sort((a, b) => b!.score - a!.score)[0];
@@ -62,6 +65,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       tier: tierOf(p, v.profile), profile: v.profile, multiRole: fams.size >= 2 || fams.has("ar"),
       ability: v.cricketingValue.index, form: v.form.index, reliability: v.evidence.reliability, availability: v.availability.status,
       reserveLakh: p.reservePriceLakh, price: { p10: m.p10, p50: m.p50, p90: m.p90, basis: m.basis }, sold: m.sold,
+      outlook: outlookOf(st, p.listSrNo).outlook,
       chasing: (c?.byTeam ?? []).filter((x) => x.level === "primary" || x.level === "secondary").map((x) => x.team),
     }];
   }));
@@ -73,7 +77,8 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       const me = info.get(r.sr)!;
       // Comparable = credible, within COMPARABLE fit points, same nationality bucket (an overseas slot is not interchangeable).
       const comparable = credible.filter((o) => o.sr !== r.sr && o.score >= r.score - COMPARABLE && info.get(o.sr)!.overseas === me.overseas);
-      const later = comparable.filter((o) => info.get(o.sr)!.setNo > me.setNo);
+      // Accelerated-round players come back only if nominated: only Scheduled / Likely shortlisted ones are worth waiting for.
+      const later = comparable.filter((o) => info.get(o.sr)!.setNo > me.setNo && RELIABLE.includes(info.get(o.sr)!.outlook));
       // Cheaper means a real saving: at least 20% and ₹20 L below his expected price.
       const laterCheaper = later.filter((o) => { const q = info.get(o.sr)!.price.p50; return q <= me.price.p50 * 0.8 && me.price.p50 - q >= 20; });
       const uncapped = me.capped === "Capped" && me.price.p50 >= 200
@@ -100,6 +105,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       buyEarly: `Top-3 fit with fewer than two comparable options (within ${COMPARABLE} fit points, same nationality) in later sets, or three or more franchises target him.`,
       wait: "Two or more comparable options come in later sets at least 20% and ₹20 L cheaper.",
       uncapped: `Capped, expected price ₹2 Cr+, and an uncapped player within ${UNCAPPED_MARGIN} fit points costs a third or less.`,
+      timing: `Wait and buy-early advice count only later players who are Scheduled (regular rounds) or Likely shortlisted (2+ franchises with a genuine open need). ${FORMAT.note}`,
       caveat: "Expected prices and 'franchises targeting him' come from the auction plan and Nexus simulation; sale chances are not validated.",
     },
     players: Object.fromEntries([...info.entries()]),

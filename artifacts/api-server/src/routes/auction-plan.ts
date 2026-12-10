@@ -8,6 +8,7 @@ import { POLICY_SHARES } from "../services/auction-plan/policy";
 import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
+import { playbook } from "../services/auction-plan/playbook";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -67,6 +68,22 @@ router.post("/auction-plan/live-call", (req, res) => {
   if (!p.success) return res.status(400).json({ error: "Invalid live call", issues: p.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
   try { return res.json(liveCalls(p.data.events as AuctionEvent[], p.data.srNo, p.data.bidLakh ?? null)); }
   catch (e) { if (e instanceof ScenarioError || e instanceof LiveCallError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
+// Strategy Playbook: feasible recruitment strategies per franchise. GET = official state (static copy at
+// /data/auction-playbook.json); POST re-plans after entered events, so infeasible strategies drop out.
+let pbMemo: { key: number; body: ReturnType<typeof playbook> } | null = null;
+router.get("/auction-plan/playbook", (_req, res) => {
+  const st = buildState(), key = st.events.length;
+  if (pbMemo?.key !== key) pbMemo = { key, body: playbook() };
+  res.set("cache-control", "public, max-age=120").json(pbMemo.body);
+});
+const playbookBody = z.object({ events: z.array(event).max(400), team: z.enum(TEAMS).optional() });
+router.post("/auction-plan/playbook", (req, res) => {
+  const p = playbookBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid playbook request" });
+  try { return res.json(playbook(p.data.events as AuctionEvent[], p.data.team ? [p.data.team] : TEAMS)); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
 });
 
 const scenarioBody = z.object({ events: z.array(event).max(300), team: z.enum(TEAMS).optional(), strategy: z.enum(STRATEGIES).optional() });
