@@ -48,7 +48,7 @@ export function evaluate(input: Input, selected: string, scenario: Event[] = [],
     if (e.type !== "sold") { status.set(e.id,e.type); presented = Math.max(presented,p.id); continue; }
     const t = teams.get(e.team);
     if (!t || !Number.isInteger(e.priceLakh) || e.priceLakh < p.reserveLakh || e.priceLakh > t.purseLakh || t.squad >= 25 || (p.overseas && t.overseas >= 8)) throw new AssuranceError("Acquisition violates reserve, purse or squad constraints");
-    const possible = input.departments.filter(d => d.team === e.team && !filled.has(d.id) && d.targets.some(x => x.id === p.id));
+    const possible = input.departments.filter(d => d.team === e.team && (!filled.has(d.id) || (filled.get(d.id)!.preference==="D" && (d.priority==="P0"||d.priority==="P1"||d.protectsCore))) && d.targets.some(x => x.id === p.id));
     possible.sort((a,b) => weight[b.priority]-weight[a.priority] || b.targets.find(x=>x.id===p.id)!.quality-a.targets.find(x=>x.id===p.id)!.quality || a.id.localeCompare(b.id));
     const d = e.departmentId ? possible.find(d=>d.id===e.departmentId) : possible[0];
     if (e.departmentId && !d) throw new AssuranceError("Player cannot fill that department, or it is already filled");
@@ -60,7 +60,7 @@ export function evaluate(input: Input, selected: string, scenario: Event[] = [],
   const liveCache=new Map<string,ReturnType<typeof targets>>();
   const liveTargets = (d: Department) => { let xs=liveCache.get(d.id); if(!xs){xs=targets(d).filter(t=>available(t.id));liveCache.set(d.id,xs);}return xs; };
   const credible = (d: Department) => liveTargets(d).filter(t=>t.evidence==="record" && t.quality>=50 && t.preference!=="D");
-  const openFor = (team: string) => input.departments.filter(d=>d.team===team&&!filled.has(d.id));
+  const openFor = (team: string) => input.departments.filter(d=>d.team===team&&(!filled.has(d.id)||(filled.get(d.id)!.preference==="D"&&(d.priority==="P0"||d.priority==="P1"||d.protectsCore))));
   const floor = (d: Department) => { const xs=liveTargets(d).filter(t=>t.preference!=="D"); return xs.length ? Math.min(...xs.map(t=>t.player.reserveLakh)) : config.minBidLakh; };
   const protectedFunds = (code: string, except?: string) => {
     const t=teams.get(code)!, open=openFor(code).filter(d=>d.id!==except);
@@ -91,29 +91,30 @@ export function evaluate(input: Input, selected: string, scenario: Event[] = [],
     const early=live.filter(x=>x.id<=config.regularCutoff&&x.player.setNo>closedSet);
     const best=live[0], later=live.filter(x=>x.id>config.regularCutoff&&(!best||x.quality>=best.quality-config.comparableGap));
     const confirmedLater=later.filter(x=>nominated.has(x.id));
-    const risk=acquired?"fulfilled":!live.length?"critical":later.length&&!confirmedLater.length?"high":live.length<2?"high":"moderate";
+    const needsUpgrade=!!acquired&&acquired.preference==="D"&&(d.priority==="P0"||d.priority==="P1"||d.protectsCore);
+    const risk=acquired&&!needsUpgrade?"fulfilled":!live.length?"critical":later.length&&!confirmedLater.length?"high":live.length<2?"high":"moderate";
     const otherProtection=protectedFunds(selected,d.id);
-    const aggressive=!!best && (d.priority==="P0"||d.priority==="P1") && (later.length===0 || risk==="high" || missedFor(selected)>=2);
+    const aggressive=!!best && (d.priority==="P0"||d.priority==="P1") && (later.length===0 || risk==="high" || (missedFor(selected)>=2 && !confirmedLater.length && live.length<3));
     const recommendations=live.slice(0,8).map(x=>{
-      const premium=aggressive&&x.preference==="A"?config.scarcityPremium:0;
+      const premium=aggressive&&(x.preference==="A"||(x.id===best?.id&&live.length<2))?config.scarcityPremium:0;
       const ceiling=Math.max(0,Math.floor(Math.min(team.purseLakh-otherProtection,x.ceilingLakh??Infinity,x.player.expectedLakh*(1+premium))));
       const actualBid=nominatedId===x.id&&bidLakh!=null?bidLakh:x.player.reserveLakh;
       const can=team.squad<25&&(!x.player.overseas||team.overseas<8)&&actualBid<=ceiling&&ceiling>=x.player.reserveLakh;
-      const action=(status.get(x.id)==="unsold"||status.get(x.id)==="skipped")&&!nominated.has(x.id)?"Nominate first: recall/presentation unconfirmed":!can?"Withdraw: protect other requirements":x.preference==="A"&&aggressive?(premium?"Secure Plan A / bounded scarcity premium":"Secure Plan A"):confirmedLater.some(l=>l.id!==x.id&&l.quality>=x.quality-config.comparableGap)?"Wait: comparable nominated alternative":"Selective bid within ceiling";
+      const action=(status.get(x.id)==="unsold"||status.get(x.id)==="skipped")&&!nominated.has(x.id)?"Nominate first: recall/presentation unconfirmed":!can?"Withdraw: protect other requirements":aggressive&&x.id===best?.id?(x.preference==="A"?(premium?"Secure Plan A / bounded scarcity premium":"Secure Plan A"):"Secure best remaining Plan "+x.preference+" within ceiling"):confirmedLater.some(l=>l.id!==x.id&&l.quality>=x.quality-config.comparableGap)?"Wait: comparable nominated alternative":"Selective bid within ceiling";
       return {id:x.id,name:x.player.name,set:x.player.set,setNo:x.player.setNo,preference:x.preference,quality:x.quality,ceilingLakh:ceiling,premiumLakh:Math.max(0,ceiling-x.player.expectedLakh),action,nomination:nomination(x.id)};
     });
-    return {id:d.id,role:d.role,priority:d.priority,protectsCore:d.protectsCore,overseas:d.overseas,
+    return {needsUpgrade,preferenceLadder:targets(d).map(x=>({id:x.id,name:x.player.name,preference:x.preference,quality:x.quality,evidence:x.evidence,status:status.get(x.id)})),id:d.id,role:d.role,priority:d.priority,protectsCore:d.protectsCore,overseas:d.overseas,
       originalPlanA:originalA?{id:originalA.id,name:originalA.name}:null,
       acquired:acquired?{...acquired,name:players.get(acquired.id)!.name}:null,
       earlyTargets:early.map(x=>({id:x.id,name:x.player.name,set:x.player.set,preference:x.preference})),
       laterComparable:later.map(x=>({id:x.id,name:x.player.name,nomination:nomination(x.id)})),
       risk,missedPlanA:!!a&&!available(a.id)&&!acquired,
       waitingCost:!best?null:{qualityGapIfBestLost:Math.max(0,best.quality-(later[0]?.quality??0)),laterNominationConfirmed:confirmedLater.length>0},
-      recommendations,action:acquired?"Secured":!live.length?"Pivot: no evidenced target":aggressive&&early.length?"Target early":confirmedLater.length?"Can wait within ceiling":"Keep alternatives; nomination unconfirmed"};
+      recommendations,action:needsUpgrade?"Upgrade emergency fallback: essential gap remains":acquired?"Secured":!live.length?"Pivot: no evidenced target":aggressive&&early.length?"Target early":confirmedLater.length?"Can wait within ceiling":"Keep alternatives; nomination unconfirmed"};
   });
   // A feasible early portfolio: one player per department, no reused slots or money.
   const planned=new Set<number>(), plannedDepartments=new Set<string>(); let spend=0,os=0,slots=0;
-  const execution=rows.filter(r=>!r.acquired).sort((a,b)=>weight[b.priority]-weight[a.priority]||Number(b.missedPlanA)-Number(a.missedPlanA)).map(r=>{
+  const execution=rows.filter(r=>!r.acquired||r.needsUpgrade).sort((a,b)=>weight[b.priority]-weight[a.priority]||Number(b.missedPlanA)-Number(a.missedPlanA)).map(r=>{
     const pick=r.recommendations.find(x=>x.id<=config.regularCutoff&&!planned.has(x.id)&&x.setNo>closedSet&&x.ceilingLakh>=players.get(x.id)!.reserveLakh);
     if(!pick)return {department:r.role,priority:r.priority,target:null,set:null,commitLakh:0,action:r.action};
     const p=players.get(pick.id)!, price=Math.min(p.expectedLakh,pick.ceilingLakh);
@@ -125,8 +126,8 @@ export function evaluate(input: Input, selected: string, scenario: Event[] = [],
     return {department:r.role,priority:r.priority,target:p.name,set:p.set,commitLakh:price,action:pick.action};
   });
   const coveragePct=pct(covered.length,essential.length),planAPct=pct(aSecured,covered.length);
-  const protection=departments.filter(d=>d.protectsCore), coreCoverage=pct(protection.filter(d=>filled.has(d.id)).length,protection.length);
-  const reserved=protectedFunds(selected), noOptions=rows.some(r=>!r.acquired&&r.priority==="P0"&&!r.recommendations.some(x=>x.ceilingLakh>=players.get(x.id)!.reserveLakh));
+  const protection=departments.filter(d=>d.protectsCore), coreCoverage=pct(protection.filter(d=>filled.has(d.id)&&filled.get(d.id)!.preference!=="D").length,protection.length);
+  const reserved=protectedFunds(selected), noOptions=rows.some(r=>(!r.acquired||r.needsUpgrade)&&r.priority==="P0"&&!r.recommendations.some(x=>x.ceilingLakh>=players.get(x.id)!.reserveLakh));
   const flags:string[]=[];
   if(noOptions)flags.push("Critical recruitment risk");
   if(team.purseLakh<reserved)flags.push("Excessive expenditure");
@@ -139,8 +140,8 @@ export function evaluate(input: Input, selected: string, scenario: Event[] = [],
   const radar=input.players.filter(p=>available(p.id)&&(p.id>config.regularCutoff||status.get(p.id)==="unsold"||status.get(p.id)==="skipped")).map(p=>({id:p.id,name:p.name,set:p.set,status:nomination(p.id),interestedTeams:demandFor(p.id),reserveLakh:p.reserveLakh,overseas:p.overseas})).sort((a,b)=>b.interestedTeams.length-a.interestedTeams.length||a.id-b.id);
   const setInvestment=[...new Set(execution.filter(e=>e.set).map(e=>e.set!))].map(set=>({set,actions:[...new Set(execution.filter(e=>e.set===set).map(e=>e.action))],commitLakh:execution.filter(e=>e.set===set).reduce((s,e)=>s+e.commitLakh,0),departments:execution.filter(e=>e.set===set).map(e=>e.department)}));
   return {version:input.version,config,rules:input.rules,team:selected,scenario:scenario.length>0,phase,closedSet,
-    summary:{essential:essential.length,covered:covered.length,coveragePct,planASecured:aSecured,planASuccessPct:planAPct,planB:covered.filter(d=>filled.get(d.id)!.preference==="B").length,planC:covered.filter(d=>filled.get(d.id)!.preference==="C").length,coreProtectionPct:coreCoverage,spentLakh:team.spent,purseLakh:team.purseLakh,purseUtilizationPct:pct(team.spent,team.initialPurse),slots:25-team.squad,overseasSlots:8-team.overseas,protectedLakh:reserved,earlyCommitmentLakh:spend,protectedSlots:Math.min(25-team.squad,Math.max(0,config.minSquad-team.squad-slots)),protectedOverseasSlots:Math.min(8-team.overseas,rows.filter(r=>!r.acquired&&r.overseas&&!r.earlyTargets.length).length),firstXiGain:covered.some(d=>filled.get(d.id)!.xiGain!=null)?covered.reduce((s,d)=>s+(filled.get(d.id)!.xiGain??0),0):null,firstXiNote:"Sum of standalone optimizer increments; not a recomputed combined XI"},
+    summary:{essential:essential.length,covered:covered.length,coveragePct,planASecured:aSecured,planASuccessPct:planAPct,planB:covered.filter(d=>filled.get(d.id)!.preference==="B").length,planC:covered.filter(d=>filled.get(d.id)!.preference==="C").length,coreProtectionPct:coreCoverage,spentLakh:team.spent,purseLakh:team.purseLakh,purseUtilizationPct:pct(team.spent,team.initialPurse),slots:25-team.squad,overseasSlots:8-team.overseas,protectedLakh:reserved,earlyCommitmentLakh:spend,protectedSlots:Math.min(25-team.squad,Math.max(0,config.minSquad-team.squad-slots)),protectedOverseasSlots:Math.min(8-team.overseas,rows.filter(r=>(!r.acquired||r.needsUpgrade)&&r.overseas&&!r.earlyTargets.length).length),firstXiGain:covered.some(d=>filled.get(d.id)!.xiGain!=null)?covered.reduce((s,d)=>s+(filled.get(d.id)!.xiGain??0),0):null,firstXiNote:"Sum of standalone optimizer increments; not a recomputed combined XI"},
     status:flags[0],flags,departments:rows,execution,setInvestment,rivals,radar,
-    pivots:rows.filter(r=>!r.acquired).map(r=>({role:r.role,priority:r.priority,action:r.action,reason:r.missedPlanA?"Original Plan A has gone; switch portfolio without relabelling the acquisition":"Keep quality, affordability and nomination certainty separate"}))};
+    pivots:rows.filter(r=>!r.acquired||r.needsUpgrade).map(r=>({role:r.role,priority:r.priority,action:r.action,reason:r.missedPlanA?"Original Plan A has gone; switch portfolio without relabelling the acquisition":"Keep quality, affordability and nomination certainty separate"}))};
 }
 export type Report = ReturnType<typeof evaluate>;
