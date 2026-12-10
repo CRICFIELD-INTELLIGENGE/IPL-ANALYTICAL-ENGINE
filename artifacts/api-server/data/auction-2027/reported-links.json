@@ -1,0 +1,146 @@
+{
+  "description": "Reported links between auction candidates and franchises that the match and auction records cannot show: trials, camps, scouting. Each entry was read on the source page; nothing is added from search snippets. 'reported' = a named outlet says it happened; 'confirmed' = the franchise or player said so on record. No entry means no report was found, not that there was no interest.",
+  "reviewedAt": "2026-12-10",
+  "coverage": "Partial. Searched trial and scouting reports for all ten franchises for the 2027 cycle; named-player reports were found for DC, KKR, LSG, MI, RR and SRH only.",
+  "links": [
+    {
+      "listSrNo": 97,
+      "player": "Karan Lal",
+      "team": "MI",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026-12-07/2026-12-09",
+      "detail": "MI final trial camp at Jio World Garden; top scorer in the batting simulation.",
+      "source": "Sportskeeda (exclusive)",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    },
+    {
+      "listSrNo": 97,
+      "player": "Karan Lal",
+      "team": "DC",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Listed among trials attended before the 2027 auction.",
+      "source": "Sportskeeda",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    },
+    {
+      "listSrNo": 97,
+      "player": "Karan Lal",
+      "team": "RR",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Listed among trials attended before the 2027 auction.",
+      "source": "Sportskeeda",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    },
+    {
+      "listSrNo": 97,
+      "player": "Karan Lal",
+      "team": "SRH",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Listed among trials attended before the 2027 auction.",
+      "source": "Sportskeeda",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    },
+    {
+      "listSrNo": 97,
+      "player": "Karan Lal",
+      "team": "KKR",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Listed among trials attended before the 2027 auction.",
+      "source": "Sportskeeda",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    },
+    {
+      "listSrNo": 62,
+      "player": "Raj Limbani",
+      "team": "MI",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026-12-07/2026-12-09",
+      "detail": "Bowled in the match simulations at MI's final trial camp.",
+      "source": "Sportskeeda (exclusive)",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    },
+    {
+      "listSrNo": 47,
+      "player": "Vikalp Tiwari",
+      "team": "LSG",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Trials attended before the 2027 auction (Khel Now, citing Cricbuzz).",
+      "source": "Khel Now",
+      "url": "https://khelnow.com/cricket/who-is-vikalp-tiwari-17-year-old-202611",
+      "published": "2026-11-20"
+    },
+    {
+      "listSrNo": 47,
+      "player": "Vikalp Tiwari",
+      "team": "MI",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Trials attended before the 2027 auction (Khel Now, citing Cricbuzz).",
+      "source": "Khel Now",
+      "url": "https://khelnow.com/cricket/who-is-vikalp-tiwari-17-year-old-202611",
+      "published": "2026-11-20"
+    },
+    {
+      "listSrNo": 47,
+      "player": "Vikalp Tiwari",
+      "team": "RR",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026",
+      "detail": "Trials attended before the 2027 auction (Khel Now, citing Cricbuzz).",
+      "source": "Khel Now",
+      "url": "https://khelnow.com/cricket/who-is-vikalp-tiwari-17-year-old-202611",
+      "published": "2026-11-20"
+    },
+    {
+      "listSrNo": 151,
+      "player": "Ayush Vartak",
+      "team": "DC",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026-08-03",
+      "detail": "DC trials in Bengaluru for West and South Zone players (Khel Now, citing the Times of India).",
+      "source": "Khel Now",
+      "url": "https://khelnow.com/cricket/ipl-2027-which-young-stars-attend-delhi-capitals-trials-202608",
+      "published": "2026-08-03"
+    },
+    {
+      "listSrNo": 150,
+      "player": "Arjun Rajput",
+      "team": "MI",
+      "kind": "trial",
+      "status": "reported",
+      "when": "2026-12-07/2026-12-09",
+      "detail": "Batted in the match simulations at MI final trial camp.",
+      "source": "Sportskeeda (exclusive)",
+      "url": "https://www.sportskeeda.com/cricket/news-bengal-s-karan-lal-lights-mumbai-indians-trial-ahead-ipl-2027-auction-exclusive",
+      "published": "2026-12-10"
+    }
+  ],
+  "searchedWithoutResult": [
+    {
+      "player": "Manvanth Kumar",
+      "team": "MI",
+      "note": "A search summary claimed an MI trial; the cited page did not say so. Not recorded."
+    }
+  ]
+}

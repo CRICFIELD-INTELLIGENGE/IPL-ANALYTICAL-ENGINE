@@ -6,6 +6,7 @@ import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/d
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { SLOTS, fetchClassification, type ClassifiedPlayer, type Tag } from "@/lib/auction-classification";
+import { FranchiseConnections, useFranchiseDna } from "./franchise-connections";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"];
 const CATS = ["Indian capped", "Indian uncapped", "Overseas capped", "Overseas uncapped", "Associate"];
@@ -27,6 +28,9 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
   const [cat, setCat] = useState("");
   const [slot, setSlot] = useState("");
   const [ev, setEv] = useState("");
+  const [linked, setLinked] = useState("");
+  const dna = useFranchiseDna();
+  const linkedSet = useMemo(() => new Set((dna.data?.players ?? []).filter((p) => p.connections.some((c) => c.team === linked)).map((p) => p.listSrNo)), [dna.data, linked]);
   const [sort, setSort] = useState<Sort>("list");
   const [expanded, setExpanded] = useState<number | null>(null);
 
@@ -34,10 +38,10 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
     const s = text.trim().toLowerCase();
     const out = (q.data?.players ?? []).filter((p) =>
       (!s || p.name.toLowerCase().includes(s) || p.set.toLowerCase().includes(s)) && (!cat || p.recruitment === cat) && (!ev || p.evidence === ev)
-      && (!slot || p.batting.slots.some((x) => x.slot === slot && x.basis !== "adaptation")) && (!team || p.matrix.some((m) => m.team === team)));
+      && (!slot || p.batting.slots.some((x) => x.slot === slot && x.basis !== "adaptation")) && (!team || p.matrix.some((m) => m.team === team)) && (!linked || linkedSet.has(p.listSrNo)));
     const by = { list: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.listSrNo - b.listSrNo, name: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.name.localeCompare(b.name), wanted: (a: ClassifiedPlayer, b: ClassifiedPlayer) => b.matrix.length - a.matrix.length || a.listSrNo - b.listSrNo };
     return out.sort(team && sort === "wanted" ? (a, b) => (b.matrix.find((m) => m.team === team)?.score ?? 0) - (a.matrix.find((m) => m.team === team)?.score ?? 0) : by[sort]);
-  }, [q.data, text, team, cat, slot, ev, sort]);
+  }, [q.data, text, team, cat, slot, ev, sort, linked, linkedSet]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
   if (!q.data) return <Loading label="Loading player classification…" />;
@@ -57,6 +61,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
         <Select label="Category" value={cat} onChange={setCat} options={[{ value: "", label: "All" }, ...CATS.map((c) => ({ value: c, label: c }))]} />
         <Select label="Batting slot" value={slot} onChange={setSlot} options={[{ value: "", label: "Any" }, ...SLOTS.map((s) => ({ value: s, label: s }))]} />
         <Select label="Evidence" value={ev} onChange={setEv} options={[{ value: "", label: "All" }, { value: "record", label: "Record" }, { value: "thin", label: "Thin" }, { value: "profile", label: "Profile only" }]} />
+        <Select label="Connected to" value={linked} onChange={setLinked} options={[{ value: "", label: "Any" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
         <span className="text-[11px] text-slate-500 dark:text-muted-foreground">{rows.length} shown</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-slate-500 dark:text-muted-foreground">
@@ -97,7 +102,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
                         : <div className="flex flex-wrap gap-1">{p.matrix.map((m) => <span key={m.team} title={`${m.priority} ${m.role} · fit ${m.score}`} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.plan ?? m.priority}</b></span>)}{!p.matrix.length && <span className="text-slate-400">—</span>}</div>}
                     </td>
                   </tr>
-                  {isOpen && <tr><td colSpan={8} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-3"><Detail p={p} open={open} /></td></tr>}
+                  {isOpen && <tr><td colSpan={8} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-3"><Detail p={p} open={open} highlight={team || linked} /></td></tr>}
                 </Fragment>
               );
             })}
@@ -112,7 +117,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
   );
 }
 
-function Detail({ p, open }: { p: ClassifiedPlayer; open: (id: number) => void }) {
+function Detail({ p, open, highlight }: { p: ClassifiedPlayer; open: (id: number) => void; highlight?: string }) {
   const fmt = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.toUpperCase()} ${n}`).join(" · ") || "none";
   const notes = [...p.batting.tactical, ...p.bowling.jobs, ...(p.allRounder ? [p.allRounder] : []), ...p.experience].filter((t) => t.note);
   return (
@@ -138,6 +143,8 @@ function Detail({ p, open }: { p: ClassifiedPlayer; open: (id: number) => void }
           </table>
         ) : <p className="text-slate-500">No franchise has an open P0–P2 role he suits (fit ≥50).</p>}
         <button onClick={() => open(p.listSrNo)} className="mt-2 text-amber-500 hover:underline">Price range and likely buyers →</button>
+        <div className="mt-3 mb-1.5 font-semibold text-slate-900 dark:text-white">Franchise connections</div>
+        <FranchiseConnections sr={p.listSrNo} highlight={highlight || undefined} />
       </div>
       <div className="space-y-2 text-slate-600 dark:text-slate-300">
         {p.batting.periodNote && <p className="text-amber-600 dark:text-amber-300">{p.batting.periodNote}</p>}

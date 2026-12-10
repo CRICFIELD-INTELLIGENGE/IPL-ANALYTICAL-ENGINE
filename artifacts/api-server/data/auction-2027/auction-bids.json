@@ -1,0 +1,2520 @@
+{
+ "description": "Who bid for each sold lot at the last two IPL auctions. Teams named in ESPNcricinfo live auction commentary, in the sentences that describe bidding, parsed by script and spot-checked. A team is listed only if the commentary names it while bidding; an empty list means the commentary did not say. underbidder = the last other team named before the hammer. Not an official bid log: the IPL does not publish one.",
+ "method": {
+  "check": "For every lot with named bidders, the actual buyer must be among them. 2025: 155 of 159 lots pass (the 4 that fail are listed with bidders set to empty). 2026: 64 of 64. Four 2026 lots corrected by hand after reading the commentary: Pathirana, Bishnoi, Naman Tiwari, Rahul Chahar (bidders removed: commentary unclear).",
+  "limits": "Commentary does not name every bid. Teams mentioned for context inside a bidding sentence can slip in. Prices reached by each underbidder are not recorded."
+ },
+ "auctions": [
+  {
+   "season": 2025,
+   "event": "IPL 2025 mega auction, Jeddah, 24-25 Nov 2024",
+   "source": "https://www.espncricinfo.com/auction/ipl-2025-auction-1460972/live-updates",
+   "retrievedAt": "2026-12-10",
+   "lots": [
+    {
+     "player": "Jos Buttler",
+     "winner": "GT",
+     "priceLakh": 1575,
+     "bidders": [
+      "RR",
+      "GT",
+      "PBKS",
+      "LSG"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Shreyas Iyer",
+     "winner": "PBKS",
+     "priceLakh": 2675,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Rishabh Pant",
+     "winner": "LSG",
+     "priceLakh": 2700,
+     "bidders": [
+      "PBKS",
+      "RCB",
+      "LSG",
+      "SRH",
+      "DC",
+      "KKR"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Kagiso Rabada",
+     "winner": "GT",
+     "priceLakh": 1075,
+     "bidders": [
+      "RCB",
+      "GT",
+      "MI",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Arshdeep Singh",
+     "winner": "PBKS",
+     "priceLakh": 1800,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Mitchell Starc",
+     "winner": "DC",
+     "priceLakh": 1175,
+     "bidders": [
+      "KKR",
+      "SRH",
+      "CSK",
+      "MI",
+      "DC",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Yuzvendra Chahal",
+     "winner": "PBKS",
+     "priceLakh": 1800,
+     "bidders": [
+      "PBKS",
+      "GT",
+      "CSK",
+      "LSG",
+      "RCB",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Liam Livingstone",
+     "winner": "RCB",
+     "priceLakh": 875,
+     "bidders": [
+      "RCB",
+      "SRH",
+      "DC",
+      "CSK"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "David Miller",
+     "winner": "LSG",
+     "priceLakh": 750,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "KL Rahul",
+     "winner": "DC",
+     "priceLakh": 1400,
+     "bidders": [
+      "CSK",
+      "KKR",
+      "RCB",
+      "DC"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Mohammed Shami",
+     "winner": "SRH",
+     "priceLakh": 1000,
+     "bidders": [
+      "RCB",
+      "KKR",
+      "CSK",
+      "LSG",
+      "SRH"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Mohammed Siraj",
+     "winner": "GT",
+     "priceLakh": 1225,
+     "bidders": [
+      "GT",
+      "CSK",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Harry Brook",
+     "winner": "DC",
+     "priceLakh": 625,
+     "bidders": [
+      "CSK",
+      "PBKS",
+      "DC"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Devon Conway",
+     "winner": "CSK",
+     "priceLakh": 625,
+     "bidders": [
+      "CSK",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Jake Fraser-McGurk",
+     "winner": "DC",
+     "priceLakh": 900,
+     "bidders": [
+      "PBKS",
+      "DC",
+      "LSG"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Aiden Markram",
+     "winner": "LSG",
+     "priceLakh": 200,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Devdutt Padikkal",
+     "winner": "RCB",
+     "priceLakh": 200,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Rahul Tripathi",
+     "winner": "CSK",
+     "priceLakh": 340,
+     "bidders": [
+      "CSK",
+      "KKR"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Ravichandran Ashwin",
+     "winner": "CSK",
+     "priceLakh": 975,
+     "bidders": [
+      "CSK",
+      "LSG",
+      "RCB",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Venkatesh Iyer",
+     "winner": "KKR",
+     "priceLakh": 2375,
+     "bidders": [
+      "KKR",
+      "SRH",
+      "CSK",
+      "LSG",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Mitchell Marsh",
+     "winner": "LSG",
+     "priceLakh": 340,
+     "bidders": [
+      "SRH",
+      "LSG",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Glenn Maxwell",
+     "winner": "PBKS",
+     "priceLakh": 420,
+     "bidders": [
+      "PBKS",
+      "SRH",
+      "CSK"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Harshal Patel",
+     "winner": "SRH",
+     "priceLakh": 800,
+     "bidders": [
+      "PBKS",
+      "CSK",
+      "GT",
+      "SRH"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Rachin Ravindra",
+     "winner": "CSK",
+     "priceLakh": 400,
+     "bidders": [
+      "CSK",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Marcus Stoinis",
+     "winner": "PBKS",
+     "priceLakh": 1100,
+     "bidders": [
+      "RCB",
+      "CSK",
+      "PBKS"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Quinton de Kock",
+     "winner": "KKR",
+     "priceLakh": 360,
+     "bidders": [
+      "RR",
+      "MI",
+      "KKR"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Rahmanullah Gurbaz",
+     "winner": "KKR",
+     "priceLakh": 200,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Ishan Kishan",
+     "winner": "SRH",
+     "priceLakh": 1125,
+     "bidders": [
+      "PBKS",
+      "MI",
+      "DC",
+      "SRH"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Phil Salt",
+     "winner": "RCB",
+     "priceLakh": 1150,
+     "bidders": [
+      "KKR",
+      "DC",
+      "MI",
+      "RCB"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Jitesh Sharma",
+     "winner": "RCB",
+     "priceLakh": 1100,
+     "bidders": [
+      "RCB",
+      "CSK",
+      "LSG",
+      "DC",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Khaleel Ahmed",
+     "winner": "CSK",
+     "priceLakh": 480,
+     "bidders": [
+      "CSK",
+      "LSG",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Jofra Archer",
+     "winner": "RR",
+     "priceLakh": 1250,
+     "bidders": [
+      "RR",
+      "LSG",
+      "MI"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Trent Boult",
+     "winner": "MI",
+     "priceLakh": 1250,
+     "bidders": [
+      "RR",
+      "LSG",
+      "MI"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Josh Hazlewood",
+     "winner": "RCB",
+     "priceLakh": 1250,
+     "bidders": [
+      "RCB",
+      "LSG",
+      "KKR",
+      "MI"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Avesh Khan",
+     "winner": "LSG",
+     "priceLakh": 975,
+     "bidders": [
+      "LSG",
+      "PBKS",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Prasidh Krishna",
+     "winner": "GT",
+     "priceLakh": 950,
+     "bidders": [
+      "RR",
+      "GT"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "T. Natarajan",
+     "winner": "DC",
+     "priceLakh": 1075,
+     "bidders": [
+      "SRH",
+      "RCB",
+      "DC"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Anrich Nortje",
+     "winner": "KKR",
+     "priceLakh": 650,
+     "bidders": [
+      "LSG",
+      "KKR",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Noor Ahmad",
+     "winner": "CSK",
+     "priceLakh": 1000,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Rahul Chahar",
+     "winner": "SRH",
+     "priceLakh": 320,
+     "bidders": [
+      "SRH",
+      "MI",
+      "LSG"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Wanindu Hasaranga",
+     "winner": "RR",
+     "priceLakh": 525,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Maheesh Theekshana",
+     "winner": "RR",
+     "priceLakh": 440,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Adam Zampa",
+     "winner": "SRH",
+     "priceLakh": 240,
+     "bidders": [
+      "SRH",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Abhinav Manohar",
+     "winner": "SRH",
+     "priceLakh": 320,
+     "bidders": [
+      "RCB",
+      "CSK",
+      "GT",
+      "SRH",
+      "KKR"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Karun Nair",
+     "winner": "DC",
+     "priceLakh": 50,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Angkrish Raghuvanshi",
+     "winner": "KKR",
+     "priceLakh": 300,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Atharva Taide",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Nehal Wadhera",
+     "winner": "PBKS",
+     "priceLakh": 420,
+     "bidders": [
+      "MI",
+      "CSK",
+      "LSG",
+      "PBKS",
+      "GT"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Harpreet Brar",
+     "winner": "PBKS",
+     "priceLakh": 150,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Naman Dhir",
+     "winner": "MI",
+     "priceLakh": 525,
+     "bidders": [
+      "RCB",
+      "DC",
+      "MI",
+      "RR",
+      "PBKS",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Mahipal Lomror",
+     "winner": "GT",
+     "priceLakh": 170,
+     "bidders": [
+      "RR",
+      "GT"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Sameer Rizvi",
+     "winner": "DC",
+     "priceLakh": 95,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Abdul Samad",
+     "winner": "LSG",
+     "priceLakh": 420,
+     "bidders": [
+      "LSG",
+      "RCB",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Vijay Shankar",
+     "winner": "CSK",
+     "priceLakh": 120,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Ashutosh Sharma",
+     "winner": "DC",
+     "priceLakh": 380,
+     "bidders": [
+      "SRH",
+      "PBKS",
+      "RCB",
+      "RR",
+      "DC"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Nishant Sindhu",
+     "winner": "GT",
+     "priceLakh": 30,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Aryan Juyal",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Kumar Kushagra",
+     "winner": "GT",
+     "priceLakh": 65,
+     "bidders": [
+      "CSK",
+      "PBKS",
+      "GT"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Robin Minz",
+     "winner": "MI",
+     "priceLakh": 65,
+     "bidders": [
+      "CSK",
+      "MI"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Anuj Rawat",
+     "winner": "GT",
+     "priceLakh": 30,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Luvnith Sisodia",
+     "winner": "KKR",
+     "priceLakh": 30,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Vishnu Vinod",
+     "winner": "PBKS",
+     "priceLakh": 95,
+     "bidders": [
+      "PBKS",
+      "KKR",
+      "MI"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Vaibhav Arora",
+     "winner": "KKR",
+     "priceLakh": 180,
+     "bidders": [
+      "CSK",
+      "KKR",
+      "RR",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Rasikh Salam Dar",
+     "winner": "RCB",
+     "priceLakh": 600,
+     "bidders": [
+      "RCB",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Akash Madhwal",
+     "winner": "RR",
+     "priceLakh": 120,
+     "bidders": [
+      "RR",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Mohit Sharma",
+     "winner": "DC",
+     "priceLakh": 220,
+     "bidders": [
+      "GT",
+      "LSG",
+      "DC"
+     ],
+     "underbidder": "GT"
+    },
+    {
+     "player": "Simarjeet Singh",
+     "winner": "SRH",
+     "priceLakh": 150,
+     "bidders": [
+      "CSK",
+      "SRH"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Yash Thakur",
+     "winner": "PBKS",
+     "priceLakh": 160,
+     "bidders": [
+      "GT",
+      "PBKS",
+      "CSK"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Vijaykumar Vyshak",
+     "winner": "PBKS",
+     "priceLakh": 180,
+     "bidders": [
+      "SRH",
+      "GT",
+      "PBKS",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Shreyas Gopal",
+     "winner": "CSK",
+     "priceLakh": 30,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Mayank Markande",
+     "winner": "KKR",
+     "priceLakh": 30,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Suyash Sharma",
+     "winner": "RCB",
+     "priceLakh": 260,
+     "bidders": [
+      "DC",
+      "RCB",
+      "MI"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Karn Sharma",
+     "winner": "MI",
+     "priceLakh": 50,
+     "bidders": [
+      "CSK",
+      "KKR",
+      "MI",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Kumar Kartikeya",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Manav Suthar",
+     "winner": "GT",
+     "priceLakh": 30,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Faf du Plessis",
+     "winner": "DC",
+     "priceLakh": 200,
+     "bidders": [
+      "RCB",
+      "DC"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Glenn Phillips",
+     "winner": "GT",
+     "priceLakh": 200,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Rovman Powell",
+     "winner": "KKR",
+     "priceLakh": 150,
+     "bidders": [
+      "RR",
+      "KKR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Ajinkya Rahane",
+     "winner": "KKR",
+     "priceLakh": 150,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Sam Curran",
+     "winner": "CSK",
+     "priceLakh": 240,
+     "bidders": [
+      "CSK",
+      "LSG"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Marco Jansen",
+     "winner": "PBKS",
+     "priceLakh": 700,
+     "bidders": [
+      "MI",
+      "PBKS",
+      "GT"
+     ],
+     "underbidder": "GT"
+    },
+    {
+     "player": "Krunal Pandya",
+     "winner": "RCB",
+     "priceLakh": 575,
+     "bidders": [
+      "RCB",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Nitish Rana",
+     "winner": "RR",
+     "priceLakh": 420,
+     "bidders": [
+      "RCB",
+      "CSK",
+      "RR"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Washington Sundar",
+     "winner": "GT",
+     "priceLakh": 320,
+     "bidders": [
+      "GT",
+      "LSG"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Donovan Ferreira",
+     "winner": "DC",
+     "priceLakh": 75,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Josh Inglis",
+     "winner": "PBKS",
+     "priceLakh": 260,
+     "bidders": [
+      "PBKS",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Ryan Rickelton",
+     "winner": "MI",
+     "priceLakh": 100,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Deepak Chahar",
+     "winner": "MI",
+     "priceLakh": 925,
+     "bidders": [
+      "GT",
+      "CSK",
+      "MI"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Gerald Coetzee",
+     "winner": "GT",
+     "priceLakh": 240,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Akash Deep",
+     "winner": "LSG",
+     "priceLakh": 800,
+     "bidders": [
+      "CSK",
+      "LSG",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Tushar Deshpande",
+     "winner": "RR",
+     "priceLakh": 650,
+     "bidders": [
+      "CSK",
+      "KKR",
+      "RR"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Lockie Ferguson",
+     "winner": "PBKS",
+     "priceLakh": 200,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Bhuvneshwar Kumar",
+     "winner": "RCB",
+     "priceLakh": 1075,
+     "bidders": [
+      "LSG",
+      "RCB"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Mukesh Kumar",
+     "winner": "DC",
+     "priceLakh": 800,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Allah Ghazanfar",
+     "winner": "MI",
+     "priceLakh": 480,
+     "bidders": [
+      "KKR",
+      "RCB",
+      "MI"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Swastik Chikara",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Shubham Dubey",
+     "winner": "RR",
+     "priceLakh": 80,
+     "bidders": [
+      "RCB",
+      "RR"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Shaik Rasheed",
+     "winner": "CSK",
+     "priceLakh": 30,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Himmat Singh",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Anshul Kamboj",
+     "winner": "CSK",
+     "priceLakh": 340,
+     "bidders": [
+      "KKR",
+      "MI",
+      "DC",
+      "CSK",
+      "LSG"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Arshad Khan",
+     "winner": "GT",
+     "priceLakh": 130,
+     "bidders": [
+      "DC",
+      "LSG",
+      "PBKS",
+      "GT"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Darshan Nalkande",
+     "winner": "DC",
+     "priceLakh": 30,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Anukul Roy",
+     "winner": "KKR",
+     "priceLakh": 40,
+     "bidders": [
+      "KKR",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Swapnil Singh",
+     "winner": "RCB",
+     "priceLakh": 50,
+     "bidders": [
+      "DC",
+      "RCB"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Vansh Bedi",
+     "winner": "CSK",
+     "priceLakh": 55,
+     "bidders": [
+      "SRH",
+      "CSK"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Kunal Rathore",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Gurnoor Brar",
+     "winner": "GT",
+     "priceLakh": 130,
+     "bidders": [
+      "CSK",
+      "PBKS",
+      "GT"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Mukesh Choudhary",
+     "winner": "CSK",
+     "priceLakh": 30,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Arjun Tendulkar",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Zeeshan Ansari",
+     "winner": "SRH",
+     "priceLakh": 40,
+     "bidders": [
+      "DC",
+      "SRH"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Manimaran Siddharth",
+     "winner": "LSG",
+     "priceLakh": 75,
+     "bidders": [
+      "SRH",
+      "LSG",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Digvesh Singh",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Manish Pandey",
+     "winner": "KKR",
+     "priceLakh": 75,
+     "bidders": [
+      "DC",
+      "PBKS",
+      "LSG",
+      "KKR"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Sherfane Rutherford",
+     "winner": "GT",
+     "priceLakh": 260,
+     "bidders": [
+      "GT",
+      "MI"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Shahbaz Ahmed",
+     "winner": "LSG",
+     "priceLakh": 240,
+     "bidders": [
+      "SRH",
+      "LSG"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Tim David",
+     "winner": "RCB",
+     "priceLakh": 300,
+     "bidders": [
+      "RCB",
+      "DC",
+      "LSG",
+      "MI",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Deepak Hooda",
+     "winner": "CSK",
+     "priceLakh": 170,
+     "bidders": [
+      "CSK",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Will Jacks",
+     "winner": "MI",
+     "priceLakh": 525,
+     "bidders": [
+      "MI",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Azmatullah Omarzai",
+     "winner": "PBKS",
+     "priceLakh": 240,
+     "bidders": [
+      "PBKS",
+      "CSK"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Sai Kishore",
+     "winner": "GT",
+     "priceLakh": 200,
+     "bidders": [
+      "SRH",
+      "PBKS",
+      "GT"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Romario Shepherd",
+     "winner": "RCB",
+     "priceLakh": 150,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Spencer Johnson",
+     "winner": "KKR",
+     "priceLakh": 280,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Umran Malik",
+     "winner": "KKR",
+     "priceLakh": 75,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Ishant Sharma",
+     "winner": "GT",
+     "priceLakh": 75,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Nuwan Thushara",
+     "winner": "RCB",
+     "priceLakh": 160,
+     "bidders": [
+      "SRH",
+      "RCB",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Jaydev Unadkat",
+     "winner": "SRH",
+     "priceLakh": 100,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Sachin Baby",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Harnoor Singh",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Andre Siddarth",
+     "winner": "CSK",
+     "priceLakh": 30,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Yudhvir Singh",
+     "winner": "RR",
+     "priceLakh": 35,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Rajvardhan Hangargekar",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Arshin Kulkarni",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Ashwani Kumar",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Akash Singh",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Gurjapneet Singh",
+     "winner": "CSK",
+     "priceLakh": 220,
+     "bidders": [
+      "LSG",
+      "CSK",
+      "GT"
+     ],
+     "underbidder": "GT"
+    },
+    {
+     "player": "Matthew Breetzke",
+     "winner": "LSG",
+     "priceLakh": 75,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Mitchell Santner",
+     "winner": "MI",
+     "priceLakh": 200,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Jayant Yadav",
+     "winner": "GT",
+     "priceLakh": 75,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Fazalhaq Farooqi",
+     "winner": "RR",
+     "priceLakh": 200,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Kwena Maphaka",
+     "winner": "RR",
+     "priceLakh": 150,
+     "bidders": [
+      "RR",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Kuldeep Sen",
+     "winner": "PBKS",
+     "priceLakh": 80,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Reece Topley",
+     "winner": "MI",
+     "priceLakh": 75,
+     "bidders": [
+      "MI",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Lizaad Williams",
+     "winner": "MI",
+     "priceLakh": 75,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Priyansh Arya",
+     "winner": "PBKS",
+     "priceLakh": 380,
+     "bidders": [
+      "PBKS",
+      "MI",
+      "DC",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Manoj Bhandage",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Praveen Dubey",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Ajay Mandal",
+     "winner": "DC",
+     "priceLakh": 30,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Vipraj Nigam",
+     "winner": "DC",
+     "priceLakh": 50,
+     "bidders": [
+      "DC",
+      "MI"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Krishnan Shrijith",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Mohit Rathee",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Jacob Bethell",
+     "winner": "RCB",
+     "priceLakh": 260,
+     "bidders": [
+      "SRH",
+      "RCB",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Brydon Carse",
+     "winner": "SRH",
+     "priceLakh": 100,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Aaron Hardie",
+     "winner": "PBKS",
+     "priceLakh": 125,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Kamindu Mendis",
+     "winner": "SRH",
+     "priceLakh": 75,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Dushmantha Chameera",
+     "winner": "DC",
+     "priceLakh": 75,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Nathan Ellis",
+     "winner": "CSK",
+     "priceLakh": 200,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Shamar Joseph",
+     "winner": "LSG",
+     "priceLakh": 75,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Aniket Verma",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Raj Angad Bawa",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Musheer Khan",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Manvanth Kumar L",
+     "winner": "DC",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Suryansh Shedge",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Kulwant Khejroliya",
+     "winner": "GT",
+     "priceLakh": 30,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Prince Yadav",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Jamie Overton",
+     "winner": "CSK",
+     "priceLakh": 150,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Xavier Bartlett",
+     "winner": "PBKS",
+     "priceLakh": 80,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Lungi Ngidi",
+     "winner": "RCB",
+     "priceLakh": 100,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Yuvraj Chaudhary",
+     "winner": "LSG",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Kamlesh Nagarkoti",
+     "winner": "CSK",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Abhinandan Singh",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Karim Janat",
+     "winner": "GT",
+     "priceLakh": 75,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Pyla Avinash",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Ramakrishna Ghosh",
+     "winner": "CSK",
+     "priceLakh": 30,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Bevon Jacobs",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI",
+      "PBKS",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Ashok Sharma",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Vaibhav Sooryavanshi",
+     "winner": "RR",
+     "priceLakh": 110,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Eshan Malinga",
+     "winner": "SRH",
+     "priceLakh": 120,
+     "bidders": [
+      "SRH",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Tripurana Vijay",
+     "winner": "DC",
+     "priceLakh": 30,
+     "bidders": [
+      "GT",
+      "PBKS",
+      "CSK",
+      "DC"
+     ],
+     "underbidder": "GT"
+    },
+    {
+     "player": "Madhav Tiwari",
+     "winner": "DC",
+     "priceLakh": 40,
+     "bidders": [
+      "MI",
+      "DC"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Vignesh Puthur",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    }
+   ]
+  },
+  {
+   "season": 2026,
+   "event": "IPL 2026 mini auction, Abu Dhabi, 16 Dec 2025",
+   "source": "https://www.espncricinfo.com/live-blog/live-blog-ipl-auction-2026-359-players-to-go-under-the-hammer-1515637",
+   "retrievedAt": "2026-12-10",
+   "lots": [
+    {
+     "player": "Cameron Green",
+     "winner": "KKR",
+     "priceLakh": 2520,
+     "bidders": [
+      "MI",
+      "RR",
+      "KKR",
+      "CSK"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Sarfaraz Khan",
+     "winner": "CSK",
+     "priceLakh": 75,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "David Miller",
+     "winner": "DC",
+     "priceLakh": 200,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Prithvi Shaw",
+     "winner": "DC",
+     "priceLakh": 75,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Wanindu Hasaranga",
+     "winner": "LSG",
+     "priceLakh": 200,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Venkatesh Iyer",
+     "winner": "RCB",
+     "priceLakh": 700,
+     "bidders": [
+      "KKR",
+      "LSG",
+      "GT",
+      "RCB",
+      "SRH"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Liam Livingstone",
+     "winner": "SRH",
+     "priceLakh": 1300,
+     "bidders": [
+      "RCB",
+      "GT",
+      "KKR",
+      "SRH",
+      "LSG"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Rachin Ravindra",
+     "winner": "KKR",
+     "priceLakh": 200,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Finn Allen",
+     "winner": "KKR",
+     "priceLakh": 200,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Quinton de Kock",
+     "winner": "MI",
+     "priceLakh": 100,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Ben Duckett",
+     "winner": "DC",
+     "priceLakh": 200,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Akash Deep",
+     "winner": "KKR",
+     "priceLakh": 100,
+     "bidders": [
+      "RCB",
+      "KKR"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Jacob Duffy",
+     "winner": "RCB",
+     "priceLakh": 200,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Matt Henry",
+     "winner": "CSK",
+     "priceLakh": 200,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Shivam Mavi",
+     "winner": "SRH",
+     "priceLakh": 75,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Anrich Nortje",
+     "winner": "LSG",
+     "priceLakh": 200,
+     "bidders": [
+      "LSG"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Matheesha Pathirana",
+     "winner": "KKR",
+     "priceLakh": 1800,
+     "bidders": [
+      "DC",
+      "LSG",
+      "KKR"
+     ],
+     "underbidder": "LSG"
+    },
+    {
+     "player": "Ravi Bishnoi",
+     "winner": "RR",
+     "priceLakh": 720,
+     "bidders": [
+      "RR",
+      "CSK",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Rahul Chahar",
+     "winner": "CSK",
+     "priceLakh": 520,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Akeal Hosein",
+     "winner": "CSK",
+     "priceLakh": 200,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Auqib Nabi",
+     "winner": "DC",
+     "priceLakh": 840,
+     "bidders": [
+      "DC",
+      "RR",
+      "RCB",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Shivang Kumar",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Prashant Veer",
+     "winner": "CSK",
+     "priceLakh": 1420,
+     "bidders": [
+      "LSG",
+      "MI",
+      "CSK",
+      "RR",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Mukul Choudhary",
+     "winner": "LSG",
+     "priceLakh": 260,
+     "bidders": [
+      "RR",
+      "MI",
+      "LSG"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Kartik Sharma",
+     "winner": "CSK",
+     "priceLakh": 1420,
+     "bidders": [
+      "MI",
+      "LSG",
+      "KKR",
+      "CSK",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Tejasvi Dahiya",
+     "winner": "KKR",
+     "priceLakh": 300,
+     "bidders": [
+      "MI",
+      "KKR",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Sushant Mishra",
+     "winner": "RR",
+     "priceLakh": 90,
+     "bidders": [
+      "RR",
+      "DC",
+      "KKR"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Ashok Sharma",
+     "winner": "GT",
+     "priceLakh": 90,
+     "bidders": [
+      "KKR",
+      "CSK",
+      "RR",
+      "GT"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Naman Tiwari",
+     "winner": "LSG",
+     "priceLakh": 100,
+     "bidders": [
+      "DC",
+      "RR",
+      "LSG"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Kartik Tyagi",
+     "winner": "KKR",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Yash Punja",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Vignesh Puthur",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Prashant Solanki",
+     "winner": "KKR",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Pathum Nissanka",
+     "winner": "DC",
+     "priceLakh": 400,
+     "bidders": [
+      "KKR",
+      "DC"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Rahul Tripathi",
+     "winner": "KKR",
+     "priceLakh": 75,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Ben Dwarshuis",
+     "winner": "PBKS",
+     "priceLakh": 440,
+     "bidders": [
+      "PBKS",
+      "CSK",
+      "GT"
+     ],
+     "underbidder": "GT"
+    },
+    {
+     "player": "Zak Foulkes",
+     "winner": "CSK",
+     "priceLakh": 75,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Jason Holder",
+     "winner": "GT",
+     "priceLakh": 700,
+     "bidders": [
+      "CSK",
+      "GT"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Matt Short",
+     "winner": "CSK",
+     "priceLakh": 150,
+     "bidders": [
+      "CSK"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Tom Banton",
+     "winner": "GT",
+     "priceLakh": 200,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Jordan Cox",
+     "winner": "RCB",
+     "priceLakh": 75,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Josh Inglis",
+     "winner": "LSG",
+     "priceLakh": 860,
+     "bidders": [
+      "PBKS",
+      "MI",
+      "SRH",
+      "LSG"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Tim Seifert",
+     "winner": "KKR",
+     "priceLakh": 150,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Kyle Jamieson",
+     "winner": "DC",
+     "priceLakh": 200,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Adam Milne",
+     "winner": "RR",
+     "priceLakh": 240,
+     "bidders": [
+      "RR",
+      "DC"
+     ],
+     "underbidder": "DC"
+    },
+    {
+     "player": "Lungi Ngidi",
+     "winner": "DC",
+     "priceLakh": 200,
+     "bidders": [
+      "DC"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Mustafizur Rahman",
+     "winner": "KKR",
+     "priceLakh": 920,
+     "bidders": [
+      "DC",
+      "CSK",
+      "KKR"
+     ],
+     "underbidder": "CSK"
+    },
+    {
+     "player": "Kuldeep Sen",
+     "winner": "RR",
+     "priceLakh": 75,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Danish Malewar",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Aman Rao",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Akshat Raghuvanshi",
+     "winner": "LSG",
+     "priceLakh": 220,
+     "bidders": [
+      "SRH",
+      "LSG"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Satwik Deswal",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Aman Khan",
+     "winner": "CSK",
+     "priceLakh": 40,
+     "bidders": [
+      "CSK",
+      "PBKS"
+     ],
+     "underbidder": "PBKS"
+    },
+    {
+     "player": "Vicky Ostwal",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Mayank Rawat",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Mangesh Yadav",
+     "winner": "RCB",
+     "priceLakh": 520,
+     "bidders": [
+      "RCB",
+      "SRH"
+     ],
+     "underbidder": "SRH"
+    },
+    {
+     "player": "Salil Arora",
+     "winner": "SRH",
+     "priceLakh": 150,
+     "bidders": [
+      "MI",
+      "SRH"
+     ],
+     "underbidder": "MI"
+    },
+    {
+     "player": "Ravi Singh",
+     "winner": "RR",
+     "priceLakh": 95,
+     "bidders": [
+      "DC",
+      "RR",
+      "LSG",
+      "RCB"
+     ],
+     "underbidder": "RCB"
+    },
+    {
+     "player": "Sakib Hussain",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Mohammad Izhar",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Onkar Tarmale",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Prithvi Raj",
+     "winner": "GT",
+     "priceLakh": 30,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Praveen Dubey",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Cooper Connolly",
+     "winner": "PBKS",
+     "priceLakh": 300,
+     "bidders": [
+      "KKR",
+      "PBKS"
+     ],
+     "underbidder": "KKR"
+    },
+    {
+     "player": "Luke Wood",
+     "winner": "GT",
+     "priceLakh": 75,
+     "bidders": [
+      "GT"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Sahil Parekh",
+     "winner": "DC",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Amit Kumar",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Vishal Nishad",
+     "winner": "PBKS",
+     "priceLakh": 30,
+     "bidders": [
+      "PBKS"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Atharva Ankolekar",
+     "winner": "MI",
+     "priceLakh": 30,
+     "bidders": [
+      "MI",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Praful Hinge",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [
+      "SRH"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Krains Fuletra",
+     "winner": "SRH",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Vihaan Malhotra",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [],
+     "underbidder": null
+    },
+    {
+     "player": "Sarthak Ranjan",
+     "winner": "KKR",
+     "priceLakh": 30,
+     "bidders": [
+      "KKR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Brijesh Sharma",
+     "winner": "RR",
+     "priceLakh": 30,
+     "bidders": [
+      "RR"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Kanishk Chouhan",
+     "winner": "RCB",
+     "priceLakh": 30,
+     "bidders": [
+      "RCB"
+     ],
+     "underbidder": null
+    },
+    {
+     "player": "Daksh Kamra",
+     "winner": "KKR",
+     "priceLakh": 30,
+     "bidders": [
+      "KKR",
+      "RR"
+     ],
+     "underbidder": "RR"
+    },
+    {
+     "player": "Jack Edwards",
+     "winner": "SRH",
+     "priceLakh": 300,
+     "bidders": [
+      "GT",
+      "CSK",
+      "SRH"
+     ],
+     "underbidder": "CSK"
+    }
+   ]
+  }
+ ]
+}
