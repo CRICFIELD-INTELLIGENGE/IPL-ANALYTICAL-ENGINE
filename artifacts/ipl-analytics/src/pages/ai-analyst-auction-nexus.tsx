@@ -7,6 +7,7 @@ import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { AuctionGlossary, AuctionTabs } from "@/components/auction/auction-guide";
 import { Card, ErrorBanner, Loading, ModuleHeader, Pill, SectionTitle, Segmented, Select, Tile } from "@/components/decision/module-shell";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";
@@ -51,20 +52,16 @@ export default function AuctionNexusPage() {
         {n && (
           <>
             <div className="flex flex-wrap gap-2">
-              <Tile label="Candidates" value={String(n.market.candidates)} />
-              <Tile label="Sets" value={String(n.market.sets)} />
-              <Tile label="Open slots" value={String(n.market.slots)} sub={`${n.market.overseasSlots} overseas`} />
-              <Tile label="Combined purse" value={cr(n.market.purseLakh)} />
+              <Tile label="Players for sale" value={String(n.market.candidates)} />
+              <Tile label="Sale groups (sets)" value={String(n.market.sets)} />
+              <Tile label="Squad places to fill" value={String(n.market.slots)} sub={`${n.market.overseasSlots} for overseas players`} />
+              <Tile label="Money all 10 teams have" value={cr(n.market.purseLakh)} />
               <Tile label="Simulated auctions" value={n.runs.valid.toLocaleString("en-IN")} />
-              <Tile label="Players sold" value={`~${n.market.expectedSold}`} sub={`of ${n.market.candidates}`} />
-              <Tile label="Money spent" value={cr(n.market.expectedSpendLakh)} sub="median run" />
+              <Tile label="Likely to be sold" value={`~${n.market.expectedSold}`} sub={`of ${n.market.candidates} players`} />
+              <Tile label="Likely total spend" value={cr(n.market.expectedSpendLakh)} sub="typical simulated auction" />
             </div>
-            <div className="overflow-x-auto -mx-1 px-1">
-              <Segmented label="View" value={tab} onChange={(t) => go(t)} options={[
-                { value: "strategy", label: "Auction Strategy" }, { value: "playbook", label: "Strategy playbook" }, { value: "live", label: "Live room" }, { value: "navigator", label: "Navigator" }, { value: "roles", label: "Role matrix" }, { value: "competition", label: "Competition" }, { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
-                { value: "players", label: "Price lab" }, { value: "squads", label: "Projected squads" }, { value: "method", label: "Method" },
-              ]} />
-            </div>
+            <AuctionTabs value={tab} onChange={(t) => go(t)} />
+            <AuctionGlossary />
             {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
             {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}><StrategyPlaybook initialTeam={team} /></Suspense>}
             {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} /></Suspense>}

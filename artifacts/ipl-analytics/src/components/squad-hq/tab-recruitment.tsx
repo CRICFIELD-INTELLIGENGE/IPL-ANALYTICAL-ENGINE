@@ -29,7 +29,7 @@ const ADVICE: Record<Advice, string> = {
 };
 const IMPORTANCE: Record<string, string> = { High: "text-red-300", Medium: "text-amber-300", Low: "text-white/50" };
 const BASIS: Record<string, string> = { model: "model value", editorial: "market buzz, unverified", simulation: "simulated", reserve: "reserve" };
-const VIEWS = [["priorities", "Priorities & budget"], ["board", "Target board"], ["alts", "Alternatives"], ["sets", "Set-wise plan"], ["whatif", "Scenarios"]] as const;
+const VIEWS = [["priorities", "1 · Needs & budget"], ["board", "2 · Who to target"], ["sets", "3 · When to buy"], ["alts", "Bargains & backups"], ["whatif", "What if…"]] as const;
 type View = (typeof VIEWS)[number][0];
 const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
 const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
@@ -63,14 +63,14 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
         <Title
           right={
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70" title="Priority : flexibility split of the spendable purse">
-                Budget split
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70" title="How much of the purse is reserved for the needed roles versus kept free for bargains">
+                Needs vs free money
                 <select value={policy} onChange={(e) => setPolicy(e.target.value)}
                   className="rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] font-bold text-white">
                   {POLICIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
               </label>
-              <Link href={`/squad-hq/${team}?tab=tactical`} className={btn}>Tactical Evidence <ArrowRight className="h-3 w-3" /></Link>
+              <Link href={`/squad-hq/${team}?tab=tactical`} className={btn}>Why these needs <ArrowRight className="h-3 w-3" /></Link>
               <Link href={`/scout?team=${team}&mode=fit`} className={btnHi}><Search className="h-3 w-3" /> Scout Lab</Link>
             </div>
           }
@@ -82,18 +82,18 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
         <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
           {([
             [Wallet, "Purse", `${cr(plan.purse.totalLakh)}${brief?.purseStatus ? ` · ${brief.purseStatus}` : ""}`],
-            [Users, "Squad", `${25 - plan.slots.squad}/25 · ${plan.slots.squad} open (${plan.slots.overseas} overseas)`],
-            [Target, "Priority roles", String(plan.slots.openMandates)],
-            [Wallet, "Planned for priorities", cr(plan.purse.allocatedLakh)],
-            [Wallet, "Free for value buys", cr(plan.purse.alternativesReserveLakh)],
+            [Users, "Squad", `${25 - plan.slots.squad} of 25 signed · ${plan.slots.squad} places left (${plan.slots.overseas} overseas)`],
+            [Target, "Roles to fill", String(plan.slots.openMandates)],
+            [Wallet, "Set aside for those roles", cr(plan.purse.allocatedLakh)],
+            [Wallet, "Kept free for bargains", cr(plan.purse.alternativesReserveLakh)],
           ] as const).map(([Icon, label, value]) => (
             <span key={label} className={chip}><Icon className="h-3.5 w-3.5 text-[var(--team-accent)]" /><span className="text-white/55">{label}</span><b className="font-mono text-white">{value}</b></span>
           ))}
         </div>
-        <p className="mt-2 text-xs text-white/70">
-          {plan.budgetPolicy ? <>Split <b className="text-white">{plan.budgetPolicy.selected.key}</b>{!policy && " (recommended)"}: </> : null}
-          up to <b className="text-white">{cr(plan.purse.primaryCapLakh)}</b> for the {plan.slots.openMandates} priority roles below (plan uses {cr(plan.purse.allocatedLakh)}),
-          the rest stays free for value buys and backups.
+        <p className="mt-2 text-sm text-white/80">
+          In plain words: {team} has <b className="text-white">{cr(plan.purse.totalLakh)}</b> and needs <b className="text-white">{plan.slots.openMandates}</b> roles filled.
+          The plan expects them to cost about <b className="text-white">{cr(plan.purse.allocatedLakh)}</b>, which leaves <b className="text-white">{cr(plan.purse.alternativesReserveLakh)}</b> for bargains, backups or a bigger bid on a must-have.
+          {plan.budgetPolicy ? <span className="text-white/55"> Spending rule {plan.budgetPolicy.selected.key}{!policy && " (recommended)"}: at most {cr(plan.purse.primaryCapLakh)} on the needed roles.</span> : null}
         </p>
         {data.insights.length > 0 && (
           <ul className="mt-2.5 space-y-1">
@@ -108,7 +108,6 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
         </div>
       </section>
 
-      <SquadFieldingProjection team={team} />
 
       {view === "priorities" && <PrioritiesView data={data} replacing={new Map((intelData?.team?.mandates ?? []).map((m) => [m.id, m.replacing]))} onOpen={(id) => { setSelected(id); setView("board"); }} />}
       {view === "alts" && <AlternativesView data={data} team={team} />}
@@ -217,6 +216,7 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
 
       {view === "whatif" && <WhatIf team={team} strategy={strategy} mandates={plan.mandates} />}
       {view === "whatif" && <OrderView team={team} mandates={plan.mandates} sets={data.roadmap} />}
+      <details className={panel}><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">Fielding strength of the current squad</summary><SquadFieldingProjection team={team} /></details>
     </div>
   );
 }

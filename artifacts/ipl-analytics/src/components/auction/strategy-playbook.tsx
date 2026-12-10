@@ -8,6 +8,7 @@ import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/d
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { apiGet, apiPost } from "@/lib/discovery-api";
+import { PRIORITY_LABEL } from "./auction-guide";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 type TierId = "T1" | "T2" | "T3" | "T4" | "T5";
@@ -103,7 +104,7 @@ export default function StrategyPlaybook({ initialTeam = "DC" }: { initialTeam?:
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
               {g.budgets.map((b) => { const w = win.get(b.roleId); return (
                 <tr key={b.roleId} className="align-top">
-                  <td className="px-2 py-1.5"><b>{b.priority}</b> {b.role}<span className="text-[10px] text-slate-500"> · {b.overseas ? "OS" : "IND"}</span></td>
+                  <td className="px-2 py-1.5"><b className="text-slate-900 dark:text-white">{b.role}</b><div className="text-[10px] text-slate-500">{PRIORITY_LABEL[b.priority]} · {b.overseas ? "overseas" : "Indian"}</div></td>
                   <td className="px-2 py-1.5 whitespace-nowrap">{b.tier ? <span className={`rounded px-1 text-[10px] font-semibold ${TIER_CLS[b.tier]}`}>{tierLabel(b.tier)}</span> : <span className="text-slate-400">left unfilled</span>}</td>
                   <td className="px-2 py-1.5 font-mono whitespace-nowrap">{b.tier ? cr(b.budgetLakh) : "—"}</td>
                   <td className="px-2 py-1.5"><div className="flex flex-wrap gap-x-3 gap-y-0.5">{b.targets.slice(0, 5).map((x) => <span key={x.srNo}><Name x={x} /> <span className="text-[10px] text-slate-500">{x.set}</span></span>)}{b.targets.length > 5 && <span className="text-slate-500">+{b.targets.length - 5} more</span>}</div></td>
@@ -122,7 +123,7 @@ export default function StrategyPlaybook({ initialTeam = "DC" }: { initialTeam?:
               {g.sets.flatMap((st) => st.rows.map((r, i) => (
                 <tr key={`${st.set}-${r.roleId}`} className={`align-top ${st.regular ? "" : "opacity-70"}`}>
                   <td className="px-2 py-1.5 font-semibold whitespace-nowrap">{i === 0 ? <>{st.set}<span className="ml-1 text-[10px] font-normal text-slate-500">#{st.setNo}{st.regular ? "" : " · accelerated"}</span></> : ""}</td>
-                  <td className="px-2 py-1.5"><b>{r.priority}</b> {r.role}</td>
+                  <td className="px-2 py-1.5">{r.role}<div className="text-[10px] text-slate-500">{PRIORITY_LABEL[r.priority]}</div></td>
                   <td className="px-2 py-1.5"><div className="flex flex-wrap gap-x-3">{r.targets.map((x) => <Name key={x.srNo} x={x} />)}{r.more > 0 && <span className="text-slate-500">+{r.more}</span>}</div></td>
                   <td className="px-2 py-1.5"><b className={ACTION_CLS[r.action]}>{r.action}</b><div className="text-[10px] text-slate-500">{r.why}</div></td>
                   <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300">{r.ifMissed}</td>
