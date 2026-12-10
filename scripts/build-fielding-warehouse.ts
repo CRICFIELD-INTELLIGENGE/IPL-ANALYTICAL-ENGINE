@@ -492,6 +492,9 @@ interface ClassifiedIncident {
 
 const FALSE_DROP_RE = /\b(dropped short|drop short|drops short|falls short|dropped into|dropped it short|run rate dropped|strike rate dropped|average dropped|pace dropped|dropped anchor|dropped down|dropped back|dropped out|dropped from|would have been a drop|could have been caught|earlier drop|that drop earlier)\b/i;
 const DROP_CATCH_RE = /\b(dropped|put down|puts down|spilled|spills|shelled|grassed|chance goes begging|tough chance.*put down|sitter.*dropped|catches win matches)\b/i;
+// Wider drop vocabulary ("palmed over the rope", "can't hold on", "gets a life"), used only for balls no other rule matched.
+// Added 2026-12-10 after all six SRH drop-to-six balls in a published Cricbuzz register were missed; ~27/30 precision on a sample.
+const DROP_CATCH_FALLBACK_RE = /\b(?:palm(?:s|ed)? (?:it |the ball )?over|parrie[sd] (?:it )?over|can'?t hold on|cannot hold on|couldn'?t hold on|could not hold on|fail(?:s|ed)? to hold|unable to hold|ma(?:de|kes) a (?:mess|hash) of it at|drops (?:the catch|a catch|a sitter|a dolly|a simple|an easy|a regulation)|drops it!|comes in and drops it|spilt|burst(?:s)? (?:out of|through) (?:his|the) (?:hands|fingers|palms)|(?:goes|went|slips?) through (?:his|the) (?:hands|fingers)|should(?: have|'ve) been (?:a )?(?:caught|taken|catch)|chance (?:missed|goes down|spurned)|(?:missed|spurned|fluffed) (?:a |the )?(?:chance|catch)|grass(?:es|ed)|(?:massive|big|easy|simple|costly|regulation|another) drop\b|gets a life|given a life|another life|puts it down)/i;
 const KEEPER_RE = /\b(keeper|wicketkeeper|wicket-keeper|wk|behind the stumps|gloves|stumping)\b/i;
 const MISSED_STUMPING_RE = /\b(missed stumping|stumping chance missed|misses a stumping|missed a stumping|stumping missed)\b/i;
 const KEEPER_ERROR_RE = /\b(fumbles the collection|keeper fumbles|fails to collect|puts down.*keeper|keeper.*drops|spills.*keeper|through the keeper)\b/i;
@@ -533,7 +536,8 @@ function classifyCommentary(row: typeof candidateRows[number]): ClassifiedIncide
   }
 
   // 2. Dropped catch (guarding against "dropped short", etc.)
-  if (DROP_CATCH_RE.test(c) && !FALSE_DROP_RE.test(c)) {
+  if (DROP_CATCH_RE.test(c) && !FALSE_DROP_RE.test(c)) return droppedCatch();
+  function droppedCatch(): ClassifiedIncident {
     const isSix = row.batter_runs === 6 || /\bover the ropes\b|\bfor six\b|\bparried over\b/i.test(c);
     const isKeeper = KEEPER_RE.test(c);
     tags.push("Catching:dropped_catch");
@@ -738,6 +742,9 @@ function classifyCommentary(row: typeof candidateRows[number]): ClassifiedIncide
       confidence: 0.75,
     };
   }
+
+  // 12. Wider drop vocabulary, only when nothing above matched
+  if (DROP_CATCH_FALLBACK_RE.test(c) && !FALSE_DROP_RE.test(c)) return droppedCatch();
 
   return null;
 }

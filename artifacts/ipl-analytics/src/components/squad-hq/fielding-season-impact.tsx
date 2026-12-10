@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Info } from "lucide-react";
 import { panel, sel, Title } from "./hq-shared";
 
@@ -9,8 +9,9 @@ interface TeamImpact {
   actualNrr: number; adjustedNrr: number; nrrChange: number; actualPosition: number; adjustedPosition: number;
   leakageRuns: number; removedAgainst: number; removedFor: number; drops: number; wicketImpactRuns: number; computedNrr: number;
 }
+interface MatchImpact { matchId: string; date: string; opponent: string; runs: number; nrrGain: number; resultReversed: boolean }
 interface SeasonImpact {
-  season: string; scenario: string; teams: TeamImpact[]; seasons?: string[];
+  season: string; scenario: string; matches?: MatchImpact[]; teams: TeamImpact[]; seasons?: string[];
   checks: { leagueMatches: number; noResults: number; maxComputedNrrGap: number; positionsReproduced: boolean; recordedResultsContradicted: number; errorBalls: number; excludedFalsePositives: number };
   model: { observedCatchConversion: number; replacementRunsPerBall: number };
 }
@@ -21,6 +22,7 @@ const FRANCHISE: Record<string, string> = {
   CSK: "Chennai Super Kings", DC: "Delhi Capitals", GT: "Gujarat Titans", KKR: "Kolkata Knight Riders", LSG: "Lucknow Super Giants",
   MI: "Mumbai Indians", PBKS: "Punjab Kings", RCB: "Royal Challengers Bengaluru", RR: "Rajasthan Royals", SRH: "Sunrisers Hyderabad",
 };
+const ACCOUNTING_SEASONS = ["2024", "2025", "2026"];
 const ALL_SEASONS = Array.from({ length: 19 }, (_, i) => String(2026 - i));
 const signed = (n: number, d = 3) => `${n > 0 ? "+" : ""}${n.toFixed(d)}`;
 const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
@@ -40,13 +42,17 @@ async function loadImpact(season: string, team: string | null): Promise<SeasonIm
 
 export function FieldingSeasonImpact({ team }: { team: string }) {
   const [season, setSeason] = useState("2026");
-  const [onlyTeam, setOnlyTeam] = useState(false);
+  // Default: only this franchise's errors removed (the other sides move only in games against it).
+  const [onlyTeam, setOnlyTeam] = useState(true);
   const { data, isLoading, error } = useQuery({
     queryKey: ["fielding-season-impact", season, onlyTeam ? team : "all"],
     queryFn: () => loadImpact(season, onlyTeam ? team : null),
     staleTime: 300_000,
   });
   const me = data?.teams.find((t) => t.team === (FRANCHISE[team] ?? team));
+  const accounting = useQueries({
+    queries: ACCOUNTING_SEASONS.map((y) => ({ queryKey: ["fielding-season-impact", y, team], queryFn: () => loadImpact(y, team), staleTime: 300_000 })),
+  });
 
   return (
     <div className="space-y-4">
@@ -101,6 +107,90 @@ export function FieldingSeasonImpact({ team }: { team: string }) {
             </div>
           )}
           <p className="text-[10px] text-white/50">The three figures measure different things and are never added together.</p>
+
+          <section className={panel}>
+            <Title right={<span className="text-[10px] text-white/50">Only {team}'s errors removed · each ball counted once</span>}>
+              {team} run accounting, 2024–2026
+            </Title>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 text-[10px] uppercase text-white/50">
+                    <th className="py-2">Season</th>
+                    <th className="py-2 text-right">Direct runs</th>
+                    <th className="py-2 text-right">Catch-ball runs</th>
+                    <th className="py-2 text-right">Total debit</th>
+                    <th className="py-2 text-right">Actual NRR</th>
+                    <th className="py-2 text-right">Adjusted NRR</th>
+                    <th className="py-2 text-right">Place</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {accounting.map((q, i) => {
+                    const t = q.data?.teams.find((x) => x.team === (FRANCHISE[team] ?? team));
+                    return (
+                      <tr key={ACCOUNTING_SEASONS[i]} className="border-b border-white/5">
+                        <td className="py-2 font-bold text-white">{ACCOUNTING_SEASONS[i]}</td>
+                        {t ? (
+                          <>
+                            <td className="py-2 text-right tabular-nums text-white/80">{t.leakageRuns}</td>
+                            <td className="py-2 text-right tabular-nums text-white/80">{t.removedAgainst - t.leakageRuns}</td>
+                            <td className="py-2 text-right tabular-nums font-bold text-amber-300">{t.removedAgainst}</td>
+                            <td className="py-2 text-right tabular-nums text-white/80">{signed(t.actualNrr)}</td>
+                            <td className="py-2 text-right tabular-nums text-white">{signed(t.adjustedNrr)}</td>
+                            <td className="py-2 text-right tabular-nums text-white">{ord(t.actualPosition)} → {ord(t.adjustedPosition)}</td>
+                          </>
+                        ) : (
+                          <td colSpan={6} className="py-2 text-right text-white/50">{q.isLoading ? "Loading…" : q.error ? "Unavailable" : `${team} did not play`}</td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-[10px] text-white/50">Direct runs: rule-valued leakage from misfields, overthrows, throws and keeper byes. Catch-ball runs: the runs scored off the ball where a catch went down. No ball counts in both.</p>
+          </section>
+
+          {data.matches && data.matches.length > 0 && (
+            <section className={panel}>
+              <Title right={<span className="text-[10px] text-white/50">● 5+ runs · ⚑ removing them would reverse the result (kept as played)</span>}>
+                Games behind {team}'s NRR change, IPL {data.season}
+              </Title>
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[10px] uppercase text-white/50">
+                      <th className="py-2">Date</th>
+                      <th className="py-2">Opponent</th>
+                      <th className="py-2 text-right">Runs</th>
+                      <th className="py-2 text-right">Season NRR gain</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.matches.map((m) => (
+                      <tr key={m.matchId} className="border-b border-white/5">
+                        <td className="py-1.5 tabular-nums text-white/70">{m.date}</td>
+                        <td className="py-1.5 text-white">
+                          v {data.teams.find((t) => t.team === m.opponent)?.teamCode ?? m.opponent}
+                          {m.runs >= 5 && <span className="text-amber-300"> ●</span>}
+                          {m.resultReversed && <span className="text-rose-300" title="Adjusted totals would reverse the result; the real result is kept"> ⚑</span>}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums text-amber-300">{m.runs}</td>
+                        <td className="py-1.5 text-right tabular-nums text-emerald-300">{signed(m.nrrGain)}</td>
+                      </tr>
+                    ))}
+                    <tr className="font-bold">
+                      <td className="py-2 text-white" colSpan={2}>Total</td>
+                      <td className="py-2 text-right tabular-nums text-amber-300">{data.matches.reduce((n, m) => n + m.runs, 0)}</td>
+                      <td className="py-2 text-right tabular-nums text-emerald-300">{me ? signed(me.nrrChange) : ""}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[10px] text-white/50">Per-game gains use the season's overs bowled as the denominator, so they add up to the season change (rounding aside).</p>
+            </section>
+          )}
 
           <section className={panel}>
             <Title right={<span className="text-[10px] text-white/50">{data.source === "live" ? "Live warehouse" : `Snapshot ${data.generatedAt}`} · official points, results and actual NRR</span>}>
@@ -167,7 +257,7 @@ export function FieldingSeasonImpact({ team }: { team: string }) {
                   {" "}{data.checks.errorBalls} error balls used; {data.checks.excludedFalsePositives} keyword matches dropped as misreads. Removing runs would reverse {data.checks.recordedResultsContradicted} recorded results; results are kept as played.
                 </p>
                 <p>
-                  <strong className="text-white">Limits.</strong> Incidents come from keyword matching on ball-by-ball commentary, not video review: a sample of 40 found about 1 in 6 misread (now filtered by pattern), and errors the commentary doesn't mention are missed. Leakage values per incident are rules, not measurements.
+                  <strong className="text-white">Limits.</strong> Incidents come from keyword matching on ball-by-ball commentary, not video review: a sample of 40 found about 1 in 6 misread (now filtered by pattern). A wider drop vocabulary ("palmed over", "can't hold on", "gets a life") was added after it missed a published register's drop-to-six balls; errors the commentary doesn't mention are still missed. Leakage values per incident are rules, not measurements.
                 </p>
               </div>
             </div>

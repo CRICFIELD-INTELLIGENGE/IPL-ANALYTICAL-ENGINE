@@ -12,8 +12,8 @@ const db = new DatabaseSync(process.env.CRICFIELD_DB_PATH ?? path.join(root, "sq
 const pts = JSON.parse(readFileSync(path.join(root, "artifacts/api-server/data/points-tables.json"), "utf8")) as Record<string, OfficialRow[]>;
 const playoffs = new Set(Object.keys(JSON.parse(readFileSync(path.join(root, "artifacts/ipl-analytics/src/data/ipl-match-stages.json"), "utf8"))));
 
-// shortcut: single-franchise scenarios only for the latest three seasons to keep the file small; the API serves every season.
-const SINGLE_TEAM_SEASONS = new Set(["2024", "2025", "2026"]);
+// shortcut: single-franchise scenarios only for 2022-2026 (the 10-team era) to keep the file small; the API serves every season.
+const SINGLE_TEAM_SEASONS = new Set(["2022", "2023", "2024", "2025", "2026"]);
 const seasons: Record<string, unknown> = {};
 const singleTeam: Record<string, Record<string, unknown>> = {};
 for (const [season, official] of Object.entries(pts)) {

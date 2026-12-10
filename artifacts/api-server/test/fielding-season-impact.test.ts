@@ -118,3 +118,18 @@ test("IPL 2022-2026: official points and positions kept, league totals balance",
     assert.equal(r.teams.reduce((s, t) => s + t.removedFor, 0), r.teams.reduce((s, t) => s + t.removedAgainst, 0), y);
   }
 });
+
+test("single-team games add up to the team's debit and NRR change", () => {
+  const input = base();
+  input.matches = input.matches.map((m, i) => ({ ...m, date: `2026-04-0${i + 1}` }));
+  input.errorBalls = [
+    { deliveryId: 1, matchId: "m1", fieldingTeam: "A", isDrop: false, leakageRuns: 4, ballRuns: 4, batterRuns: 4 },
+    { deliveryId: 2, matchId: "m2", fieldingTeam: "A", isDrop: true, leakageRuns: 0, ballRuns: 6, batterRuns: 6 },
+    { deliveryId: 3, matchId: "m2", fieldingTeam: "B", isDrop: true, leakageRuns: 0, ballRuns: 6, batterRuns: 6 },
+  ];
+  const r = computeSeasonImpact({ ...input, onlyTeam: "A" });
+  const a = r.teams.find((t) => t.team === "A")!;
+  assert.deepEqual(r.matches!.map((m) => [m.opponent, m.runs]), [["B", 4], ["B", 6]]);
+  assert.equal(r.matches!.reduce((s, m) => s + m.runs, 0), a.removedAgainst);
+  assert.equal(Math.round(r.matches!.reduce((s, m) => s + m.nrrGain, 0) * 1000) / 1000, a.nrrChange);
+});

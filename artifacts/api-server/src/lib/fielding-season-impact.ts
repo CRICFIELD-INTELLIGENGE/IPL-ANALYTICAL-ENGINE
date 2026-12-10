@@ -13,7 +13,7 @@ export interface OfficialRow {
   noResult: number; points: number; nrr: number;
 }
 export interface InningsInput { matchId: string; inningsNumber: number; battingTeam: string; bowlingTeam: string; runs: number; legalBalls: number; wickets: number }
-export interface MatchInput { matchId: string; winner: string | null }
+export interface MatchInput { matchId: string; winner: string | null; date?: string }
 /** One fielding-error delivery. fieldingTeam conceded the runs; the batting side scored them. */
 export interface ErrorBallInput { deliveryId: number; matchId: string; fieldingTeam: string; isDrop: boolean; leakageRuns: number; ballRuns: number; batterRuns: number }
 export interface DropInput { matchId: string; fieldingTeam: string; runsAfter: number; ballsAfter: number }
@@ -44,8 +44,17 @@ export interface TeamImpact {
   computedNrr: number;          // NRR recomputed from ball data (check against actualNrr)
 }
 
+/** Single-team scenario only: the games behind that team's NRR change. */
+export interface MatchImpact {
+  matchId: string; date: string; opponent: string;
+  runs: number;          // runs removed from what the team conceded in this game
+  nrrGain: number;       // runs / the team's season overs bowled (final-season denominator)
+  resultReversed: boolean; // adjusted totals would no longer match the recorded result (result is kept)
+}
+
 export interface SeasonImpact {
   season: string;
+  matches?: MatchImpact[];
   scenario: string;
   teams: TeamImpact[];
   checks: {
@@ -90,6 +99,7 @@ export function computeSeasonImpact(input: SeasonInputs): SeasonImpact {
     (inningsByMatch.get(inn.matchId) ?? inningsByMatch.set(inn.matchId, []).get(inn.matchId)!).push(inn);
   }
   let contradicted = 0;
+  const reversed = new Set<string>();
   for (const [matchId, inns] of inningsByMatch) {
     const totals = new Map<string, number>();
     for (const inn of inns) {
@@ -106,7 +116,7 @@ export function computeSeasonImpact(input: SeasonInputs): SeasonImpact {
     if (w && totals.size === 2) {
       const [[a, ra], [b, rb]] = [...totals];
       const adjWinner = ra === rb ? null : ra > rb ? a : b;
-      if (adjWinner !== w) contradicted++;
+      if (adjWinner !== w) { contradicted++; reversed.add(matchId); }
     }
   }
   for (const b of removedByBall.values()) if (!b.isDrop) get(b.fieldingTeam).leak += b.removed;
@@ -140,8 +150,25 @@ export function computeSeasonImpact(input: SeasonInputs): SeasonImpact {
   const positionsReproduced = rank("actualNrr").every((t, i) => t.actualPosition === i + 1);
   teams.sort((x, y) => x.actualPosition - y.actualPosition);
 
+  let matches: MatchImpact[] | undefined;
+  if (input.onlyTeam) {
+    const me = acc.get(input.onlyTeam);
+    const oversBowled = me && me.ba > 0 ? me.ba / 6 : 0;
+    const dates = new Map(input.matches.map((m) => [m.matchId, m.date ?? ""]));
+    matches = [...inningsByMatch]
+      .filter(([, inns]) => inns.some((i) => i.bowlingTeam === input.onlyTeam))
+      .map(([matchId, inns]) => {
+        const runs = removedInMatch.get(`${matchId}|${input.onlyTeam}`) ?? 0;
+        const opponent = inns.find((i) => i.bowlingTeam === input.onlyTeam)!.battingTeam;
+        return { matchId, date: dates.get(matchId) ?? "", opponent, runs, nrrGain: oversBowled ? round(runs / oversBowled) : 0, resultReversed: runs > 0 && reversed.has(matchId) };
+      })
+      .filter((m) => m.runs > 0)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
   return {
     season: input.season,
+    matches,
     scenario: `${input.onlyTeam ? `Only ${input.onlyTeam}'s` : "Every franchise's"} recorded fielding errors removed. Points and results are the real ones; only NRR changes. Not an official table.`,
     teams,
     checks: {
@@ -192,8 +219,8 @@ export function loadSeasonInputs(db: SqlDb, year: string, official: OfficialRow[
   const league = (rows: any[]) => rows.filter((r) => !playoffIds.has(String(r.matchId)));
   const name = (n: string | null) => (n ? tableName(n) : "");
 
-  const matches = league(db.prepare(`SELECT m.match_id AS matchId, w.name AS winner FROM matches m LEFT JOIN teams w ON w.team_id = m.winner_id WHERE ${inSeason}`).all(...ids) as any[])
-    .map((r) => ({ matchId: String(r.matchId), winner: r.winner ? name(r.winner) : null }));
+  const matches = league(db.prepare(`SELECT m.match_id AS matchId, m.date, w.name AS winner FROM matches m LEFT JOIN teams w ON w.team_id = m.winner_id WHERE ${inSeason}`).all(...ids) as any[])
+    .map((r) => ({ matchId: String(r.matchId), winner: r.winner ? name(r.winner) : null, date: String(r.date ?? "").replace(/\//g, "-") }));
   const innings = league(db.prepare(`
     SELECT i.match_id AS matchId, i.innings_number AS inningsNumber, bt.name AS bat, wt.name AS bowl, i.runs, i.wickets,
       (SELECT COUNT(*) FROM deliveries d WHERE d.innings_id = i.innings_id AND d.is_wide = 0 AND d.is_noball = 0) AS legalBalls
