@@ -452,10 +452,10 @@ export function PlayerCareerMilestones({
             {photo ? (
               <EditorialImageFigure
                 image={photo}
-                fallback={<MilestoneStageCard moment={moment} name={name} accent={cleanAccent} />}
+                fallback={<MilestoneStageCard moment={moment} />}
               />
             ) : (
-              <MilestoneStageCard moment={moment} name={name} accent={cleanAccent} />
+              <MilestoneStageCard moment={moment} />
             )}
           </div>
         </div>
@@ -533,12 +533,8 @@ export function PlayerCareerMilestones({
 /** Broadcast-grade visual stage card when no match photo is available */
 function MilestoneStageCard({
   moment,
-  name,
-  accent,
 }: {
   moment: PlayerMilestoneItem;
-  name: string;
-  accent: string;
 }) {
   return (
     <div className="fm-artwork relative w-full h-full min-h-[360px] flex flex-col justify-between p-6 overflow-hidden">
@@ -549,8 +545,8 @@ function MilestoneStageCard({
       {/* Top Header Badge */}
       <div className="relative z-10 flex items-center justify-between w-full">
         <span className="fm-artwork-stamp">
-          VERIFIED RECORD
-          <small>IPL ARCHIVE</small>
+          RECORDED LANDMARK
+          <small>NO MATCH PHOTO AVAILABLE</small>
         </span>
         <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-white/10 backdrop-blur-md border border-white/15 text-white">
           IPL {moment.season}
@@ -560,7 +556,7 @@ function MilestoneStageCard({
       {/* Center Crest / Avatar */}
       <div className="relative z-10 flex flex-col items-center justify-center my-auto">
         <div className="fm-crest">
-          <PlayerAvatar name={name} framing="chest" className="w-24 h-24 text-2xl rounded-full shadow-2xl overflow-hidden" />
+          <div className="flex h-24 w-24 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white/80" aria-hidden="true"><Trophy size={42} /></div>
           <div className="fm-trophy">
             <Trophy size={20} />
           </div>
