@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { likelyFalseIncident } from "../artifacts/api-server/src/lib/fielding-season-impact.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -759,7 +760,7 @@ db.exec("BEGIN");
 for (const row of candidateRows) {
   if (dismissalDeliverySet.has(row.delivery_id)) continue;
   const cls = classifyCommentary(row);
-  if (!cls) continue;
+  if (!cls || likelyFalseIncident(cls.subClassification, row.commentary)) continue;
 
   const phase = normalizePhase(row.over_num, row.phase);
   const pState = row.pressure_state ?? "Standard";
@@ -830,6 +831,16 @@ const inningsDeliveriesStmt = db.prepare(`
 const inningsInfoStmt = db.prepare(`SELECT innings_number, runs, wickets FROM innings WHERE innings_id = ?`);
 const matchInnings1Stmt = db.prepare(`SELECT runs FROM innings WHERE match_id = ? AND innings_number = 1`);
 
+// Observed catch conversion per season (completed catches / (catches + commentary drops)), replacing the old fixed 0.72.
+const seasonCatches = new Map<string, number>();
+for (const r of p0Rows) if (r.kind === "caught" || r.kind === "caught and bowled") seasonCatches.set(r.season_id, (seasonCatches.get(r.season_id) ?? 0) + 1);
+const seasonDrops = new Map<string, number>();
+for (const d of droppedCatchEvents) seasonDrops.set(d.seasonId, (seasonDrops.get(d.seasonId) ?? 0) + 1);
+const catchConversion = (season: string) => {
+  const c = seasonCatches.get(season) ?? 0, d = seasonDrops.get(season) ?? 0;
+  return c + d > 0 ? Math.round((c / (c + d)) * 1000) / 1000 : 0;
+};
+
 function sigmoid(x: number): number {
   return 1 / (1 + Math.exp(-x));
 }
@@ -863,7 +874,8 @@ for (const dc of droppedCatchEvents) {
     }
   }
 
-  // Approximate win probability model (batting team win prob)
+  // Heuristic win probability: hand-set sigmoid coefficients, NOT fitted or calibrated on match outcomes.
+  // Shown in the UI as approximate; Season Impact does not use it.
   const oversBowled = dc.overNum + dc.ballNum / 6;
   const oversRemaining = Math.max(0.1, 20 - oversBowled);
   let wpAfterDrop = 0.5;
@@ -882,19 +894,20 @@ for (const dc of droppedCatchEvents) {
   }
 
   const wpDiff = Math.round(Math.abs(wpAfterDrop - wpIfCaught) * 1000) / 10; // percentage points
-  const estCatchProb = 0.72; // Baseline modeled probability when tracking unavailable
+  const estCatchProb = catchConversion(dc.seasonId); // league average for the season, not per-chance difficulty (no tracking data)
   const diffAdjCost = Math.round(wpDiff * estCatchProb * 10) / 10;
   const expectedWicketValue = Math.round((12 + oversRemaining * 1.1) * 10) / 10;
 
   insertImpactStmt.run(
     dc.eventId, dc.matchId, dc.deliveryId, dc.seasonId, dc.batterId, dc.fielderId, dc.fieldingTeamId,
+    // partnership_impact holds the reprieved batter's own later runs (not the partner's), with no replacement baseline.
     scoreAtDrop, subRuns, subBoundaries, subRuns,
     expectedWicketValue,
     Math.round(wpAfterDrop * 1000) / 10,
     Math.round(wpIfCaught * 1000) / 10,
     wpDiff, estCatchProb, diffAdjCost,
     -Math.round(expectedWicketValue * estCatchProb * 10) / 10,
-    "v1.0-counterfactual"
+    "v1.1-heuristic-wp"
   );
 }
 db.exec("COMMIT");
@@ -1102,19 +1115,6 @@ WHERE fe.fielder_id IS NOT NULL
 GROUP BY fe.fielder_id, fe.season_id, COALESCE(fe.fielding_team_id, 1)
 `);
 
-// -----------------------------------------------------------------------------
-// Seed fielding_benchmarks (SRH 2026 infographic benchmark)
-// -----------------------------------------------------------------------------
-db.prepare(`
-  INSERT INTO fielding_benchmarks (
-    team_code, season_id, source, registered_errors, errors_per_100_balls,
-    direct_extra_runs, dropped_catches, clear_missed_run_outs, ground_misfields,
-    throw_relay_errors, keeper_handling_errors, notes
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-`).run(
-  "SRH", "2026", "Infographic Benchmark (Unverified)",
-  65, 3.77, 45, 19, 10, 28, 11, 6,
-  "Reference values from supplied SRH IPL 2026 infographic; commentary-derived counts may differ by source coverage."
-);
+// fielding_benchmarks is left empty: the SRH 2026 infographic seed was unverified and is no longer published.
 
 console.log("Fielding warehouse build complete!");
