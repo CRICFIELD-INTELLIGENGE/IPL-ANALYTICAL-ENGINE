@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Info, Shield, Target, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { playerSlug } from "@/lib/aggregates";
+import type { DnaWindow } from "@/lib/franchise-intelligence-api";
 import { panel, Title } from "./hq-shared";
 
 type FieldingSubTab = "overview" | "catching" | "ground" | "keeping" | "pressure" | "matches";
@@ -196,7 +197,7 @@ function KpiCard({ label, value, sub, tone = "neutral" }: { label: string; value
   );
 }
 
-export function FieldingIntelligenceSection({ team, win }: { team: string; win: "2026" | "2025_2026" | "2008_2026" }) {
+export function FieldingIntelligenceSection({ team, win }: { team: string; win: DnaWindow }) {
   const [subTab, setSubTab] = useState<FieldingSubTab>("overview");
   const { data, isLoading, error } = useQuery<FieldingTeamResponse>({
     queryKey: ["fielding-team", team, win],
