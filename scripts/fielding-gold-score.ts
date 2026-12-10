@@ -1,7 +1,7 @@
 // Scores the warehouse's rule-based fielding incidents against the hand labels in data/fielding-gold.
 // Labels: N none, D dropped catch, R missed run-out, S missed stumping, M misfield/fumble, O overthrow, K keeper error.
 // Estimates are re-weighted by stratum size, so they describe whole seasons, not just the sample.
-// Usage: CRICFIELD_DB_PATH=... node scripts/fielding-gold-score.ts
+// Usage: CRICFIELD_DB_PATH=... node scripts/fielding-gold-score.ts   (or PRED=data/fielding-gold/llm-<model>.jsonl to score a classifier)
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -26,7 +26,11 @@ const RULE_CLASS: Record<string, string> = {
 const db = new DatabaseSync(process.env.CRICFIELD_DB_PATH ?? path.join(root, "sqlite.db"), { readOnly: true });
 const ruleStmt = db.prepare("SELECT sub_classification sub FROM fielding_events WHERE delivery_id = ? AND is_error = 1 AND verification_status = 'commentary_derived'");
 const unmapped = new Set<string>();
+// PRED=<jsonl of {id,c}> scores an LLM output file instead of the warehouse rules.
+const pred = process.env.PRED ? new Map(readFileSync(process.env.PRED, "utf8").trim().split("\n").map((l) => { const o = JSON.parse(l); return [o.id, o.c] as [number, string]; })) : null;
+if (pred && sample.some((r) => !pred.has(r.id))) throw new Error("PRED file does not cover the sample");
 const rule = sample.map((r) => {
+  if (pred) return pred.get(r.id)!;
   const subs = (ruleStmt.all(r.id) as Array<{ sub: string }>).map((x) => x.sub);
   for (const s of subs) if (!RULE_CLASS[s]) unmapped.add(s);
   return subs.length ? (RULE_CLASS[subs[0]] ?? "M") : "N";

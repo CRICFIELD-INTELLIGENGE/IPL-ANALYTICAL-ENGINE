@@ -8,9 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { HINT_RE, STRONG_RE } from "./fielding-hint-re.ts";
 
-export const STRONG_RE = /\b(?:drop(?:s|ped)? (?:it|him|the|a)\b|chance|misfield|fumbl|overthrow|fluff|shell|spill|put (?:it |him )?down|a life|another life|should(?: have|'ve)|could(?: have|'ve)|mess|sloppy|grass|palm|parr(?:y|ies|ied)|through (?:his|the) (?:hands|legs|fingers)|hold on|missed (?:a |the )?(?:run[- ]?out|stumping|catch))/i;
-export const HINT_RE = /\b(?:drop|catch|caught|chance|misfield|fumbl|overthrow|throw|run[- ]?out|stump|fluff|shell|spill|put (?:it |him )?down|life|keeper|bye|div(?:e|es|ed|ing)|parr(?:y|ies|ied)|palm|through (?:his|the) (?:hands|legs|fingers)|mess|sloppy|slip(?:s|ped)? (?:through|out)|should(?: have|'ve)|could(?: have|'ve)|grass|let(?:s)? (?:it )?(?:slip|go))/i;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const db = new DatabaseSync(process.env.CRICFIELD_DB_PATH ?? path.join(root, "sqlite.db"), { readOnly: true });
