@@ -186,16 +186,22 @@ function KpiCard({ label, value, sub, tone = "neutral" }: { label: string; value
 
 export function FieldingIntelligenceSection({ team, win }: { team: string; win: DnaWindow }) {
   const [subTab, setSubTab] = useState<FieldingSubTab>("overview");
-  const { data, isLoading, error } = useQuery<FieldingTeamResponse>({
+  const { data, isLoading, error, refetch } = useQuery<FieldingTeamResponse>({
     queryKey: ["fielding-team", team, win],
-    queryFn: async () => {
-      const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+    queryFn: async ({ signal }) => {
+      // Abort on unmount/team change or after 20 s. Manual controller: AbortSignal.any needs Safari 17.4+.
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 20_000);
+      signal.addEventListener("abort", () => ctl.abort(), { once: true });
+      try {
+        const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`, { signal: ctl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      } finally { clearTimeout(timer); }
     },
     staleTime: 300_000,
     gcTime: 900_000,
-    placeholderData: (prev) => prev,
+    retry: false,
   });
 
   const nav = (
@@ -254,7 +260,10 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
         <section className={panel}>
           {isLoading
             ? <p className="text-xs text-white/60">Loading {team} Fielding Intelligence warehouse…</p>
-            : <p className="text-xs text-rose-300">Unable to load Fielding Intelligence for {team}. Season Impact may still be available.</p>}
+            : <>
+                <p className="text-xs text-rose-300">Unable to load Fielding Intelligence for {team}. Season Impact may still be available.</p>
+                <button type="button" className="mt-2 text-xs font-bold text-sky-300 underline" onClick={() => void refetch()}>Retry</button>
+              </>}
         </section>
       </div>
     );

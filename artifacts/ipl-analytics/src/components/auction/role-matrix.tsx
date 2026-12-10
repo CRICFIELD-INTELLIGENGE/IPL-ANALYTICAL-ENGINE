@@ -26,6 +26,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
   const [text, setText] = useState("");
   const [team, setTeam] = useState("");
   const [cat, setCat] = useState("");
+  const [openOnly, setOpenOnly] = useState(false);
   const [slot, setSlot] = useState("");
   const [ev, setEv] = useState("");
   const [linked, setLinked] = useState("");
@@ -38,10 +39,10 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
     const s = text.trim().toLowerCase();
     const out = (q.data?.players ?? []).filter((p) =>
       (!s || p.name.toLowerCase().includes(s) || p.set.toLowerCase().includes(s)) && (!cat || p.recruitment === cat) && (!ev || p.evidence === ev)
-      && (!slot || p.batting.slots.some((x) => x.slot === slot && x.basis !== "adaptation")) && (!team || p.matrix.some((m) => m.team === team)) && (!linked || linkedSet.has(p.listSrNo)));
+      && (!slot || p.batting.slots.some((x) => x.slot === slot && x.basis !== "adaptation")) && (!team || !openOnly || p.matrix.some((m) => m.team === team)) && (!linked || linkedSet.has(p.listSrNo)));
     const by = { list: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.listSrNo - b.listSrNo, name: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.name.localeCompare(b.name), wanted: (a: ClassifiedPlayer, b: ClassifiedPlayer) => b.matrix.length - a.matrix.length || a.listSrNo - b.listSrNo };
     return out.sort(team && sort === "wanted" ? (a, b) => (b.matrix.find((m) => m.team === team)?.score ?? 0) - (a.matrix.find((m) => m.team === team)?.score ?? 0) : by[sort]);
-  }, [q.data, text, team, cat, slot, ev, sort, linked, linkedSet]);
+  }, [q.data, text, team, cat, slot, ev, sort, linked, linkedSet, openOnly]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
   if (!q.data) return <Loading label="Loading player classification…" />;
@@ -58,6 +59,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Player or set" className="rounded-lg border border-slate-200 dark:border-white/10 bg-transparent px-2 py-1.5 text-xs normal-case tracking-normal text-slate-900 dark:text-white" />
         </label>
         <Select label="Franchise" value={team} onChange={setTeam} options={[{ value: "", label: "All" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
+        {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Open mandate matches only</label>}
         <Select label="Category" value={cat} onChange={setCat} options={[{ value: "", label: "All" }, ...CATS.map((c) => ({ value: c, label: c }))]} />
         <Select label="Batting slot" value={slot} onChange={setSlot} options={[{ value: "", label: "Any" }, ...SLOTS.map((s) => ({ value: s, label: s }))]} />
         <Select label="Evidence" value={ev} onChange={setEv} options={[{ value: "", label: "All" }, { value: "record", label: "Record" }, { value: "thin", label: "Thin" }, { value: "profile", label: "Profile only" }]} />
@@ -98,8 +100,8 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
                     <td className="px-2 py-1.5"><div className="flex flex-wrap gap-1">{p.experience.map((t) => <Chip key={t.tag} t={t} />)}</div></td>
                     <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[p.evidence]}`}>{p.evidence}</td>
                     <td className="px-2 py-1.5">
-                      {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <span className="text-slate-400">No open role</span>)
-                        : <div className="flex flex-wrap gap-1">{p.matrix.map((m) => <span key={m.team} title={`${m.priority} ${m.role} · fit ${m.score}`} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.plan ?? m.priority}</b></span>)}{!p.matrix.length && <span className="text-slate-400">—</span>}</div>}
+                      {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <span className="text-slate-400">{p.evidence === "profile" ? "Insufficient match evidence" : "No qualifying open mandate"}</span>)
+                        : <div className="flex flex-wrap gap-1">{p.matrix.map((m) => <span key={m.team} title={`${m.priority} ${m.role} · fit ${m.score}`} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.plan ?? m.priority}</b></span>)}{!p.matrix.length && <span className="text-slate-400">{p.evidence === "profile" ? "Profile only" : "No qualifying open mandate"}</span>}</div>}
                     </td>
                   </tr>
                   {isOpen && <tr><td colSpan={8} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-3"><Detail p={p} open={open} highlight={team || linked} /></td></tr>}
@@ -141,7 +143,7 @@ function Detail({ p, open, highlight }: { p: ClassifiedPlayer; open: (id: number
               ))}
             </tbody>
           </table>
-        ) : <p className="text-slate-500">No franchise has an open P0–P2 role he suits (fit ≥50).</p>}
+        ) : <p className="text-slate-500">No open P0–P2 mandate passed the current fit threshold (≥50). This does not rule out backup, developmental or structural alternatives. {p.evidence === "profile" ? "Linked match evidence is insufficient; review the player dossier." : "Review the role evidence and alternative squad combinations before making a recommendation."}</p>}
         <button onClick={() => open(p.listSrNo)} className="mt-2 text-amber-500 hover:underline">Price range and likely buyers →</button>
         <div className="mt-3 mb-1.5 font-semibold text-slate-900 dark:text-white">Franchise connections</div>
         <FranchiseConnections sr={p.listSrNo} highlight={highlight || undefined} />
