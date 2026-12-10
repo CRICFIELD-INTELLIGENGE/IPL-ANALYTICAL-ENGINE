@@ -15,7 +15,8 @@ const BASIS_CLS: Record<string, string> = {
   list: "border-slate-300 dark:border-white/20 text-slate-600 dark:text-slate-300",
   adaptation: "border-dashed border-amber-500/60 italic text-amber-700 dark:text-amber-200",
 };
-const EVIDENCE_CLS: Record<string, string> = { record: "text-emerald-600 dark:text-emerald-300", thin: "text-amber-600 dark:text-amber-300", profile: "text-slate-400" };
+const EVIDENCE_CLS: Record<string, string> = { record: "text-emerald-600 dark:text-emerald-300", profile: "text-slate-400" };
+const EVIDENCE_LABEL: Record<string, string> = { record: "match data", profile: "no data" };
 const P_CLS: Record<string, string> = { P0: "text-rose-500", P1: "text-amber-500", P2: "text-sky-500" };
 type Sort = "list" | "name" | "wanted";
 
@@ -62,7 +63,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
         {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Open mandate matches only</label>}
         <Select label="Category" value={cat} onChange={setCat} options={[{ value: "", label: "All" }, ...CATS.map((c) => ({ value: c, label: c }))]} />
         <Select label="Batting slot" value={slot} onChange={setSlot} options={[{ value: "", label: "Any" }, ...SLOTS.map((s) => ({ value: s, label: s }))]} />
-        <Select label="Evidence" value={ev} onChange={setEv} options={[{ value: "", label: "All" }, { value: "record", label: "Record" }, { value: "thin", label: "Thin" }, { value: "profile", label: "Profile only" }]} />
+        <Select label="Evidence" value={ev} onChange={setEv} options={[{ value: "", label: "All" }, { value: "record", label: "Has match data" }, { value: "profile", label: "No match data" }]} />
         <Select label="Connected to" value={linked} onChange={setLinked} options={[{ value: "", label: "Any" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
         <span className="text-[11px] text-slate-500 dark:text-muted-foreground">{rows.length} shown</span>
       </div>
@@ -98,7 +99,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
                     <td className="px-2 py-1.5"><div className="flex flex-wrap gap-1">{[...p.batting.tactical, ...(p.allRounder ? [p.allRounder] : [])].map((t) => <Chip key={t.tag} t={t} />)}</div></td>
                     <td className="px-2 py-1.5"><div className="flex flex-wrap gap-1">{[...p.bowling.jobs, ...p.bowling.style].map((t) => <Chip key={t.tag} t={t} />)}</div></td>
                     <td className="px-2 py-1.5"><div className="flex flex-wrap gap-1">{p.experience.map((t) => <Chip key={t.tag} t={t} />)}</div></td>
-                    <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[p.evidence]}`}>{p.evidence}</td>
+                    <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[p.evidence]}`}>{EVIDENCE_LABEL[p.evidence]}</td>
                     <td className="px-2 py-1.5">
                       {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <span className="text-slate-400">{p.evidence === "profile" ? "Insufficient match evidence" : "No qualifying open mandate"}</span>)
                         : <div className="flex flex-wrap gap-1">{p.matrix.map((m) => <span key={m.team} title={`${m.priority} ${m.role} · fit ${m.score}`} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.plan ?? m.priority}</b></span>)}{!p.matrix.length && <span className="text-slate-400">{p.evidence === "profile" ? "Profile only" : "No qualifying open mandate"}</span>}</div>}

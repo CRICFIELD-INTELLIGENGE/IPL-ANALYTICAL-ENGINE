@@ -13,7 +13,7 @@ test("every official candidate is classified, with a recruitment category and an
   assert.equal(s!.byId.size, reg.players.length);
   for (const c of s!.byId.values()) {
     assert.ok(["Indian capped", "Indian uncapped", "Overseas capped", "Overseas uncapped", "Associate"].includes(c.recruitment), c.name);
-    assert.ok(["record", "thin", "profile"].includes(c.evidence), c.name);
+    assert.ok(["record", "profile"].includes(c.evidence), c.name);
   }
 });
 
@@ -48,10 +48,11 @@ test("matrix Plan A/B/C agrees with Auction Strategy (same targets as Player Poo
   }
 });
 
-test("known cases: Hetmyer's No. 3 is an adaptation, Stokes is a comeback with career slots, Wadhera plays as a batter", () => {
+test("known cases: Hetmyer is a No. 4 who also bats at 3, Stokes is a comeback with career slots, Wadhera plays as a batter", () => {
   const h = byName("Hetmyer");
   assert.equal(h.batting.slots.find((x) => x.level === "primary")?.slot, "No. 4");
-  assert.equal(h.batting.slots.find((x) => x.slot === "No. 3")?.basis, "adaptation");
+  // Since the Dec 2026 scout-table refresh his CPL/ILT20/T20I innings count: 19 at No. 3, so it is record, not adaptation.
+  assert.equal(h.batting.slots.find((x) => x.slot === "No. 3")?.basis, "record");
   const st = byName("Stokes");
   assert.equal(st.batting.period, "career");
   assert.ok(st.experience.some((t) => t.tag === "Comeback") && !st.experience.some((t) => t.tag === "Cross-format prospect"));

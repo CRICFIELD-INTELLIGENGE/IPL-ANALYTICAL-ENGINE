@@ -34,7 +34,8 @@ const TIER_SHORT: Record<Tier, string> = { "Capped international": "Capped", "Un
 const OUTLOOK_CLS: Record<string, string> = { Scheduled: "text-emerald-600 dark:text-emerald-300", "Likely shortlisted": "text-sky-600 dark:text-sky-300", Possible: "text-amber-600 dark:text-amber-300", Unlikely: "text-rose-600 dark:text-rose-300" };
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left font-semibold whitespace-nowrap";
 
-export default function RecruitmentNavigator({ open }: { open: (id: number) => void }) {
+/** role: a team's ledger role id (e.g. MI-01). The table then lists that role's players in the team's own order. */
+export default function RecruitmentNavigator({ open, role = null, onClearRole }: { open: (id: number) => void; role?: string | null; onClearRole?: () => void }) {
   const q = useQuery({ queryKey: ["auction-navigator"], queryFn: fetchNavigator, staleTime: 5 * 60_000 });
   const [pos, setPos] = useState("opener");
   const [team, setTeam] = useState("");
@@ -56,6 +57,13 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
     return (depth || c.fit >= 50) && (!team || p.chasing.includes(team)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
   }), [position, q.data, team, tier, nat, maxPrice, minForm, set, advice, depth]);
+  const teamRole = role ? ledgerQ.data?.roles.find((r) => r.roleId === role) : undefined;
+  // In team-role mode each player shows his best navigator position entry (advice, reasons), if he has one.
+  const bestBySr = useMemo(() => {
+    const m = new Map<number, Snap["positions"][number]["candidates"][number]>();
+    for (const p of q.data?.positions ?? []) for (const c of p.candidates) if ((m.get(c.listSrNo)?.fit ?? -1) < c.fit) m.set(c.listSrNo, c);
+    return m;
+  }, [q.data]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
   if (!q.data) return <Loading label="Loading recruitment navigator…" />;
@@ -66,15 +74,23 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
       <div className="mt-3 grid gap-3 lg:grid-cols-[230px_1fr]">
         <nav aria-label="Positions" className="flex flex-row flex-wrap gap-1 lg:flex-col">
           {d.positions.map((p) => (
-            <button key={p.id} onClick={() => { setPos(p.id); setExpanded(null); }} aria-pressed={pos === p.id}
-              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${pos === p.id ? "border-amber-400 bg-amber-400/10 font-bold text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/50"}`}>
+            <button key={p.id} onClick={() => { setPos(p.id); setExpanded(null); onClearRole?.(); }} aria-pressed={!teamRole && pos === p.id}
+              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${!teamRole && pos === p.id ?"border-amber-400 bg-amber-400/10 font-bold text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/50"}`}>
               <span>{p.label}</span>
               <span className="text-[10px] tabular-nums text-slate-500" title={`${p.byTier.capped} capped · ${p.byTier.uncapped} uncapped · ${p.byTier.emerging} prospects`}>{p.credible}</span>
             </button>
           ))}
         </nav>
         <div className="min-w-0">
-          {position && <p className="text-xs text-slate-600 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{position.label}:</b> {position.credible} credible fits · {position.byTier.capped} capped internationals · {position.byTier.uncapped} uncapped domestic · {position.byTier.emerging} emerging prospects{position.credible < 5 ? " · thin market" : ""}</p>}
+          {teamRole && (
+            <p className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200">
+              <TeamLogo team={teamRole.team} size="w-4 h-4" />
+              <b className="text-slate-900 dark:text-white">{teamRole.team} · {teamRole.role} ({teamRole.priority})</b>
+              <span>{teamRole.list.length} players in {teamRole.team}'s order, from Auction Strategy. Filters below apply to positions only.</span>
+              {onClearRole && <button onClick={onClearRole} className="ml-auto text-amber-600 dark:text-amber-300 hover:underline">Show all positions ×</button>}
+            </p>
+          )}
+          {!teamRole && position && <p className="text-xs text-slate-600 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{position.label}:</b> {position.credible} credible fits · {position.byTier.capped} capped internationals · {position.byTier.uncapped} uncapped domestic · {position.byTier.emerging} emerging prospects{position.credible < 5 ? " · thin market" : ""}</p>}
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <Select label="Targeted by" value={team} onChange={setTeam} options={[{ value: "", label: "Any" }, ...d.meta.teams.map((t) => ({ value: t, label: t }))]} />
             <Select label="Experience" value={tier} onChange={setTier} options={[{ value: "", label: "All" }, { value: "Capped international", label: "Capped international" }, { value: "Uncapped domestic", label: "Uncapped domestic" }, { value: "Emerging prospect", label: "Emerging prospect" }]} />
@@ -84,7 +100,7 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
             <Select label="Set" value={set} onChange={setSet} options={[{ value: "", label: "All" }, ...sets.map((s) => ({ value: s, label: s }))]} />
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
             <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} /> Include depth (fit 45–49)</label>
-            <span className="text-[11px] text-slate-500">{rows.length} shown</span>
+            <span className="text-[11px] text-slate-500">{teamRole ? teamRole.list.length : rows.length} shown</span>
           </div>
           <div className="mt-3 max-h-[65vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">
@@ -92,7 +108,27 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
                 <tr><th className={th}>#</th><th className={th}>Player</th><th className={th}>Set</th><th className={th}>Experience</th><th className={th}>Fit</th><th className={th} title="Pool percentile, last 3 seasons">Ability</th><th className={th} title="Pool percentile, last 12 months">Form</th><th className={th}>Price if sold</th><th className={th}>Advice</th><th className={th} title="His place on each team's list for this kind of role (A/B/C = first, second, third choice; list = good fit lower down; maybe = outside option) and the share of simulated auctions that team buys him">On team lists</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                {rows.map((c) => {
+                {teamRole && teamRole.list.map((x) => {
+                  const p = d.players[x.srNo], l = lsr.get(x.srNo), c = bestBySr.get(x.srNo);
+                  return (
+                    <tr key={x.srNo} className="align-top hover:bg-amber-400/5">
+                      <td className="px-2 py-1.5 whitespace-nowrap"><span className="text-slate-500">{x.rank}</span> <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-300">{x.band}</span></td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">
+                        <button onClick={() => open(x.srNo)} className="font-semibold text-slate-900 dark:text-white hover:underline">{p?.name ?? l?.name ?? `#${x.srNo}`}</button>
+                        <span className="ml-1 text-[10px] text-slate-500">{p ? `${p.overseas ? p.country : "IND"}${p.age != null ? ` · ${p.age}` : ""}` : l?.overseas ? "Overseas" : "IND"}</span>
+                      </td>
+                      <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p?.set ?? l?.set ?? "—"}<div className={`text-[10px] ${OUTLOOK_CLS[p?.outlook ?? l?.outlook ?? ""] ?? ""}`}>{p?.outlook ?? l?.outlook}</div></td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{p ? TIER_SHORT[p.tier] : "—"}</td>
+                      <td className="px-2 py-1.5 font-bold">{x.fit}</td>
+                      <td className="px-2 py-1.5">{p?.ability ?? "—"}</td>
+                      <td className="px-2 py-1.5">{p?.form ?? "—"}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{p ? <>{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></> : l ? cr(l.p50) : "—"}</td>
+                      <td className="px-2 py-1.5">{c ? <span title={c.why} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${ADVICE_CLS[c.advice]}`}>{c.advice}</span> : "—"}</td>
+                      <td className="px-2 py-1.5"><TeamLists teams={l?.teams ?? []} max={4} /></td>
+                    </tr>
+                  );
+                })}
+                {!teamRole && rows.map((c) => {
                   const p = d.players[c.listSrNo], isOpen = expanded === c.listSrNo;
                   return (
                     <Fragment key={c.listSrNo}>

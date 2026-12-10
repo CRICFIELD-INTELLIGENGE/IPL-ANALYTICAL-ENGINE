@@ -4,7 +4,7 @@
  */
 import "./recruitment-workspace.css";
 import { RecruitmentAssurance } from "@/components/auction/recruitment-assurance";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lucide-react";
@@ -21,7 +21,7 @@ import { ROLE_LABEL, cr, fetchNexus, fetchNexusRun, pct, type Nexus, type NexusP
 import { useTeamAuctionPlan } from "@/lib/auction-plan-api";
 import { useFranchiseIntelligence } from "@/lib/franchise-intelligence-api";
 import { inkOn, vivid } from "@/lib/squad-hq-model";
-import type { TeamCode } from "@/lib/team-context";
+import { isTeamCode, useTeamTheme, type TeamCode } from "@/lib/team-context";
 
 const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
@@ -37,7 +37,14 @@ const accent = (t: string) => paletteForCode(t)?.accent ?? "#94a3b8";
 export default function AuctionNexusPage() {
   const p = readParams();
   const [tab, setTab] = useState<Tab>((p.get("tab") as Tab) || "strategy");
-  const [team, setTeam] = useState(p.get("team") ?? "MI");
+  // One franchise for the whole site: the page follows the site-wide team pick, and a pick here updates it.
+  const { selectedTeam, setSelectedTeam } = useTeamTheme();
+  const [team, setTeamState] = useState(p.get("team") ?? selectedTeam ?? "MI");
+  // A shared ?team= link wins on arrival, then becomes the site-wide pick.
+  useEffect(() => { const u = p.get("team"); if (u && isTeamCode(u)) setSelectedTeam(u); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (selectedTeam) setTeamState(selectedTeam); }, [selectedTeam]);
+  const setTeam = (t: string) => { setTeamState(t); writeParams({ team: t }); if (isTeamCode(t)) setSelectedTeam(t); };
+  const [navRole, setNavRole] = useState<string | null>(p.get("role"));
   const [player, setPlayer] = useState<number | null>(p.get("player") ? Number(p.get("player")) : null);
   const q = useQuery({ queryKey: ["auction-nexus"], queryFn: fetchNexus, staleTime: 5 * 60_000 });
   const n = q.data;
@@ -81,15 +88,15 @@ export default function AuctionNexusPage() {
             </section>
             <AuctionTabs value={tab} onChange={(t) => go(t)} />
             <AuctionGlossary />
-            {tab !== "live" && <RecruitmentAssurance team={team} onTeamChange={(t) => { setTeam(t); writeParams({ team: t }); }} currentId={player ?? undefined} />}
-            {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
+            {tab !== "live" && <RecruitmentAssurance team={team} onTeamChange={setTeam} currentId={player ?? undefined} />}
+            {tab === "strategy" && <Strategy n={n} team={team} setTeam={setTeam} onOpenRole={(id) => { setNavRole(id); go("navigator", { role: id }); }} />}
             {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}><StrategyPlaybook initialTeam={team} /></Suspense>}
             {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} team={team} /></Suspense>}
-            {tab === "navigator" && <Suspense fallback={<Loading label="Loading recruitment navigator…" />}><RecruitmentNavigator open={openPlayer} /></Suspense>}
+            {tab === "navigator" && <Suspense fallback={<Loading label="Loading recruitment navigator…" />}><RecruitmentNavigator open={openPlayer} role={navRole} onClearRole={() => { setNavRole(null); writeParams({ role: null }); }} /></Suspense>}
             {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} /></Suspense>}
             {tab === "roles" && <Suspense fallback={<Loading label="Loading role matrix…" />}><RoleMatrix open={openPlayer} /></Suspense>}
             {tab === "market" && <Market n={n} open={openPlayer} pickTeam={(t) => { setTeam(t); go("teams", { team: t }); }} />}
-            {tab === "teams" && <Teams n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} byId={byId} open={openPlayer} />}
+            {tab === "teams" && <Teams n={n} team={team} setTeam={setTeam} byId={byId} open={openPlayer} />}
             {tab === "sets" && <Sets n={n} byId={byId} open={openPlayer} />}
             {tab === "players" && <PriceLab n={n} id={player} setId={(id) => { setPlayer(id); writeParams({ player: id ? String(id) : null }); }} />}
             {tab === "squads" && <Squads n={n} byId={byId} open={openPlayer} />}
@@ -444,7 +451,7 @@ function Method({ n }: { n: Nexus }) {
 }
 
 /** Auction Strategy (moved here from Squad HQ): the franchise's priorities, budget, alternatives and scenarios. */
-function Strategy({ n, team, setTeam }: { n: Nexus; team: string; setTeam: (t: string) => void }) {
+function Strategy({ n, team, setTeam, onOpenRole }: { n: Nexus; team: string; setTeam: (t: string) => void; onOpenRole: (roleId: string) => void }) {
   const t = (n.teams.find((x) => x.team === team) ?? n.teams[0]).team as TeamCode;
   const intel = useFranchiseIntelligence(t);
   const a = vivid(accent(t));
@@ -457,7 +464,7 @@ function Strategy({ n, team, setTeam }: { n: Nexus; team: string; setTeam: (t: s
       ))}</div>
       <div className="squad-hq rounded-xl p-3 sm:p-4 text-[#e8eef7]" style={{ "--team-accent": a, "--team-ink": inkOn(a), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
         <Suspense fallback={<p className="text-[12px] text-white/60">Loading…</p>}>
-          <RecruitmentTab team={t} intelData={intel.data} />
+          <RecruitmentTab team={t} intelData={intel.data} onOpenRole={onOpenRole} />
         </Suspense>
       </div>
     </div>
