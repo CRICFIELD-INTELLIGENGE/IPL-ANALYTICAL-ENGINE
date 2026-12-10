@@ -51,6 +51,13 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
   }, [q.data, team, tier, nat, maxPrice, minForm, set, advice, depth]);
   const rows = useMemo(() => (position?.candidates ?? []).filter(keep), [position, keep]);
+  // A team role opened from Auction Strategy fills this same table, in that team's list order.
+  const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id) : undefined;
+  const bestBySr = useMemo(() => {
+    const m = new Map<number, Snap["positions"][number]["candidates"][number]>();
+    for (const x of q.data?.positions ?? []) for (const c of x.candidates) if ((m.get(c.listSrNo)?.fit ?? -1) < c.fit) m.set(c.listSrNo, c);
+    return m;
+  }, [q.data]);
   // Count per position inside the current filters, so the side list matches what the table will show.
   // Players Navigator has not rated (thin or no evidence), placed by the scouting file's role so no one is left out.
   const scoutQ = useQuery({ queryKey: ["auction-scouting-ranks"], queryFn: fetchScouting, staleTime: Infinity });
@@ -92,7 +99,14 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
         <div className="min-w-0">
           {!rolesOpen && <button type="button" onClick={() => setRolesOpen(true)} className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-white/10"><PanelLeftOpen className="w-3.5 h-3.5" /> Show roles · {ROLE_EMOJI[pos] ?? ""} {position?.label}</button>}
           {position && <p className="text-xs text-slate-600 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{ROLE_EMOJI[position.id] ?? ""} {position.label}:</b> {position.credible} credible fits · {position.byTier.capped} capped internationals · {position.byTier.uncapped} uncapped domestic · {position.byTier.emerging} emerging prospects{position.credible < 5 ? " · thin market" : ""}</p>}
-          {focus?.id && (!focus.pos || focus.pos === pos) && <RoleFocus id={focus.id} open={open} onClose={onClearFocus} />}
+          {focusRole && (
+            <p className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/5 px-3 py-2 text-xs" aria-label={`${focusRole.team} ${focusRole.role}`}>
+              <TeamLogo team={focusRole.team} size="w-4 h-4" />
+              <b className="text-sm text-slate-900 dark:text-white">{focusRole.team} · {focusRole.role}</b>
+              <span className="text-slate-500">{focusRole.priority} · {focusRole.list.length} players in {focusRole.team}'s list order · the filters apply to positions only</span>
+              {onClearFocus && <button type="button" onClick={onClearFocus} aria-label="Close this role" className="ml-auto rounded p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"><X className="w-4 h-4" /></button>}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-end gap-3">
             <Select label="Experience" value={tier} onChange={setTier} options={[{ value: "", label: "All" }, { value: "Capped international", label: "Capped international" }, { value: "Uncapped domestic", label: "Uncapped domestic" }, { value: "Emerging prospect", label: "Emerging prospect" }]} />
             <Select label="Nationality" value={nat} onChange={setNat} options={[{ value: "", label: "All" }, { value: "IND", label: "Indian" }, { value: "OS", label: "Overseas" }]} />
@@ -109,7 +123,27 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                 <tr><th className={th}>#</th><th className={th}>Player</th><th className={th}>Set</th><th className={th}>Experience</th><th className={th}>Fit</th><th className={th} title="Pool percentile, last 3 seasons">Ability</th><th className={th} title="Pool percentile, last 12 months">Form</th><th className={th}>Price if sold</th><th className={th}>Advice</th><th className={th} title="His place on each team's list for this kind of role (A/B/C = first, second, third choice; list = good fit lower down; maybe = outside option) and the share of simulated auctions that team buys him">On team lists</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                {rows.map((c) => {
+                {focusRole?.list.map((x) => {
+                  const p = d.players[x.srNo], l = lsr.get(x.srNo), c = bestBySr.get(x.srNo);
+                  return (
+                    <tr key={x.srNo} className="align-top hover:bg-amber-400/5">
+                      <td className="px-2 py-1.5 whitespace-nowrap text-slate-500">{x.rank}{x.band.startsWith("Plan") && <span className="ml-1 rounded border border-amber-400/50 px-1 text-[9px] font-bold text-amber-500">{x.band}</span>}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">
+                        <button type="button" onClick={() => open(x.srNo)} className="font-semibold text-slate-900 dark:text-white hover:text-amber-500">{p?.name ?? l?.name ?? `#${x.srNo}`}</button>
+                        <span className="ml-1 text-[10px] text-slate-500">{p ? `${p.overseas ? p.country : "IND"}${p.age != null ? ` · ${p.age}` : ""}` : l?.overseas ? "Overseas" : "IND"}</span>
+                      </td>
+                      <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p?.set ?? l?.set ?? "—"}<div className={`text-[10px] ${OUTLOOK_CLS[p?.outlook ?? l?.outlook ?? ""] ?? ""}`}>{p?.outlook ?? l?.outlook}</div></td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{p ? TIER_SHORT[p.tier] : "—"}</td>
+                      <td className="px-2 py-1.5 font-bold">{x.fit}</td>
+                      <td className="px-2 py-1.5">{p?.ability ?? "—"}</td>
+                      <td className="px-2 py-1.5">{p?.form ?? "—"}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap">{p ? <>{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></> : l ? cr(l.p50) : "—"}</td>
+                      <td className="px-2 py-1.5">{c ? <span title={c.why} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${ADVICE_CLS[c.advice]}`}>{c.advice}</span> : "—"}</td>
+                      <td className="px-2 py-1.5"><TeamLists teams={l?.teams ?? []} max={4} /></td>
+                    </tr>
+                  );
+                })}
+                {!focusRole && rows.map((c) => {
                   const p = d.players[c.listSrNo], isOpen = expanded === c.listSrNo;
                   return (
                     <Fragment key={c.listSrNo}>
@@ -143,7 +177,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
               </tbody>
             </table>
           </div>
-          {showUnrated && (unrated.get(pos)?.length ?? 0) > 0 && (
+          {!focusRole && showUnrated && (unrated.get(pos)?.length ?? 0) > 0 && (
             <div className="mt-3 rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-3">
               <p className="text-xs"><b className="text-slate-900 dark:text-white">Also in this role, not yet rated ({unrated.get(pos)!.length})</b> <span className="text-slate-500">· too little match data for a Navigator fit; placed by the scouting file's role, best scouting score first</span></p>
               <ol className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
@@ -165,33 +199,5 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
         </div>
       </div>
     </Card>
-  );
-}
-
-/** A team role opened from Auction Strategy: everyone on that team's list for it, in list order (Plan A/B/C first). */
-function RoleFocus({ id, open, onClose }: { id: string; open: (id: number) => void; onClose?: () => void }) {
-  const q = useTargetLedger();
-  const role = q.data?.roles.find((r) => r.roleId === id);
-  if (!q.data) return <p className="mt-3 text-xs text-slate-500">Loading the team list…</p>;
-  if (!role) return null;
-  const by = ledgerBySr(q.data);
-  return (
-    <section className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3" aria-label={`${role.team} ${role.role}`}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm"><b className="text-slate-900 dark:text-white">{role.team} · {role.role}</b> <span className="text-xs text-slate-500">{role.priority} · {role.list.length} players in list order</span></p>
-        {onClose && <button type="button" onClick={onClose} aria-label="Close this role" className="rounded p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"><X className="w-4 h-4" /></button>}
-      </div>
-      <ol className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
-        {role.list.map((x) => { const p = by.get(x.srNo); return p ? (
-          <li key={x.srNo}>
-            <button type="button" onClick={() => open(x.srNo)} className="flex w-full items-baseline gap-1.5 text-left hover:text-amber-500">
-              <span className="w-6 shrink-0 text-right font-mono text-slate-500">{x.rank}.</span>
-              <b className="text-slate-900 dark:text-white">{p.name}</b>
-              {x.band.startsWith("Plan") && <span className="rounded border border-amber-400/50 px-1 text-[9px] font-bold text-amber-500">{x.band}</span>}
-              <span className="truncate text-[10px] text-slate-500">{p.set} · {cr(p.p50)} · fit {x.fit}</span>
-            </button>
-          </li>) : null; })}
-      </ol>
-    </section>
   );
 }

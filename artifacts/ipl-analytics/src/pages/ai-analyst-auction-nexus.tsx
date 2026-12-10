@@ -3,7 +3,7 @@
  * 39-set list 10,000 times (api-server/src/services/auction-nexus). This page only reads the published runs.
  */
 import "./recruitment-workspace.css";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lucide-react";
@@ -21,7 +21,7 @@ import { useTeamAuctionPlan } from "@/lib/auction-plan-api";
 import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { useFranchiseIntelligence } from "@/lib/franchise-intelligence-api";
 import { inkOn, vivid } from "@/lib/squad-hq-model";
-import type { TeamCode } from "@/lib/team-context";
+import { isTeamCode, useTeamTheme, type TeamCode } from "@/lib/team-context";
 
 const StrategyOverview = lazy(() => import("@/components/auction/strategy-overview"));
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
@@ -38,7 +38,12 @@ const accent = (t: string) => paletteForCode(t)?.accent ?? "#94a3b8";
 export default function AuctionNexusPage() {
   const p = readParams();
   const [tab, setTab] = useState<Tab>((auctionSection(p.get("tab") ?? "")?.[0] as Tab) || "strategy");
-  const [team, setTeam] = useState(p.get("team") ?? "MI");
+  // One franchise across the site: this page follows the site-wide team, and a pick here updates it.
+  const { selectedTeam, setSelectedTeam } = useTeamTheme();
+  const [team, setTeamState] = useState(p.get("team") ?? selectedTeam ?? "MI");
+  const setTeam = (t: string) => { setTeamState(t); if (isTeamCode(t)) setSelectedTeam(t); };
+  useEffect(() => { const u = p.get("team"); if (u && isTeamCode(u)) setSelectedTeam(u); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (selectedTeam) { setTeamState(selectedTeam); writeParams({ team: selectedTeam }); } }, [selectedTeam]);
   // Player-finding sections can look across the whole league; team-plan sections always need one franchise.
   const [allTeams, setAllTeams] = useState(p.get("scope") === "all");
   const sel = allTeams ? "" : team; // "" = whole league

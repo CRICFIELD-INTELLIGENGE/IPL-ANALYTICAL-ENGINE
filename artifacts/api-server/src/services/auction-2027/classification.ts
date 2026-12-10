@@ -22,7 +22,7 @@ export const DEFINITIONS = {
   tactical: "Needs ≥150 balls. Aggressor: SR ≥115% and boundary rate ≥120% of league. Anchor: ≥20 balls an innings and SR <110% of league. Accumulator: dot rate ≤90% and boundary rate ≤105% of league. Spin basher / pace hitter: SR ≥120% of league against that type on ≥100 balls where the bowler type is known (about 30% of league balls). Finisher: overs 16-20 SR ≥110% of league on ≥60 balls and ≥40% of innings at No. 5-8. Floating: ≥10 innings, no slot over 45%, three slots at ≥15%.",
   bowling: "Phase jobs from balls bowled (≥60): powerplay ≥35%, middle overs ≥35%, death ≥30%, all-phase when each phase is ≥20%. Bowling style comes from the official list. Swing, seam and express pace are not classified: they need ball-tracking data the warehouse does not have.",
   experience: "International proven: ≥20 T20I caps or ≥40 Test+ODI caps. International emerging: 1-19 international caps, age ≤27. IPL proven: ≥30 IPL caps. IPL emerging: 1-29 IPL caps, age ≤27. Domestic experienced: uncapped, age ≥25, ≥25 career T20s in the warehouse. Domestic raw talent: uncapped, age ≤24, <25 career T20s. Age ≤22 prospect: by age only (U19/U23 selections are not in the data). Cross-format prospect: ≥10 Test+ODI caps, <20 T20I and <20 IPL caps, <15 T20s in the window. Comeback: last match ≥365 days ago after ≥20 IPL or T20I caps.",
-  evidence: "record: ≥20 innings or ≥300 balls bowled in the window. thin: some record below that. profile: no linked match record; list data only.",
+  evidence: "record: any match data (a linked Cricsheet record or the owner-verified audit's scorecards). profile: no match data at all; list data only. Small samples are not a separate label: each fit score shrinks them on its own.",
   matrix: "Deployment = the open P0-P2 mandate he suits best (suitability ≥50, same engine as Auction Strategy). Other suitable mandates are alternatives and are not counted. Ceiling = that mandate's walk-away budget (a model estimate). XI entry and incumbents come from the squad optimiser on IPL record only.",
 } as const;
 
@@ -34,7 +34,7 @@ const sr = (s: Split) => (100 * s.runs) / s.balls, bnd = (s: Split) => (s.fours 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export interface Classification {
-  listSrNo: number; name: string; set: string; evidence: "record" | "thin" | "profile";
+  listSrNo: number; name: string; set: string; evidence: "record" | "profile";
   batting: { innings: number; period: "window" | "career"; periodNote: string | null; slots: { slot: Slot; share: number; basis: Basis; level: "primary" | "regular" | "occasional" | "adaptation" }[]; recentShift: string | null; tactical: Tag[] };
   bowling: { balls: number; jobs: Tag[]; style: Tag[] };
   allRounder: Tag | null;
@@ -148,7 +148,8 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   const days = p.coverage.daysSinceLastMatch;
   if (days != null && days >= 365 && (ipl >= 20 || t20i >= 20)) exp.push({ tag: "Comeback", basis: "record", note: `last T20 ${days} days ago` });
 
-  const evidence: Classification["evidence"] = winInnings >= 20 || bowlBalls >= 300 ? "record" : innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 ? "thin" : "profile";
+  // Owner's rule (11 Dec 2026): two labels only. Sample size is handled by each fit score's own shrinkage, not by this label.
+  const evidence: Classification["evidence"] = innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 || !!p.external?.form ? "record" : "profile";
   return {
     listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, evidence,
     batting: { innings, period: useCareer ? "career" : "window", periodNote: useCareer ? `No innings in the window: career positions to ${ev?.careerLast ?? "?"}` : null, slots, recentShift, tactical },
