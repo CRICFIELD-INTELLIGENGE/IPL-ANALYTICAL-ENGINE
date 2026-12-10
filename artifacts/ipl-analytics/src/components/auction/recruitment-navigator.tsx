@@ -8,6 +8,8 @@ import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/d
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { apiGet } from "@/lib/discovery-api";
+import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
+import { TeamLists } from "./team-lists";
 
 type Tier = "Capped international" | "Uncapped domestic" | "Emerging prospect";
 type Advice = "Buy early" | "Wait for later set" | "Uncapped alternative" | "Selective";
@@ -43,6 +45,8 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
   const [set, setSet] = useState("");
   const [advice, setAdvice] = useState("");
   const [depth, setDepth] = useState(false);
+  const ledgerQ = useTargetLedger();
+  const lsr = useMemo(() => ledgerBySr(ledgerQ.data), [ledgerQ.data]);
   const [expanded, setExpanded] = useState<number | null>(null);
 
   const position = q.data?.positions.find((p) => p.id === pos);
@@ -85,7 +89,7 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
           <div className="mt-3 max-h-[65vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">
               <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
-                <tr><th className={th}>#</th><th className={th}>Player</th><th className={th}>Set</th><th className={th}>Experience</th><th className={th}>Fit</th><th className={th} title="Pool percentile, last 3 seasons">Ability</th><th className={th} title="Pool percentile, last 12 months">Form</th><th className={th}>Price if sold</th><th className={th}>Advice</th><th className={th}>Targeted by</th></tr>
+                <tr><th className={th}>#</th><th className={th}>Player</th><th className={th}>Set</th><th className={th}>Experience</th><th className={th}>Fit</th><th className={th} title="Pool percentile, last 3 seasons">Ability</th><th className={th} title="Pool percentile, last 12 months">Form</th><th className={th}>Price if sold</th><th className={th}>Advice</th><th className={th} title="His place on each team's list for this kind of role (A/B/C = first, second, third choice; list = good fit lower down; maybe = outside option) and the share of simulated auctions that team buys him">On team lists</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                 {rows.map((c) => {
@@ -106,7 +110,7 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
                         <td className="px-2 py-1.5">{p.form ?? "—"}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></td>
                         <td className="px-2 py-1.5"><span title={c.why} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${ADVICE_CLS[c.advice]}`}>{c.advice}</span></td>
-                        <td className="px-2 py-1.5"><div className="flex flex-wrap gap-0.5">{p.chasing.map((t) => <TeamLogo key={t} team={t} size="w-4 h-4" />)}{!p.chasing.length && <span className="text-slate-400">—</span>}</div></td>
+                        <td className="px-2 py-1.5"><TeamLists teams={lsr.get(c.listSrNo)?.teams ?? []} max={4} /></td>
                       </tr>
                       {isOpen && (
                         <tr><td colSpan={10} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-2.5 text-[11px] text-slate-600 dark:text-slate-300">

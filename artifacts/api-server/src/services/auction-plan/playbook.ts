@@ -177,7 +177,7 @@ export function rivalPower(st: State) {
     return { team, purseLakh: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, protectedLakh, flexibleLakh: t.purse - protectedLakh, demand };
   });
 }
-function baselinePlans(): Record<string, { srNo: number; plan: string }[]> {
+export function baselinePlans(): Record<string, { srNo: number; plan: string }[]> {
   const fp = path.join(path.dirname(registryPath()), "war-room-baseline.json");
   if (!fs.existsSync(fp)) return {};
   const b = JSON.parse(fs.readFileSync(fp, "utf8")) as { mandates: Record<string, { plans: { srNo: number; plan: string }[] }> };
