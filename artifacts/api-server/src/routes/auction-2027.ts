@@ -16,6 +16,7 @@ import { normName } from "../services/intelligence/identity";
 import * as scoutLab from "../services/scout-lab/service";
 import { targetsBySr } from "../services/auction-plan/plan";
 import { classificationSnapshot } from "../services/auction-2027/classification";
+import { franchiseDnaSnapshot } from "../services/auction-2027/franchise-dna";
 
 // IPL 2027 desk: an append-only, server-timestamped log of admin updates — official announcements,
 // retention decisions, verified purses and auction lots. Pulse, Feed and the retentions list all read it.
@@ -218,6 +219,14 @@ router.get("/auction-2027/registry", (req, res) => {
   if (!result) { res.status(503).json({ error: "The official IPL 2027 auction registry has not been built on this server." }); return; }
   const lots = lotStatuses(), targets = targetsBySr();
   res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" }, targets: (targets.get(r.listSrNo) ?? []).slice(0, 3) })) });
+});
+
+// Franchise Recruitment DNA + Core Protection: connections per player, bidding history and core cover per franchise; static copy at /data/franchise-dna.json.
+router.get("/auction-2027/franchise-dna", (_req, res) => {
+  const snap = franchiseDnaSnapshot();
+  if (!snap) { res.status(503).json({ error: "Franchise DNA has not been built on this server." }); return; }
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.json(snap);
 });
 
 // Detailed classification + player × franchise role matrix (all 282); static copy at /data/auction-classification.json.

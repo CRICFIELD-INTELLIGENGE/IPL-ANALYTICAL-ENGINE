@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight, UserMinus, BarChart3, BookOpen, CheckCircle2, Compass, Crosshair, Search, Swords, Target } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -8,6 +8,8 @@ import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
 import { strategyHref } from "@/lib/squad-hq-model";
+
+const FranchiseDnaSection = lazy(() => import("./franchise-dna-section"));
 
 function scoreTone(score: number) {
   if (score >= 70) return { text: "text-emerald-300", bar: "bg-emerald-400" };
@@ -340,6 +342,8 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
           </section>
         )}
       </div>
+
+      <Suspense fallback={null}><FranchiseDnaSection team={team} /></Suspense>
 
       {/* Go Deeper — Connected CricField Workspaces */}
       <section className={panel} aria-label="Connected CricField workspaces">
