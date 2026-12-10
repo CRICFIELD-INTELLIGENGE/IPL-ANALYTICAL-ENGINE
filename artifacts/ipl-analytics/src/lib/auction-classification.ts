@@ -1,0 +1,30 @@
+// Client for the detailed player classification and player × franchise role matrix (GET /api/auction-2027/classification).
+import { apiGet } from "./discovery-api";
+
+export type Basis = "record" | "list" | "adaptation";
+export interface Tag { tag: string; basis: Basis; note?: string }
+export const SLOTS = ["Opener", "No. 3", "No. 4", "No. 5", "No. 6", "No. 7 and lower"] as const;
+export type Slot = (typeof SLOTS)[number];
+export interface MatrixCell { team: string; mandateId: string; role: string; priority: string; score: number; evidence: "record" | "profile"; slotFit: string | null; plan: "A" | "B" | "C" | null; ceilingLakh: number | null; alternatives: { role: string; priority: string; score: number }[]; xi: { enters: boolean; replaces: string[]; runsPerMatch: number } | null }
+export interface ClassifiedPlayer {
+  listSrNo: number; name: string; set: string; evidence: "record" | "thin" | "profile";
+  batting: { innings: number; period: "window" | "career"; periodNote: string | null; slots: { slot: Slot; share: number; basis: Basis; level: "primary" | "regular" | "occasional" | "adaptation" }[]; recentShift: string | null; tactical: Tag[] };
+  bowling: { balls: number; jobs: Tag[]; style: Tag[] };
+  allRounder: Tag | null;
+  recruitment: "Indian capped" | "Indian uncapped" | "Overseas capped" | "Overseas uncapped" | "Associate";
+  experience: Tag[];
+  availability: { lastMatchDaysAgo: number | null; note: string };
+  formats: { window: Record<string, number>; career: Record<string, number> };
+  adaptations: Record<string, string>;
+  matrix: MatrixCell[];
+}
+export interface ClassificationSnapshot { meta: { window: { from: string; to: string }; registryVersion: string; builtAt: string }; definitions: Record<string, string>; players: ClassifiedPlayer[] }
+
+export async function fetchClassification(): Promise<ClassificationSnapshot> {
+  try { return await apiGet<ClassificationSnapshot>("/api/auction-2027/classification"); }
+  catch {
+    const r = await fetch(`${import.meta.env.BASE_URL}data/auction-classification.json`);
+    if (!r.ok) throw new Error("Player classification is not available");
+    return r.json();
+  }
+}
