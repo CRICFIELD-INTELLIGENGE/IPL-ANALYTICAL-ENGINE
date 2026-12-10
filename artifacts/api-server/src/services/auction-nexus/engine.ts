@@ -18,7 +18,11 @@ export interface Lot {
   /** Credible fits (suitability ≥ 50) to each team's auction mandates, the same mandates Squad HQ plans against; w = suitability/100 × priority weight. */
   mandate?: Partial<Record<TeamCode, { id: string; w: number }[]>>;
 }
-export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number>; mandates?: string[] }
+/**
+ * priorityLakh / flexLakh: the franchise's Priority–Flexibility policy (auction-plan/policy.ts). Mandate buys may spend
+ * both; anything else only the flexible part, until every mandate is filled. Absent = one undivided purse.
+ */
+export interface TeamStart { team: TeamCode; purse: number; squad: number; overseas: number; need: Record<string, number>; mandates?: string[]; priorityLakh?: number; flexLakh?: number }
 export interface Observed { id: number; team: TeamCode | null; price: number | null } // null team = unsold
 export interface Config {
   runs: number; seed: number;
@@ -57,7 +61,7 @@ export interface RunResult { sales: Sale[]; teams: Record<TeamCode, { purse: num
 
 /** One complete auction. Agents see only the current state: no future draws, no rival values. */
 export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => number, observed: Observed[] = []): RunResult {
-  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, open: new Set(t.mandates ?? []), bought: [] as number[] }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; open: Set<string>; bought: number[] }>;
+  const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, open: new Set(t.mandates ?? []), bought: [] as number[], prio: t.priorityLakh ?? null, flex: t.flexLakh ?? null }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; open: Set<string>; bought: number[]; prio: number | null; flex: number | null }>;
   const mandateFit = (t: TeamCode, l: Lot) => { let b: { id: string; w: number } | null = null; for (const m of l.mandate?.[t] ?? []) if (st[t].open.has(m.id) && (!b || m.w > b.w)) b = m; return b; };
   const sales: Sale[] = [];
   const done = new Set<number>();
@@ -65,7 +69,9 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   const buy = (t: TeamCode, l: Lot, price: number) => {
     const s = st[t]; s.purse -= price; s.squad++; if (l.overseas) s.overseas++; s.bought.push(l.id);
     for (const g of l.groups) if (s.need[g] > 0) { s.need[g]--; break; } // one player covers one role, not every role he could play
-    const m = mandateFit(t, l); if (m) s.open.delete(m.id); // and fills at most one mandate
+    const m = mandateFit(t, l);
+    if (s.prio != null && s.flex != null) { const fromPrio = m ? Math.min(price, Math.max(0, s.prio)) : 0; s.prio -= fromPrio; s.flex -= price - fromPrio; }
+    if (m) s.open.delete(m.id); // and fills at most one mandate
   };
   // Verified results first: the live auction prefix is fixed, the rest is simulated.
   for (const o of observed) {
@@ -97,10 +103,12 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       const s = st[t];
       if (s.squad >= cfg.maxSquad || (l.overseas && s.overseas >= cfg.maxOverseas)) return 0;
       const mustKeep = cfg.minBid * Math.max(0, cfg.minSquad - s.squad - 1);
-      const maxBid = s.purse - mustKeep;
+      const md = mandateFit(t, l);
+      // Policy: a non-priority buy may not touch the priority budget while a mandate is still open.
+      const policyCap = s.prio == null || s.flex == null ? Infinity : md || !s.open.size ? s.prio + s.flex : s.flex;
+      const maxBid = Math.min(s.purse - mustKeep, policyCap);
       if (maxBid < l.reserve) return 0;
       const fit = l.fit[t];
-      const md = mandateFit(t, l);
       const roleNeed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
       // Squad HQ priorities drive tendencies: slots held for open mandates go only to mandate fits while candidates
       // remain. Anyone else is bid on only with a slot no priority is holding (PR #24 let role gaps take held slots,

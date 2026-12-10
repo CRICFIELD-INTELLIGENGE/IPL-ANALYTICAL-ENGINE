@@ -352,11 +352,12 @@ def train_sold():
     return res, {row.canonicalId: round(float(p[i]), 3) for i, row in score.iterrows()}
 
 
-price, price_pred, history = train_price()
-keep, keep_pred, keep_backtest = train_retention()
-sold, sold_pred = train_sold()
-(WORK / "model-output.json").write_text(json.dumps({
-    "metrics": {"auction": price, "retention": keep, "sold": sold},
-    "auction": price_pred, "history": history, "retention": keep_pred, "retentionBacktest": keep_backtest, "sold": sold_pred,
-}, ensure_ascii=False, allow_nan=False, default=float), encoding="utf-8")
-print(json.dumps({"auction": {k: price[k] for k in ["chosenModel", "selection", "holdout", "benchmarks", "withBasePrice", "intervalCoverage", "byRole", "byBand", "bySeason"]}, "retention": {k: keep[k] for k in ["chosenModel", "selection", "holdout", "probabilityGate"]}, "sold": sold}, indent=1, ensure_ascii=False, default=float))
+if __name__ == "__main__":
+    price, price_pred, history = train_price()
+    keep, keep_pred, keep_backtest = train_retention()
+    sold, sold_pred = train_sold()
+    (WORK / "model-output.json").write_text(json.dumps({
+        "metrics": {"auction": price, "retention": keep, "sold": sold},
+        "auction": price_pred, "history": history, "retention": keep_pred, "retentionBacktest": keep_backtest, "sold": sold_pred,
+    }, ensure_ascii=False, allow_nan=False, default=float), encoding="utf-8")
+    print(json.dumps({"auction": {k: price[k] for k in ["chosenModel", "selection", "holdout", "benchmarks", "withBasePrice", "intervalCoverage", "byRole", "byBand", "bySeason"]}, "retention": {k: keep[k] for k in ["chosenModel", "selection", "holdout", "probabilityGate"]}, "sold": sold}, indent=1, ensure_ascii=False, default=float))

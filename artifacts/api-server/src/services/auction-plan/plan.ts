@@ -6,7 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getRegistry, registryPath, type RegistryPlayer } from "../auction-2027/registry";
-import { increment } from "../auction-nexus/engine";
+import { increment, MANDATE_PULL } from "../auction-nexus/engine";
+import { recommendPolicy, type PolicyKey, type PolicyResult, type PolicyEval } from "./policy";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
 
@@ -30,8 +31,8 @@ const MIN_BID = 30; // lowest reserve on the official list (lakh)
 export { PRIO_W } from "./requirement";
 import { PRIO_W } from "./requirement";
 const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1 } as const;
-/** Share of the spendable purse a strategy may commit to the curated priorities; the rest funds alternatives and late value. */
-export const PRIMARY_CAP: Record<Strategy, number> = { balanced: 0.75, "premium-first": 0.85, "value-first": 0.55, specialist: 0.75, youth: 0.65, overseas: 0.75, "indian-core": 0.75 };
+/** A budget policy choice: a standard Priority–Flexibility split, or a custom priority share (0–1). Absent = the recommended policy. */
+export type PolicyChoice = { key: PolicyKey; share?: number } | null;
 
 // ---- inputs ---------------------------------------------------------------------------------------
 // The market estimate is the shared one (Auction Nexus, Scout Lab, valuation pages read the same).
@@ -151,7 +152,9 @@ export function available(st: State, srNo: number): boolean {
 
 // ---- franchise plan -------------------------------------------------------------------------------
 export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
-export interface Candidate { group: Group; groupLabel: string; pathway: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
+export interface Candidate { group: Group; groupLabel: string; pathway: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null;
+  /** What he is worth to this franchise: price if sold × the same fit premium the Nexus agents apply (1 + MANDATE_PULL × fit × priority weight). */
+  acquisitionValueLakh: number; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
 export interface Tactics { play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string; fill: Fill | null }
 export interface MandatePlan { why?: string[]; tactics?: Tactics; req: Requirement; status: "open" | "filled"; filledBy: { srNo: number; name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number } | null }
 
@@ -207,14 +210,14 @@ export function groupOf(sr: number, q: Requirement, s: Suitability) {
   return g;
 }
 
-export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced") {
+export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced", policy: PolicyChoice = null) {
   let m = planMemo.get(st); if (!m) { m = new Map(); planMemo.set(st, m); }
-  const k = `${team}|${strategy}`;
+  const k = `${team}|${strategy}|${policy?.key ?? "rec"}|${policy?.share ?? ""}`;
   let r = m.get(k);
-  if (!r) { r = computePlan(team, st, strategy); m.set(k, r); }
+  if (!r) { r = computePlan(team, st, strategy, policy); m.set(k, r); }
   return r;
 }
-function computePlan(team: Team, st: State, strategy: Strategy) {
+function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyChoice) {
   const c = ctx(), ts = st.teams[team];
   const reqs = c.reqs.get(team) ?? [];
   const open = reqs.filter((q) => ts.filled[q.mandateId] == null);
@@ -226,7 +229,8 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
     const toCandidate = ([sr, s]: [number, Suitability]): Candidate => {
       const p = c.bySr.get(sr)!, m = marketOf(p), g = groupOf(sr, q, s);
-      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null, rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
+      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null,
+        acquisitionValueLakh: Math.round(m.p50 * (1 + MANDATE_PULL * (Math.max(0, s.score) / 100) * PRIO_W[q.priority])), rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     };
     const ladder = ranked.filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
     const plans = ladder.slice(0, 5).map(toCandidate);
@@ -263,8 +267,14 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
   const want = new Map(openRows.filter((r) => r.plans.length).map((r) => [r.q.mandateId, Math.max(floorOf(r), bases.get(r.q.mandateId) ?? 0, r.q.priority === "P2" || strategy === "value-first" ? 0 : r.plans[0].market.p50)]));
   const floorTotal = openRows.filter((r) => r.plans.length).reduce((a, r) => a + floorOf(r), 0);
   const wantTotal = [...want.values()].reduce((a, b) => a + b, 0);
-  // The strategy cap limits what the priorities may take; the floors (cheapest credible prices) always fit if the purse allows.
-  const primaryCap = Math.min(spendable, Math.max(Math.round(spendable * PRIMARY_CAP[strategy]), floorTotal));
+  // Priority–Flexibility policy (policy.ts): feasibility from the protected squad reserve and the essential mandates'
+  // floors; the chosen policy's priority budget caps what the mandates may take. Strategy only shapes the split inside it.
+  const policies: PolicyResult = recommendPolicy({
+    purseLakh: ts.purse, squad: 25 - ts.slots, minBidLakh: MIN_BID,
+    mandates: openRows.filter((r) => r.plans.length).map((r) => ({ id: r.q.mandateId, priority: r.q.priority as "P0" | "P1" | "P2", floorLakh: floorOf(r), wantLakh: r.plans[0].market.p50 })),
+  }, policy?.key === "custom" ? policy.share : undefined);
+  const chosen: PolicyEval = (policy && policies.policies.find((x) => x.key === policy.key)) || policies.recommended;
+  const primaryCap = Math.min(spendable, Math.max(chosen.priorityLakh, floorTotal));
   const squeeze = wantTotal > primaryCap ? Math.max(0, primaryCap - floorTotal) / Math.max(1, wantTotal - floorTotal) : 1;
 
   const mandates: MandatePlan[] = rows.map((r) => {
@@ -281,8 +291,9 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
     const maximum = Math.max(recommended, Math.min(Math.max(a.market.p90, recommended), Math.round(recommended * STRETCH[r.q.priority]), primaryCap - others));
     const fallbacks = r.plans.slice(1).filter((x) => x.score >= 50).map((x) => x.market.p50);
     for (const x of r.plans) {
-      // Ceiling for this player: the mandate maximum scaled by how well he fits versus Plan A, on the bid ladder.
-      const ceil = floorToLadder(maximum * Math.max(0.6, Math.min(1, x.score / a.score)));
+      // Ceiling for this player: the mandate maximum scaled by how well he fits versus Plan A, never above what he is
+      // worth to this franchise (acquisition value, or his price if sold when that is higher), on the bid ladder.
+      const ceil = floorToLadder(Math.min(maximum * Math.max(0.6, Math.min(1, x.score / a.score)), Math.max(x.acquisitionValueLakh, x.market.p50)));
       x.maxBidLakh = ceil >= x.reserveLakh ? ceil : null;
     }
     return { tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, others: r.others, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
@@ -291,15 +302,36 @@ function computePlan(team: Team, st: State, strategy: Strategy) {
   const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);
   return {
     team, strategy, phase: st.phase,
+    budgetPolicy: { ...policies, selected: chosen },
+    setBudgets: setBudgets(mandates, c.sets, primaryCap),
     purse: {
       totalLakh: ts.purse, reservedForSquadFillLakh: fillerSlots * MIN_BID, spendableLakh: spendable, freeAfterMinimumsLakh: Math.max(0, spendable - minTotal),
-      capShare: PRIMARY_CAP[strategy], primaryCapLakh: primaryCap, allocatedLakh: allocated, alternativesReserveLakh: Math.max(0, spendable - allocated),
+      capShare: chosen.share, primaryCapLakh: primaryCap, allocatedLakh: allocated, alternativesReserveLakh: Math.max(0, spendable - allocated),
       spentLakh: ts.bought.reduce((a, b) => a + b.priceLakh, 0),
     },
     slots: { squad: ts.slots, overseas: ts.overseasSlots, openMandates: open.length },
     bought: ts.bought.map((b) => ({ ...b, name: c.bySr.get(b.srNo)!.displayName })),
     mandates,
   };
+}
+
+/**
+ * Set-by-set budget inside one shared purse. Each open mandate's recommended budget is committed once, in the set of
+ * its Plan A; its Plan B/C sets are conditional ("only if Plan A is missed") and add nothing, so no rupee is counted twice.
+ */
+export interface SetBudget { setNo: number; code: string; primary: { mandateId: string; role: string; priority: string; target: string; budgetLakh: number }[]; conditional: { mandateId: string; role: string; target: string; plan: "B" | "C"; budgetLakh: number }[]; committedLakh: number; priorityLeftLakh: number }
+export function setBudgets(mandates: MandatePlan[], sets: { setNo: number; code: string }[], priorityLakh: number): SetBudget[] {
+  const open = mandates.filter((m) => m.status === "open" && m.budget && m.plans[0]);
+  let committed = 0;
+  const out: SetBudget[] = [];
+  for (const { setNo, code } of sets) {
+    const primary = open.filter((m) => m.plans[0].setNo === setNo).map((m) => ({ mandateId: m.req.mandateId, role: m.req.role, priority: m.req.priority, target: m.plans[0].name, budgetLakh: m.budget!.recommended }));
+    const conditional = open.flatMap((m) => m.plans.slice(1, 3).map((x, i) => ({ x, i })).filter(({ x }) => x.setNo === setNo && x.score >= 50).map(({ x, i }) => ({ mandateId: m.req.mandateId, role: m.req.role, target: x.name, plan: (i === 0 ? "B" : "C") as "B" | "C", budgetLakh: m.budget!.recommended })));
+    if (!primary.length && !conditional.length) continue;
+    committed += primary.reduce((a, x) => a + x.budgetLakh, 0);
+    out.push({ setNo, code, primary, conditional, committedLakh: committed, priorityLeftLakh: priorityLakh - committed });
+  }
+  return out;
 }
 
 /**

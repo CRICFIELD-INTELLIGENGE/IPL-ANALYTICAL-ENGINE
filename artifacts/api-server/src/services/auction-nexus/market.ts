@@ -25,6 +25,10 @@ export interface Market {
   bidders: number | null; war: number | null; buyers: { team: string; share: number }[];
   early: number | null; late: number | null; sensitivity: number | null;
   source: "forecast" | "reserve";
+  /** What the price-if-sold rests on: the backtested price model, unverified editorial research, the simulation (reserve-band history prior) or the reserve alone. */
+  basis: "model" | "editorial" | "simulation" | "reserve";
+  /** Aggressive upside (lakh): what a bidding war could reach, the simulated 90th percentile or the editorial upper figure. Not a forecast. */
+  upsideLakh: number;
   /** Overseas only: what he is paid if the hammer passes the cap (reported rule). */
   salaryCapLakh: number | null;
   editorial: Editorial | null;
@@ -52,8 +56,26 @@ export function calibrate(p50: number, p10: number | null, p90: number | null, r
 /** Nobody can bid more than the biggest purse left after keeping the minimum for the rest of the squad. */
 export const purseCap = (teams: { purseLakh: number; slots: number }[]) => Math.max(...teams.map((t) => t.purseLakh - MIN_BID * Math.max(0, t.slots - 1)));
 
+/**
+ * Canonical price-if-sold. A player with a model (or editorial) value prior is priced at that prior and its own 80%
+ * band; the simulation only says whether and to whom he sells. On the 2026 replay (model trained on sales to 2025)
+ * this beat publishing the simulated median: MAE ₹1.81 Cr vs ₹1.93 Cr, median error ₹0.32 Cr vs ₹0.55 Cr, raw 80%
+ * coverage 0.83 vs 0.71 (data/auction-2027/backtest-2026.json → methods). Players with only the reserve-band history
+ * keep the calibrated simulated range, which did better than that crude prior.
+ */
+export type ValuePrior = { source: "model" | "editorial" | "history"; median: number; low: number; high: number };
+export function canonicalPrice(vp: ValuePrior | null, sim: { p10: number; p50: number; p90: number } | null, reserve: number): { p10: number; p50: number; p90: number; basis: Market["basis"] } {
+  if (vp && vp.source !== "history") {
+    const p50 = Math.max(reserve, Math.round(vp.median));
+    return { p10: Math.min(p50, Math.max(reserve, Math.round(vp.low))), p50, p90: Math.min(RECORD_HAMMER_LAKH, Math.max(p50, Math.round(vp.high))), basis: vp.source };
+  }
+  if (sim) return { ...sim, basis: "simulation" };
+  return { p10: reserve, p50: reserve, p90: reserve * 2, basis: "reserve" };
+}
+
 type NexusPlayer = {
   id: number; reserve: number; overseas: boolean; sold: number; price: { p10: number | null; p50: number | null; p90: number | null } | null;
+  basis?: Market["basis"]; upsideLakh?: number; priceRaw?: { p90: number | null } | null;
   buyers: { team: string; share: number }[]; bidders: number; war: number; order?: { earlyPrice: number | null; latePrice: number | null }; orderSensitivity: number | null;
 };
 let cache: { fp: string; mtime: number; checked: number; version: string; players: Map<number, NexusPlayer>; out: Map<number, Market> } | null = null;
@@ -93,10 +115,11 @@ export function marketFor(p: { listSrNo: number; displayName: string; reservePri
   if (hit) return hit;
   const n = c.players.get(p.listSrNo), pr = n?.price;
   const base = { sold: n?.sold ?? null, bidders: n?.bidders ?? null, war: n?.war ?? null, buyers: n?.buyers ?? [], sensitivity: n?.orderSensitivity ?? null, salaryCapLakh: p.overseas ? OVERSEAS_SALARY_CAP_LAKH : null, editorial: editorialFor(p.displayName) };
-  const m: Market = !pr || pr.p50 == null
-    // Never or almost never sold in the simulation: the reserve is the only honest anchor.
-    ? { ...base, p10: p.reservePriceLakh, p50: p.reservePriceLakh, p90: p.reservePriceLakh * 2, early: null, late: null, source: "reserve" }
-    : { ...base, p10: pr.p10 ?? p.reservePriceLakh, p50: pr.p50, p90: pr.p90 ?? pr.p50 * 2, early: n?.order?.earlyPrice ?? null, late: n?.order?.latePrice ?? null, source: "forecast" };
+  const basis = n?.basis ?? (pr?.p50 != null ? "simulation" : "reserve");
+  const m: Market = !pr || pr.p50 == null || basis === "reserve"
+    // No value prior and never or almost never sold in the simulation: the reserve, labelled as such, not a forecast.
+    ? { ...base, p10: p.reservePriceLakh, p50: p.reservePriceLakh, p90: p.reservePriceLakh * 2, early: null, late: null, source: "reserve", basis: "reserve", upsideLakh: n?.upsideLakh ?? p.reservePriceLakh * 2 }
+    : { ...base, p10: pr.p10 ?? p.reservePriceLakh, p50: pr.p50, p90: pr.p90 ?? pr.p50 * 2, early: n?.order?.earlyPrice ?? null, late: n?.order?.latePrice ?? null, source: "forecast", basis, upsideLakh: n?.upsideLakh ?? pr.p90 ?? pr.p50 * 2 };
   c.out.set(p.listSrNo, m);
   return m;
 }

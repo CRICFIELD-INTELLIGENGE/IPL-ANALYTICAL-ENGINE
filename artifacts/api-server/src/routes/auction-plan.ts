@@ -2,14 +2,15 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import {
   STRATEGIES, TEAMS, ScenarioError, validation, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
-  type AuctionEvent, type Strategy, type Team,
+  type AuctionEvent, type PolicyChoice, type Strategy, type Team,
 } from "../services/auction-plan/plan";
+import { POLICY_SHARES } from "../services/auction-plan/policy";
 import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
-//   GET  /api/auction-plan/team/:team?strategy=  budget, Plan A/B/C per role, set roadmap, accelerated shortlist, insights
+//   GET  /api/auction-plan/team/:team?strategy=&policy=90:10|80:20|70:30|custom&share=  budget policy + feasibility, set budgets, Plan A/B/C per role, set roadmap, accelerated shortlist, insights
 //   GET  /api/auction-plan/sets                  every set with battles, bargains and interested teams
 //   GET  /api/auction-plan/sets/:code            franchise x player demand matrix for one set
 //   POST /api/auction-plan/scenario              what-if: { events, team?, strategy? } → plan + ripple. Never touches official state.
@@ -19,8 +20,15 @@ const router: IRouter = Router();
 router.use("/auction-plan", (req, res, next) => { if (req.method === "GET") res.set("Cache-Control", "public, max-age=60, s-maxage=600, stale-while-revalidate=86400"); next(); });
 
 const strategyOf = (s: unknown): Strategy => ((STRATEGIES as readonly string[]).includes(String(s)) ? (s as Strategy) : "balanced");
-const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy) => {
-  const plan = teamPlan(team, st, strategy);
+/** ?policy=90:10|80:20|70:30|custom&share=0.85 ; anything else = the recommended policy. */
+const policyOf = (k: unknown, share: unknown): PolicyChoice => {
+  const key = String(k ?? "");
+  if (key in POLICY_SHARES) return { key: key as keyof typeof POLICY_SHARES };
+  const s = Number(share);
+  return key === "custom" && Number.isFinite(s) && s > 0 && s <= 1 ? { key: "custom", share: Math.round(s * 100) / 100 } : null;
+};
+const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null) => {
+  const plan = teamPlan(team, st, strategy, policy);
   return { plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
@@ -32,7 +40,7 @@ router.get("/auction-plan/state", (_req, res) => {
 router.get("/auction-plan/team/:team", (req, res) => {
   const team = req.params.team.toUpperCase();
   if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
-  return res.json(teamBody(team, buildState(), strategyOf(req.query.strategy)));
+  return res.json(teamBody(team, buildState(), strategyOf(req.query.strategy), policyOf(req.query.policy, req.query.share)));
 });
 
 router.get("/auction-plan/sets", (_req, res) => res.json({ sets: setsOverview(buildState()) }));

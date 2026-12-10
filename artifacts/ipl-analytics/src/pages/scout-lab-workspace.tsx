@@ -37,7 +37,10 @@ function useUrlState(): [Url, (patch: Url) => void] {
 }
 
 const MODE_SORT: Record<Mode, string> = { sets: "list", roles: "ffi", fit: "ffi", form: "form", pressure: "pressure", domestic: "ffi", moneyball: "value", strategy: "ffi" };
-const SORTS = [["list", "List order"], ["ffi", "FFI"], ["form", "Form"], ["pressure", "Pressure"], ["value", "FFI per crore"], ["model", "Market price"], ["reserve", "Reserve"], ["recent", "Most recent match"]] as const;
+const SORTS = [["list", "List order"], ["ffi", "FFI"], ["ability", "Ability (3 yrs)"], ["form", "Form"], ["pressure", "Pressure"], ["value", "FFI per crore"], ["price", "Expected price"], ["upside", "Upside"], ["model", "Model value"], ["reserve", "Reserve"], ["recent", "Most recent match"]] as const;
+// Canonical price if sold (valuation.ts); falls back to the row's own price for older API builds.
+const priceOf = (r: ScoutRow) => r.valuation ? r.valuation.priceLakh : (r.price.marketLakh ?? r.reservePriceLakh);
+const priceNote = (r: ScoutRow) => r.valuation ? (r.valuation.basis === "reserve" ? "reserve · no estimate" : `if sold · ${Math.round(r.valuation.sold * 100)}% sale chance`) : r.price.basis === "market" ? `market · res ${crore(r.reservePriceLakh)}` : "reserve";
 const sel = "rounded-lg border border-white/15 bg-[#0b1628] px-2.5 py-1.5 text-[12px] text-slate-200";
 const card = "rounded-2xl border border-cyan-300/15 bg-gradient-to-b from-[#0b1a2e] to-[#07111f] shadow-[0_0_0_1px_rgba(255,255,255,0.02)]";
 const MODE_ICON: Record<Mode, React.ComponentType<{ className?: string }>> = { sets: Gavel, roles: Crosshair, fit: TargetIcon, form: Activity, pressure: Gauge, domestic: Radar, moneyball: BarChart3, strategy: Compass };
@@ -323,7 +326,7 @@ function Table({ rows, team, mode, analyst, pick, selected, mobile, accent, shor
             {!mobile && PARTS.map(([k]) => <td key={k} className="px-2 py-1.5"><PartBar v={r.ffi.parts[k]} /></td>)}
             {!mobile && <td className="px-2 py-1.5"><FormPulse series={r.last10Series} bowler={r.role === "BOWL"} /></td>}
             <td className="px-2 py-1.5 text-slate-300">{xf(r)}</td>
-            {!mobile && <td className="px-2 py-1.5 whitespace-nowrap"><div>{crore(r.price.marketLakh ?? r.reservePriceLakh)}</div><div className="text-[9px] text-slate-500">{r.price.basis === "market" ? `market · res ${crore(r.reservePriceLakh)}` : "reserve"}</div></td>}
+            {!mobile && <td className="px-2 py-1.5 whitespace-nowrap" title={r.valuation?.why}><div>{crore(priceOf(r))}</div><div className="text-[9px] text-slate-500">{priceNote(r)}</div></td>}
             {!mobile && <td className="px-2 py-1.5 text-[10px]"><FeasPill f={r.feasibility} />{r.auction.status !== "shortlisted" && <div className="text-amber-300">{r.auction.status}</div>}</td>}
             {!mobile && <td className="px-1 py-1.5"><button onClick={(e) => { e.stopPropagation(); onStar(r.listSrNo); }} aria-pressed={shortlist.includes(r.listSrNo)} aria-label={`${shortlist.includes(r.listSrNo) ? "Remove" : "Add"} ${r.name} ${shortlist.includes(r.listSrNo) ? "from" : "to"} shortlist`} className="p-1 text-slate-400 hover:text-white">
               <Star className="h-4 w-4" style={shortlist.includes(r.listSrNo) ? { color: accent, fill: accent } : undefined} /></button></td>}
@@ -345,7 +348,7 @@ function Cards({ rows, team, pick, selected }: { rows: ScoutRow[]; team: Team; p
       {rows.map((r) => (
         <button key={r.listSrNo} onClick={() => pick(r.listSrNo)} className={`rounded-xl border p-2 text-left ${r.listSrNo === selected ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/[0.02] hover:border-white/25"}`}>
           <div className="flex items-start justify-between gap-2"><div><div className="text-[12px] font-bold text-white">{r.name}</div><div className="text-[10px] text-slate-400">#{r.listSrNo} · {r.role} · {r.country} · {r.setCode}</div></div><FfiBadge r={r} /></div>
-          <div className="mt-1.5 flex items-center justify-between"><FormPulse series={r.last10Series} bowler={r.role === "BOWL"} /><span className="text-[10px] text-slate-300">{crore(r.price.marketLakh ?? r.reservePriceLakh)} {r.price.basis}</span></div>
+          <div className="mt-1.5 flex items-center justify-between"><FormPulse series={r.last10Series} bowler={r.role === "BOWL"} /><span className="text-[10px] text-slate-300" title={r.valuation?.why}>{crore(priceOf(r))} {r.valuation ? (r.valuation.basis === "reserve" ? "reserve" : "if sold") : r.price.basis}</span></div>
           <div className="mt-1 text-[10px] text-slate-400">FFI for {team} · {ID_LABEL[r.identityClass]} · {r.coverage.replace("_", " ")}</div>
         </button>))}
     </div>
@@ -354,7 +357,7 @@ function Cards({ rows, team, pick, selected }: { rows: ScoutRow[]; team: Team; p
 
 function StrategyDock({ team, shortlist, rows, purse, slots, onOpen, pick, mobile, accent }: { team: Team; shortlist: number[]; rows: ScoutRow[]; purse: number | null; slots: number | null; onOpen: () => void; pick: (sr: number) => void; mobile: boolean; accent: string }) {
   const list = shortlist.map((sr) => rows.find((r) => r.listSrNo === sr)).filter((r): r is ScoutRow => !!r);
-  const cost = list.reduce((s, r) => s + (r.price.marketLakh ?? r.reservePriceLakh), 0);
+  const cost = list.reduce((s, r) => s + priceOf(r), 0);
   return (
     <div className={`fixed inset-x-0 z-30 border-t border-white/10 bg-[#050816]/95 backdrop-blur ${mobile ? "bottom-14" : "bottom-0"}`}>
       <div className={`mx-auto flex max-w-[1500px] items-center gap-3 overflow-x-auto px-4 py-2.5 text-[12px] ${mobile ? "" : "pr-24"}`}>
