@@ -1,43 +1,40 @@
 // Auction Nexus navigation for readers who do not follow cricket closely: tabs grouped by the job they do, each
 // labelled with the question it answers, plus a short glossary of auction terms used across every tab.
-import { BookOpen } from "lucide-react";
+import { BarChart3, BookOpen, Gavel, Coins, FileText, Grid3x3, Layers, Radio, Search, Shield, Swords, Target, Users, type LucideIcon } from "lucide-react";
 
 export const PRIORITY_LABEL: Record<string, string> = { P0: "Must-have", P1: "Important", P2: "Backup / flexibility", P3: "Development / opportunity" };
 
 const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
-  { title: "Plan your auction", tabs: [
+  { title: "1 · Start here", tabs: [
+    ["pool", "Player pool", "All 282 players: what they really do, recent form and likely price"],
     ["strategy", "Auction Strategy", "What does the team need, and how much should each need cost?"],
-    ["playbook", "Strategy playbook", "Which way to spend the money, and who to buy in each set?"],
-    ["live", "Live room", "A player is up for sale now: bid, wait or skip?"],
+    ["playbook", "Playbook", "When does each target come up, and who is the backup if we lose him?"],
   ] },
-  { title: "Find players", tabs: [
-    ["navigator", "Navigator", "Who can fill each role, from stars to cheap young options?"],
-    ["roles", "Role matrix", "Where would each player fit, team by team?"],
+  { title: "2 · Prices & timing", tabs: [
+    ["market", "Market", "Who is likely to sell, and for how much?"],
+    ["sets", "Sets", "Who comes up in which group, and in what order?"],
     ["players", "Price lab", "What is one player likely to cost?"],
   ] },
-  { title: "Read the market", tabs: [
+  { title: "3 · Rivals & roles", tabs: [
     ["competition", "Competition", "Which teams are chasing the same players?"],
-    ["market", "Market", "Who is likely to sell, and for how much?"],
     ["teams", "Franchises", "How much does each team have, and how much will it spend?"],
-    ["sets", "Sets", "Who comes up in which group, and in what order?"],
-    ["squads", "Projected squads", "What could each squad look like after the auction?"],
+    ["navigator", "Navigator", "Who can fill each role, from stars to cheap young options?"],
+    ["roles", "Role matrix", "Where would each player fit, team by team?"],
   ] },
-  { title: "About", tabs: [["method", "Method", "How the numbers are made, and how far to trust them"]] },
+  { title: "4 · Auction day", tabs: [
+    ["live", "Live room", "A player is up for sale now: bid, wait or skip?"],
+  ] },
 ];
 
+/** The active section's label and the question it answers. */
+export const auctionSection = (value: string) => GROUPS.flatMap((g) => g.tabs).find((t) => t[0] === value);
+
+// Same section bar as commit 3f09a3e: four labelled groups, the active section's question underneath.
 export function AuctionTabs<T extends string>({ value, onChange }: { value: T; onChange: (t: T) => void }) {
-  const active = GROUPS.flatMap((g) => g.tabs).find((t) => t[0] === value);
+  const active = auctionSection(value);
   return (
-    <nav aria-label="Auction Nexus sections" className="nexus-navigation rounded-xl border border-slate-200 bg-white/60 p-2 dark:border-white/10 dark:bg-white/[0.03]">
-      <label className="nexus-mobile-section">
-        <span>Explore Nexus</span>
-        <select value={value} onChange={(event) => onChange(event.target.value as T)}>
-          {GROUPS.map((g) => <optgroup key={g.title} label={g.title}>
-            {g.tabs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </optgroup>)}
-        </select>
-      </label>
-      <div className="nexus-desktop-sections grid gap-2 md:grid-cols-[1.2fr_1.2fr_1.6fr_0.6fr]">
+    <nav aria-label="Auction Nexus sections" className="rounded-xl border border-slate-200 bg-white/60 p-2 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="grid gap-2 md:grid-cols-[1.4fr_1.1fr_1.5fr_0.6fr]">
         {GROUPS.map((g) => (
           <div key={g.title} className="min-w-0">
             <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{g.title}</div>

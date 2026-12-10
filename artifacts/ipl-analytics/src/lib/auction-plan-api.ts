@@ -31,7 +31,7 @@ export interface MandatePlan {
   tactics?: Tactics;
   /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
   why?: string[];
-  req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
+  req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean; discipline?: string; bowl?: string | null; spin?: string | null; leftArm?: boolean; phase?: string | null; bat?: string | null; wkCapable?: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
 }
 export const POLICIES = [["", "Recommended"], ["90:10", "90% priorities · 10% free"], ["80:20", "80% priorities · 20% free"], ["70:30", "70% priorities · 30% free"]] as const;

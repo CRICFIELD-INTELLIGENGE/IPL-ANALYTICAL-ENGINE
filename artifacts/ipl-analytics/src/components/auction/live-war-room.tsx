@@ -1,10 +1,10 @@
 // Live War Room: pick the nominated player and the current bid, get a call for all ten franchises, then record the
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
-import { RecruitmentAssurance } from "./recruitment-assurance";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Radio, RotateCcw, Trash2 } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
+import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { TeamLogo } from "@/components/team-logo";
 import { cr, type NexusPlayer } from "@/lib/auction-nexus";
 import { apiPost } from "@/lib/discovery-api";
@@ -30,6 +30,7 @@ const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left fon
 function loadEvents(): Ev[] { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } }
 
 export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPlayer[]; team?: string }) {
+  const ranks = useFranchiseRanks();
   const [events, setEvents] = useState<Ev[]>(loadEvents);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(events)); }, [events]);
   const done = useMemo(() => new Set(events.map((e) => e.srNo)), [events]);
@@ -53,7 +54,6 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
 
   return (
     <Card>
-      <RecruitmentAssurance team={team} events={[...events.map(e => e.type === "sold" ? {type:"sold" as const, id:e.srNo, team:e.team, priceLakh:e.priceLakh} : {type:"unsold" as const, id:e.srNo}), {type:"nominated", ids:[srNo]}]} currentId={srNo} bidLakh={bid ?? undefined} compact />
       <SectionTitle icon={<Radio className="w-4 h-4 text-rose-400" />} title="Live war room" sub="Nominated player, current bid, and what each franchise should do now" />
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <Select label="Nominated player" value={srNo} onChange={(v) => { setSrNo(Number(v)); setExpanded(null); }} className="min-w-[260px]"
@@ -73,10 +73,10 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
             <b className="text-slate-900 dark:text-white">{r.player.name}</b> ({r.player.set}, {r.player.overseas ? r.player.country : "Indian"}) · reserve {cr(r.player.reserveLakh)} · bid now <b>{cr(r.bidLakh)}</b> · expected {cr(r.player.price.p50)} ({cr(r.player.price.p10)}–{cr(r.player.price.p90)}, model estimate) · ability {r.player.ability ?? "—"} · form {r.player.form ?? "—"}
             {q.isFetching && <span className="ml-2 text-amber-500">updating…</span>}
           </p>
-          <div className="mt-2 max-h-[60vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
+          <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[900px] text-xs tabular-nums">
               <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
-                <tr><th className={th}>Team</th><th className={th}>Call</th><th className={th}>Max bid</th><th className={th}>Role it fills</th><th className={th}>Why</th><th className={th}>Purse · slots</th></tr>
+                <tr><th className={th}>Team</th><th className={th}>Call</th><th className={th}>Max bid</th><th className={th} title="His place in that team's 1–282 order, whether or not it will bid">Rank on their table</th><th className={th}>Role it fills</th><th className={th}>Why</th><th className={th}>Purse · slots</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                 {calls.map((c) => {
@@ -87,12 +87,13 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                         <td className="px-2 py-1.5 whitespace-nowrap"><span className="inline-flex items-center gap-1.5 font-semibold">{open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}<TeamLogo team={c.team} size="w-4 h-4" />{c.team}</span></td>
                         <td className="px-2 py-1.5"><span className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${CALL_CLS[c.call]}`}>{c.call}</span></td>
                         <td className="px-2 py-1.5 font-bold whitespace-nowrap">{c.maxBidLakh != null ? cr(c.maxBidLakh) : "—"}</td>
+                        <td className="px-2 py-1.5 whitespace-nowrap">{(() => { const x = ranks?.get(c.team)?.get(r.player.srNo); return x ? <span title={x.note}><b>#{x.rank}</b> <span className="text-slate-500">of {x.of}</span></span> : "…"; })()}</td>
                         <td className="px-2 py-1.5">{c.mandate ? <><b>{c.mandate.priority}</b> {c.mandate.role} <span className="text-slate-500">· fit {c.mandate.fit}{c.mandate.plan ? ` · Plan ${c.mandate.plan}` : ""}</span></> : <span className="text-slate-400">—</span>}</td>
-                        <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300">{c.reason}</td>
+                        <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300">{c.mandate ? c.reason : (ranks?.get(c.team)?.get(r.player.srNo)?.note ?? c.reason)}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap text-slate-500">{cr(c.state.purse)} · {c.state.slots} ({c.state.overseasSlots} OS)</td>
                       </tr>
                       {open && (
-                        <tr><td colSpan={6} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                        <tr><td colSpan={7} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
                           <p><b className="text-slate-900 dark:text-white">If they win him:</b> {c.ifWin}</p>
                           <p><b className="text-slate-900 dark:text-white">If they lose him:</b> {c.ifLose}</p>
                           {c.competitors.length > 0 && <p><b>Bidding against:</b> {c.competitors.join(", ")}</p>}

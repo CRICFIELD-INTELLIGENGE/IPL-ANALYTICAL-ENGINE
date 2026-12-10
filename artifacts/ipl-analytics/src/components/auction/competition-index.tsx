@@ -7,6 +7,7 @@ import { Card, ErrorBanner, Loading, SectionTitle, Segmented, Select } from "@/c
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { apiGet } from "@/lib/discovery-api";
+import { ROLE_EMOJI, fetchNavigator, useFranchiseRanks } from "@/lib/franchise-rank";
 
 type Level = "primary" | "secondary" | "backup" | "opportunistic" | "covered" | "blocked" | "unknown" | "none";
 interface Snap {
@@ -32,18 +33,39 @@ const CELL: Record<Level, string> = {
 const SHORT: Record<Level, string> = { primary: "P", secondary: "S", backup: "B", opportunistic: "O", covered: "C", blocked: "X", unknown: "?", none: "·" };
 const LABEL: Record<Level, string> = { primary: "Primary", secondary: "Secondary", backup: "Backup", opportunistic: "Opportunistic", covered: "Covered", blocked: "Blocked", unknown: "Unknown", none: "No fit" };
 type View = "roles" | "players" | "sets";
+// With one franchise picked, keep only rows that franchise is actually chasing.
+const ACTIVE = new Set<Level>(["primary", "secondary", "backup", "opportunistic"]);
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-1.5 py-2 font-semibold whitespace-nowrap";
 
-export default function CompetitionIndex({ open }: { open: (id: number) => void }) {
+export default function CompetitionIndex({ open, team, onPosition }: { open: (id: number) => void; team: string; onPosition?: (pos: string, team: string) => void }) {
   const q = useQuery({ queryKey: ["auction-competition"], queryFn: fetchCompetition, staleTime: 5 * 60_000 });
   const [view, setView] = useState<View>("roles");
   const [text, setText] = useState("");
   const [set, setSet] = useState("");
-  const [min, setMin] = useState("2");
+  const [min, setMin] = useState("0");
+  const ranks = useFranchiseRanks();
+  const nav = useQuery({ queryKey: ["auction-navigator"], queryFn: () => fetchNavigator(), staleTime: 5 * 60_000 });
+  // Navigator positions × teams: who each team chases among the players who fit that position.
+  const positions = useMemo(() => {
+    if (!nav.data || !q.data) return [];
+    const byId = new Map(q.data.players.map((p) => [p.listSrNo, p]));
+    const rank = (l: Level) => ["primary", "secondary", "backup", "opportunistic"].indexOf(l);
+    return nav.data.positions.map((pos) => {
+      const ids = pos.candidates.filter((c) => c.fit >= 50).map((c) => c.listSrNo);
+      const byTeam = q.data!.meta.teams.map((t) => {
+        const chased = ids.map((id) => byId.get(id)).filter((p) => p && ACTIVE.has(p.byTeam.find((x) => x.team === t)?.level ?? "none"))
+          .map((p) => ({ name: p!.name, level: p!.byTeam.find((x) => x.team === t)!.level }));
+        const top = chased.map((c) => c.level).sort((x, y) => rank(x) - rank(y))[0] ?? "none";
+        return { team: t, level: top as Level, names: chased.map((c) => c.name) };
+      });
+      return { id: pos.id, label: pos.label, pool: ids.length, demand: byTeam.filter((x) => x.names.length).length, byTeam };
+    });
+  }, [nav.data, q.data]);
+  const rankFor = (t: string, id: number) => ranks?.get(t)?.get(id);
   const players = useMemo(() => {
     const s = text.trim().toLowerCase();
-    return (q.data?.players ?? []).filter((p) => (!s || p.name.toLowerCase().includes(s)) && (!set || p.set === set) && p.rivals >= Number(min)).sort((a, b) => b.pressure - a.pressure || a.listSrNo - b.listSrNo);
-  }, [q.data, text, set, min]);
+    return (q.data?.players ?? []).filter((p) => (!s || p.name.toLowerCase().includes(s)) && (!set || p.set === set) && p.rivals >= Number(min)).sort((a, b) => (team ? (rankFor(team, a.listSrNo)?.rank ?? 999) - (rankFor(team, b.listSrNo)?.rank ?? 999) : 0) || b.pressure - a.pressure || a.listSrNo - b.listSrNo);
+  }, [q.data, text, set, min, team, ranks]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
   if (!q.data) return <Loading label="Loading competition index…" />;
@@ -74,17 +96,19 @@ export default function CompetitionIndex({ open }: { open: (id: number) => void 
         <span className="text-slate-500">Hover a level or cell for its rule.</span>
       </div>
 
-      <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
         {view === "roles" && (
           <table className="w-full min-w-[900px] text-xs tabular-nums">
-            {head(["Tactical role", "Teams", "Pool", "Supply"])}
+            {head(["Position", "Teams chasing", "Players who fit"])}
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-              {d.roles.map((r) => (
-                <tr key={r.role}>
-                  <td className="px-2 py-1 font-semibold text-slate-900 dark:text-white whitespace-nowrap">{r.role}</td>
-                  <td className="px-1.5 text-center">{r.demand}</td><td className="px-1.5 text-center">{r.supply}</td>
-                  <td className={`px-1.5 text-[11px] font-semibold ${r.scarcity === "scarce" ? "text-rose-400" : r.scarcity === "tight" ? "text-amber-400" : "text-slate-500"}`}>{r.scarcity}</td>
-                  {r.byTeam.map((c) => cell(c.level, c.mandates.length ? `${c.mandates.join(", ")} · budget ${cr(c.budgetLakh)}` : LABEL[c.level], c.mandates.length ? c.mandates.map((m) => m.split(" ")[1]).join("/") : undefined))}
+              {!positions.length && <tr><td colSpan={13} className="px-2 py-3 text-slate-500">Loading positions…</td></tr>}
+              {positions.map((r) => (
+                <tr key={r.id} className={team && !r.byTeam.find((x) => x.team === team)?.names.length ? "opacity-50" : ""}>
+                  <td className="px-2 py-1 font-semibold text-slate-900 dark:text-white whitespace-nowrap"><span aria-hidden="true" className="mr-1.5">{ROLE_EMOJI[r.id] ?? "•"}</span>{r.label}</td>
+                  <td className="px-1.5 text-center">{r.demand}</td><td className="px-1.5 text-center">{r.pool}</td>
+                  {r.byTeam.map((c) => c.names.length && onPosition
+                    ? <td key={c.team} className="px-0.5 py-0.5"><button type="button" onClick={() => onPosition(r.id, c.team)} title={`${LABEL[c.level]}: ${c.names.join(", ")} — open in Navigator`} className={`mx-auto flex h-6 min-w-[2rem] items-center justify-center rounded text-[10px] font-bold hover:ring-2 hover:ring-amber-400 ${CELL[c.level]}`}>{c.names.length}</button></td>
+                    : cell(c.level, c.names.length ? c.names.join(", ") : "Chasing nobody in this position", c.names.length || undefined))}
                 </tr>
               ))}
             </tbody>
@@ -92,22 +116,23 @@ export default function CompetitionIndex({ open }: { open: (id: number) => void 
         )}
         {view === "players" && (
           <table className="w-full min-w-[1000px] text-xs tabular-nums">
-            {head(["Player", "Set", "Price if sold", "Rivals"])}
+            {head([team ? `${team} order` : "#", "Player", "Set", "Price if sold", "Rivals"])}
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
               {players.map((p) => (
                 <tr key={p.listSrNo} className="hover:bg-amber-400/5">
+                  <td className="px-2 py-1 font-bold tabular-nums text-slate-900 dark:text-white">{team ? `#${rankFor(team, p.listSrNo)?.rank ?? "…"}` : p.listSrNo}</td>
                   <td className="px-2 py-1 whitespace-nowrap"><button onClick={() => open(p.listSrNo)} className="font-semibold text-slate-900 dark:text-white hover:underline">{p.name}</button>{p.overseas && <span className="ml-1 text-[10px] text-slate-500">OS</span>}</td>
                   <td className="px-1.5 text-slate-500">{p.set}</td>
                   <td className="px-1.5 whitespace-nowrap">{cr(p.p50)}</td>
                   <td className="px-1.5 text-center font-bold">{p.rivals}</td>
-                  {p.byTeam.map((c) => cell(c.level, [c.mandateId && `${c.priority} ${c.mandateId}`, c.plan && `Plan ${c.plan}`, c.fit != null && `fit ${c.fit}`, c.simShare ? `bought in ${Math.round(c.simShare * 100)}% of sims` : null].filter(Boolean).join(" · ") || LABEL[c.level], c.plan ?? undefined))}
+                  {p.byTeam.map((c) => { const r = rankFor(c.team, p.listSrNo); return cell(c.level, [r && `#${r.rank} of ${r.of} on ${c.team}'s table — ${r.note}`, [c.mandateId && `${c.priority} ${c.mandateId}`, c.plan && `Plan ${c.plan}`, c.fit != null && `fit ${c.fit}`, c.simShare ? `bought in ${Math.round(c.simShare * 100)}% of sims` : null].filter(Boolean).join(" · ") || LABEL[c.level]].filter(Boolean).join(" · "), r ? r.rank : undefined); })}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
         {view === "sets" && (
-          <table className="w-full min-w-[900px] text-xs tabular-nums">
+          <table className="w-full min-w-[1100px] text-xs tabular-nums">
             {head(["Set", "Players"])}
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
               {d.sets.map((s) => (
@@ -116,7 +141,7 @@ export default function CompetitionIndex({ open }: { open: (id: number) => void 
                   <td className="px-1.5 text-center">{s.players}</td>
                   {s.byTeam.map((c) => {
                     const l: Level = c.primary ? "primary" : c.secondary ? "secondary" : c.backup ? "backup" : c.opportunistic ? "opportunistic" : "none";
-                    return cell(l, `${c.primary} primary · ${c.secondary} secondary · ${c.backup} backup${c.targets.length ? ` — ${c.targets.join(", ")}` : ""}`, c.primary + c.secondary || (c.backup ? `${c.backup}b` : "·"));
+                    return <td key={c.team} className="px-0.5 py-0.5 align-top"><div title={`${c.primary} primary · ${c.secondary} secondary · ${c.backup} backup`} className={`rounded px-1 py-0.5 text-[10px] leading-tight ${c.targets.length ? CELL[l] : "text-slate-500 text-center"}`}>{c.targets.length ? c.targets.map((nm) => <div key={nm} className="whitespace-nowrap">{nm.split(" ").slice(-1)[0]}</div>) : "·"}</div></td>;
                   })}
                 </tr>
               ))}
@@ -128,7 +153,7 @@ export default function CompetitionIndex({ open }: { open: (id: number) => void 
         {d.meta.purse.map((t) => <span key={t.team}><b>{t.team}</b> {cr(t.purseLakh)} · {t.slots} slots · {t.overseasSlots} OS</span>)}
       </div>
       <p className="mt-2 text-[10px] text-slate-500 dark:text-muted-foreground">
-        {view === "roles" ? "Cells show the priority of each open mandate in that role. Pool = candidates whose best open-role fit is this role (counted once). Supply: scarce under 2 per team chasing, tight under 5." : view === "sets" ? "Cells count primary + secondary targets in the set; a number with b counts backups only. Hover for names." : "Cells show the Plan letter where he is in a team's Plan A–C. Sorted by competition pressure (primary 3, secondary 2, backup 1, opportunistic 0.5)."} {d.meta.note}
+        {view === "roles" ? "Rows are the Navigator positions. Each cell counts the players who fit that position (fit 50+) that the team is chasing, coloured by its strongest interest; hover for names." : view === "sets" ? "Cells count primary + secondary targets in the set; a number with b counts backups only. Hover for names." : "Cells show the Plan letter where he is in a team's Plan A–C. Sorted by competition pressure (primary 3, secondary 2, backup 1, opportunistic 0.5)."} {d.meta.note}
       </p>
     </Card>
   );

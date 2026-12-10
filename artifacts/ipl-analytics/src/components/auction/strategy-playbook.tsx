@@ -40,7 +40,7 @@ const TIER_CLS: Record<TierId, string> = { T1: "bg-rose-500/20 text-rose-600 dar
 const ACTION_CLS: Record<string, string> = { Attack: "text-emerald-600 dark:text-emerald-300", Selective: "text-sky-600 dark:text-sky-300", "Last regular chance": "text-amber-600 dark:text-amber-300", "Accelerated: if nominated": "text-slate-500" };
 const RISK_CLS = { High: "text-rose-600 dark:text-rose-300 font-semibold", Medium: "text-amber-600 dark:text-amber-300", Low: "text-emerald-600 dark:text-emerald-300" } as const;
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left font-semibold whitespace-nowrap";
-const box = "mt-2 max-h-[65vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10";
+const box = "mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10";
 const h3 = "mt-5 text-sm font-bold text-slate-900 dark:text-white";
 const top = (t: TeamPb) => [...t.best].sort((a, b) => b.scores.overall - a.scores.overall)[0];
 
