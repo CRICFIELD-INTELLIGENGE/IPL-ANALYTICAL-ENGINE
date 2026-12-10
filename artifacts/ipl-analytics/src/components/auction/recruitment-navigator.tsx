@@ -1,13 +1,13 @@
 // Recruitment Navigator: every tactical position, franchise-free. Compares capped internationals, uncapped domestic
 // players and emerging prospects, flags multi-role options, and says buy early / wait / go uncapped.
 // Data from /api/auction-2027/navigator (static fallback /data/auction-navigator.json).
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Compass } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
-import { apiGet } from "@/lib/discovery-api";
+import { ROLE_EMOJI, fetchNavigator, fetchScouting, scoutPositions } from "@/lib/franchise-rank";
 import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
 import { TeamLists } from "./team-lists";
 
@@ -20,24 +20,18 @@ interface Snap {
   players: Record<string, NavPlayer>;
   positions: { id: string; label: string; family: string; credible: number; byTier: { capped: number; uncapped: number; emerging: number }; candidates: { listSrNo: number; fit: number; evidence: string; reasons: string[]; rank: number; advice: Advice; why: string; laterComparable: number }[] }[];
 }
-async function fetchNavigator(): Promise<Snap> {
-  try { return await apiGet<Snap>("/api/auction-2027/navigator"); }
-  catch {
-    const r = await fetch(`${import.meta.env.BASE_URL}data/auction-navigator.json`);
-    if (!r.ok) throw new Error("Recruitment navigator is not available");
-    return r.json();
-  }
-}
+
 
 const ADVICE_CLS: Record<Advice, string> = { "Buy early": "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40", "Wait for later set": "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/40", "Uncapped alternative": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40", Selective: "bg-slate-500/10 text-slate-500 dark:text-slate-300 border-slate-400/30" };
 const TIER_SHORT: Record<Tier, string> = { "Capped international": "Capped", "Uncapped domestic": "Uncapped", "Emerging prospect": "Prospect" };
 const OUTLOOK_CLS: Record<string, string> = { Scheduled: "text-emerald-600 dark:text-emerald-300", "Likely shortlisted": "text-sky-600 dark:text-sky-300", Possible: "text-amber-600 dark:text-amber-300", Unlikely: "text-rose-600 dark:text-rose-300" };
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left font-semibold whitespace-nowrap";
 
-export default function RecruitmentNavigator({ open }: { open: (id: number) => void }) {
-  const q = useQuery({ queryKey: ["auction-navigator"], queryFn: fetchNavigator, staleTime: 5 * 60_000 });
-  const [pos, setPos] = useState("opener");
-  const [team, setTeam] = useState("");
+export default function RecruitmentNavigator({ open, team, focus, onClearFocus }: { open: (id: number) => void; team: string; focus?: { id: string; pos?: string } | null; onClearFocus?: () => void }) {
+  const q = useQuery({ queryKey: ["auction-navigator"], queryFn: () => fetchNavigator<Snap>(), staleTime: 5 * 60_000 });
+  const [pos, setPos] = useState(focus?.pos ?? "opener");
+  useEffect(() => { if (focus?.pos) setPos(focus.pos); }, [focus?.pos]);
+  const [rolesOpen, setRolesOpen] = useState(true);
   const [tier, setTier] = useState("");
   const [nat, setNat] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -51,11 +45,32 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
 
   const position = q.data?.positions.find((p) => p.id === pos);
   const sets = useMemo(() => [...new Map(Object.values(q.data?.players ?? {}).map((p) => [p.setNo, p.set])).entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c), [q.data]);
-  const rows = useMemo(() => (position?.candidates ?? []).filter((c) => {
+  const keep = useMemo(() => (c: Snap["positions"][number]["candidates"][number]) => {
     const p = q.data!.players[c.listSrNo];
     return (depth || c.fit >= 50) && (!team || p.chasing.includes(team)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
-  }), [position, q.data, team, tier, nat, maxPrice, minForm, set, advice, depth]);
+  }, [q.data, team, tier, nat, maxPrice, minForm, set, advice, depth]);
+  const rows = useMemo(() => (position?.candidates ?? []).filter(keep), [position, keep]);
+  // Count per position inside the current filters, so the side list matches what the table will show.
+  // Players Navigator has not rated (thin or no evidence), placed by the scouting file's role so no one is left out.
+  const scoutQ = useQuery({ queryKey: ["auction-scouting-ranks"], queryFn: fetchScouting, staleTime: Infinity });
+  const unrated = useMemo(() => {
+    const by = new Map<string, { srNo: number; name: string; set: string; p50: number; overseas: boolean; score: number | null; role: string; exact: boolean }[]>();
+    if (!q.data || !scoutQ.data || !ledgerQ.data) return by;
+    for (const lp of ledgerQ.data.players) {
+      if (q.data.players[lp.srNo]) continue;
+      const sc = scoutQ.data.players[lp.srNo];
+      if (!sc) continue;
+      if ((team && !lp.teams.some((e) => e.team === team)) || (nat && (nat === "OS") !== lp.overseas) || (maxPrice && lp.p50 > Number(maxPrice)) || (set && lp.set !== set)) continue;
+      const { ids, exact } = scoutPositions(sc.primary, sc.family);
+      for (const id of ids) by.set(id, [...(by.get(id) ?? []), { srNo: lp.srNo, name: lp.name, set: lp.set, p50: lp.p50, overseas: lp.overseas, score: sc.score, role: sc.primary, exact }]);
+    }
+    for (const list of by.values()) list.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.p50 - a.p50);
+    return by;
+  }, [q.data, scoutQ.data, ledgerQ.data, team, nat, maxPrice, set]);
+  // Filters Navigator rates on (experience, form, advice, depth) say nothing about unrated players, so they hide them.
+  const showUnrated = !tier && !minForm && !advice;
+  const counts = useMemo(() => new Map((q.data?.positions ?? []).map((p) => [p.id, p.candidates.filter(keep).length])), [q.data, keep]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
   if (!q.data) return <Loading label="Loading recruitment navigator…" />;
@@ -63,20 +78,22 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
   return (
     <Card>
       <SectionTitle icon={<Compass className="w-4 h-4 text-amber-400" />} title="Recruitment navigator" sub="Every tactical position, whoever needs it: capped, uncapped and prospect options, and when to buy" />
-      <div className="mt-3 grid gap-3 lg:grid-cols-[230px_1fr]">
-        <nav aria-label="Positions" className="flex flex-row flex-wrap gap-1 lg:flex-col">
+      <div className={`mt-3 grid gap-3 ${rolesOpen ? "lg:grid-cols-[230px_1fr]" : ""}`}>
+        {rolesOpen && <nav aria-label="Positions" className="flex flex-row flex-wrap gap-1 lg:flex-col">
+          <button type="button" onClick={() => setRolesOpen(false)} className="mb-1 inline-flex items-center gap-1.5 self-start rounded-lg px-2 py-1 text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-white"><PanelLeftClose className="w-3.5 h-3.5" /> Hide roles</button>
           {d.positions.map((p) => (
             <button key={p.id} onClick={() => { setPos(p.id); setExpanded(null); }} aria-pressed={pos === p.id}
               className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${pos === p.id ? "border-amber-400 bg-amber-400/10 font-bold text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/50"}`}>
-              <span>{p.label}</span>
-              <span className="text-[10px] tabular-nums text-slate-500" title={`${p.byTier.capped} capped · ${p.byTier.uncapped} uncapped · ${p.byTier.emerging} prospects`}>{p.credible}</span>
+              <span><span aria-hidden="true" className="mr-1.5">{ROLE_EMOJI[p.id] ?? "•"}</span>{p.label}</span>
+              <span className="text-[10px] tabular-nums text-slate-500" title={`${counts.get(p.id) ?? 0} rated + ${showUnrated ? unrated.get(p.id)?.length ?? 0 : 0} not yet rated match the current filters`}>{(counts.get(p.id) ?? 0) + (showUnrated ? unrated.get(p.id)?.length ?? 0 : 0)}</span>
             </button>
           ))}
-        </nav>
+        </nav>}
         <div className="min-w-0">
-          {position && <p className="text-xs text-slate-600 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{position.label}:</b> {position.credible} credible fits · {position.byTier.capped} capped internationals · {position.byTier.uncapped} uncapped domestic · {position.byTier.emerging} emerging prospects{position.credible < 5 ? " · thin market" : ""}</p>}
+          {!rolesOpen && <button type="button" onClick={() => setRolesOpen(true)} className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-white/10"><PanelLeftOpen className="w-3.5 h-3.5" /> Show roles · {ROLE_EMOJI[pos] ?? ""} {position?.label}</button>}
+          {position && <p className="text-xs text-slate-600 dark:text-slate-300"><b className="text-slate-900 dark:text-white">{ROLE_EMOJI[position.id] ?? ""} {position.label}:</b> {position.credible} credible fits · {position.byTier.capped} capped internationals · {position.byTier.uncapped} uncapped domestic · {position.byTier.emerging} emerging prospects{position.credible < 5 ? " · thin market" : ""}</p>}
+          {focus?.id && (!focus.pos || focus.pos === pos) && <RoleFocus id={focus.id} open={open} onClose={onClearFocus} />}
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <Select label="Targeted by" value={team} onChange={setTeam} options={[{ value: "", label: "Any" }, ...d.meta.teams.map((t) => ({ value: t, label: t }))]} />
             <Select label="Experience" value={tier} onChange={setTier} options={[{ value: "", label: "All" }, { value: "Capped international", label: "Capped international" }, { value: "Uncapped domestic", label: "Uncapped domestic" }, { value: "Emerging prospect", label: "Emerging prospect" }]} />
             <Select label="Nationality" value={nat} onChange={setNat} options={[{ value: "", label: "All" }, { value: "IND", label: "Indian" }, { value: "OS", label: "Overseas" }]} />
             <Select label="Max price" value={maxPrice} onChange={setMaxPrice} options={[{ value: "", label: "Any" }, { value: "50", label: "₹50 L" }, { value: "100", label: "₹1 Cr" }, { value: "200", label: "₹2 Cr" }, { value: "500", label: "₹5 Cr" }]} />
@@ -84,9 +101,9 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
             <Select label="Set" value={set} onChange={setSet} options={[{ value: "", label: "All" }, ...sets.map((s) => ({ value: s, label: s }))]} />
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
             <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} /> Include depth (fit 45–49)</label>
-            <span className="text-[11px] text-slate-500">{rows.length} shown</span>
+            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} rated players{showUnrated && unrated.get(pos)?.length ? ` + ${unrated.get(pos)!.length} not yet rated` : ""}{team ? ` · chased by ${team}` : ""}</span>
           </div>
-          <div className="mt-3 max-h-[65vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
+          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">
               <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                 <tr><th className={th}>#</th><th className={th}>Player</th><th className={th}>Set</th><th className={th}>Experience</th><th className={th}>Fit</th><th className={th} title="Pool percentile, last 3 seasons">Ability</th><th className={th} title="Pool percentile, last 12 months">Form</th><th className={th}>Price if sold</th><th className={th}>Advice</th><th className={th} title="His place on each team's list for this kind of role (A/B/C = first, second, third choice; list = good fit lower down; maybe = outside option) and the share of simulated auctions that team buys him">On team lists</th></tr>
@@ -126,6 +143,21 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
               </tbody>
             </table>
           </div>
+          {showUnrated && (unrated.get(pos)?.length ?? 0) > 0 && (
+            <div className="mt-3 rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-3">
+              <p className="text-xs"><b className="text-slate-900 dark:text-white">Also in this role, not yet rated ({unrated.get(pos)!.length})</b> <span className="text-slate-500">· too little match data for a Navigator fit; placed by the scouting file's role, best scouting score first</span></p>
+              <ol className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
+                {unrated.get(pos)!.map((u) => (
+                  <li key={u.srNo}>
+                    <button type="button" onClick={() => open(u.srNo)} className="flex w-full items-baseline gap-1.5 text-left hover:text-amber-500">
+                      <b className="text-slate-900 dark:text-white">{u.name}</b>
+                      <span className="truncate text-[10px] text-slate-500">{u.set} · {cr(u.p50)} · {u.score != null ? `scout ${u.score.toFixed(1)}` : "no score"}{u.exact ? "" : " · phase/position not known"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           <details className="mt-3 text-[11px] text-slate-600 dark:text-slate-300">
             <summary className="cursor-pointer font-semibold">How the navigator decides</summary>
             <dl className="mt-2 grid gap-1">{Object.entries(d.rules).map(([k, v]) => <div key={k}><dt className="inline font-semibold">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>
@@ -133,5 +165,33 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
         </div>
       </div>
     </Card>
+  );
+}
+
+/** A team role opened from Auction Strategy: everyone on that team's list for it, in list order (Plan A/B/C first). */
+function RoleFocus({ id, open, onClose }: { id: string; open: (id: number) => void; onClose?: () => void }) {
+  const q = useTargetLedger();
+  const role = q.data?.roles.find((r) => r.roleId === id);
+  if (!q.data) return <p className="mt-3 text-xs text-slate-500">Loading the team list…</p>;
+  if (!role) return null;
+  const by = ledgerBySr(q.data);
+  return (
+    <section className="mt-3 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3" aria-label={`${role.team} ${role.role}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm"><b className="text-slate-900 dark:text-white">{role.team} · {role.role}</b> <span className="text-xs text-slate-500">{role.priority} · {role.list.length} players in list order</span></p>
+        {onClose && <button type="button" onClick={onClose} aria-label="Close this role" className="rounded p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"><X className="w-4 h-4" /></button>}
+      </div>
+      <ol className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
+        {role.list.map((x) => { const p = by.get(x.srNo); return p ? (
+          <li key={x.srNo}>
+            <button type="button" onClick={() => open(x.srNo)} className="flex w-full items-baseline gap-1.5 text-left hover:text-amber-500">
+              <span className="w-6 shrink-0 text-right font-mono text-slate-500">{x.rank}.</span>
+              <b className="text-slate-900 dark:text-white">{p.name}</b>
+              {x.band.startsWith("Plan") && <span className="rounded border border-amber-400/50 px-1 text-[9px] font-bold text-amber-500">{x.band}</span>}
+              <span className="truncate text-[10px] text-slate-500">{p.set} · {cr(p.p50)} · fit {x.fit}</span>
+            </button>
+          </li>) : null; })}
+      </ol>
+    </section>
   );
 }

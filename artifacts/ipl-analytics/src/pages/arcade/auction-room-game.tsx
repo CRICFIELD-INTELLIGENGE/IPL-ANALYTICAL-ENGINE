@@ -3,8 +3,7 @@ import {
   serverClockOffset,
 } from "@/lib/arcade/live-snapshot";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { auction as A, assurance as Assurance } from "@workspace/arcade-rules";
-import { RecruitmentAssurance } from "@/components/auction/recruitment-assurance";
+import { auction as A } from "@workspace/arcade-rules";
 import { GameShell } from "@/components/arcade/kit";
 import { api } from "@/lib/arcade/client";
 import "./auction-workspace.css";
@@ -528,7 +527,6 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
           )}
         </div>
       </header>
-      {draft?.state && draft.seasonMode === "ipl-2027" && <ArenaRecruitmentAssurance draft={draft} pool={pool} />}
       {error && (
         <div className="aw-error" role="alert">
           {error.replaceAll("_", " ")}
@@ -1412,20 +1410,4 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       </p>
     </GameShell>
   );
-}
-
-/** Reconstruct the room's starting balances, then replay its actual mock results through the shared engine. */
-function ArenaRecruitmentAssurance({draft,pool}:{draft:Draft;pool:Player[]}) {
-  const state=draft.state!;
-  const byId=new Map(pool.map(p=>[p.id,p]));
-  if(draft.log.some(e=>!byId.get(e.lotId)?.listSrNo)) return <p className="aw-error">Recruitment assurance cannot map every mock lot to the official list. No partial score is shown.</p>;
-  const teams:Assurance.Team[]=state.bidders.map(b=>{
-    const buys=draft.log.filter(e=>e.winner===b.code);
-    return {code:b.code,purseLakh:Math.round((b.purseCr+buys.reduce((s,e)=>s+e.priceCr,0))*100),squad:b.squad.length-buys.length,overseas:b.overseas-buys.filter(e=>byId.get(e.lotId)?.overseas).length};
-  });
-  const events:Assurance.Event[]=draft.log.map(e=>e.winner?{type:"sold",id:byId.get(e.lotId)!.listSrNo!,team:e.winner,priceLakh:Math.round(e.priceCr*100)}:{type:"unsold",id:byId.get(e.lotId)!.listSrNo!});
-  const current=state.done?undefined:byId.get(state.lots[state.index]?.id)?.listSrNo;
-  if(current)events.push({type:"nominated",ids:[current]});
-  if(state.done)events.push({type:"phase",phase:"complete"});
-  return <RecruitmentAssurance team={draft.you} events={events} currentId={current} bidLakh={draft.price>0?Math.round(draft.price*100):undefined} scenarioLabel="Auction Arena · simulated results only" initialTeams={teams} replaceOfficialEvents compact />;
 }
