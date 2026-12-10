@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { formOf, getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { officialRoom } from "../retention/official";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
-import { functionalRole, parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
+import { functionalRole, parseMandate, suitability, PRIO_W, type Mandate, nexusGroup } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
 import { calibrate, canonicalPrice, editorialFor, purseCap, RECORD_HAMMER_LAKH, type ValuePrior, type Widen } from "./market";
 import { recommendPolicy, type PolicyResult } from "../auction-plan/policy";
@@ -163,7 +163,7 @@ export function buildInputs() {
     return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: demandGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source, _vp: vp } as Lot & { _source: "model" | "history" | "editorial"; _vp: ValuePrior };
   });
   const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
-  // Target depth per role = the league median of last season's count (retained + departed) in that role.
+  // roleTargets (league median of last season's count per role) is reported only; each team's role need is its open P0-P2 mandates.
   const roles = [...new Set(rooms.flatMap(({ r }) => r.needs.map((n) => n.role)))];
   const target = Object.fromEntries(roles.map((g) => [g, Math.round(q(rooms.map(({ r }) => { const n = r.needs.find((x) => x.role === g); return n ? n.remaining + n.departures : 0; }), 0.5))]));
   const policies = {} as Record<TeamCode, PolicyResult>;
@@ -172,7 +172,7 @@ export function buildInputs() {
     const mine = reqs.filter((q) => q.team === t);
     policies[t] = teamPolicy(t, r.purse.valueLakh, r.summary.retained, mine, lots);
     const pol = policies[t].recommended;
-    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])), mandates: mine.map((q) => q.mandateId),
+    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, mine.filter((q) => nexusGroup(q) === g).length])), mandates: mine.map((q) => q.mandateId),
       ...(pol.feasible ? { priorityLakh: pol.priorityLakh, flexLakh: r.purse.valueLakh - pol.priorityLakh } : {}) };
   });
   return { reg, rows, lots, teams, target, roles, policies };

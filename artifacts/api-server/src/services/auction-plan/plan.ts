@@ -9,7 +9,7 @@ import { getRegistry, registryPath, type RegistryPlayer } from "../auction-2027/
 import { increment, MANDATE_PULL } from "../auction-nexus/engine";
 import { recommendPolicy, type PolicyKey, type PolicyResult, type PolicyEval } from "./policy";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
-import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability } from "./requirement";
+import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability, nexusGroup } from "./requirement";
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -612,7 +612,7 @@ function demandMemo() {
   for (const t of TEAMS) {
     const g: Record<string, number> = (gaps[t] = {});
     for (const m of teamPlan(t, st).mandates) if (m.status === "open") {
-      const q = m.req, grp = q.discipline === "bat" ? "batter" : q.discipline === "wk" ? "wicketkeeper" : q.discipline === "ar" ? "all-rounder" : q.bowl === "spin" ? "spin" : "pace";
+      const q = m.req, grp = nexusGroup(q);
       g[grp] = (g[grp] ?? 0) + 1;
       m.plans.slice(0, 3).forEach((x, i) => { const l = map.get(x.srNo) ?? []; l.push({ team: t, plan: (["A", "B", "C"] as const)[i], role: q.role, priority: q.priority }); map.set(x.srNo, l); });
     }

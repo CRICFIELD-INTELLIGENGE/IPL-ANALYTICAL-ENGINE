@@ -318,3 +318,7 @@ export function candidateGroup(p: RegistryPlayer, q: Requirement, s: Suitability
   if (s.score < 50 || s.slotFit === "flex" || s.slotFit === "recent") return { group: (p.age ?? 99) <= 23 && s.score < 55 ? "development" : "conditional", pathway };
   return { group: "direct", pathway };
 }
+
+/** The Nexus role group a mandate fills: batter, wicketkeeper, all-rounder, pace or spin. */
+export const nexusGroup = (q: Pick<Requirement, "discipline" | "bowl">) =>
+  q.discipline === "bat" ? "batter" : q.discipline === "wk" ? "wicketkeeper" : q.discipline === "ar" ? "all-rounder" : q.bowl === "spin" ? "spin" : "pace";
