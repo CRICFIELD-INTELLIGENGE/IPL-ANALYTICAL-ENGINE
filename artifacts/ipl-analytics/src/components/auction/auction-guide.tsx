@@ -2,7 +2,7 @@
 // labelled with the question it answers, plus a short glossary of auction terms used across every tab.
 import { BookOpen } from "lucide-react";
 
-export const PRIORITY_LABEL: Record<string, string> = { P0: "Must-have", P1: "Important", P2: "Nice to have" };
+export const PRIORITY_LABEL: Record<string, string> = { P0: "Must-have", P1: "Important", P2: "Backup / flexibility", P3: "Development / opportunity" };
 
 const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
   { title: "Plan your auction", tabs: [
@@ -28,8 +28,16 @@ const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
 export function AuctionTabs<T extends string>({ value, onChange }: { value: T; onChange: (t: T) => void }) {
   const active = GROUPS.flatMap((g) => g.tabs).find((t) => t[0] === value);
   return (
-    <nav aria-label="Auction Nexus sections" className="rounded-xl border border-slate-200 bg-white/60 p-2 dark:border-white/10 dark:bg-white/[0.03]">
-      <div className="grid gap-2 md:grid-cols-[1.2fr_1.2fr_1.6fr_0.6fr]">
+    <nav aria-label="Auction Nexus sections" className="nexus-navigation rounded-xl border border-slate-200 bg-white/60 p-2 dark:border-white/10 dark:bg-white/[0.03]">
+      <label className="nexus-mobile-section">
+        <span>Explore Nexus</span>
+        <select value={value} onChange={(event) => onChange(event.target.value as T)}>
+          {GROUPS.map((g) => <optgroup key={g.title} label={g.title}>
+            {g.tabs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
+      <div className="nexus-desktop-sections grid gap-2 md:grid-cols-[1.2fr_1.2fr_1.6fr_0.6fr]">
         {GROUPS.map((g) => (
           <div key={g.title} className="min-w-0">
             <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{g.title}</div>
@@ -54,8 +62,8 @@ const TERMS: [string, string][] = [
   ["Slots", "Empty places in a squad of up to 25. Each team can hold at most 8 overseas (non-Indian) players."],
   ["Sets", "Players are sold in groups (batters, fast bowlers, spinners…) in a fixed order. Who comes up first inside a group is random."],
   ["Regular and accelerated rounds", "The first sets are called in full. After that, a player comes up only if a team asks for him, so a later target may never appear."],
-  ["Priorities", "Must-have (P0), Important (P1) and Nice to have (P2): how badly a team needs a role filled."],
-  ["Plan A, B, C", "The first, second and third choice for a role. If A goes elsewhere or gets too expensive, move to B."],
+  ["Priorities", "P0 critical structure; P1 high priority; P2 backup/tactical flexibility; P3 development/opportunity. Priority describes the department, not the player."],
+  ["Plan A, B, C, D", "Player preference within a department: first choice, strong alternative, acceptable compromise, emergency/development fallback. This is separate from P0–P3 department priority."],
   ["Expected price", "What the player is likely to sell for, from our model and 10,000 simulated auctions. An estimate, not a promise."],
   ["Stop bidding at", "The most a team should pay for that player before switching to the next option."],
   ["Uncapped", "A player who has not played international cricket. Usually cheaper, often young."],

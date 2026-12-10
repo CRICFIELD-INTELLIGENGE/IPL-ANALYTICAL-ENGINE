@@ -196,7 +196,7 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
       try {
         const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`, { signal: ctl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
+        return await res.json();
       } finally { clearTimeout(timer); }
     },
     staleTime: 300_000,

@@ -1,0 +1,136 @@
+/* Recruitment workspaces: desktop planning desk, mobile decision flow. */
+.recruitment-workspace {
+  --workspace-bg: #08111e;
+  --workspace-panel: #101f32;
+  --workspace-line: #263950;
+  --workspace-text: #f2f0e8;
+  --workspace-muted: #adbed0;
+  --workspace-accent: var(--team-accent, #edc66b);
+  font-family: var(--font-workspace, "Outfit", ui-sans-serif, sans-serif);
+  color: var(--workspace-text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.recruitment-workspace :is(h1,h2,h3,.font-display) { font-family: inherit; }
+.recruitment-workspace :is(button,a,select,input):focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 4px;
+}
+.recruitment-workspace :is(button,select,input) { font: inherit; }
+.recruitment-workspace button { touch-action: manipulation; }
+.recruitment-workspace .workspace-eyebrow {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--workspace-muted); font-size: 11px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase; margin-bottom: 16px;
+}
+.recruitment-workspace .workspace-deck { color: var(--workspace-muted); font-size: 15px; line-height: 1.6; margin-top: 12px; max-width: 52ch; }
+.hq-masthead, .nexus-masthead {
+  display: flex; justify-content: space-between; align-items: center; gap: 32px;
+  padding: 32px 8px 24px; border-bottom: 1px solid var(--workspace-line);
+}
+.hq-masthead h1, .nexus-masthead h1 {
+  font-size: clamp(32px,3.2vw,48px); line-height: 1.08; letter-spacing: -.045em; font-weight: 700;
+  color: var(--workspace-text); margin: 0; text-wrap: balance;
+}
+.hq-masthead h1 span, .nexus-masthead h1 span { color: var(--workspace-accent); }
+.nexus-masthead h1 .workspace-period { color: var(--workspace-text); }
+.hq-journey { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 24px; list-style: none; max-width: 480px; }
+.hq-journey li { display: flex; align-items: center; gap: 10px; opacity: .65; }
+.hq-journey li[aria-current="step"], .hq-journey li[data-complete="true"] { opacity: 1; }
+.hq-step-marker { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid var(--workspace-line); border-radius: 50%; font-size: 11px; font-variant-numeric: tabular-nums; }
+.hq-journey li[aria-current="step"] .hq-step-marker { border-color: var(--workspace-accent); color: var(--workspace-accent); }
+.hq-journey strong { display: block; font-size: 12px; font-weight: 600; }
+.hq-journey li div > span { display: block; font-size: 11px; color: var(--workspace-muted); margin-top: 2px; }
+.hq-mobile-stage, .hq-tab-mobile { display: none; }
+.hq-workspace { background: var(--workspace-bg) !important; }
+.hq-workspace .hq-franchises { background: transparent; border-color: var(--workspace-line); box-shadow: none; padding: 12px; }
+.hq-franchises button { min-height: 44px; }
+.hq-team-summary { background: var(--workspace-panel) !important; box-shadow: none !important; border-color: var(--workspace-line); padding: 24px; }
+.hq-team-stats > div { text-align: left; background: var(--workspace-bg); border-color: var(--workspace-line); box-shadow: none; }
+.hq-team-stats dt { justify-content: flex-start; font-size: 10px; line-height: 1.5; letter-spacing: .06em; }
+.hq-team-stats dd { font-size: clamp(22px,2vw,30px); margin-top: 10px; letter-spacing: -.035em; }
+.hq-section-tabs { background: #101f32f5; border-color: var(--workspace-line); box-shadow: 0 8px 20px #0002; }
+.hq-section-tabs button { min-height: 48px; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
+.hq-section-tabs button[aria-selected="true"] { box-shadow: none; }
+.hq-workspace #hq-panel { padding-top: 8px; }
+.nexus-workspace { --workspace-accent: #edc66b; padding: 0 28px 96px; background: var(--workspace-bg); }
+.nexus-header-links { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: flex-end; max-width: 340px; }
+.nexus-header-links a { color: var(--workspace-muted); font-size: 13px; border-bottom: 1px solid var(--workspace-line); padding: 10px 0; }
+.nexus-header-links a:hover { color: var(--workspace-accent); }
+.nexus-primary-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 1px solid var(--workspace-line); background: var(--workspace-panel); border-radius: 14px; overflow: hidden; }
+.nexus-primary-metrics .analyst-stat-tile { border: 0; border-radius: 0; padding: 24px; background: transparent; min-width: 0; }
+.nexus-primary-metrics .analyst-stat-tile + .analyst-stat-tile { border-left: 1px solid var(--workspace-line); }
+.nexus-primary-metrics .analyst-stat-tile > div:first-child { color: var(--workspace-text); font-size: clamp(26px,3vw,40px); font-weight: 600; letter-spacing: -.045em; }
+.nexus-primary-metrics .analyst-stat-tile > div:nth-child(2) { color: var(--workspace-muted); font-size: 11px; letter-spacing: .08em; margin-top: 12px; }
+.nexus-primary-metrics .analyst-stat-tile > div:nth-child(3) { color: var(--workspace-muted); font-size: 12px; margin-top: 4px; }
+.nexus-market-context { margin-top: 12px; border-bottom: 1px solid var(--workspace-line); padding: 0 4px 12px; }
+.nexus-market-context summary { cursor: pointer; color: var(--workspace-text); font-size: 13px; }
+.nexus-market-context summary > span { color: var(--workspace-muted); margin-left: 10px; font-size: 12px; }
+.nexus-market-context > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+.nexus-mobile-section { display: none; }
+.nexus-navigation { background: var(--workspace-panel) !important; border-color: var(--workspace-line) !important; padding: 16px !important; }
+.nexus-navigation button { min-height: 40px; font-size: 12px; }
+.nexus-navigation button[aria-pressed="true"] { background: var(--workspace-accent); color: #18202a; }
+.nexus-navigation > p { color: var(--workspace-muted) !important; font-size: 13px; line-height: 1.6; border-color: var(--workspace-line); padding-top: 12px; }
+.nexus-workspace :is(.text-slate-900,.dark\:text-white) { color: var(--workspace-text); }
+.nexus-workspace :is(.text-slate-500,.text-slate-600) { color: var(--workspace-muted); }
+.nexus-workspace .nexus-player-line { background: var(--workspace-panel); border-color: var(--workspace-line); min-height: 72px; padding: 12px; }
+.nexus-player-line:hover { border-color: var(--workspace-accent); }
+.nexus-franchise-strip { padding-bottom: 4px; }
+.nexus-franchise-strip button { min-height: 44px; }
+@media (max-width: 1023px) {
+  .hq-masthead, .nexus-masthead { gap: 24px; }
+  .hq-journey { gap: 12px; }
+  .nexus-workspace { padding-inline: 20px; }
+}
+@media (max-width: 767px) {
+  .recruitment-workspace { font-size: 14px; }
+  .hq-workspace { padding: 0 12px 96px; }
+  .hq-masthead, .nexus-masthead { display: block; padding: 24px 4px 20px; }
+  .hq-masthead h1, .nexus-masthead h1 { font-size: 34px; letter-spacing: -.045em; }
+  .recruitment-workspace .workspace-eyebrow { font-size: 10px; letter-spacing: .1em; margin-bottom: 12px; flex-wrap: wrap; }
+  .recruitment-workspace .workspace-deck { font-size: 14px; margin-top: 10px; }
+  .hq-journey { display: none; }
+  .hq-mobile-stage { display: flex; align-items: center; gap: 8px; color: var(--workspace-muted); font-size: 11px; margin-top: 20px; }
+  .hq-mobile-stage > span { width: 6px; height: 6px; border-radius: 50%; background: var(--workspace-accent); flex-shrink: 0; }
+  .hq-franchises { border: 0; padding: 4px 0 !important; }
+  .hq-franchises button { min-width: 68px; padding-inline: 10px; }
+  .hq-franchises > div > span { display: none; }
+  .hq-team-summary { padding: 16px; border-left-width: 3px; border-radius: 12px; }
+  .hq-team-summary h2 { font-size: 24px; line-height: 1.12; }
+  .hq-team-summary img { max-height: 56px; object-fit: contain; }
+  .hq-team-stats { gap: 8px; }
+  .hq-team-stats > div { padding: 12px; border-radius: 8px; }
+  .hq-team-stats dt { font-size: 10px; letter-spacing: .02em; }
+  .hq-team-stats dt svg { width: 13px; height: 13px; }
+  .hq-team-stats dd { font-size: 25px; margin-top: 8px; }
+  .hq-section-nav { top: calc(var(--m-top,56px) + env(safe-area-inset-top,0px)); }
+  .hq-section-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 4px; overflow: visible; }
+  .hq-section-tabs button { flex-direction: column; gap: 5px; min-height: 60px; padding: 8px 2px; font-size: 11px; line-height: 1.2; border-radius: 8px; }
+  .hq-tab-desktop { display: none; }
+  .hq-tab-mobile { display: inline; }
+  .nexus-workspace { padding: 0 12px 96px; }
+  .nexus-header-links { max-width: none; justify-content: flex-start; gap: 16px; margin-top: 16px; }
+  .nexus-header-links a { font-size: 12px; min-height: 44px; display: flex; align-items: center; }
+  .nexus-primary-metrics { grid-template-columns: 1fr 1fr; }
+  .nexus-primary-metrics .analyst-stat-tile { padding: 16px; }
+  .nexus-primary-metrics .analyst-stat-tile:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--workspace-line); }
+  .nexus-primary-metrics .analyst-stat-tile > div:first-child { font-size: 30px; }
+  .nexus-primary-metrics .analyst-stat-tile > div:nth-child(2) { margin-top: 8px; font-size: 10px; }
+  .nexus-market-context summary > span { display: block; margin: 4px 0 0; font-size: 11px; }
+  .nexus-market-context > div { grid-template-columns: 1fr; }
+  .nexus-mobile-section { display: grid; gap: 8px; }
+  .nexus-mobile-section > span { color: var(--workspace-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+  .nexus-mobile-section select { width: 100%; min-height: 48px; background: var(--workspace-bg); color: var(--workspace-text); border: 1px solid var(--workspace-line); border-radius: 8px; padding: 10px 12px; font-size: 16px; }
+  .nexus-desktop-sections { display: none; }
+  .nexus-navigation { padding: 12px !important; }
+  .nexus-navigation > p { font-size: 12px; }
+  .nexus-franchise-strip { flex-wrap: nowrap; overflow-x: auto; }
+  .nexus-franchise-strip button { flex-shrink: 0; }
+  .recruitment-workspace :is(input,select) { min-height: 44px; font-size: 16px; }
+  .recruitment-workspace table { font-size: 12px; }
+  .recruitment-workspace th, .recruitment-workspace td { padding-top: 10px; padding-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recruitment-workspace *, .recruitment-workspace *::before, .recruitment-workspace *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

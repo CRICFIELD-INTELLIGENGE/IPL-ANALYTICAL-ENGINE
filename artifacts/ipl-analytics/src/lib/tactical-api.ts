@@ -141,7 +141,7 @@ export interface BrainMap extends Envelope {
 
 const opts = {
   staleTime: 10 * 60_000,
-  retry: 2,
+  retry: (failureCount: number, error: Error) => !["TimeoutError", "AbortError"].includes(error.name) && failureCount < 2,
   retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 5000),
 } as const;
 export const useTacticalSeasons = (team: string) => useQuery({ queryKey: ["tac-seasons", team], queryFn: () => apiGet<{ seasons: number[] }>(`/api/tactical/seasons${qs({ team })}`), ...opts });

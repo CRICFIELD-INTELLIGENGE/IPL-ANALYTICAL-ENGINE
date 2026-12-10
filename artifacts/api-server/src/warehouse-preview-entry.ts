@@ -124,8 +124,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       res.setHeader("Allow", "GET");
       return json(res, 405, "method_not_allowed");
     }
-    if (laptopEnabled && await forwardToLaptop(req, res, req.url)) return;
-    if (laptopEnabled && mode === "laptop") return json(res, 503, "analytics_backend_unavailable");
+    // Published facts belong to this deployment. A laptop running an older checkout
+    // must not override current roles, trades, purse verification or auction registry data.
     if (path === "/api/auction-2027") {
       process.env.AUCTION_LOG_PATH ??= join(process.cwd(), "artifacts", "api-server", "data", "auction-2027-updates.json");
     }

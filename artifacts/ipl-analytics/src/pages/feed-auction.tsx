@@ -10,6 +10,7 @@ import { useIpl2027Desk, crore } from "@/lib/ipl-2027-desk";
 import { fetchBoard, money } from "@/lib/sim-api";
 import { emptyPlan, planKey, readSaved, retentionKey, type AuctionPlan, type RetentionSnapshot } from "@/lib/auction-plan";
 import { fetchOfficialRoom } from "@/lib/retention-official-api";
+import { publishedOfficialRoom } from "@/lib/retention-published";
 import { getV2Index } from "@/lib/editorial-v2";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { fetchRegistry, lakhLabel } from "@/lib/auction-2027-registry";
@@ -38,7 +39,9 @@ function AuctionDesk({ team }: { team: HubTeam }) {
   const { data: official } = useIpl2027Desk();
   const officialRoomQuery = useQuery({
     queryKey: ["retention-official", 2027, team],
-    queryFn: () => fetchOfficialRoom(2027, team),
+    queryFn: async () => publishedOfficialRoom(team, await fetchOfficialRoom(2027, team)),
+    initialData: () => publishedOfficialRoom(team),
+    initialDataUpdatedAt: 0,
     staleTime: 300_000,
     retry: 1,
   });

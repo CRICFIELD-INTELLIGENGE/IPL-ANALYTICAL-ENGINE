@@ -6,3 +6,5 @@ export * as drs from "./drs";
 export * as captain from "./captains-call";
 export * as auction from "./auction";
 export * from "./progress";
+
+export * as assurance from "./recruitment-assurance";
