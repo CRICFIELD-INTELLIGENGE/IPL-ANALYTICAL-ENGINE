@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { likelyFalseIncident } from "../artifacts/api-server/src/lib/fielding-season-impact.ts";
 
@@ -749,6 +750,34 @@ function classifyCommentary(row: typeof candidateRows[number]): ClassifiedIncide
   return null;
 }
 
+// Model labels (scripts/fielding-llm-classify.ts). A ball counts only when BOTH Groq models call it an error:
+// on the hand-labelled gold set that found 82% of real errors with 72% precision, against 51% / 89% for the rules alone.
+// Rule incidents are kept; model labels add the errors the rules missed.
+const LLM_FILES = ["openai_gpt-oss-120b", "openai_gpt-oss-20b"].map((m) => path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), `data/fielding-llm-${m}.jsonl`));
+const llmAgreed = new Map<number, string>();
+if (LLM_FILES.every((f) => existsSync(f))) {
+  const [big, small] = LLM_FILES.map((f) => new Map(readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => { const o = JSON.parse(l); return [o.id as number, o.c as string]; })));
+  for (const [id, c] of big) if (c !== "N" && small.has(id) && small.get(id) !== "N") llmAgreed.set(id, c);
+  console.log(`Model labels: ${llmAgreed.size} balls both models call errors`);
+} else console.log("Model label files not found; rules only.");
+
+export function llmIncident(code: string, row: { batter_runs: number; total_runs: number; extra_runs: number; is_bye: number }, phaseHigh: boolean): ClassifiedIncident | null {
+  const isSix = row.batter_runs === 6;
+  const spec: Record<string, [string, string, number | null, string | null]> = {
+    D: ["Catching", isSix ? "drop_resulting_in_six" : "dropped_catch", isSix ? 6 : row.batter_runs >= 4 ? 4 : null, "catch"],
+    R: ["Run-out", "clear_missed_run_out", null, "run_out"],
+    S: ["Wicketkeeping", "missed_stumping", null, "stumping"],
+    M: ["Ground fielding", "misfield", row.batter_runs >= 4 ? 2 : row.batter_runs === 2 || row.batter_runs === 3 ? 1 : null, null],
+    O: ["Throwing", "overthrow", row.total_runs > 1 ? Math.min(4, row.total_runs - 1) : null, null],
+    K: ["Wicketkeeping", "handling_error", row.is_bye && row.extra_runs > 0 ? row.extra_runs : null, null],
+  };
+  const hit = spec[code];
+  if (!hit) return null;
+  const [primaryCategory, subClassification, directRunCost, oppType] = hit;
+  const tags = [`${primaryCategory}:${subClassification}`, ...(phaseHigh ? ["Pressure fielding:pressure_error"] : [])];
+  return { primaryCategory, subClassification, tags, outcome: "error", isError: true, isSave: false, directRunCost, directRunsSaved: null, oppType, oppConverted: oppType ? false : null, confidence: 0.75 };
+}
+
 let p1Count = 0;
 const droppedCatchEvents: Array<{
   eventId: number;
@@ -766,7 +795,10 @@ const droppedCatchEvents: Array<{
 db.exec("BEGIN");
 for (const row of candidateRows) {
   if (dismissalDeliverySet.has(row.delivery_id)) continue;
-  const cls = classifyCommentary(row);
+  let cls = classifyCommentary(row);
+  let source = "commentary_nlp";
+  const agreed = llmAgreed.get(row.delivery_id);
+  if (agreed && !cls?.isError) { cls = llmIncident(agreed, row, isHighPressure(row.pressure_state, row.over_num)); source = "commentary_llm"; }
   if (!cls || likelyFalseIncident(cls.subClassification, row.commentary)) continue;
 
   const phase = normalizePhase(row.over_num, row.phase);
@@ -782,7 +814,7 @@ for (const row of candidateRows) {
     cls.primaryCategory, cls.subClassification, JSON.stringify(cls.tags),
     cls.outcome, cls.isError ? 1 : 0, cls.isSave ? 1 : 0,
     cls.directRunCost, cls.directRunsSaved, pos,
-    "commentary_nlp", row.commentary.slice(0, 260), "commentary_derived", cls.confidence
+    source, row.commentary.slice(0, 260), "commentary_derived", cls.confidence
   );
   const eventId = Number(res.lastInsertRowid);
   p1Count++;
@@ -791,7 +823,7 @@ for (const row of candidateRows) {
     insertOppStmt.run(
       eventId, row.match_id, row.delivery_id, row.season_id,
       row.bowling_team_id, matched.playerId, cls.oppType,
-      cls.oppConverted ? 1 : 0, null, null, "commentary_nlp"
+      cls.oppConverted ? 1 : 0, null, null, source
     );
   }
   if (matched.playerId) {

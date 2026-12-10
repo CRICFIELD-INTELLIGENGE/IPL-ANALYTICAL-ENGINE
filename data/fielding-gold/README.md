@@ -45,3 +45,27 @@ How to read it:
 - Super overs: 20 fielding events sit in super-over innings (innings 3+). Season Impact excludes them; check whether the team-season aggregates do.
 - The Match Review tab is hard-coded to 2026 (`routes/fielding.ts`) and uses a single team id.
 - The rule class `inaccurate_throw` is scored as a misfield.
+
+## Model classifier (Groq, step 2)
+
+`scripts/fielding-llm-classify.ts` labels balls with the same codes, using the API's existing `GROQ_API_KEY`. Scored on this gold set, weighted to whole seasons:
+
+| Method | Recall | Precision | Est. errors flagged (true ≈ 9,239) |
+|---|---|---|---|
+| Rules (v1.1) | 51% | 89% | 5,289 |
+| gpt-oss-120b alone | 86% | 50% | 15,892 |
+| **Both gpt-oss-20b and -120b agree** | **82%** | **72%** | 10,536 |
+| Rules, plus balls where both models agree | 85% | 71% | 11,024 |
+
+The warehouse builder uses the last row: rule incidents stay, and balls both models call errors are added (`source_ref = 'commentary_llm'`). The prompt was tightened once after seeing gold-set errors ("drops it short" is the bowler), so these numbers are slightly optimistic. Re-label a fresh sample before trusting them fully.
+
+### Running it over 2008–2026 (81,476 balls with fielding words)
+
+Groq's free tier allows 1,000 requests a day and 8,000 tokens a minute per model, so a full pass takes about a day and a half. Both models can run at once. Runs resume from their cache files (`data/fielding-llm-<model>.jsonl`), so re-run the same command if one stops:
+
+```
+CRICFIELD_DB_PATH=<sqlite.db> GROQ_MODEL=openai/gpt-oss-120b node --env-file=<env/api.env> scripts/fielding-llm-classify.ts all
+CRICFIELD_DB_PATH=<sqlite.db> GROQ_MODEL=openai/gpt-oss-20b  node --env-file=<env/api.env> scripts/fielding-llm-classify.ts all
+```
+
+When both files cover every ball, rebuild the warehouse (`scripts/build-fielding-warehouse.ts`), regenerate the Season Impact snapshot, then back up and upload to Supabase.
