@@ -109,9 +109,12 @@ function FormStrip({ r }: { r: RegistryRow }) {
 }
 
 function FitCell({ r, team }: { r: RegistryRow; team?: string }) {
+  // Demand first, from the same auction plans as Auction Strategy; the old IPL-only best-XI figure only when there is none.
+  const tg = (r.targets ?? []).filter((x) => !team || x.team === team);
+  if (tg.length) return <span className="flex flex-col gap-0.5">{tg.map((x) => <span key={x.team + x.role} className="whitespace-nowrap"><b className="text-slate-800 dark:text-white">{x.team}</b> <span className="text-emerald-600 dark:text-emerald-300">Plan {x.plan}</span> <span className="text-slate-500 dark:text-muted-foreground">· {x.priority} {x.role}</span></span>)}</span>;
   if (!r.fitTop) return <span className="text-slate-400 dark:text-muted-foreground">Not rated</span>;
   if (team) { const t = r.fitTop.find((x) => x.team === team); return t ? <span className="text-emerald-600 dark:text-emerald-300 font-semibold">+{t.runsPerMatch.toFixed(2)} runs/match</span> : <span className="text-slate-400 dark:text-muted-foreground">Open the player page</span>; }
-  if (!r.fitTop.length) return <span className="text-slate-400 dark:text-muted-foreground">Doesn't make a best XI</span>;
+  if (!r.fitTop.length) return <span className="text-slate-400 dark:text-muted-foreground" title="Squad optimiser on IPL record only (2026 snapshot)">No franchise plan names him</span>;
   return <span className="flex flex-wrap gap-x-2">{r.fitTop.map((t) => <span key={t.team} className="whitespace-nowrap"><b className="text-slate-800 dark:text-white">{t.team}</b> <span className="text-emerald-600 dark:text-emerald-300">+{t.runsPerMatch.toFixed(2)}</span></span>)}</span>;
 }
 
@@ -153,7 +156,8 @@ function DossierBody({ d }: { d: Dossier }) {
           <Tile label="Expected price" value={mk.source === "forecast" ? lakhLabel(mk.p50) : "—"} sub={mk.source === "forecast" ? `80% range ${lakhLabel(mk.p10)}–${lakhLabel(mk.p90)}` : "Rarely sold in the simulation"} />
           <Tile label="Chance sold" value={pct(mk.sold)} sub="Auction Nexus simulation (not validated)" />
           {ed && <Tile label="Editorial estimate" value={ed.expectedLowLakh != null && ed.expectedHighLakh != null ? `${lakhLabel(ed.expectedLowLakh)}–${lakhLabel(ed.expectedHighLakh)}` : `up to ${lakhLabel(ed.upperLakh)}`} sub={ed.label} />}
-          <Tile label="Helps most" value={best ? best.team : "—"} sub={best ? `+${best.runsPerMatch.toFixed(2)} runs/match` : fit ? "Doesn't make a best XI" : "Not rated"} />
+          {d.targets?.length ? <Tile label="Wanted by" value={d.targets.slice(0, 3).map((x) => x.team).join(", ")} sub={`Plan ${d.targets[0].plan} · ${d.targets[0].priority} ${d.targets[0].role}`} />
+            : <Tile label="Helps most" value={best ? best.team : "—"} sub={best ? `+${best.runsPerMatch.toFixed(2)} runs/match` : fit ? "No franchise plan names him" : "Not rated"} />}
           <Tile label="Recent form" value={form ? `${w!.last10.matches} matches` : "—"} sub={COVERAGE_LABEL[p.coverage.status]} />
         </div>
       </section>

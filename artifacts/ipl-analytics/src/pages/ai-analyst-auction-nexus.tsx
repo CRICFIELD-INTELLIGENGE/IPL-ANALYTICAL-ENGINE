@@ -18,7 +18,6 @@ import { useFranchiseIntelligence } from "@/lib/franchise-intelligence-api";
 import { inkOn, vivid } from "@/lib/squad-hq-model";
 import type { TeamCode } from "@/lib/team-context";
 
-import { FranchiseIntelligencePanel } from "@/components/auction/franchise-intelligence-panel";
 const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
 
 type Tab = "strategy" | "market" | "teams" | "sets" | "players" | "squads" | "method";
@@ -117,7 +116,7 @@ function Market({ n, open, pickTeam }: { n: Nexus; open: (id: number) => void; p
       </Card>
       <div className="lg:col-span-2 space-y-5">
         <Card>
-          <SectionTitle icon={<Gauge className="w-4 h-4 text-amber-400" />} title="Role gaps" sub="players short of the league norm" />
+          <SectionTitle icon={<Gauge className="w-4 h-4 text-amber-400" />} title="Role gaps" sub="open P0–P2 priority roles" />
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-[11px] tabular-nums">
               <thead><tr><th />{n.teams.map((t) => <th key={t.team} className="px-1 pb-1"><button onClick={() => pickTeam(t.team)} className="font-bold" style={{ color: accent(t.team) }}>{t.team}</button></th>)}</tr></thead>
@@ -125,7 +124,7 @@ function Market({ n, open, pickTeam }: { n: Nexus; open: (id: number) => void; p
                 {roles.map((r) => (
                   <tr key={r}>
                     <td className="pr-2 py-0.5 text-slate-500 dark:text-muted-foreground whitespace-nowrap">{ROLE_LABEL[r] ?? r}</td>
-                    {n.teams.map((t) => { const v = t.need[r] ?? 0; return <td key={t.team} className="p-0.5"><div title={`${t.team}: ${v} short in ${r}; buys ${t.sim.roleBuys[r] ?? 0} on average`} className="h-6 rounded flex items-center justify-center font-bold text-slate-900 dark:text-white" style={{ background: v ? `rgba(245, 158, 11, ${0.12 + 0.6 * v / maxNeed})` : "transparent" }}>{v || "·"}</div></td>; })}
+                    {n.teams.map((t) => { const v = t.need[r] ?? 0; return <td key={t.team} className="p-0.5"><div title={`${t.team}: ${v} open priority role${v === 1 ? "" : "s"} (${ROLE_LABEL[r] ?? r}); buys ${t.sim.roleBuys[r] ?? 0} on average in the simulation`} className="h-6 rounded flex items-center justify-center font-bold text-slate-900 dark:text-white" style={{ background: v ? `rgba(245, 158, 11, ${0.12 + 0.6 * v / maxNeed})` : "transparent" }}>{v || "·"}</div></td>; })}
                   </tr>
                 ))}
                 <tr><td className="pr-2 pt-1 text-slate-500 dark:text-muted-foreground">Purse</td>{n.teams.map((t) => <td key={t.team} className="text-center pt-1 font-semibold text-slate-700 dark:text-slate-200">{(t.purseLakh / 100).toFixed(0)}</td>)}</tr>
@@ -427,8 +426,6 @@ function Strategy({ n, team, setTeam }: { n: Nexus; team: string; setTeam: (t: s
           <TeamLogo team={x.team} size="w-5 h-5" /> {x.team}
         </button>
       ))}</div>
-      {/* The franchise brief (signature tactic, mandates, DNA) the auction plan below is built from. */}
-      <FranchiseIntelligencePanel team={t} defaultTab="xi" hideMandates />
       <div className="squad-hq rounded-xl p-3 sm:p-4 text-[#e8eef7]" style={{ "--team-accent": a, "--team-ink": inkOn(a), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
         <Suspense fallback={<p className="text-[12px] text-white/60">Loading…</p>}>
           <RecruitmentTab team={t} intelData={intel.data} />

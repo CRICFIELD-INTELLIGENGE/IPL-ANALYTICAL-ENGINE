@@ -19,6 +19,8 @@ export interface RegistryRow {
   jobs: { main: string[]; also: string[] } | null;
   soldLikelihood: number | null;
   fitTop: { team: string; runsPerMatch: number }[] | null;
+  /** Franchises whose auction plan names this player as Plan A/B/C (same source as Auction Strategy). */
+  targets?: { team: string; plan: "A" | "B" | "C"; role: string; priority: string }[];
   last10Series: { runs: number | null; wickets: number | null; outcome: string | null }[] | null;
   auction: { status: string; team?: string | null; priceLakhs?: number | null; sourceUrl?: string; conflict?: string };
 }
@@ -41,6 +43,7 @@ type Totals = { matches: number; from: string | null; to: string | null; competi
 type PressureRole = { status: "qualified"; adjustedPer100: number; interval90: [number, number]; pressureBalls: number; pressureMatches: number; competitions: string[] } | { status: "insufficient_sample" | "no_sample"; pressureBalls: number; pressureMatches?: number };
 export interface Dossier {
   meta: RegistryMeta;
+  targets?: RegistryRow["targets"];
   auction: RegistryRow["auction"];
   valuation: { modelVersion: string | null; label: string; marketLakh: number; lowLakh: number; highLakh: number } | null;
   /** The shared auction-market estimate (Auction Nexus): the same figures Strategy, Scout Lab and Nexus show. */

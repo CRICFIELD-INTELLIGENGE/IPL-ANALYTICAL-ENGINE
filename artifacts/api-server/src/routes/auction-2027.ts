@@ -14,6 +14,7 @@ import { requireAdmin } from "../lib/admin-auth";
 import { dossier, getRegistry, queryRegistry, registryBySrNo } from "../services/auction-2027/registry";
 import { normName } from "../services/intelligence/identity";
 import * as scoutLab from "../services/scout-lab/service";
+import { targetsBySr } from "../services/auction-plan/plan";
 
 // IPL 2027 desk: an append-only, server-timestamped log of admin updates — official announcements,
 // retention decisions, verified purses and auction lots. Pulse, Feed and the retentions list all read it.
@@ -214,15 +215,15 @@ router.get("/auction-2027/registry", (req, res) => {
   if (!parsed.success) { res.status(400).json({ error: "invalid_request", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) }); return; }
   const result = queryRegistry(parsed.data);
   if (!result) { res.status(503).json({ error: "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  const lots = lotStatuses();
-  res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" } })) });
+  const lots = lotStatuses(), targets = targetsBySr();
+  res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" }, targets: (targets.get(r.listSrNo) ?? []).slice(0, 3) })) });
 });
 
 router.get("/auction-2027/registry/:listSrNo", (req, res) => {
   const n = Number(req.params.listSrNo);
   const d = Number.isInteger(n) ? dossier(n) : null;
   if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
+  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), targets: targetsBySr().get(n) ?? [], auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
 });
 
 // ── Scout Lab 3.0 (recruitment intelligence over the same registry) ──

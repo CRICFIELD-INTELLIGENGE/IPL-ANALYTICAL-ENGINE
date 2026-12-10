@@ -15,11 +15,8 @@ export function FranchiseIntelligencePanel({
   team,
   defaultTab = "xi",
   focused = false,
-  hideMandates = false,
 }: {
   team: string;
-  /** The page shows the mandates itself (Auction Nexus › Strategy), so the brief's own mandates tab is left out. */
-  hideMandates?: boolean;
   defaultTab?: "xi" | "mandates" | "dna" | "coverage" | "rivalries";
   focused?: boolean;
 }) {
@@ -165,7 +162,7 @@ export function FranchiseIntelligencePanel({
           {(
             [
               ["xi", "Preferred XI & Impact", Users],
-              ...(hideMandates ? [] : [["mandates", `Recruitment Mandates (${effectiveMandates.length})`, Target] as const]),
+              ["mandates", `Recruitment Mandates (${effectiveMandates.length})`, Target],
               ["dna", "Tactical DNA & Deployment", Activity],
               ["coverage", "Coverage & Stacking", Shield],
               ["rivalries", `Bidding Rivalries (${data.biddingRivalries.length})`, Zap],
