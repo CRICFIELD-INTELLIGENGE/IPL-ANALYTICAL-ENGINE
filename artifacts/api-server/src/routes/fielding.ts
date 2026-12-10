@@ -44,7 +44,9 @@ function resolveTeamRow(db: ReturnType<typeof getSqliteClient>, rawCode: string)
   const upper = rawCode.trim().toUpperCase();
   const candidates = TEAM_CODE_ALIASES[upper] ?? [upper];
   const placeholders = candidates.map(() => "?").join(",");
-  return db.prepare(`SELECT team_id, name, short_name, color FROM teams WHERE UPPER(short_name) IN (${placeholders}) LIMIT 1`).get(...candidates) as
+  // Codes are reused across franchises (RCB Bangalore/Bengaluru, DC Deccan/Delhi), so take the one with the latest fielding season.
+  return db.prepare(`SELECT team_id, name, short_name, color FROM teams WHERE UPPER(short_name) IN (${placeholders})
+    ORDER BY (SELECT MAX(season_id) FROM fielding_team_season f WHERE f.team_id = teams.team_id) DESC LIMIT 1`).get(...candidates) as
     | { team_id: number; name: string; short_name: string; color: string }
     | undefined;
 }
