@@ -22,36 +22,43 @@ const FILTERS = [["all", "All"], ["bat", "Batting"], ["bowl", "Bowling"], ["ar",
 const inFilter = (f: string, r: AltRole) => f === "all" || (f === "bat" && r.category === "Batting") || (f === "bowl" && /bowling/.test(r.category)) || (f === "ar" && r.category === "All-rounders") || (f === "wk" && r.category === "Wicketkeeping") || (f === "future" && r.category === "Future");
 const price = (m: { p10: number; p50: number; p90: number }, g: Gates) => (g.pricePoint ? `expected ${cr(m.p50)}` : `likely ${cr(m.p10)}–${cr(m.p90)}`);
 
+/** The one priorities table: franchise brief (ID, replacing, gap) + plan (Plan A, options) + budget, highest priority first. */
 export function PrioritiesView({ data, onOpen, replacing }: { data: TeamBody; onOpen: (mandateId: string) => void; replacing?: Map<string, string> }) {
-  const { plan } = data;
+  const { plan } = data, p = plan.purse;
   return (
-    <section className={panel} aria-label="Recruitment priorities">
-      <Title>01 · Recruitment Priorities</Title>
-      <p className="mt-1 text-xs text-white/60">The curated P0/P1/P2 mandates for {plan.team}. Same list as the franchise brief, highest priority first. A low budget means the role is cheap in this pool, not that it matters less. Click a role to open its target board.</p>
+    <section className={panel} aria-label="Priorities and budget">
+      <Title>Priorities &amp; budget</Title>
+      <p className="mt-1 text-xs text-white/60">
+        Every open role for {plan.team}, in priority order, with the money set aside for it. Budgets follow priority: no role gets more than the
+        top budget of a higher priority unless its cheapest credible player costs more. Click a role to open its target board.
+      </p>
       <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-            <tr><th className="px-3 py-2">ID</th><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Replacing / upgrade</th><th className="px-3 py-2">Gap</th><th className="px-3 py-2">Slot</th><th className="px-3 py-2">Plan A</th><th className="px-3 py-2">Credible</th><th className="px-3 py-2">Budget</th></tr>
+            <tr><th className="px-3 py-2">ID</th><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Replacing / upgrade</th><th className="px-3 py-2">Gap</th><th className="px-3 py-2">Plan A</th><th className="px-3 py-2">Options</th><th className="px-3 py-2">Budget</th><th className="px-3 py-2">Walk away</th><th className="px-3 py-2">Share</th></tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {plan.mandates.map((m) => (
               <tr key={m.req.mandateId} className="cursor-pointer hover:bg-white/5" onClick={() => onOpen(m.req.mandateId)}>
                 <td className="px-3 py-2 font-mono text-[10px] text-white/50">{m.req.mandateId}</td>
                 <td className="px-3 py-2"><span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span></td>
-                <td className="px-3 py-2 font-bold text-white">{m.req.role}<div className="text-[10px] font-normal text-white/50">{m.req.deployment}</div></td>
+                <td className="px-3 py-2 font-bold text-white">{m.req.role}{m.req.overseas && <span className="text-amber-300"> ✈</span>}<div className="text-[10px] font-normal text-white/50">{m.req.deployment}</div></td>
                 <td className="px-3 py-2 text-white/60">{replacing?.get(m.req.mandateId) ?? "—"}</td>
                 <td className="px-3 py-2 text-white/70">{m.req.gapType}</td>
-                <td className="px-3 py-2 text-white/70">{m.req.overseas ? "Overseas" : "Indian"}</td>
-                <td className="px-3 py-2 text-white/85">{m.status === "filled" ? <span className="text-emerald-300">Filled: {m.filledBy?.name}</span> : m.plans[0]?.name ?? "No eligible player"}</td>
+                <td className="px-3 py-2 text-white/85">{m.status === "filled" ? <span className="text-emerald-300">Filled: {m.filledBy?.name}</span> : m.plans[0]?.name ?? "No eligible player"}{m.budget && m.plans[0] && m.plans[0].market.p50 > m.budget.maximum && (() => { const fit = m.plans.find((x) => x.market.p50 <= m.budget!.maximum); return <div className="text-[10px] text-amber-200/80">likely {cr(m.plans[0].market.p50)}, above this budget{fit ? `; within budget: ${fit.name}` : ""}</div>; })()}</td>
                 <td className="px-3 py-2 font-mono text-white/70">{m.status === "filled" ? "—" : m.credible}</td>
                 <td className="px-3 py-2 font-mono text-emerald-300">{m.budget ? cr(m.budget.recommended) : "—"}</td>
+                <td className="px-3 py-2 font-mono text-amber-300">{m.budget ? cr(m.budget.maximum) : "—"}</td>
+                <td className="px-3 py-2 font-mono text-white/60">{m.budget && p.allocatedLakh ? `${Math.round((m.budget.recommended / p.allocatedLakh) * 100)}%` : "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <TacticsList data={data} />
-      <WhyList data={data} />
+      <p className="mt-2 text-[10px] text-white/45">Prices are the shared price-if-sold (model value where it exists, otherwise the Auction Nexus simulation). Share is of the money this plan uses for priorities ({cr(p.allocatedLakh)}).</p>
+      {plan.budgetPolicy && <details className="mt-3"><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">Compare budget splits</summary><PolicyPanel bp={plan.budgetPolicy} /></details>}
+      <details className="mt-3"><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">How to play each priority</summary><TacticsList data={data} /></details>
+      <details className="mt-3"><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">Why this player?</summary><WhyList data={data} /></details>
     </section>
   );
 }
@@ -98,62 +105,6 @@ function TacticsList({ data }: { data: TeamBody }) {
   );
 }
 
-export function BudgetView({ data }: { data: TeamBody }) {
-  const { plan } = data, p = plan.purse;
-  const open = plan.mandates.filter((m) => m.status === "open" && m.budget);
-  const seg = (v: number) => `${Math.max(0, (v / Math.max(1, p.totalLakh)) * 100)}%`;
-  return (
-    <section className={panel} aria-label="Budget planning">
-      <Title>02 · Budget Planning</Title>
-      <p className="mt-1 text-xs text-white/60">
-        Budget split <b className="text-white">{plan.budgetPolicy?.selected.key ?? `${Math.round(p.capShare * 100)}%`}</b>: up to {cr(p.primaryCapLakh)} goes to the curated priorities.
-        The rest stays free for alternative and opportunistic buys.
-      </p>
-      {plan.budgetPolicy && <PolicyPanel bp={plan.budgetPolicy} />}
-      <div className="mt-3 flex h-4 w-full overflow-hidden rounded-md border border-white/10 bg-black/30" role="img"
-        aria-label={`Purse ${cr(p.totalLakh)}: priorities ${cr(p.allocatedLakh)}, alternatives ${cr(p.alternativesReserveLakh)}, squad fill ${cr(p.reservedForSquadFillLakh)}`}>
-        <div style={{ width: seg(p.allocatedLakh) }} className="bg-[var(--team-accent)]" />
-        <div style={{ width: seg(p.alternativesReserveLakh) }} className="bg-cyan-400/50" />
-        <div style={{ width: seg(p.reservedForSquadFillLakh) }} className="bg-white/25" />
-      </div>
-      <div className="mt-2 grid gap-1.5 text-[11px] sm:grid-cols-3 lg:grid-cols-6">
-        {([
-          ["Purse remaining", cr(p.totalLakh), "Official figure plus announced trades"],
-          ["Already spent", cr(p.spentLakh), "Verified auction buys"],
-          ["Kept for squad fill", cr(p.reservedForSquadFillLakh), "Base price for each slot no priority covers"],
-          ["Priority cap", cr(p.primaryCapLakh), `${Math.round(p.capShare * 100)}% of spendable`],
-          ["Allocated to priorities", cr(p.allocatedLakh), `${open.length} open role${open.length === 1 ? "" : "s"}`],
-          ["Free for alternatives", cr(p.alternativesReserveLakh), "Spendable minus allocated"],
-        ] as const).map(([k, v, d]) => (
-          <div key={k} className="rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5"><div className="text-white/55">{k}</div><b className="font-mono text-sm text-white">{v}</b><div className="text-[10px] text-white/40">{d}</div></div>
-        ))}
-      </div>
-      <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-            <tr><th className="px-3 py-2">Role</th><th className="px-3 py-2">Minimum</th><th className="px-3 py-2">Recommended</th><th className="px-3 py-2">Comfortable</th><th className="px-3 py-2">Walk away at</th><th className="px-3 py-2">Fallback</th><th className="px-3 py-2">Share</th></tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {open.map((m) => (
-              <tr key={m.req.mandateId}>
-                <td className="px-3 py-2 text-white"><span className={`mr-1.5 rounded-full border px-1.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span>{m.req.role}</td>
-                <td className="px-3 py-2 font-mono text-white/70">{cr(m.budget!.minimum)}</td>
-                <td className="px-3 py-2 font-mono text-emerald-300">{cr(m.budget!.recommended)}</td>
-                <td className="px-3 py-2 font-mono text-white/70">{cr(m.budget!.comfortable[0])}–{cr(m.budget!.comfortable[1])}</td>
-                <td className="px-3 py-2 font-mono text-amber-300">{cr(m.budget!.maximum)}</td>
-                <td className="px-3 py-2 font-mono text-white/70">{cr(m.budget!.contingency)}</td>
-                <td className="px-3 py-2 font-mono text-white/60">{p.allocatedLakh ? Math.round((m.budget!.recommended / p.allocatedLakh) * 100) : 0}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-[10px] text-white/45">Walk-away prices never exceed the priority cap minus the cheapest credible price of the other open roles. Prices are the canonical price-if-sold (model value where it exists, otherwise the Auction Nexus simulation).</p>
-      {plan.setBudgets && plan.setBudgets.length > 0 && <SetBudgetTable sets={plan.setBudgets} />}
-    </section>
-  );
-}
-
 /** Overview + side-by-side comparison of the 90:10 / 80:20 / 70:30 splits for this franchise. */
 function PolicyPanel({ bp }: { bp: BudgetPolicy }) {
   return (
@@ -196,7 +147,7 @@ function PolicyPanel({ bp }: { bp: BudgetPolicy }) {
 }
 
 /** Set-by-set money inside the one priority budget: Plan A commits once; Plan B/C are conditional and add nothing. */
-function SetBudgetTable({ sets }: { sets: SetBudget[] }) {
+export function SetBudgetTable({ sets }: { sets: SetBudget[] }) {
   return (
     <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20" aria-label="Set-wise budget">
       <table className="w-full text-left text-xs">

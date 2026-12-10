@@ -7,7 +7,7 @@ import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
 import { POLICIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
-import { AlternativesView, BudgetView, PrioritiesView } from "./auction-alternatives";
+import { AlternativesView, PrioritiesView, SetBudgetTable } from "./auction-alternatives";
 import { SquadFieldingProjection } from "@/components/fielding/fielding-widgets";
 
 export const toPurchase = (r: Pick<ScoutRow, "listSrNo" | "name" | "overseas" | "setCode" | "role" | "bowlingStyle"> & { reserveLakh: number }): Omit<Purchase, "priceLakh"> =>
@@ -29,7 +29,7 @@ const ADVICE: Record<Advice, string> = {
 };
 const IMPORTANCE: Record<string, string> = { High: "text-red-300", Medium: "text-amber-300", Low: "text-white/50" };
 const BASIS: Record<string, string> = { model: "model value", editorial: "market buzz, unverified", simulation: "simulated", reserve: "reserve" };
-const VIEWS = [["priorities", "01 Recruitment Priorities"], ["budget", "02 Budget Planning"], ["board", "03 Target Board"], ["alts", "04 Alternative Opportunities"], ["sets", "05 Set-wise Strategy"], ["whatif", "06 Auction Scenarios"]] as const;
+const VIEWS = [["priorities", "Priorities & budget"], ["board", "Target board"], ["alts", "Alternatives"], ["sets", "Set-wise plan"], ["whatif", "Scenarios"]] as const;
 type View = (typeof VIEWS)[number][0];
 const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
 const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
@@ -47,6 +47,7 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
     return <section className={panel}><p className="text-xs text-white/60">{error ? "Auction strategy is unavailable right now." : `Loading ${team} auction strategy…`}</p></section>;
   }
   const { plan } = data;
+  const brief = intelData?.team;
   const open = plan.mandates.filter((m) => m.status === "open");
   const active = plan.mandates.find((m) => m.req.mandateId === selected) ?? open[0] ?? plan.mandates[0];
   // Alternative picks (from 04) by set, so the set-wise and late-round plans carry them too.
@@ -74,16 +75,17 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
             </div>
           }
         >
-          Auction Strategy · {intelData?.team?.name ?? team}
+          IPL 2027 Auction Strategy · {intelData?.team?.name ?? team}
         </Title>
+        {brief?.signatureTactic && <h3 className="mt-2 text-base font-bold text-white">{brief.signatureTactic}</h3>}
+        {brief?.philosophy && <p className="mt-0.5 text-xs text-white/60">{brief.philosophy}</p>}
         <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
           {([
-            [Wallet, "Purse", cr(plan.purse.totalLakh)],
-            [Wallet, "Kept for squad fill", cr(plan.purse.reservedForSquadFillLakh)],
-            [Wallet, "Allocated to priorities", cr(plan.purse.allocatedLakh)],
-            [Wallet, "Free for alternatives", cr(plan.purse.alternativesReserveLakh)],
-            [Target, "Open roles", String(plan.slots.openMandates)],
-            [Users, "Squad slots", `${plan.slots.squad} (${plan.slots.overseas} overseas)`],
+            [Wallet, "Purse", `${cr(plan.purse.totalLakh)}${brief?.purseStatus ? ` · ${brief.purseStatus}` : ""}`],
+            [Users, "Squad", `${25 - plan.slots.squad}/25 · ${plan.slots.squad} open (${plan.slots.overseas} overseas)`],
+            [Target, "Priority roles", String(plan.slots.openMandates)],
+            [Wallet, "Planned for priorities", cr(plan.purse.allocatedLakh)],
+            [Wallet, "Free for value buys", cr(plan.purse.alternativesReserveLakh)],
           ] as const).map(([Icon, label, value]) => (
             <span key={label} className={chip}><Icon className="h-3.5 w-3.5 text-[var(--team-accent)]" /><span className="text-white/55">{label}</span><b className="font-mono text-white">{value}</b></span>
           ))}
@@ -109,7 +111,6 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
       <SquadFieldingProjection team={team} />
 
       {view === "priorities" && <PrioritiesView data={data} replacing={new Map((intelData?.team?.mandates ?? []).map((m) => [m.id, m.replacing]))} onOpen={(id) => { setSelected(id); setView("board"); }} />}
-      {view === "budget" && <BudgetView data={data} />}
       {view === "alts" && <AlternativesView data={data} team={team} />}
 
       {view === "board" && (
@@ -137,6 +138,7 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
         </div>
       )}
 
+      {view === "sets" && plan.setBudgets && plan.setBudgets.length > 0 && <section className={panel} aria-label="Set-wise budget"><Title>Money by set</Title><SetBudgetTable sets={plan.setBudgets} /></section>}
       {view === "sets" && (
         <section className={panel} aria-label="Set-wise roadmap">
           <Title>Set-wise Roadmap</Title>

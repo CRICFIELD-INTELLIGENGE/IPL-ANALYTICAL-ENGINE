@@ -276,6 +276,18 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
   const chosen: PolicyEval = (policy && policies.policies.find((x) => x.key === policy.key)) || policies.recommended;
   const primaryCap = Math.min(spendable, Math.max(chosen.priorityLakh, floorTotal));
   const squeeze = wantTotal > primaryCap ? Math.max(0, primaryCap - floorTotal) / Math.max(1, wantTotal - floorTotal) : 1;
+  // Priority order: a role never gets a bigger budget than the largest one in the tier above it, unless its own floor
+  // (cheapest credible price, or Plan A's reserve) is higher. Money a role does not take stays as flexibility.
+  const recOf = new Map<string, number>();
+  let tierCap = Infinity;
+  for (const p of ["P0", "P1", "P2"] as const) {
+    let top = 0;
+    for (const r of openRows) if (r.plans.length && r.q.priority === p) {
+      const min = floorOf(r), v = Math.floor(Math.max(min, Math.min(min + (want.get(r.q.mandateId)! - min) * squeeze, tierCap)));
+      recOf.set(r.q.mandateId, v); top = Math.max(top, v);
+    }
+    if (top > 0) tierCap = top;
+  }
 
   const mandates: MandatePlan[] = rows.map((r) => {
     const filled = ts.filled[r.q.mandateId];
@@ -287,7 +299,7 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     const id = r.q.mandateId, [a] = r.plans;
     const min = floorOf(r);
     const others = minTotal - minimum.get(id)!;
-    const recommended = Math.floor(min + (want.get(id)! - min) * squeeze);
+    const recommended = recOf.get(id)!;
     const maximum = Math.max(recommended, Math.min(Math.max(a.market.p90, recommended), Math.round(recommended * STRETCH[r.q.priority]), primaryCap - others));
     const fallbacks = r.plans.slice(1).filter((x) => x.score >= 50).map((x) => x.market.p50);
     for (const x of r.plans) {
@@ -586,4 +598,19 @@ export function stateSummary(st: State) {
     version: st.version, phase: st.phase, players: counts, officialEvents: st.events.filter((e) => e.source === "official").length, scenarioEvents: st.events.filter((e) => e.source === "scenario").length,
     teams: TEAMS.map((t) => ({ team: t, purseLakh: st.teams[t].purse, slots: st.teams[t].slots, overseasSlots: st.teams[t].overseasSlots, openMandates: (ctx().reqs.get(t) ?? []).filter((q) => st.teams[t].filled[q.mandateId] == null).length })),
   };
+}
+
+/** Which franchises' auction plans name each player as Plan A/B/C, so every page states demand the same way. */
+export type Target = { team: Team; plan: "A" | "B" | "C"; role: string; priority: string };
+let targetsMemo: { key: string; map: Map<number, Target[]> } | null = null;
+export function targetsBySr(): Map<number, Target[]> {
+  const st = buildState(), key = `${ctx().version}|${st.events.length}`;
+  if (targetsMemo?.key === key) return targetsMemo.map;
+  const map = new Map<number, Target[]>();
+  for (const t of TEAMS) for (const m of teamPlan(t, st).mandates) if (m.status === "open") m.plans.slice(0, 3).forEach((x, i) => {
+    const l = map.get(x.srNo) ?? []; l.push({ team: t, plan: (["A", "B", "C"] as const)[i], role: m.req.role, priority: m.req.priority }); map.set(x.srNo, l);
+  });
+  for (const l of map.values()) l.sort((a, b) => a.plan.localeCompare(b.plan) || a.priority.localeCompare(b.priority));
+  targetsMemo = { key, map };
+  return map;
 }
