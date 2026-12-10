@@ -28,8 +28,16 @@ const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
 export function AuctionTabs<T extends string>({ value, onChange }: { value: T; onChange: (t: T) => void }) {
   const active = GROUPS.flatMap((g) => g.tabs).find((t) => t[0] === value);
   return (
-    <nav aria-label="Auction Nexus sections" className="rounded-xl border border-slate-200 bg-white/60 p-2 dark:border-white/10 dark:bg-white/[0.03]">
-      <div className="grid gap-2 md:grid-cols-[1.2fr_1.2fr_1.6fr_0.6fr]">
+    <nav aria-label="Auction Nexus sections" className="nexus-navigation rounded-xl border border-slate-200 bg-white/60 p-2 dark:border-white/10 dark:bg-white/[0.03]">
+      <label className="nexus-mobile-section">
+        <span>Explore Nexus</span>
+        <select value={value} onChange={(event) => onChange(event.target.value as T)}>
+          {GROUPS.map((g) => <optgroup key={g.title} label={g.title}>
+            {g.tabs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
+      <div className="nexus-desktop-sections grid gap-2 md:grid-cols-[1.2fr_1.2fr_1.6fr_0.6fr]">
         {GROUPS.map((g) => (
           <div key={g.title} className="min-w-0">
             <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{g.title}</div>

@@ -4,6 +4,7 @@
  * recruitment from Scout Lab 3 (official 282-player registry); My Squad Builder is a local simulation.
  * Retention decisions, predictions and the retention board live on /retentions.
  */
+import "./recruitment-workspace.css";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -134,11 +135,11 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   };
 
   const content = (
-    <div className="squad-hq mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
+    <div className="squad-hq recruitment-workspace hq-workspace mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
       style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
       <Header official={official.data} auctionHeld={auctionHeld} squadSize={(official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
 
-      <nav aria-label="Franchise" className="overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
+      <nav aria-label="Franchise" className="hq-franchises overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
         <div className="flex w-max items-center gap-2">
           <span className="mr-1 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fa2bc]">Franchise</span>
           {HUB_TEAMS.map((t) => (
@@ -153,15 +154,15 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
       <Banner team={team} official={official.data} auctionBuys={auctionBuys} signatureTactic={intel.data?.team?.signatureTactic} />
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
-      <nav aria-label="Squad HQ sections" className={`sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
-        <div role="tablist" className="flex overflow-x-auto no-scrollbar rounded-xl border border-[#1d3456] bg-[#091528]/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-          {TABS.map(({ id, label, icon: Icon }, idx) => {
+      <nav aria-label="Squad HQ sections" className={`hq-section-nav sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
+        <div role="tablist" className="hq-section-tabs flex overflow-x-auto no-scrollbar rounded-xl border border-[#1d3456] bg-[#091528]/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+          {TABS.map(({ id, label, icon: Icon }) => {
             const on = url.tab === id;
             return (
               <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: undefined }, true)}
                 className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-[12px] font-extrabold uppercase tracking-[0.6px] transition-all ${on ? "bg-[var(--team-accent)] text-[var(--team-ink,#fff)] shadow-[0_4px_14px_rgba(0,0,0,0.35)]" : "text-[#8fa2bc] hover:bg-[#122544]/70 hover:text-white"}`}>
                 <Icon className={`h-4 w-4 ${on ? "" : "text-[var(--team-accent)]/80"}`} />
-                <span>{idx + 1}. {label}</span>
+                <span className="hq-tab-desktop">{label}</span><span className="hq-tab-mobile">{id === "tactical" ? "Intelligence" : id === "builder" ? "Builder" : label}</span>
                 {id === "builder" && scenarios.dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="unsaved changes" />}
               </button>
             );
@@ -195,26 +196,21 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
   ];
   const current = steps.findIndex((s) => !s.done);
   return (
-    <header className="relative grid min-h-[200px] items-center gap-5 overflow-hidden rounded-xl border border-[#1d3456] p-5 sm:p-7 lg:grid-cols-[1fr_1.1fr]"
-      style={{ background: "radial-gradient(ellipse at 85% 10%, color-mix(in srgb, var(--team-accent) 22%, transparent), transparent 60%), linear-gradient(90deg, #050c18 0%, #0a1629 55%, #0d1f3a 100%)" }}>
-      <div className="flex items-center gap-5">
-        <span aria-hidden="true" className="hidden shrink-0 -rotate-[8deg] rounded-[50%] border-2 border-[var(--team-accent)] px-4 py-2 text-center text-[13px] font-black italic leading-tight text-white sm:block">IPL<br />2027</span>
-        <div>
-          <h1 className="text-[clamp(34px,4.2vw,60px)] font-black italic uppercase leading-[0.95] tracking-[-1.5px]">The Squad <em className="text-[var(--team-accent)]">HQ</em></h1>
-          <p className="mt-2 text-[15px] font-bold text-[#e8eef7] sm:text-[17px]">Official squads. Strategic recruitment. Smarter team building.</p>
-          <span aria-hidden="true" className="mt-2 block h-[3px] w-[90px] bg-[var(--team-accent)]" />
-        </div>
+    <header className="hq-masthead">
+      <div>
+        <p className="workspace-eyebrow">CricField / Franchise intelligence / 2027</p>
+        <h1>Squad <span>HQ.</span></h1>
+        <p className="workspace-deck">Know your core. Find the gaps. Plan the next move.</p>
       </div>
-      <ol aria-label="IPL 2027 journey" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <ol aria-label="IPL 2027 journey" className="hq-journey">
         {steps.map((s, i) => (
-          <li key={s.label} aria-current={i === current ? "step" : undefined}
-            className={`rounded-lg border px-3 py-2 ${s.done ? "border-[#39d06c]/60 bg-[#39d06c]/10" : i === current ? "border-[var(--team-accent)] bg-[var(--team-accent)]/10" : "border-[#2a4468] bg-[#081325]/60"}`}>
-            <span className={`block text-[10px] font-bold uppercase tracking-[1px] ${s.done ? "text-[#39d06c]" : i === current ? "text-[var(--team-accent)]" : "text-[#8fa2bc]"}`}>{s.done ? "✓ Done" : i === current ? "● Now" : `Step ${i + 1}`}</span>
-            <strong className="block text-[12px] leading-tight">{s.label}</strong>
-            <span className="block text-[10px] text-[#8fa2bc]">{s.when}</span>
+          <li key={s.label} aria-current={i === current ? "step" : undefined} data-complete={s.done}>
+            <span className="hq-step-marker" aria-hidden="true">{s.done ? "✓" : String(i + 1).padStart(2, "0")}</span>
+            <div><strong>{s.label}</strong><span>{s.when}</span></div>
           </li>
         ))}
       </ol>
+      <p className="hq-mobile-stage"><span />{current >= 0 ? steps[current].label : "Squad ready"} · {current >= 0 ? steps[current].when : "All stages complete"}</p>
     </header>
   );
 }
@@ -231,7 +227,7 @@ function Banner({ team, official, auctionBuys, signatureTactic }: { team: TeamCo
     { icon: Plane, k: "Overseas Slots", v: official ? `${official.summary.overseasSlots ?? Math.max(0, 8 - overseas)} / 8` : "—" },
   ];
   return (
-    <section aria-label={`${theme.name} summary`} className="relative overflow-hidden rounded-xl border border-[#1d3456] border-l-4 p-4 shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:p-5"
+    <section aria-label={`${theme.name} summary`} className="hq-team-summary relative overflow-hidden rounded-xl border border-[#1d3456] border-l-4 p-4 shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:p-5"
       style={{ borderLeftColor: vivid(theme.accent), background: `radial-gradient(110% 130% at 0% 0%, ${theme.accent}2e, transparent 58%), linear-gradient(160deg, #0e1e38, #081325)` }}>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
         <div className="flex items-center gap-4 min-w-0 xl:max-w-[460px]">
@@ -245,11 +241,11 @@ function Banner({ team, official, auctionBuys, signatureTactic }: { team: TeamCo
                 <Gavel className="h-3 w-3 text-[var(--team-accent)]" /> Auction Arena
               </Link>
             </div>
-            <h2 className="mt-1.5 text-2xl font-black italic uppercase leading-none tracking-tight sm:text-4xl">{theme.name}</h2>
-            {signatureTactic && <p className="mt-1.5 truncate text-[12px] text-[#9fb2cc]">{signatureTactic}</p>}
+            <h2 className="mt-1.5 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{theme.name}</h2>
+            {signatureTactic && <p className="mt-2 text-[13px] leading-relaxed text-[#aebfd3]">{signatureTactic}</p>}
           </div>
         </div>
-        <dl className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <dl className="hq-team-stats grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
           {stats.map(({ icon: Icon, k, v, note }) => (
             <div key={k} className="rounded-xl border border-[#233c60] bg-[#071222]/75 px-3.5 py-2.5 text-center backdrop-blur">
               <dt className="flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9fb2cc]"><Icon className="h-4 w-4 shrink-0 text-[var(--team-accent)]" />{k}{note && <span className="text-amber-300">· {note}</span>}</dt>

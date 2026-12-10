@@ -2,6 +2,7 @@
  * AUCTION NEXUS — the 2027 auction as a market. Ten rule-based franchise agents bid through the official
  * 39-set list 10,000 times (api-server/src/services/auction-nexus). This page only reads the published runs.
  */
+import "./recruitment-workspace.css";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { Layout } from "@/components/layout";
 import { AuctionGlossary, AuctionTabs } from "@/components/auction/auction-guide";
 import { TeamLists } from "@/components/auction/team-lists";
 import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
-import { Card, ErrorBanner, Loading, ModuleHeader, Pill, SectionTitle, Segmented, Select, Tile } from "@/components/decision/module-shell";
+import { Card, ErrorBanner, Loading, Pill, SectionTitle, Segmented, Select, Tile } from "@/components/decision/module-shell";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";
 import { paletteForCode } from "@/lib/team-palette";
@@ -44,24 +45,39 @@ export default function AuctionNexusPage() {
   const openPlayer = (id: number) => { setPlayer(id); go("players", { player: String(id) }); };
 
   return (
-    <Layout hideRightPanel>
-      <div className="space-y-5 pb-16 max-w-7xl mx-auto w-full min-w-0">
-        <ModuleHeader phase="IPL 2027 · Auction" title="Auction Nexus" tagline="Every player. Every franchise. Ten thousand simulated auctions." icon={<Network className="w-5 h-5 text-amber-400" />}>
-          <Link href="/ai-analyst/auction-valuation" className="text-xs text-amber-300 hover:text-amber-200 underline-offset-2 hover:underline">Player valuations →</Link>
-        </ModuleHeader>
+    <Layout hideRightPanel hideAnalystWorkspace>
+      <div className="recruitment-workspace nexus-workspace space-y-5 pb-24 max-w-[1440px] mx-auto w-full min-w-0">
+        <header className="nexus-masthead">
+          <div>
+            <p className="workspace-eyebrow"><Network aria-hidden="true" size={14} /> CricField / Auction intelligence / 2027</p>
+            <h1>Auction <span>Nexus</span><span className="workspace-period">.</span></h1>
+            <p className="workspace-deck">Find your edge before the bidding starts.</p>
+          </div>
+          <div className="nexus-header-links">
+            <Link href="/squad-hq">Squad HQ ↗</Link>
+            <Link href="/ai-analyst/auction-valuation">Player valuations ↗</Link>
+            <Link href="/ai-analyst">Analyst tools ↗</Link>
+          </div>
+        </header>
         {q.isError && <ErrorBanner error={q.error} />}
         {q.isLoading && <Loading label="Loading simulated auctions…" />}
         {n && (
           <>
-            <div className="flex flex-wrap gap-2">
-              <Tile label="Players for sale" value={String(n.market.candidates)} />
-              <Tile label="Sale groups (sets)" value={String(n.market.sets)} />
-              <Tile label="Squad places to fill" value={String(n.market.slots)} sub={`${n.market.overseasSlots} for overseas players`} />
-              <Tile label="Money all 10 teams have" value={cr(n.market.purseLakh)} />
-              <Tile label="Simulated auctions" value={n.runs.valid.toLocaleString("en-IN")} />
-              <Tile label="Likely to be sold" value={`~${n.market.expectedSold}`} sub={`of ${n.market.candidates} players`} />
-              <Tile label="Likely total spend" value={cr(n.market.expectedSpendLakh)} sub="typical simulated auction" />
-            </div>
+            <section aria-label="Auction market snapshot" className="nexus-market-summary">
+              <div className="nexus-primary-metrics">
+                <Tile label="Players in the pool" value={String(n.market.candidates)} sub={`${n.market.sets} auction sets`} />
+                <Tile label="Open squad slots" value={String(n.market.slots)} sub={`${n.market.overseasSlots} overseas slots`} />
+                <Tile label="Combined purse" value={cr(n.market.purseLakh)} sub="Across all 10 franchises" />
+              </div>
+              <details className="nexus-market-context">
+                <summary>Market context <span>Simulation estimates, not auction results</span></summary>
+                <div>
+                  <Tile label="Simulated auctions" value={n.runs.valid.toLocaleString("en-IN")} />
+                  <Tile label="Projected sales" value={`~${n.market.expectedSold}`} sub={`of ${n.market.candidates} players`} />
+                  <Tile label="Projected spend" value={cr(n.market.expectedSpendLakh)} sub="Typical simulated auction" />
+                </div>
+              </details>
+            </section>
             <AuctionTabs value={tab} onChange={(t) => go(t)} />
             <AuctionGlossary />
             {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
@@ -85,7 +101,7 @@ export default function AuctionNexusPage() {
 
 function PlayerLine({ x, onClick, right }: { x: NexusPlayer; onClick: () => void; right?: React.ReactNode }) {
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-amber-400/50 px-3 py-2 text-left min-w-0">
+    <button onClick={onClick} className="nexus-player-line w-full flex items-center gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-amber-400/50 px-3 py-2 text-left min-w-0">
       <div className="w-9 h-9 shrink-0 rounded-lg overflow-hidden bg-slate-200 dark:bg-white/10"><PlayerAvatar name={x.name} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{x.name}</div>
@@ -432,7 +448,7 @@ function Strategy({ n, team, setTeam }: { n: Nexus; team: string; setTeam: (t: s
   const a = vivid(accent(t));
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Franchise">{n.teams.map((x) => (
+      <div className="nexus-franchise-strip flex flex-wrap gap-1.5" role="group" aria-label="Franchise">{n.teams.map((x) => (
         <button key={x.team} onClick={() => setTeam(x.team)} aria-pressed={x.team === t} className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${x.team === t ? "border-amber-400 bg-amber-400/10 text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-muted-foreground"}`}>
           <TeamLogo team={x.team} size="w-5 h-5" /> {x.team}
         </button>

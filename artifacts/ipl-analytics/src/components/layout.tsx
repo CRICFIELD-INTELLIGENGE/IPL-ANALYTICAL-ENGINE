@@ -89,6 +89,7 @@ export function Layout({
   children, 
   hideHeaderProgress, 
   hideRightPanel,
+  hideAnalystWorkspace = false,
   hideHeader,
   hideSidebar,
   sidebarItems = SIDEBAR_ITEMS
@@ -96,6 +97,7 @@ export function Layout({
   children: React.ReactNode; 
   hideHeaderProgress?: any;
   hideRightPanel?: boolean;
+  hideAnalystWorkspace?: boolean;
   hideHeader?: boolean;
   hideSidebar?: boolean;
   sidebarItems?: typeof SIDEBAR_ITEMS;
@@ -142,7 +144,7 @@ export function Layout({
           data-white-titles={location.startsWith("/dugout") || path === "/editorials" || path === "/intelligence" ? "true" : undefined}
           className={`${location.startsWith("/ai-analyst") ? "analyst-workspace-main" : ""} min-w-0`}
         >
-          {location.startsWith("/ai-analyst") && <AnalystWorkspace />}
+          {!hideAnalystWorkspace && location.startsWith("/ai-analyst") && <AnalystWorkspace />}
           {children}
         </main>
       </div>
@@ -219,7 +221,7 @@ export function Layout({
       >
         <div className="flex-1 min-w-0">
           {location.startsWith('/feed') && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('planningSeason') === '2027' && <div className="mb-4"><PreseasonRecruitment team={new URLSearchParams(window.location.search).get('team')??undefined}/></div>}
-          {location.startsWith("/ai-analyst") && <AnalystWorkspace/>}
+          {!hideAnalystWorkspace && location.startsWith("/ai-analyst") && <AnalystWorkspace/>}
           {/^\/(players|venues|match|matches|scout\/player|dugout\/articles)\//.test(window.location.pathname)&&<ReturnNavigator fallbackPath={window.location.pathname.startsWith('/players')?'/stats':window.location.pathname.startsWith('/pressurelab')?'/pressurelab':window.location.pathname.startsWith('/dugout')?'/dugout':'/scores'}/>}
           {children}
         </div>
