@@ -25,7 +25,7 @@ const LEGACY: Record<string, SubTab> = { counterstrategy: "opposition", "war-roo
 type SubTab = (typeof SUBS)[number];
 const initialSub = (): SubTab => { const v = readParam("sec"); return v && LEGACY[v] ? LEGACY[v] : (SUBS as readonly string[]).includes(v ?? "") ? (v as SubTab) : "season"; };
 
-export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, intelData }: TabProps) {
+export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, tacticalError, onRetryTactical, intelData }: TabProps) {
   const [sub, setSubState] = useState<SubTab>(initialSub);
   const [opp, setOppState] = useState<string | null>(() => readParam("opp"));
   const setSub = (v: SubTab) => { setSubState(v); writeParams({ sec: v }); };
@@ -58,6 +58,20 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
   const pships = dna?.counterstrategyByWindow?.[win] ?? dna?.counterstrategy;
 
   if (!dna || !wData) {
+    if (tacticalError) {
+      return (
+        <section className={panel} role="alert">
+          <p className="text-xs text-amber-200">
+            Could not load {team} tactical intelligence ({tacticalError instanceof Error ? tacticalError.message : "API unavailable"}).
+          </p>
+          {onRetryTactical && (
+            <button type="button" onClick={onRetryTactical} className={`${btnHi} mt-2`}>
+              Retry
+            </button>
+          )}
+        </section>
+      );
+    }
     return (
       <section className={panel}>
         <p className="text-xs text-white/60">Loading {team} historical tactical intelligence…</p>

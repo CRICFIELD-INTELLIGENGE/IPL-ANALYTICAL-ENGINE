@@ -48,12 +48,16 @@ const stmtCache = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
 
 /** Lazily opened read-only connection. Returns null when the warehouse is missing. */
 export function getDecisionDb(): DatabaseSync | null {
-  if (db || dbError) return db;
+  if (db) return db;
   const fp = warehousePath();
+  // Do not cache missing-file errors: on Vercel, sqlite.db may still be unpacking into /tmp
+  // when another route first probes it, which would otherwise lock a warm instance in 503.
   if (!fs.existsSync(fp)) {
     dbError = `sqlite.db not found at ${fp}`;
     return null;
   }
+  if (dbError && !dbError.startsWith("sqlite.db not found")) return null;
+  dbError = null;
   try {
     db = new DatabaseSync(fp, { readOnly: true });
     try {

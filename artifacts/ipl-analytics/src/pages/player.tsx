@@ -45,6 +45,8 @@ import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card
 import { NoIndex } from "@/pages/not-found";
 import { SegmentChips } from "@/components/player/segment-tags";
 import { RegistryProfileCard, registryNumberForSlug, SquadProfileCard, squadEntriesForSlug } from "@/components/player/registry-profile-card";
+import { AllLeaguesCard } from "@/components/player/all-leagues-card";
+import { fetchScoutPlayer } from "@/lib/scout-api";
 import {
   useTopBatters, useTopBowlers, usePlayerImages, useSeasons, useVenues, useTeams,
   usePlayerSeasonStats, useSquadsBySeason, usePlayerDisplayNames, useCaptains, usePlayerLatestTeams,
@@ -416,6 +418,19 @@ export default function PlayerProfilePage() {
   // null means "follow the player's primary discipline"; set once the reader
   // picks a tab.
   const [chartDiscipline, setChartDiscipline] = useState<"batting" | "bowling" | null>(null);
+  const [cardMode, setCardMode] = useState<"ipl" | "leagues">("ipl");
+  const scoutLookupKey = bio?.playerName || profileName || playerKey;
+  const scoutPlayerQuery = useQuery({
+    queryKey: ["player-card-scout", scoutLookupKey],
+    queryFn: () => fetchScoutPlayer(scoutLookupKey ?? ""),
+    enabled: Boolean(scoutLookupKey),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const hasMultiLeague = Boolean(
+    scoutPlayerQuery.data &&
+      scoutPlayerQuery.data.contextSummary.competitionsPlayed.some((c) => c.toLowerCase() !== "ipl"),
+  );
 
   const showAsBatter = useMemo(() => {
     if (chartDiscipline === "batting") return true;
@@ -978,6 +993,37 @@ export default function PlayerProfilePage() {
 
               {/* 3. CORE TELEMETRY STAT TILES (Right Column) */}
               <div className="lg:col-span-4 flex flex-col justify-between space-y-2.5">
+                {hasMultiLeague && scoutPlayerQuery.data && (
+                  <div className="flex items-center gap-1 rounded-xl bg-white/[0.04] border border-white/10 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setCardMode("ipl")}
+                      className={`flex-1 px-2.5 py-1 rounded-lg text-[9px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                        cardMode === "ipl"
+                          ? "bg-primary text-slate-950 shadow-xs"
+                          : "text-white/60 hover:text-white hover:bg-white/5"
+                      }`}
+                    >
+                      IPL Card
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardMode("leagues")}
+                      className={`flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg text-[9px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                        cardMode === "leagues"
+                          ? "bg-cyan-400 text-slate-950 shadow-xs"
+                          : "text-white/60 hover:text-white hover:bg-white/5"
+                      }`}
+                    >
+                      <Globe className="w-3 h-3" />
+                      <span>All Leagues ({scoutPlayerQuery.data.contextSummary.competitionsPlayed.length})</span>
+                    </button>
+                  </div>
+                )}
+                {hasMultiLeague && cardMode === "leagues" && scoutPlayerQuery.data ? (
+                  <AllLeaguesCard profile={scoutPlayerQuery.data} showAsBatter={showAsBatter} />
+                ) : (
+                  <>
                 {/* Season / Career Scope Control */}
                 <div className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 shadow-xs flex items-center justify-between gap-1.5 flex-wrap">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -1279,6 +1325,8 @@ export default function PlayerProfilePage() {
                     </>
                   )}
                 </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

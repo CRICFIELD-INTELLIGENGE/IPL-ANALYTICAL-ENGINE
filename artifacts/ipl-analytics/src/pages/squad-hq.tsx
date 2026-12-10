@@ -91,6 +91,8 @@ export interface TabProps {
   dna: ReturnType<typeof useRoleDna>; scenarios: ScenarioStore; mobile: boolean;
   intelData?: ReturnType<typeof useFranchiseIntelligence>["data"];
   tacticalDna?: ReturnType<typeof useTacticalDna>["data"];
+  tacticalError?: unknown;
+  onRetryTactical?: () => void;
 }
 
 export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
@@ -117,7 +119,19 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const auctionHeld = (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
 
   const switchTeam = (t: TeamCode) => go(`/squad-hq/${t}?tab=${url.tab}`);
-  const props: TabProps = { team, official: official.data, url, setUrl, dna, scenarios, mobile, intelData: intel.data, tacticalDna: tactical.data };
+  const props: TabProps = {
+    team,
+    official: official.data,
+    url,
+    setUrl,
+    dna,
+    scenarios,
+    mobile,
+    intelData: intel.data,
+    tacticalDna: tactical.data,
+    tacticalError: tactical.isError ? tactical.error : null,
+    onRetryTactical: () => { void tactical.refetch(); },
+  };
 
   const content = (
     <div className="squad-hq mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
