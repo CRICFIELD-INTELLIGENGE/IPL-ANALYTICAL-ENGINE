@@ -20,8 +20,9 @@ import type { TeamCode } from "@/lib/team-context";
 
 const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
+const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
 
-type Tab = "strategy" | "roles" | "market" | "teams" | "sets" | "players" | "squads" | "method";
+type Tab = "strategy" | "roles" | "competition" | "market" | "teams" | "sets" | "players" | "squads" | "method";
 const TIER_TONE: Record<string, "bad" | "info" | "neutral" | "good"> = { Hotcake: "bad", "High demand": "info", Selective: "neutral", "Low demand": "neutral" };
 const accent = (t: string) => paletteForCode(t)?.accent ?? "#94a3b8";
 
@@ -57,11 +58,12 @@ export default function AuctionNexusPage() {
             </div>
             <div className="overflow-x-auto -mx-1 px-1">
               <Segmented label="View" value={tab} onChange={(t) => go(t)} options={[
-                { value: "strategy", label: "Auction Strategy" }, { value: "roles", label: "Role matrix" }, { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
+                { value: "strategy", label: "Auction Strategy" }, { value: "roles", label: "Role matrix" }, { value: "competition", label: "Competition" }, { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
                 { value: "players", label: "Price lab" }, { value: "squads", label: "Projected squads" }, { value: "method", label: "Method" },
               ]} />
             </div>
             {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
+            {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} /></Suspense>}
             {tab === "roles" && <Suspense fallback={<Loading label="Loading role matrix…" />}><RoleMatrix open={openPlayer} /></Suspense>}
             {tab === "market" && <Market n={n} open={openPlayer} pickTeam={(t) => { setTeam(t); go("teams", { team: t }); }} />}
             {tab === "teams" && <Teams n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} byId={byId} open={openPlayer} />}
