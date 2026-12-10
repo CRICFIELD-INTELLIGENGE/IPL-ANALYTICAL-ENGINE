@@ -22,10 +22,9 @@ type Sort = "list" | "name" | "wanted";
 
 const Chip = ({ t }: { t: Tag }) => <span title={t.note} className={`inline-block whitespace-nowrap rounded border px-1.5 py-px text-[10px] ${BASIS_CLS[t.basis]}`}>{t.tag}</span>;
 
-export default function RoleMatrix({ open }: { open: (id: number) => void }) {
+export default function RoleMatrix({ open, team }: { open: (id: number) => void; team: string }) {
   const q = useQuery({ queryKey: ["auction-classification"], queryFn: fetchClassification, staleTime: 5 * 60_000 });
   const [text, setText] = useState("");
-  const [team, setTeam] = useState("");
   const [cat, setCat] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
   const [slot, setSlot] = useState("");
@@ -59,7 +58,6 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
         <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">Search
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Player or set" className="rounded-lg border border-slate-200 dark:border-white/10 bg-transparent px-2 py-1.5 text-xs normal-case tracking-normal text-slate-900 dark:text-white" />
         </label>
-        <Select label="Franchise" value={team} onChange={setTeam} options={[{ value: "", label: "All" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
         {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Open mandate matches only</label>}
         <Select label="Category" value={cat} onChange={setCat} options={[{ value: "", label: "All" }, ...CATS.map((c) => ({ value: c, label: c }))]} />
         <Select label="Batting slot" value={slot} onChange={setSlot} options={[{ value: "", label: "Any" }, ...SLOTS.map((s) => ({ value: s, label: s }))]} />
@@ -73,7 +71,7 @@ export default function RoleMatrix({ open }: { open: (id: number) => void }) {
         <span className={`rounded border px-1.5 ${BASIS_CLS.adaptation}`}>adaptation, not demonstrated</span>
         <span>Hover a tag for the numbers. Click a row for all ten franchises.</span>
       </div>
-      <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-slate-200 dark:border-white/10">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
         <table className="w-full min-w-[1080px] text-xs tabular-nums">
           <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
             <tr>{th("Player", "list")}{th("Category")}{th("Batting slots")}{th("Batting type")}{th("Bowling")}{th("Experience")}{th("Evidence")}{th(team ? `${team} deployment` : "Wanted by", "wanted")}</tr>

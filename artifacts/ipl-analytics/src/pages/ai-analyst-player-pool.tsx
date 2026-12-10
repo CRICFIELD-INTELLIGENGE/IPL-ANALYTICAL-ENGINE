@@ -8,10 +8,9 @@
  */
 
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Fingerprint, Gavel, Network, Users } from "lucide-react";
-import { AuctionPlayerPool } from "@/components/auction/auction-player-pool";
 import { Layout } from "@/components/layout";
 import { Card, ErrorBanner, Loading, ModuleHeader, PlayerPicker, SectionTitle, Segmented, Tile } from "@/components/decision/module-shell";
 import { readParams, writeParams } from "@/lib/discovery-api";
@@ -22,18 +21,18 @@ const PALETTE = ["#60a5fa", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#f87171
 
 export default function PlayerPoolPage() {
   const p = readParams();
-  // Old links (?player=…) open the similarity graph; everything else opens the 2027 auction pool.
+  // Old links (?player=…) open the similarity graph; everything else goes to the auction pool in Nexus.
   const [view, setView] = useState<"auction" | "graph">(p.get("view") === "graph" || (p.get("player") && !p.get("lot")) ? "graph" : "auction");
   const lot = Number(p.get("lot")) || null;
+  // The 2027 auction pool now lives inside Auction Nexus; only the similarity graph stays here.
+  if (view === "auction") { const q = new URLSearchParams({ tab: "pool" }); if (lot) q.set("lot", String(lot)); if (p.get("team")) q.set("team", p.get("team")!.toUpperCase()); return <Redirect to={`/ai-analyst/auction-nexus?${q}`} replace />; }
   return (
     <Layout hideRightPanel>
       <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
-        <ModuleHeader phase="IPL 2027 Auction" title="Player Pool" tagline="All 282 players on the official list: the jobs they really do, recent form, likely price and the teams they would help most." icon={<Gavel className="w-5 h-5 text-cyan-400" />}>
-          <Segmented label="View" value={view} onChange={(v) => { setView(v); writeParams({ view: v === "graph" ? "graph" : null }); }} options={[{ value: "auction", label: "2027 auction pool" }, { value: "graph", label: "Similarity graph" }]} />
+        <ModuleHeader phase="IPL 2027 Auction" title="Player Pool" tagline="Every IPL player connected by how they actually played, across eras. The 2027 auction pool is in Auction Nexus." icon={<Gavel className="w-5 h-5 text-cyan-400" />}>
+          <Segmented label="View" value={view as "auction" | "graph"} onChange={(v) => { setView(v); writeParams({ view: v === "graph" ? "graph" : null }); }} options={[{ value: "auction", label: "2027 auction pool" }, { value: "graph", label: "Similarity graph" }]} />
         </ModuleHeader>
-        {view === "auction"
-          ? <AuctionPlayerPool initialLot={lot} initialTeam={p.get("team")?.toUpperCase()} onLot={(n) => writeParams({ lot: n })} />
-          : <SimilarityGraph />}
+        <SimilarityGraph />
       </div>
     </Layout>
   );

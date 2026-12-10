@@ -5,7 +5,7 @@ import { playerSlug } from "@/lib/aggregates";
 import { type ScoutRow, TEAMS } from "@/lib/scout-lab-3";
 import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
 import { POLICIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
-import { useTargetLedger } from "@/lib/target-ledger";
+import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
 import { AlternativesView, PrioritiesView, SetBudgetTable } from "./auction-alternatives";
@@ -35,195 +35,20 @@ type View = (typeof VIEWS)[number][0];
 const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
 const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5";
 
-export default function RecruitmentTab({ team, intelData, onOpenRole }: Pick<TabProps, "team" | "intelData"> & { onOpenRole: (roleId: string) => void }) {
-  // One allocation rule (the budget split); the old seven strategy presets only reshuffled money inside it.
+/** Deeper planning tools for the Strategy playbook: bargains/backups and what-if scenarios (the overview lives in auction/strategy-overview). */
+export default function PlanningTools({ team }: { team: string }) {
   const strategy: Strategy = "balanced";
-  const [policy, setPolicy] = useState("");
-  const [view, setView] = useState<View>("priorities");
-  const [selected, setSelected] = useState("");
-  const { data, isLoading, error } = useTeamAuctionPlan(team, strategy, policy);
-  useEffect(() => setSelected(""), [team]);
-
-  if (isLoading || !data) {
-    return <section className={panel}><p className="text-xs text-white/60">{error ? "Auction strategy is unavailable right now." : `Loading ${team} auction strategy…`}</p></section>;
-  }
-  const { plan } = data;
-  const brief = intelData?.team;
-  const open = plan.mandates.filter((m) => m.status === "open");
-  const active = plan.mandates.find((m) => m.req.mandateId === selected) ?? open[0] ?? plan.mandates[0];
-  // Alternative picks (from 04) by set, so the set-wise and late-round plans carry them too.
-  const altBySet = new Map<string, { name: string; role: string; cls: string; priceLakh: number }[]>();
-  for (const r of data.alternatives.roles) if (["Tactical Upgrade", "Opportunistic Buy", "Future Investment"].includes(r.classification)) for (const p of r.picks.slice(0, 3)) {
-    const l = altBySet.get(p.set) ?? altBySet.set(p.set, []).get(p.set)!;
-    if (!l.some((x) => x.name === p.name)) l.push({ name: p.name, role: r.label, cls: r.classification, priceLakh: p.market.p50 });
-  }
-
+  const { data } = useTeamAuctionPlan(team, strategy);
+  if (!data) return null;
   return (
     <div className="space-y-4">
-      <section className={panel} aria-label="Auction strategy header">
-        <Title
-          right={
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70" title="How much of the purse is reserved for the needed roles versus kept free for bargains">
-                Needs vs free money
-                <select value={policy} onChange={(e) => setPolicy(e.target.value)}
-                  className="rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] font-bold text-white">
-                  {POLICIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              </label>
-              <Link href={`/squad-hq/${team}?tab=tactical`} className={btn}>Why these needs <ArrowRight className="h-3 w-3" /></Link>
-              <Link href={`/scout?team=${team}&mode=fit`} className={btnHi}><Search className="h-3 w-3" /> Scout Lab</Link>
-            </div>
-          }
-        >
-          IPL 2027 Auction Strategy · {intelData?.team?.name ?? team}
-        </Title>
-        {brief?.signatureTactic && <h3 className="mt-2 text-base font-bold text-white">{brief.signatureTactic}</h3>}
-        {brief?.philosophy && <p className="mt-0.5 text-xs text-white/60">{brief.philosophy}</p>}
-        <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px]">
-          {([
-            [Wallet, "Purse", `${cr(plan.purse.totalLakh)}${brief?.purseStatus ? ` · ${brief.purseStatus}` : ""}`],
-            [Users, "Squad", `${25 - plan.slots.squad} of 25 signed · ${plan.slots.squad} places left (${plan.slots.overseas} overseas)`],
-            [Target, "Roles to fill", String(plan.slots.openMandates)],
-            [Wallet, "Set aside for those roles", cr(plan.purse.allocatedLakh)],
-            [Wallet, "Kept free for bargains", cr(plan.purse.alternativesReserveLakh)],
-          ] as const).map(([Icon, label, value]) => (
-            <span key={label} className={chip}><Icon className="h-3.5 w-3.5 text-[var(--team-accent)]" /><span className="text-white/55">{label}</span><b className="font-mono text-white">{value}</b></span>
-          ))}
-        </div>
-        <p className="mt-2 text-sm text-white/80">
-          In plain words: {team} has <b className="text-white">{cr(plan.purse.totalLakh)}</b> and needs <b className="text-white">{plan.slots.openMandates}</b> roles filled.
-          The plan expects them to cost about <b className="text-white">{cr(plan.purse.allocatedLakh)}</b>, which leaves <b className="text-white">{cr(plan.purse.alternativesReserveLakh)}</b> for bargains, backups or a bigger bid on a must-have.
-          {plan.budgetPolicy ? <span className="text-white/55"> Spending rule {plan.budgetPolicy.selected.key}{!policy && " (recommended)"}: at most {cr(plan.purse.primaryCapLakh)} on the needed roles.</span> : null}
-        </p>
-        {data.insights.length > 0 && (
-          <ul className="mt-2.5 space-y-1">
-            {data.insights.map((t) => <li key={t} className="flex gap-1.5 text-xs text-white/80"><Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />{t}</li>)}
-          </ul>
-        )}
-        <div role="tablist" aria-label="Auction strategy view" className="mt-3 flex w-fit flex-wrap rounded-lg border border-white/15 p-0.5 text-[11px] font-bold">
-          {VIEWS.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
-              className={`rounded-md px-2.5 py-1 ${view === id ? "bg-[var(--team-accent)] text-[var(--team-ink,#000)]" : "text-white/70"}`}>{label}</button>
-          ))}
-        </div>
-      </section>
-
-
-      {view === "priorities" && <PrioritiesView data={data} replacing={new Map((intelData?.team?.mandates ?? []).map((m) => [m.id, m.replacing]))} onOpen={(id) => { setSelected(id); setView("board"); }} />}
-      {view === "alts" && <AlternativesView data={data} team={team} />}
-
-      {view === "board" && (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <section className={`${panel} lg:col-span-4`} aria-label="Recruitment priorities">
-            <Title>Recruitment Priorities ({plan.mandates.length})</Title>
-            <div className="mt-2.5 space-y-1">
-              {plan.mandates.map((m) => (
-                <button key={m.req.mandateId} type="button" onClick={() => setSelected(m.req.mandateId)} aria-pressed={active === m}
-                  className={`w-full rounded-lg border px-2.5 py-1.5 text-left transition-colors ${active === m ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15" : "border-white/10 bg-black/25 hover:border-white/25"}`}>
-                  <div className="flex items-center gap-2">
-                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${PRIORITY_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span>
-                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-white">{m.req.role}</span>
-                    {m.status === "filled" ? <span className="shrink-0 text-[10px] font-bold text-emerald-300">Filled</span>
-                      : m.budget ? <span className="shrink-0 font-mono text-[11px] text-emerald-300">{cr(m.budget.recommended)}</span> : null}
-                  </div>
-                  <div className="truncate pl-9 text-[10px] text-white/50">{m.status === "filled" ? `${m.filledBy?.name} · ${cr(m.filledBy?.priceLakh ?? 0)}` : `${m.req.gapType} · ${m.credible} credible option${m.credible === 1 ? "" : "s"}`}</div>
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className={`${panel} lg:col-span-8`} aria-label="Target board">
-            {active && <MandateDetail m={active} team={team} gates={data.gates} />}
-            {active && active.status !== "filled" && <FullList roleId={active.req.mandateId} onOpen={onOpenRole} />}
-          </section>
-        </div>
-      )}
-
-      {view === "sets" && plan.setBudgets && plan.setBudgets.length > 0 && <section className={panel} aria-label="Set-wise budget"><Title>Money by set</Title><SetBudgetTable sets={plan.setBudgets} /></section>}
-      {view === "sets" && (
-        <section className={panel} aria-label="Set-wise roadmap">
-          <Title>Set-wise Roadmap</Title>
-          <p className="mt-1 text-xs text-white/60">Sets in auction order. Each card shows what {team} should do when that set comes up, given who is still to come later.</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {data.roadmap.filter((s) => s.importance !== "None").map((s) => (
-              <div key={s.code} className="rounded-lg border border-white/10 bg-black/25 p-2.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="rounded bg-[var(--team-accent)]/20 px-1.5 py-0.5 font-mono text-[10px] font-black text-[var(--team-accent)]">Set {s.setNo} · {s.code}</span>
-                  <span className={`text-[10px] font-bold uppercase ${IMPORTANCE[s.importance]}`}>{s.importance} importance</span>
-                </div>
-                <div className="mt-2 space-y-2">
-                  {s.items.map((it) => {
-                    const t = it.targets[0];
-                    return (
-                      <div key={it.mandateId}>
-                        <div className="flex items-center gap-1.5">
-                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${ADVICE[it.advice]}`}>{it.advice}</span>
-                          <span className="truncate text-[11px] text-white/70">{it.role}</span>
-                        </div>
-                        {t && (
-                          <div className="mt-0.5 text-[11px] text-white/80">
-                            <Link href={`/players/${playerSlug(t.name)}`} className="font-bold text-white hover:underline">{t.name}</Link>
-                            {" · "}{data.gates.pricePoint ? `expected ${cr(t.market.p50)}` : `likely ${cr(t.market.p10)}–${cr(t.market.p90)}`}{t.maxBidLakh ? ` · stop at ${cr(t.maxBidLakh)}` : " · above budget"}
-                            {t.rivals.length > 0 && <span className="text-white/50"> · also chasing: {t.rivals.slice(0, 3).join(", ")}</span>}
-                          </div>
-                        )}
-                        <div className="text-[10px] text-white/45">
-                          Risk of waiting: <b className="text-white/70">{it.waitingRisk}</b>
-                          {it.laterAlternatives.length > 0 && <> · later: {it.laterAlternatives.map((a) => `${a.name} (${a.set})`).join(", ")}</>}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                {(altBySet.get(s.code)?.length ?? 0) > 0 && (
-                  <div className="mt-2 border-t border-white/10 pt-1.5 text-[10px] text-white/60">
-                    <b className="text-cyan-300">Alternatives in this set: </b>{altBySet.get(s.code)!.slice(0, 3).map((x) => `${x.name} (${x.role.toLowerCase()}, ~${cr(x.priceLakh)})`).join(" · ")}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {view === "sets" && (
-        <section className={panel} aria-label="Accelerated round shortlist">
-          <Title><span className="inline-flex items-center gap-1.5"><Timer className="h-3.5 w-3.5 text-[var(--team-accent)]" /> Late Rounds Shortlist</span></Title>
-          <p className="mt-1 text-xs text-white/60">Players {team} should nominate if they go unsold or are not reached before the accelerated rounds. Which names are actually called up is decided on the day.</p>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-                <tr><th className="px-3 py-2">Player</th><th className="px-3 py-2">For role</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Fit</th><th className="px-3 py-2">Bid limit</th><th className="px-3 py-2">If missed</th></tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {data.accelerated.map((a) => (
-                  <tr key={`${a.mandateId}-${a.srNo}`}>
-                    <td className="px-3 py-2 font-bold text-white"><Link href={`/players/${playerSlug(a.name)}`} className="hover:underline">{a.name}</Link> <span className="font-mono text-[10px] font-normal text-white/50">{a.set}</span></td>
-                    <td className="px-3 py-2 text-white/75"><span className={`mr-1 rounded-full border px-1.5 text-[10px] font-bold ${PRIORITY_BADGE[a.priority] ?? ""}`}>{a.priority}</span>{a.role}</td>
-                    <td className={`px-3 py-2 font-bold ${a.kind === "Backup" ? "text-white/55" : "text-amber-300"}`}>{a.kind}</td>
-                    <td className="px-3 py-2 font-mono text-[var(--team-accent)]">{a.score}</td>
-                    <td className="px-3 py-2 font-mono text-emerald-300">{cr(a.bidLimitLakh)}</td>
-                    <td className="px-3 py-2 text-white/60">{a.ifMissed}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {altBySet.size > 0 && (
-            <p className="mt-2 text-[11px] text-white/65"><b className="text-cyan-300">Alternative names to nominate if unsold: </b>
-              {[...altBySet.values()].flat().filter((x) => x.priceLakh <= plan.purse.alternativesReserveLakh).sort((a, b) => a.priceLakh - b.priceLakh).slice(0, 8).map((x) => `${x.name} (${x.role.toLowerCase()})`).join(" · ") || "none affordable"}</p>
-          )}
-        </section>
-      )}
-
-      {view === "whatif" && <WhatIf team={team} strategy={strategy} mandates={plan.mandates} />}
-      {view === "whatif" && <OrderView team={team} mandates={plan.mandates} sets={data.roadmap} />}
-      <details className={panel}><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">Fielding strength of the current squad</summary><SquadFieldingProjection team={team} /></details>
+      <details className={panel}><summary className="cursor-pointer text-sm font-bold text-white">Bargains &amp; backups</summary><div className="mt-3"><AlternativesView data={data} team={team} /></div></details>
+      <details className={panel}><summary className="cursor-pointer text-sm font-bold text-white">What-if scenarios</summary><div className="mt-3 space-y-4"><WhatIf team={team} strategy={strategy} mandates={data.plan.mandates} /><OrderView team={team} mandates={data.plan.mandates} sets={data.roadmap} /></div></details>
     </div>
   );
 }
 
-function MandateDetail({ m, team, gates }: { m: MandatePlan; team: string; gates: Gates }) {
+export function MandateDetail({ m, team, gates }: { m: MandatePlan; team: string; gates: Gates }) {
   const b = m.budget;
   return (
     <>
@@ -473,15 +298,25 @@ function OrderView({ team, mandates, sets }: { team: string; mandates: MandatePl
   );
 }
 
-/** Every player who can do this role, in the team's order: opens inside the Recruitment Navigator's table, not a second list. */
-function FullList({ roleId, onOpen }: { roleId: string; onOpen: (roleId: string) => void }) {
+/** Every player who can do this role, in the team's order, beyond Plan A-C. Same list the Navigator and Sets tabs use. */
+export function FullList({ roleId }: { roleId: string }) {
   const q = useTargetLedger();
   const role = q.data?.roles.find((r) => r.roleId === roleId);
   if (!role) return null;
-  const rest = role.list.filter((x) => !x.band.startsWith("Plan")).length;
+  const by = ledgerBySr(q.data);
+  const rest = role.list.filter((x) => !x.band.startsWith("Plan"));
+  if (!rest.length) return null;
   return (
-    <button type="button" onClick={() => onOpen(roleId)} className="mt-3 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-left text-xs font-bold text-white/80 hover:border-[var(--team-accent)]">
-      Everyone who can do this job ({role.list.length}{rest ? `, ${rest} beyond Plan A–C` : ""}), in {role.team}'s order: open in the Recruitment Navigator →
-    </button>
+    <details className="mt-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs">
+      <summary className="cursor-pointer font-bold text-white/80">Everyone else who can do this job ({rest.length}): if A, B and C go early or get too expensive</summary>
+      <ol className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+        {rest.map((x) => { const p = by.get(x.srNo); return p ? (
+          <li key={x.srNo} className="flex items-baseline gap-1.5 text-white/75">
+            <span className="w-6 shrink-0 text-right font-mono text-white/40">{x.rank}.</span>
+            <b className="text-white">{p.name}</b>
+            <span className="text-[10px] text-white/45">{p.set} · {cr(p.p50)} · fit {x.fit}{x.band === "Possible option" ? " · outside option" : ""}{p.outlook !== "Scheduled" ? ` · ${p.outlook.toLowerCase()}` : ""}</span>
+          </li>) : null; })}
+      </ol>
+    </details>
   );
 }
