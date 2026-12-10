@@ -23,8 +23,9 @@ const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
 const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
 const RecruitmentNavigator = lazy(() => import("@/components/auction/recruitment-navigator"));
 const LiveWarRoom = lazy(() => import("@/components/auction/live-war-room"));
+const StrategyPlaybook = lazy(() => import("@/components/auction/strategy-playbook"));
 
-type Tab = "live" | "strategy" | "navigator" | "roles" | "competition" | "market" | "teams" | "sets" | "players" | "squads" | "method";
+type Tab = "live" | "playbook" | "strategy" | "navigator" | "roles" | "competition" | "market" | "teams" | "sets" | "players" | "squads" | "method";
 const TIER_TONE: Record<string, "bad" | "info" | "neutral" | "good"> = { Hotcake: "bad", "High demand": "info", Selective: "neutral", "Low demand": "neutral" };
 const accent = (t: string) => paletteForCode(t)?.accent ?? "#94a3b8";
 
@@ -60,11 +61,12 @@ export default function AuctionNexusPage() {
             </div>
             <div className="overflow-x-auto -mx-1 px-1">
               <Segmented label="View" value={tab} onChange={(t) => go(t)} options={[
-                { value: "strategy", label: "Auction Strategy" }, { value: "live", label: "Live room" }, { value: "navigator", label: "Navigator" }, { value: "roles", label: "Role matrix" }, { value: "competition", label: "Competition" }, { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
+                { value: "strategy", label: "Auction Strategy" }, { value: "playbook", label: "Strategy playbook" }, { value: "live", label: "Live room" }, { value: "navigator", label: "Navigator" }, { value: "roles", label: "Role matrix" }, { value: "competition", label: "Competition" }, { value: "market", label: "Market" }, { value: "teams", label: "Franchises" }, { value: "sets", label: "Sets" },
                 { value: "players", label: "Price lab" }, { value: "squads", label: "Projected squads" }, { value: "method", label: "Method" },
               ]} />
             </div>
             {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
+            {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}><StrategyPlaybook initialTeam={team} /></Suspense>}
             {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} /></Suspense>}
             {tab === "navigator" && <Suspense fallback={<Loading label="Loading recruitment navigator…" />}><RecruitmentNavigator open={openPlayer} /></Suspense>}
             {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} /></Suspense>}

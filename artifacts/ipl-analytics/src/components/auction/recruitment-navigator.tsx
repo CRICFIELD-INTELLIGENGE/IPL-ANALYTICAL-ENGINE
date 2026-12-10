@@ -11,7 +11,7 @@ import { apiGet } from "@/lib/discovery-api";
 
 type Tier = "Capped international" | "Uncapped domestic" | "Emerging prospect";
 type Advice = "Buy early" | "Wait for later set" | "Uncapped alternative" | "Selective";
-interface NavPlayer { listSrNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string; tier: Tier; profile: string; multiRole: boolean; ability: number | null; form: number | null; reliability: string; availability: string; reserveLakh: number; price: { p10: number; p50: number; p90: number; basis: string }; sold: number | null; chasing: string[] }
+interface NavPlayer { listSrNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string; tier: Tier; profile: string; multiRole: boolean; ability: number | null; form: number | null; reliability: string; availability: string; outlook: string; reserveLakh: number; price: { p10: number; p50: number; p90: number; basis: string }; sold: number | null; chasing: string[] }
 interface Snap {
   meta: { teams: string[]; nexusVersion: string };
   rules: Record<string, string>;
@@ -29,6 +29,7 @@ async function fetchNavigator(): Promise<Snap> {
 
 const ADVICE_CLS: Record<Advice, string> = { "Buy early": "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40", "Wait for later set": "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/40", "Uncapped alternative": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40", Selective: "bg-slate-500/10 text-slate-500 dark:text-slate-300 border-slate-400/30" };
 const TIER_SHORT: Record<Tier, string> = { "Capped international": "Capped", "Uncapped domestic": "Uncapped", "Emerging prospect": "Prospect" };
+const OUTLOOK_CLS: Record<string, string> = { Scheduled: "text-emerald-600 dark:text-emerald-300", "Likely shortlisted": "text-sky-600 dark:text-sky-300", Possible: "text-amber-600 dark:text-amber-300", Unlikely: "text-rose-600 dark:text-rose-300" };
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left font-semibold whitespace-nowrap";
 
 export default function RecruitmentNavigator({ open }: { open: (id: number) => void }) {
@@ -98,7 +99,7 @@ export default function RecruitmentNavigator({ open }: { open: (id: number) => v
                           <span className="ml-1 text-[10px] text-slate-500">{p.overseas ? p.country : "IND"}{p.age != null ? ` · ${p.age}` : ""}</span>
                           {p.multiRole && <span className="ml-1 rounded border border-violet-500/40 px-1 text-[9px] text-violet-500 dark:text-violet-300">multi-role</span>}
                         </td>
-                        <td className="px-2 py-1.5 text-slate-500">{p.set}</td>
+                        <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p.set}<div className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? ""}`}>{p.outlook}</div></td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{TIER_SHORT[p.tier]}</td>
                         <td className="px-2 py-1.5 font-bold">{c.fit}{c.evidence === "profile" && <span className="font-normal text-[10px] text-slate-500"> profile</span>}</td>
                         <td className="px-2 py-1.5">{p.ability ?? "—"}</td>

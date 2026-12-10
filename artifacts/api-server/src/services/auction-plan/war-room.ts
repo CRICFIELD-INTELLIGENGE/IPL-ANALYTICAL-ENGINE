@@ -7,6 +7,7 @@ import path from "node:path";
 import { registryPath } from "../auction-2027/registry";
 import { valuationFor } from "../auction-2027/valuation";
 import { PRIO_W } from "./requirement";
+import { outlookOf, RELIABLE, FORMAT } from "./timing";
 import { available, buildState, ctx, marketOf, officialEvents, teamPlan, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
 
 export type Call = "Attack" | "Selective bid" | "Wait" | "Pivot" | "Opportunistic" | "Skip";
@@ -46,7 +47,7 @@ const ladder = (l: number) => (l >= 200 ? Math.floor(l / 25) * 25 : l >= 100 ? M
 export interface TeamCall {
   team: Team; call: Call; maxBidLakh: number | null; reason: string;
   mandate: { id: string; role: string; priority: string; fit: number; plan: "A" | "B" | "C" | null } | null;
-  alternatives: { srNo: number; name: string; set: string; fit: number; p50: number }[];
+  alternatives: { srNo: number; name: string; set: string; fit: number; p50: number; outlook: string }[];
   ifWin: string; ifLose: string; competitors: Team[];
   state: { purse: number; slots: number; overseasSlots: number; openMandates: number };
 }
@@ -87,15 +88,16 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
     // A depth fit (35–49) is worth his market price at most, not the role's full walk-away.
     const maxBid = ceilBase == null ? null : Math.min(ceilBase, ladder(afford), best.fit < CREDIBLE ? ladder(m.p50) : Infinity);
     const alts = [...(c.suit.get(q.mandateId) ?? new Map())].filter(([sr, s]) => sr !== srNo && s.score >= CREDIBLE && available(st, sr))
-      .map(([sr, s]) => { const o = c.bySr.get(sr)!; return { srNo: sr, name: o.displayName, set: o.setCode, setNo: o.setNo, fit: Math.round(s.score), p50: marketOf(o).p50 }; })
+      .map(([sr, s]) => { const o = c.bySr.get(sr)!; return { srNo: sr, name: o.displayName, set: o.setCode, setNo: o.setNo, fit: Math.round(s.score), p50: marketOf(o).p50, outlook: outlookOf(st, sr).outlook as string }; })
       .sort((a, b) => b.fit - a.fit);
     const later = alts.filter((a) => a.setNo > p.setNo || st.phase === "accelerated");
-    const comparable = later.filter((a) => a.fit >= best!.fit - 8);
+    // Only players certain or likely to be called count as something to wait for (accelerated rounds are nominated).
+    const comparable = later.filter((a) => a.fit >= best!.fit - 8 && RELIABLE.includes(a.outlook as never));
     const cheaper = comparable.filter((a) => a.p50 <= m.p50 * 0.8);
-    const next = later[0];
+    const next = later.find((a) => RELIABLE.includes(a.outlook as never)) ?? later[0];
     const role = { id: q.mandateId, role: q.role, priority: q.priority, fit: best.fit, plan: plan?.plan ?? null };
     const ifWin = `Fills ${q.mandateId} (${q.priority} ${q.role}). Purse ${cr(t.purse)} → ${cr(t.purse - bid)}, ${t.slots - 1} slot${t.slots === 2 ? "" : "s"}${p.overseas ? `, ${t.overseasSlots - 1} overseas` : ""} left.`;
-    const ifLose = next ? `Next for ${q.mandateId}: ${next.name} (${next.set}, fit ${next.fit}, expected ${cr(next.p50)})${later.length > 1 ? `, then ${later.length - 1} more` : ""}.` : `No credible option left for ${q.mandateId}: the role likely goes unfilled or needs a weaker fit.`;
+    const ifLose = next ? `Next for ${q.mandateId}: ${next.name} (${next.set}, fit ${next.fit}, expected ${cr(next.p50)}, ${next.outlook.toLowerCase()})${later.length > 1 ? `, then ${later.length - 1} more` : ""}.` : `No credible option left for ${q.mandateId}: the role likely goes unfilled or needs a weaker fit.`;
     const alternatives = later.slice(0, 3).map(({ setNo: _s, ...a }) => a);
     const out = (call: Call, reason: string): TeamCall => ({ team, call, maxBidLakh: maxBid, reason, mandate: role, alternatives, ifWin, ifLose, competitors: [], state });
 
@@ -119,6 +121,7 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
       "Official events come from verified results; your entries are a private scenario and never change official state.",
       "Maximum bids come from each role's budget and Plan A–C, capped by purse after keeping ₹30 L per other open slot.",
       "Expected prices and the simulation behind them are model estimates; sale chances are not validated.",
+      `Later options count as something to wait for only if Scheduled or Likely shortlisted. ${FORMAT.note}`,
     ],
   };
 }
