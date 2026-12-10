@@ -547,6 +547,16 @@ export function ripple(before: State, after: State) {
 /** Short editorial observations computed from the current state. No claims about real franchise intentions. */
 export function insights(st: State, team?: Team) {
   const c = ctx(), out: string[] = [];
+  // A franchise's own P0 roles lead, so the page never opens on a league-wide need that ranks lower for this team.
+  const plan = team ? teamPlan(team, st) : null;
+  for (const m of plan?.mandates ?? []) {
+    if (m.status !== "open" || m.req.priority !== "P0") continue;
+    const a = m.plans[0];
+    if (!a) { out.push(`${team}'s P0 priority: ${m.req.role}. No credible option is left in the pool; widen the profile or plan a trade.`); continue; }
+    const uncapped = m.plans.filter((x) => c.bySr.get(x.srNo)?.cappedStatus === "Uncapped").length;
+    const pool = uncapped === m.plans.length && m.plans.length > 1 ? ` All ${m.plans.length} shortlisted options are uncapped, so the role is cheap rather than minor.` : "";
+    out.push(`${team}'s P0 priority: ${m.req.role}. Plan A ${a.name} at about ₹${(a.market.p50 / 100).toFixed(2)} Cr, ${m.credible} credible option${m.credible === 1 ? "" : "s"}.${pool}`);
+  }
   const keyOf = (q: Requirement) => `${q.overseas ? "Overseas" : "Indian"} ${q.discipline === "bowl" ? (q.bowl === "spin" ? "spinner" : q.phase === "death" ? "death bowler" : q.phase === "pp" ? "powerplay bowler" : "fast bowler") : q.discipline === "ar" ? `${q.bowl ?? ""} all-rounder`.trim() : q.bat === "opener" ? "opener" : q.bat === "finisher" ? "finisher" : "batter"}`;
   const groups = new Map<string, { teams: Set<Team>; reqs: Requirement[] }>();
   for (const t of TEAMS) for (const q of c.reqs.get(t) ?? []) {
@@ -558,8 +568,7 @@ export function insights(st: State, team?: Team) {
     const strong = new Set<number>(); for (const q of g.reqs) for (const [sr, s] of rankedFor(st, q)) if (s.score >= 60) strong.add(sr);
     if (strong.size < g.teams.size) out.push(`${g.teams.size} franchises (${[...g.teams].join(", ")}) still need ${/^[aeiou]/i.test(k) ? "an" : "a"} ${k.replace("Overseas", "overseas")}, but only ${strong.size} strong option${strong.size === 1 ? "" : "s"} remain${strong.size === 1 ? "s" : ""}.`);
   }
-  if (team) {
-    const plan = teamPlan(team, st);
+  if (team && plan) {
     for (const s of roadmap(team, st, plan)) {
       const must = s.items.find((i) => i.advice === "Must Pursue");
       if (must) { out.push(`${team} should prioritise set ${s.code}: ${must.targets[0].name} is Plan A for "${must.role}" and later sets offer no strong alternative.`); break; }

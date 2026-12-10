@@ -22,22 +22,24 @@ const FILTERS = [["all", "All"], ["bat", "Batting"], ["bowl", "Bowling"], ["ar",
 const inFilter = (f: string, r: AltRole) => f === "all" || (f === "bat" && r.category === "Batting") || (f === "bowl" && /bowling/.test(r.category)) || (f === "ar" && r.category === "All-rounders") || (f === "wk" && r.category === "Wicketkeeping") || (f === "future" && r.category === "Future");
 const price = (m: { p10: number; p50: number; p90: number }, g: Gates) => (g.pricePoint ? `expected ${cr(m.p50)}` : `likely ${cr(m.p10)}–${cr(m.p90)}`);
 
-export function PrioritiesView({ data, onOpen }: { data: TeamBody; onOpen: (mandateId: string) => void }) {
+export function PrioritiesView({ data, onOpen, replacing }: { data: TeamBody; onOpen: (mandateId: string) => void; replacing?: Map<string, string> }) {
   const { plan } = data;
   return (
     <section className={panel} aria-label="Recruitment priorities">
       <Title>01 · Recruitment Priorities</Title>
-      <p className="mt-1 text-xs text-white/60">The curated P0/P1/P2 mandates for {plan.team}. These do not change with strategy; only their budgets do. Click a role to open its target board.</p>
+      <p className="mt-1 text-xs text-white/60">The curated P0/P1/P2 mandates for {plan.team}. Same list as the franchise brief, highest priority first. A low budget means the role is cheap in this pool, not that it matters less. Click a role to open its target board.</p>
       <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-            <tr><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Gap</th><th className="px-3 py-2">Slot</th><th className="px-3 py-2">Plan A</th><th className="px-3 py-2">Credible</th><th className="px-3 py-2">Budget</th></tr>
+            <tr><th className="px-3 py-2">ID</th><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Replacing / upgrade</th><th className="px-3 py-2">Gap</th><th className="px-3 py-2">Slot</th><th className="px-3 py-2">Plan A</th><th className="px-3 py-2">Credible</th><th className="px-3 py-2">Budget</th></tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {plan.mandates.map((m) => (
               <tr key={m.req.mandateId} className="cursor-pointer hover:bg-white/5" onClick={() => onOpen(m.req.mandateId)}>
+                <td className="px-3 py-2 font-mono text-[10px] text-white/50">{m.req.mandateId}</td>
                 <td className="px-3 py-2"><span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span></td>
                 <td className="px-3 py-2 font-bold text-white">{m.req.role}<div className="text-[10px] font-normal text-white/50">{m.req.deployment}</div></td>
+                <td className="px-3 py-2 text-white/60">{replacing?.get(m.req.mandateId) ?? "—"}</td>
                 <td className="px-3 py-2 text-white/70">{m.req.gapType}</td>
                 <td className="px-3 py-2 text-white/70">{m.req.overseas ? "Overseas" : "Indian"}</td>
                 <td className="px-3 py-2 text-white/85">{m.status === "filled" ? <span className="text-emerald-300">Filled: {m.filledBy?.name}</span> : m.plans[0]?.name ?? "No eligible player"}</td>
@@ -102,10 +104,10 @@ export function BudgetView({ data }: { data: TeamBody }) {
   const seg = (v: number) => `${Math.max(0, (v / Math.max(1, p.totalLakh)) * 100)}%`;
   return (
     <section className={panel} aria-label="Budget planning">
-      <Title>02 · Budget Planning · {plan.strategy.replace("-", " ")}</Title>
+      <Title>02 · Budget Planning</Title>
       <p className="mt-1 text-xs text-white/60">
         Budget split <b className="text-white">{plan.budgetPolicy?.selected.key ?? `${Math.round(p.capShare * 100)}%`}</b>: up to {cr(p.primaryCapLakh)} goes to the curated priorities.
-        The rest stays free for alternative and opportunistic buys. Strategy changes how that money is shared between roles, not how much goes to them.
+        The rest stays free for alternative and opportunistic buys.
       </p>
       {plan.budgetPolicy && <PolicyPanel bp={plan.budgetPolicy} />}
       <div className="mt-3 flex h-4 w-full overflow-hidden rounded-md border border-white/10 bg-black/30" role="img"
@@ -229,7 +231,7 @@ export function AlternativesView({ data, team }: { data: TeamBody; team: string 
         <Title>04 · Alternative Opportunities</Title>
         <p className="mt-1 text-xs text-white/60">
           Every other role {team} could buy for, beyond the curated priorities, ranked by the same engine. Retained and unavailable players are never listed.
-          Money available outside the primary plan under this strategy: <b className="text-white">{cr(a.reserveLakh)}</b>.
+          Money available outside the priority roles under this budget split: <b className="text-white">{cr(a.reserveLakh)}</b>.
         </p>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <div role="tablist" aria-label="Role filter" className="flex flex-wrap rounded-lg border border-white/15 p-0.5 text-[11px] font-bold">
@@ -312,7 +314,7 @@ function PickDetail({ p, gates }: { p: AltPick; gates: Gates }) {
     ["Fit with squad", p.complements],
     ["Impact Player", p.impactPlayer ? "Suited to the Impact Player role: strong specialist who does not walk into the XI" : "Not an obvious Impact Player use"],
     ["Slot", p.slot],
-    ["Price", `${price(p.market, gates)}${p.maxBidLakh ? ` · stop at ${cr(p.maxBidLakh)}` : " · above what this strategy can spare"}`],
+    ["Price", `${price(p.market, gates)}${p.maxBidLakh ? ` · stop at ${cr(p.maxBidLakh)}` : " · above what this budget split can spare"}`],
     ["Budget", p.budgetEffect],
     ["Planned target", p.sacrifice],
   ];
