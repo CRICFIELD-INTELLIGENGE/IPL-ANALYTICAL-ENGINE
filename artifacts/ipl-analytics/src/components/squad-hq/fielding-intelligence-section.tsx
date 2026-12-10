@@ -201,9 +201,15 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
   const { data, isLoading, error, refetch } = useQuery<FieldingTeamResponse>({
     queryKey: ["fielding-team", team, win],
     queryFn: async ({ signal }) => {
-      const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+      // Abort on unmount/team change or after 20 s. Manual controller: AbortSignal.any needs Safari 17.4+.
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 20_000);
+      signal.addEventListener("abort", () => ctl.abort(), { once: true });
+      try {
+        const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`, { signal: ctl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      } finally { clearTimeout(timer); }
     },
     staleTime: 300_000,
     gcTime: 900_000,
