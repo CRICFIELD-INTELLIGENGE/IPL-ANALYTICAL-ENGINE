@@ -51,6 +51,19 @@ function resolveTeamRow(db: ReturnType<typeof getSqliteClient>, rawCode: string)
     | undefined;
 }
 
+// Renamed franchises keep their history (current name -> earlier names). Deccan Chargers is a separate franchise, not SRH or DC.
+const FRANCHISE_LINEAGE: Record<string, string[]> = {
+  "Royal Challengers Bengaluru": ["Royal Challengers Bangalore"],
+  "Delhi Capitals": ["Delhi Daredevils"],
+  "Punjab Kings": ["Kings XI Punjab"],
+};
+
+function franchiseTeamIds(db: ReturnType<typeof getSqliteClient>, team: { team_id: number; name: string }): number[] {
+  const names = [team.name, ...(FRANCHISE_LINEAGE[team.name] ?? [])];
+  const rows = db.prepare(`SELECT team_id FROM teams WHERE name IN (${names.map(() => "?").join(",")})`).all(...names) as Array<{ team_id: number }>;
+  return [...new Set([team.team_id, ...rows.map((r) => r.team_id)])];
+}
+
 function normalizeDisplayCode(shortName: string): string {
   if (shortName === "SH") return "SRH";
   if (shortName === "PK") return "PBKS";
@@ -88,6 +101,8 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       return;
     }
     const sf = seasonFilterClause(windowParam);
+    const ids = franchiseTeamIds(db, team);
+    const inIds = ids.map(() => "?").join(",");
 
     const aggRows = db.prepare(`
       SELECT
@@ -110,13 +125,13 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
         SUM(drops_resulting_in_six) AS drops_resulting_in_six,
         ROUND(AVG(coverage_pct), 2) AS coverage_pct
       FROM fielding_team_season
-      WHERE team_id = ? AND ${sf.sql}
-    `).get(team.team_id, ...sf.params) as Record<string, number | null> | undefined;
+      WHERE team_id IN (${inIds}) AND ${sf.sql}
+    `).get(...ids, ...sf.params) as Record<string, number | null> | undefined;
 
     const phaseRows = db.prepare(`
       SELECT phase_errors_json FROM fielding_team_season
-      WHERE team_id = ? AND ${sf.sql}
-    `).all(team.team_id, ...sf.params) as Array<{ phase_errors_json: string }>;
+      WHERE team_id IN (${inIds}) AND ${sf.sql}
+    `).all(...ids, ...sf.params) as Array<{ phase_errors_json: string }>;
 
     const phaseErrors = { powerplay: 0, middle: 0, death: 0 };
     for (const pr of phaseRows) {
@@ -150,9 +165,9 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
         boundary_saves AS boundarySaves,
         coverage_pct AS coveragePct
       FROM fielding_team_season
-      WHERE team_id = ?
+      WHERE team_id IN (${inIds})
       ORDER BY season_id ASC
-    `).all(team.team_id) as Array<Record<string, unknown>>;
+    `).all(...ids) as Array<Record<string, unknown>>;
 
     // 2024 -> 2026 delta
     const s2024 = seasonTrend.find((r) => r.seasonId === "2024") as Record<string, number> | undefined;
@@ -228,12 +243,12 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       LEFT JOIN players fp ON fp.player_id = fe.fielder_id
       LEFT JOIN players bp ON bp.player_id = fe.batter_id
       LEFT JOIN teams opp ON opp.team_id = fe.batting_team_id
-      WHERE fe.fielding_team_id = ? AND fe.${sf.sql} AND fe.is_error = 1
+      WHERE fe.fielding_team_id IN (${inIds}) AND fe.${sf.sql} AND fe.is_error = 1
       ORDER BY COALESCE(fe.direct_run_cost, 0) DESC,
         CASE WHEN fe.sub_classification = 'drop_resulting_in_six' THEN 3 WHEN fe.sub_classification = 'dropped_catch' THEN 2 ELSE 1 END DESC,
         m.date DESC
       LIMIT 25
-    `).all(team.team_id, ...sf.params).map((r: any) => ({
+    `).all(...ids, ...sf.params).map((r: any) => ({
       ...r,
       opponent: normalizeDisplayCode(r.opponentRaw),
       ballLabel: `${r.overNum}.${r.ballNum}`,
@@ -266,11 +281,11 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
         MAX(fps.primary_position) AS primaryPosition
       FROM fielding_player_season fps
       JOIN players p ON p.player_id = fps.player_id
-      WHERE fps.team_id = ? AND fps.${sf.sql}
+      WHERE fps.team_id IN (${inIds}) AND fps.${sf.sql}
       GROUP BY fps.player_id, p.name, p.role
       ORDER BY fraaDirect DESC, catches DESC
       LIMIT 30
-    `).all(team.team_id, ...sf.params);
+    `).all(...ids, ...sf.params);
 
     // Pressure dropped-catch counterfactuals for this team
     const dropCounterfactuals = db.prepare(`
@@ -301,10 +316,10 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       LEFT JOIN players fp ON fp.player_id = fim.fielder_id
       LEFT JOIN players bp ON bp.player_id = fim.batter_id
       LEFT JOIN teams opp ON opp.team_id = fe.batting_team_id
-      WHERE fim.fielding_team_id = ? AND fim.${sf.sql}
+      WHERE fim.fielding_team_id IN (${inIds}) AND fim.${sf.sql}
       ORDER BY fim.counterfactual_wp_diff DESC, fim.subsequent_runs DESC
       LIMIT 15
-    `).all(team.team_id, ...sf.params).map((r: any) => ({
+    `).all(...ids, ...sf.params).map((r: any) => ({
       ...r,
       opponent: normalizeDisplayCode(r.opponentRaw),
       ballLabel: `${r.overNum}.${r.ballNum}`,
