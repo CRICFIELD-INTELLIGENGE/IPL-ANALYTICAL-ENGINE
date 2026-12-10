@@ -198,16 +198,16 @@ function KpiCard({ label, value, sub, tone = "neutral" }: { label: string; value
 
 export function FieldingIntelligenceSection({ team, win }: { team: string; win: "2026" | "2025_2026" | "2008_2026" }) {
   const [subTab, setSubTab] = useState<FieldingSubTab>("overview");
-  const { data, isLoading, error } = useQuery<FieldingTeamResponse>({
+  const { data, isLoading, error, refetch } = useQuery<FieldingTeamResponse>({
     queryKey: ["fielding-team", team, win],
-    queryFn: async () => {
-      const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`);
+    queryFn: async ({ signal }) => {
+      const res = await fetch(`/api/fielding/team/${encodeURIComponent(team)}?season=${encodeURIComponent(win)}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     },
     staleTime: 300_000,
     gcTime: 900_000,
-    placeholderData: (prev) => prev,
+    retry: false,
   });
 
   if (isLoading) {
@@ -222,6 +222,7 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
     return (
       <section className={panel}>
         <p className="text-xs text-rose-300">Unable to load Fielding Intelligence for {team}.</p>
+        <button type="button" className="mt-2 text-xs font-bold text-sky-300 underline" onClick={() => void refetch()}>Retry</button>
       </section>
     );
   }
