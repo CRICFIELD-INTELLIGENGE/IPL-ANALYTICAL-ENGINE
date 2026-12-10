@@ -15,7 +15,7 @@ import { ImpactPlayerSection } from "./impact-player-section";
 import { ImpactRecruitment, ImpactSeasonUsage } from "./tactical/impact-usage";
 import { FieldingIntelligenceSection } from "./fielding-intelligence-section";
 import { readParam, writeParams } from "./tactical/evidence";
-import { dnaWindow, readScope, scopeLabel, SeasonScopePicker, writeScope, type Scope } from "./tactical/season-scope";
+import { dnaWindow, dnaWindowExact, dnaWindowLabel, readScope, scopeLabel, SeasonScopePicker, writeScope, type Scope } from "./tactical/season-scope";
 import { useTacticalSeasons } from "@/lib/tactical-api";
 import { strategyHref } from "@/lib/squad-hq-model";
 
@@ -39,7 +39,7 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, t
 
   const dna = tacticalDna;
   const wData = dna?.windows[win] ?? dna?.windows["2025_2026"] ?? dna?.windows["2008_2026"];
-  const winLabel = win === "2026" ? "2026" : win === "2025_2026" ? "2025–2026" : "2008–2026";
+  const winLabel = dnaWindowLabel(win);
   const depData = dna?.deployment[win] ?? dna?.deployment["2025_2026"];
   const pships = dna?.counterstrategyByWindow?.[win] ?? dna?.counterstrategy;
 
@@ -88,6 +88,7 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, t
           <span className="text-[11px] font-black uppercase tracking-wide text-white/60">Seasons · <span className="text-white">{scopeLabel(scope)}</span></span>
           <SeasonScopePicker scope={scope} onChange={setScope} />
         </div>
+        {!dnaWindowExact(scope) && <p className="mt-1.5 text-[10px] text-amber-300/80">Batting, Bowling, Fielding and the Brain Map show {winLabel}, the shortest precomputed window covering {scopeLabel(scope)}. Pick a preset for exact seasons.</p>}
         {scope.from !== scope.to && season !== undefined && <p className="mt-1.5 text-[10px] text-white/45">Match-by-match views (Season Review, Captaincy, substitution log, Playbook fixes) show {season}, the last season of the range.</p>}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#1d3456] pt-3">

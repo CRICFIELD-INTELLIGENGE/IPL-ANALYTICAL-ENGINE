@@ -202,6 +202,43 @@ function computeRanked(st: State, q: Requirement): [number, Suitability][] {
     .filter(([sr, s]) => s.score >= 35 && available(st, sr))
     .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || b[1].score - a[1].score || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50);
 }
+/**
+ * League-wide Plan A clash check. Each team's ladder is ranked on its own, so a cheap good fit can be Plan A for
+ * several teams at once although only one can buy him. A player keeps Plan A for at most MAX_PLAN_A claimants (a
+ * two-team bidding war is normal); weaker claims move to their next credible option (fit 50+, within PLAN_A_MARGIN
+ * of him, expected price no more than 1.5x his + ₹50 L so the switch stays affordable) and keep him as Plan B. Claim strength: priority, then fit, then purse per open slot.
+ * If a weaker claim has no such option, he stays its Plan A and the clash remains visible as rivals.
+ */
+export const MAX_PLAN_A = 2, PLAN_A_MARGIN = 12;
+const clashMemo = new WeakMap<State, Map<string, number>>();
+export function resolvedPlanA(st: State): Map<string, number> {
+  const hit = clashMemo.get(st); if (hit) return hit;
+  type Claim = { team: Team; q: Requirement; ladder: [number, Suitability][]; i: number };
+  const claims: Claim[] = [];
+  for (const t of TEAMS) for (const q of ctx().reqs.get(t) ?? []) if (st.teams[t].filled[q.mandateId] == null) {
+    const ladder = rankedFor(st, q).filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
+    if (ladder.length) claims.push({ team: t, q, ladder, i: 0 });
+  }
+  const strength = (c: Claim) => [PRIO_W[c.q.priority], c.ladder[c.i][1].score, st.teams[c.team].purse / Math.max(1, st.teams[c.team].slots)];
+  const stronger = (a: Claim, b: Claim) => { const x = strength(a), y = strength(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; };
+  for (let pass = 0; pass < 50; pass++) {
+    const by = new Map<number, Claim[]>();
+    for (const c of claims) { const sr = c.ladder[c.i][0]; (by.get(sr) ?? by.set(sr, []).get(sr)!).push(c); }
+    let moved = false;
+    for (const list of by.values()) {
+      if (list.length <= MAX_PLAN_A) continue;
+      for (const c of list.sort(stronger).slice(MAX_PLAN_A)) {
+        const cur = c.ladder[c.i][1].score, curP = marketOf(ctx().bySr.get(c.ladder[c.i][0])!).p50;
+        const next = c.ladder.findIndex(([sr, s], k) => k > c.i && s.score >= 50 && s.score >= cur - PLAN_A_MARGIN && marketOf(ctx().bySr.get(sr)!).p50 <= curP * 1.5 + 50);
+        if (next > 0) { c.i = next; moved = true; }
+      }
+    }
+    if (!moved) break;
+  }
+  const out = new Map(claims.map((c) => [c.q.mandateId, c.ladder[c.i][0]]));
+  clashMemo.set(st, out);
+  return out;
+}
 const groupMemo = new Map<string, { group: Group; pathway: string }>();
 export function groupOf(sr: number, q: Requirement, s: Suitability) {
   const c = ctx(), k = `${c.version}|${q.mandateId}|${sr}`;
@@ -232,7 +269,11 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
       return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null,
         acquisitionValueLakh: Math.round(m.p50 * (1 + MANDATE_PULL * (Math.max(0, s.score) / 100) * PRIO_W[q.priority])), rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     };
-    const ladder = ranked.filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
+    const raw = ranked.filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
+    // Plan A after the league-wide clash check; the player it displaced stays on the ladder as Plan B.
+    const a = ts.filled[q.mandateId] == null ? resolvedPlanA(st).get(q.mandateId) : undefined;
+    const ai = a == null ? -1 : raw.findIndex(([sr]) => sr === a);
+    const ladder = ai > 0 ? [raw[ai], ...raw.slice(0, ai), ...raw.slice(ai + 1)] : raw;
     const plans = ladder.slice(0, 5).map(toCandidate);
     // Up to three of each other group, so development picks and structural alternatives stay discoverable.
     const others = GROUP_ORDER.filter((g) => g !== "direct" && g !== "conditional").flatMap((g) => ranked.filter(([sr, s]) => groupOf(sr, q, s).group === g).slice(0, 3).map(toCandidate));

@@ -1,5 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { getSqliteClient } from "@workspace/db";
+import pointsTablesJson from "../../data/points-tables.json";
+import matchStagesJson from "../../../ipl-analytics/src/data/ipl-match-stages.json";
+import { computeSeasonImpact, loadSeasonInputs, type OfficialRow } from "../lib/fielding-season-impact.js";
 
 const router: IRouter = Router();
 
@@ -76,6 +79,8 @@ function seasonFilterClause(windowParam: string | undefined): { sql: string; par
   if (w === "2024_2026") return { sql: "season_id IN ('2024', '2025', '2026')", params: [], label: "2024–2026" };
   // Callers prefix this with a table alias (fe.${sql}), so it must start with a column name.
   if (w === "2008_2026" || w === "all") return { sql: "season_id IS NOT NULL", params: [], label: "2008–2026" };
+  const range = /^(\d{4})_(\d{4})$/.exec(w);
+  if (range) return { sql: "season_id BETWEEN ? AND ?", params: [range[1], range[2]], label: `${range[1]}–${range[2]}` };
   return { sql: "season_id = ?", params: [w], label: w };
 }
 
@@ -208,13 +213,6 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       WHERE fts.season_id = '2026'
       ORDER BY fts.errors_per_100_balls ASC
     `).all().map((r: any) => ({ ...r, teamCode: normalizeDisplayCode(r.rawCode) }));
-
-    // Benchmark if available (e.g. SRH 2026 infographic)
-    const benchmark = db.prepare(`
-      SELECT * FROM fielding_benchmarks
-      WHERE UPPER(team_code) IN (?, ?) AND season_id = '2026'
-      LIMIT 1
-    `).get(displayCode, team.short_name) ?? null;
 
     // Costly fielding incidents
     const costlyIncidents = db.prepare(`
@@ -382,7 +380,6 @@ router.get("/fielding/team/:teamCode", (req: Request, res: Response) => {
       seasonTrend,
       delta2024to2026,
       leagueComparison2026,
-      benchmark,
       costlyIncidents,
       squadFielders,
       dropCounterfactuals,
@@ -749,6 +746,47 @@ router.get("/fielding/pressure", (req: Request, res: Response) => {
   } catch (err) {
     console.error("Fielding pressure error:", err);
     res.status(500).json({ error: "fielding_pressure_error" });
+  }
+});
+
+// -----------------------------------------------------------------------------
+// GET /api/fielding/season-impact?season=2026[&team=SRH]
+// Actual vs fielding-adjusted NRR and position, league stage only. A scenario, not an official table.
+// With team, only that franchise's errors are removed; without, every franchise's are.
+// -----------------------------------------------------------------------------
+const POINTS_TABLES = pointsTablesJson as Record<string, OfficialRow[]>;
+const PLAYOFF_IDS = new Set(Object.keys(matchStagesJson as Record<string, string>));
+
+router.get("/fielding/season-impact", (req: Request, res: Response) => {
+  try {
+    const season = typeof req.query.season === "string" ? req.query.season : "2026";
+    const official = POINTS_TABLES[season];
+    if (!official) {
+      res.status(404).json({ error: "season_not_found", seasons: Object.keys(POINTS_TABLES) });
+      return;
+    }
+    const code = typeof req.query.team === "string" ? req.query.team.trim().toUpperCase() : "";
+    // Codes changed over time (KXIP→PBKS, DD→DC), so resolve the franchise name from the latest table first.
+    const latest = POINTS_TABLES[Object.keys(POINTS_TABLES).sort().at(-1)!];
+    const franchise = latest.find((r) => r.teamCode === code)?.team ?? code;
+    const onlyTeam = code ? official.find((r) => r.team === franchise)?.team : undefined;
+    if (code && !onlyTeam) {
+      res.status(404).json({ error: "team_not_in_season", teamCode: code, season });
+      return;
+    }
+    const cacheKey = `season-impact:${season}:${onlyTeam ?? "all"}`;
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+      res.json(cached);
+      return;
+    }
+    const payload = { ...computeSeasonImpact({ ...loadSeasonInputs(getSqliteClient(), season, official, PLAYOFF_IDS), onlyTeam }), seasons: Object.keys(POINTS_TABLES) };
+    setCached(cacheKey, payload, res);
+    res.json(payload);
+  } catch (err) {
+    console.error("Fielding season impact error:", err);
+    res.status(500).json({ error: "fielding_season_impact_error" });
   }
 });
 

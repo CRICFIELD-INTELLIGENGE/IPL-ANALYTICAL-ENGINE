@@ -3,9 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Info, Shield, Target, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { playerSlug } from "@/lib/aggregates";
+import type { DnaWindow } from "@/lib/franchise-intelligence-api";
 import { panel, Title } from "./hq-shared";
+import { FieldingSeasonImpact } from "./fielding-season-impact";
 
-type FieldingSubTab = "overview" | "catching" | "ground" | "keeping" | "pressure" | "matches";
+type FieldingSubTab = "overview" | "catching" | "ground" | "keeping" | "pressure" | "matches" | "impact";
 
 export interface FieldingTeamResponse {
   team: { teamId: number; code: string; name: string; color: string };
@@ -74,20 +76,6 @@ export interface FieldingTeamResponse {
     boundarySaves: number;
     coveragePct: number;
   }>;
-  benchmark: {
-    team_code: string;
-    season_id: string;
-    source: string;
-    registered_errors: number;
-    errors_per_100_balls: number;
-    direct_extra_runs: number;
-    dropped_catches: number;
-    clear_missed_run_outs: number;
-    ground_misfields: number;
-    throw_relay_errors: number;
-    keeper_handling_errors: number;
-    notes: string;
-  } | null;
   costlyIncidents: Array<{
     eventId: number;
     matchId: string;
@@ -196,7 +184,7 @@ function KpiCard({ label, value, sub, tone = "neutral" }: { label: string; value
   );
 }
 
-export function FieldingIntelligenceSection({ team, win }: { team: string; win: "2026" | "2025_2026" | "2008_2026" }) {
+export function FieldingIntelligenceSection({ team, win }: { team: string; win: DnaWindow }) {
   const [subTab, setSubTab] = useState<FieldingSubTab>("overview");
   const { data, isLoading, error, refetch } = useQuery<FieldingTeamResponse>({
     queryKey: ["fielding-team", team, win],
@@ -216,20 +204,68 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
     retry: false,
   });
 
-  if (isLoading) {
-    return (
-      <section className={panel}>
-        <p className="text-xs text-white/60">Loading {team} Fielding Intelligence warehouse…</p>
-      </section>
-    );
-  }
+  const nav = (
+    <section className={panel} aria-label="Fielding Intelligence sub-pages">
+      <Title
+        right={
+          data ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[10px] font-bold text-white/75">
+              <Shield className="h-3 w-3 text-[var(--team-accent)]" />
+              {data.team.name} · {data.windowLabel} · {data.summary.coveragePct.toFixed(1)}% commentary coverage
+            </span>
+          ) : null
+        }
+      >
+        Fielding Intelligence
+      </Title>
 
-  if (error || !data) {
+      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Fielding Intelligence views">
+        {(
+          [
+            ["overview", "Overview"],
+            ["catching", "Catching"],
+            ["ground", "Ground Fielding"],
+            ["keeping", "Wicketkeeping"],
+            ["pressure", "Pressure"],
+            ["matches", "Match Review"],
+            ["impact", "Season Impact"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={subTab === id}
+            onClick={() => setSubTab(id)}
+            className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+              subTab === id
+                ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white"
+                : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+
+  // Season Impact has its own data source (API with a static fallback), so it works even if the team warehouse call fails.
+  if (subTab === "impact") return <div className="space-y-4">{nav}<FieldingSeasonImpact team={team} /></div>;
+
+  if (isLoading || error || !data) {
     return (
-      <section className={panel}>
-        <p className="text-xs text-rose-300">Unable to load Fielding Intelligence for {team}.</p>
-        <button type="button" className="mt-2 text-xs font-bold text-sky-300 underline" onClick={() => void refetch()}>Retry</button>
-      </section>
+      <div className="space-y-4">
+        {nav}
+        <section className={panel}>
+          {isLoading
+            ? <p className="text-xs text-white/60">Loading {team} Fielding Intelligence warehouse…</p>
+            : <>
+                <p className="text-xs text-rose-300">Unable to load Fielding Intelligence for {team}. Season Impact may still be available.</p>
+                <button type="button" className="mt-2 text-xs font-bold text-sky-300 underline" onClick={() => void refetch()}>Retry</button>
+              </>}
+        </section>
+      </div>
     );
   }
 
@@ -240,47 +276,7 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
 
   return (
     <div className="space-y-4">
-      {/* Sub-navigation */}
-      <section className={panel} aria-label="Fielding Intelligence sub-pages">
-        <Title
-          right={
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-2.5 py-1 text-[10px] font-bold text-white/75">
-              <Shield className="h-3 w-3 text-[var(--team-accent)]" />
-              {data.team.name} · {data.windowLabel} · {s.coveragePct.toFixed(1)}% commentary coverage
-            </span>
-          }
-        >
-          Fielding Intelligence
-        </Title>
-
-        <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Fielding Intelligence views">
-          {(
-            [
-              ["overview", "Overview"],
-              ["catching", "Catching"],
-              ["ground", "Ground Fielding"],
-              ["keeping", "Wicketkeeping"],
-              ["pressure", "Pressure"],
-              ["matches", "Match Review"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={subTab === id}
-              onClick={() => setSubTab(id)}
-              className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
-                subTab === id
-                  ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white"
-                  : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
+      {nav}
 
       {/* 1. OVERVIEW */}
       {subTab === "overview" && (
@@ -390,13 +386,8 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--team-accent)]" />
               <div className="space-y-1">
                 <p>
-                  <strong className="text-white">Methodology & Coverage Note:</strong> Warehouse counts combine P0 verified Cricsheet dismissals with P1 contextual NLP extraction from ball-by-ball commentary ({s.coveragePct.toFixed(1)}% coverage). Unknown direct run costs are stored as <code className="text-white/90">NULL</code> rather than zero.
+                  <strong className="text-white">Methodology & Coverage Note:</strong> Completed catches, run-outs and stumpings come from Cricsheet dismissals. Drops, misfields and other errors are found by keyword matching on ball-by-ball commentary ({s.coveragePct.toFixed(1)}% coverage), not video review, so some are misread and unmentioned errors are missed. Unknown direct run costs are stored as <code className="text-white/90">NULL</code> rather than zero.
                 </p>
-                {data.benchmark && (
-                  <p className="text-amber-200/85">
-                    <strong>External Reference ({data.benchmark.source}):</strong> {data.benchmark.registered_errors} registered errors · {data.benchmark.errors_per_100_balls} / 100 balls · {data.benchmark.direct_extra_runs} direct extra runs · {data.benchmark.dropped_catches} drops · {data.benchmark.ground_misfields} misfields. ({data.benchmark.notes})
-                  </p>
-                )}
               </div>
             </div>
           </section>
@@ -628,11 +619,11 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
       {/* 5. PRESSURE & COST OF DROPPED CATCHES */}
       {subTab === "pressure" && (
         <section className={panel}>
-          <Title right={<span className="text-[11px] text-white/55">Counterfactual win-probability & run impact</span>}>
+          <Title right={<span className="text-[11px] text-white/55">Approximate model · not calibrated</span>}>
             Pressure Fielding & Cost of Dropped Catches — {data.team.code}
           </Title>
           <p className="mt-2 text-[11px] text-white/60">
-            Counterfactual estimates compare batting win probability after the drop against the counterfactual caught state, without attributing 100% of subsequent batter runs solely to the drop.
+            Model estimates. Win probabilities come from a hand-set formula on runs, overs and required rate that has not been fitted or checked against match results; treat the swing as a rough guide only. The cost column weights it by the league's observed catch rate for the season, not by how hard this chance was (no tracking data). Subsequent runs are the reprieved batter's own later runs. For an NRR view with each effect kept separate, see Season Impact.
           </p>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-xs">
