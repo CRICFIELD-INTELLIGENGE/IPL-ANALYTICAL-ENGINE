@@ -127,7 +127,7 @@ test("playing specialism follows a clear T20 record, otherwise the official cate
   assert.deepEqual(changed, ["Ajay Mandal", "Deepak Hooda", "Jason Smith", "M Hemanth Reddy", "Nehal Wadhera", "Sanvir Singh"]);
 });
 
-test("strategy caps the priority budget and alternatives never list unavailable players", async () => {
+test("the budget policy caps the priority budget, strategies split it, and alternatives never list unavailable players", async () => {
   const { alternatives, CLASSES } = await import("../src/services/auction-plan/alternatives");
   const st = buildState();
   for (const t of TEAMS) {
@@ -136,7 +136,7 @@ test("strategy caps the priority budget and alternatives never list unavailable 
       assert.ok(x.allocatedLakh <= x.primaryCapLakh || x.primaryCapLakh === x.spendableLakh, `${t} allocation within cap`);
       assert.equal(x.alternativesReserveLakh, Math.max(0, x.spendableLakh - x.allocatedLakh));
     }
-    assert.ok(v.primaryCapLakh <= b.primaryCapLakh && b.primaryCapLakh <= p.primaryCapLakh, `${t} caps follow strategy`);
+    assert.ok(v.primaryCapLakh === b.primaryCapLakh && b.primaryCapLakh === p.primaryCapLakh, `${t} one policy cap whatever the strategy`);
     assert.ok(v.allocatedLakh <= p.allocatedLakh, `${t} value-first never allocates more than premium-first`);
     const a = alternatives(t, st);
     for (const r of a.roles) {
@@ -233,5 +233,32 @@ test("functional roles keep bowling-first players out of direct batting-all-roun
       assert.ok(!f || !["Bowling-first all-rounder", "Bowler with secondary batting", "Specialist bowler"].includes(f.type) || playingSpecialism(by.get(c.srNo)!) !== "ALL-ROUNDER",
         `${t} ${md.req.role}: ${c.name} (${f?.type}) must be a structural alternative, not Plan ${md.plans.indexOf(c) + 1}`);
     }
+  }
+});
+
+test("Priority–Flexibility policies: feasibility, a recommendation for every franchise, one shared purse", async () => {
+  const { recommendPolicy, evaluate } = await import("../src/services/auction-plan/policy");
+  // Essentials that do not fit 70:30 make it infeasible; the recommendation never picks an infeasible policy.
+  const tight = { purseLakh: 1000, squad: 20, minBidLakh: 30, mandates: [{ id: "a", priority: "P0" as const, floorLakh: 850, wantLakh: 900 }] };
+  assert.equal(evaluate(tight, 0.7, "70:30").feasible, false);
+  assert.equal(evaluate(tight, 0.9, "90:10").feasible, true);
+  assert.equal(recommendPolicy(tight).recommended.key, "90:10");
+  // Protected reserve: slots below 18 not covered by mandates, at the minimum bid.
+  assert.equal(recommendPolicy({ purseLakh: 1000, squad: 14, minBidLakh: 30, mandates: [{ id: "a", priority: "P1", floorLakh: 30, wantLakh: 100 }] }).protectedLakh, 90);
+  // Nothing fits: no feasible policy is claimed.
+  assert.equal(recommendPolicy({ purseLakh: 100, squad: 24, minBidLakh: 30, mandates: [{ id: "a", priority: "P0", floorLakh: 200, wantLakh: 300 }] }).recommended.feasible, false);
+  const st = buildState();
+  for (const t of TEAMS) {
+    const plan = teamPlan(t, st);
+    assert.ok(plan.budgetPolicy.recommended.feasible, `${t} has a feasible recommended policy`);
+    assert.equal(plan.purse.capShare, plan.budgetPolicy.selected.share);
+    // Set budgets: every open mandate is committed once, in its Plan A set; running total never exceeds the cap twice over.
+    const committed = plan.setBudgets.flatMap((s) => s.primary.map((x) => x.mandateId));
+    assert.equal(new Set(committed).size, committed.length, `${t} no mandate budget counted twice`);
+    const last = plan.setBudgets.at(-1);
+    if (last) assert.equal(last.committedLakh, plan.setBudgets.reduce((a, s) => a + s.primary.reduce((b, x) => b + x.budgetLakh, 0), 0));
+    const pol = teamPlan(t, st, "balanced", { key: "90:10" });
+    assert.equal(pol.budgetPolicy.selected.key, "90:10");
+    for (const m of plan.mandates) for (const c of m.plans) if (c.maxBidLakh != null) assert.ok(c.maxBidLakh <= Math.max(c.acquisitionValueLakh, c.market.p50), `${t} ${c.name}: max bid above his value to the team`);
   }
 });

@@ -3,12 +3,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
+import { formOf, getRegistry, needGroups, modelValuation, registryPath, type RegistryPlayer } from "../auction-2027/registry";
 import { officialRoom } from "../retention/official";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import { functionalRole, parseMandate, suitability, PRIO_W, type Mandate } from "../auction-plan/requirement";
 import { DEFAULT_CONFIG, TEAMS, rng, runOnce, type Config, type Lot, type Observed, type RunResult, type TeamCode, type TeamStart } from "./engine";
-import { calibrate, editorialFor, purseCap, type Widen } from "./market";
+import { calibrate, canonicalPrice, editorialFor, purseCap, RECORD_HAMMER_LAKH, type ValuePrior, type Widen } from "./market";
+import { recommendPolicy, type PolicyResult } from "../auction-plan/policy";
 
 const MEGA = new Set([2014, 2018, 2022, 2025]);
 const TEAM_ALIASES: Record<string, TeamCode> = {
@@ -99,7 +100,7 @@ function editorialPrior(p: RegistryPlayer) {
   if (!e || e.expectedLowLakh == null || e.expectedHighLakh == null) return null;
   const lo = Math.max(p.reservePriceLakh, e.expectedLowLakh), hi = Math.max(lo + 1, e.expectedHighLakh);
   // The quoted range is read as an 80% band (±1.28σ), widened to at least the history prior's 0.3.
-  return { median: Math.sqrt(lo * hi), sigma: Math.max(0.3, Math.log(hi / lo) / 2.56), source: "editorial" as const };
+  return { median: Math.sqrt(lo * hi), sigma: Math.max(0.3, Math.log(hi / lo) / 2.56), source: "editorial" as const, low: lo, high: hi };
 }
 
 /** The 2026 replay's per-tail range-widening factors (written by writeReplay, which the build script runs first). */
@@ -127,6 +128,14 @@ export function demandGroups(p: RegistryPlayer): string[] {
   return g;
 }
 
+/**
+ * A proven T20 player with no record in the last 12 months (e.g. an international who stopped playing T20) has no
+ * phase record, so his mandate suitability falls to the profile score, under the fit line, and no franchise agent would
+ * ever hold a slot for him. Missing recent data must not count against him: he enters the demand set on the fit line
+ * (score 50), the same place an unproven record is held. 50+ career T20s keeps unproven players out.
+ */
+export const provenInactive = (p: RegistryPlayer) => (formOf(p)?.totalMatches ?? 0) >= 50 && (p.coverage.daysSinceLastMatch ?? 0) > 365;
+
 // ---- Inputs -------------------------------------------------------------------------------------
 export function buildInputs() {
   const reg = getRegistry();
@@ -139,23 +148,55 @@ export function buildInputs() {
     const mv = modelValuation(p);
     const logs = cellLogs(cells, p.reservePriceLakh, p.cappedStatus === "Capped", p.overseas);
     const prior = mv && mv.marketLakh > 0
-      ? { median: Math.max(p.reservePriceLakh, mv.marketLakh), sigma: Math.max(0.25, Math.log(Math.max(mv.highLakh, mv.marketLakh + 1) / Math.max(1, mv.lowLakh)) / 2.56), source: "model" as const }
-      : editorialPrior(p) ?? { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const };
+      ? { median: Math.max(p.reservePriceLakh, mv.marketLakh), sigma: Math.max(0.25, Math.log(Math.max(mv.highLakh, mv.marketLakh + 1) / Math.max(1, mv.lowLakh)) / 2.56), source: "model" as const, low: mv.lowLakh, high: mv.highLakh }
+      : editorialPrior(p) ?? { median: p.reservePriceLakh * Math.exp(q(logs, 0.5)), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56), source: "history" as const, low: p.reservePriceLakh * Math.exp(q(logs, 0.1)), high: p.reservePriceLakh * Math.exp(q(logs, 0.9)) };
     const fit: Lot["fit"] = {};
     for (const f of p.fit?.teams ?? []) if ((TEAMS as readonly string[]).includes(f.team)) fit[f.team as TeamCode] = { rpm: f.runsPerMatch, enters: f.entersBestSide };
     const mandate: NonNullable<Lot["mandate"]> = {};
-    for (const q of reqs) { const s = suitability(p, q); if (s && s.score >= 50) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((s.score / 100) * PRIO_W[q.priority]).toFixed(3) }); }
-    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: demandGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source } as Lot & { _source: "model" | "history" | "editorial" };
+    const inactive = provenInactive(p);
+    for (const q of reqs) {
+      const s = suitability(p, q);
+      const score = s && s.score >= 50 ? s.score : s && s.evidence === "profile" && inactive ? 50 : null;
+      if (score != null) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((score / 100) * PRIO_W[q.priority]).toFixed(3) });
+    }
+    const vp: ValuePrior = { source: prior.source, median: prior.median, low: prior.low, high: prior.high };
+    return { id: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserve: p.reservePriceLakh, groups: demandGroups(p), prior: { median: Math.round(prior.median), sigma: +prior.sigma.toFixed(3) }, fit, mandate, _source: prior.source, _vp: vp } as Lot & { _source: "model" | "history" | "editorial"; _vp: ValuePrior };
   });
   const rooms = TEAMS.map((t) => ({ t, r: officialRoom(2027, t as never) as unknown as { summary: { retained: number; overseas: number }; purse: { valueLakh: number | null; status: string }; needs: { role: string; remaining: number; departures: number }[] } }));
   // Target depth per role = the league median of last season's count (retained + departed) in that role.
   const roles = [...new Set(rooms.flatMap(({ r }) => r.needs.map((n) => n.role)))];
   const target = Object.fromEntries(roles.map((g) => [g, Math.round(q(rooms.map(({ r }) => { const n = r.needs.find((x) => x.role === g); return n ? n.remaining + n.departures : 0; }), 0.5))]));
+  const policies = {} as Record<TeamCode, PolicyResult>;
   const teams: TeamStart[] = rooms.map(({ t, r }) => {
     if (r.purse.valueLakh == null) throw new Error(`${t} purse not verified`);
-    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])), mandates: reqs.filter((q) => q.team === t).map((q) => q.mandateId) };
+    const mine = reqs.filter((q) => q.team === t);
+    policies[t] = teamPolicy(t, r.purse.valueLakh, r.summary.retained, mine, lots);
+    const pol = policies[t].recommended;
+    return { team: t, purse: r.purse.valueLakh, squad: r.summary.retained, overseas: r.summary.overseas, need: Object.fromEntries(roles.map((g) => [g, Math.max(0, target[g] - (r.needs.find((x) => x.role === g)?.remaining ?? 0))])), mandates: mine.map((q) => q.mandateId),
+      ...(pol.feasible ? { priorityLakh: pol.priorityLakh, flexLakh: r.purse.valueLakh - pol.priorityLakh } : {}) };
   });
-  return { reg, rows, lots, teams, target, roles };
+  return { reg, rows, lots, teams, target, roles, policies };
+}
+
+/**
+ * A franchise's Priority–Flexibility policy from value priors (the same rule Squad HQ applies to market prices):
+ * floor = cheapest credible candidate's low-end price, want = the best fit's price if sold.
+ */
+export function teamPolicy(team: TeamCode, purse: number, squad: number, mandates: { mandateId: string; priority: string }[], lots: Lot[]) {
+  const z = 1.2816;
+  return recommendPolicy({
+    purseLakh: purse, squad, minBidLakh: DEFAULT_CONFIG.minBid,
+    mandates: mandates.map((q) => {
+      const c = lots.filter((l) => (l.mandate?.[team] ?? []).some((x) => x.id === q.mandateId));
+      const w = (l: Lot) => l.mandate![team]!.find((x) => x.id === q.mandateId)!.w;
+      const best = [...c].sort((a, b) => w(b) - w(a))[0];
+      return {
+        id: q.mandateId, priority: q.priority as "P0" | "P1" | "P2",
+        floorLakh: c.length ? Math.min(...c.map((l) => Math.max(l.reserve, Math.round(l.prior.median * Math.exp(-z * l.prior.sigma))))) : 0,
+        wantLakh: best ? Math.max(best.reserve, best.prior.median) : 0,
+      };
+    }),
+  });
 }
 
 export function readObserved(): Observed[] {
@@ -255,7 +296,7 @@ export function simulate(lots: Lot[], teams: TeamStart[], cfg: Config, observed:
 }
 
 export function buildNexus(opts: { runs?: number; seed?: number } = {}) {
-  const { reg, rows, lots, teams, target, roles } = buildInputs();
+  const { reg, rows, lots, teams, target, roles, policies } = buildInputs();
   const observed = readObserved();
   const cfg: Config = { ...DEFAULT_CONFIG, runs: opts.runs ?? 10000, seed: opts.seed ?? 2027 };
   const sim = simulate(lots, teams, cfg, observed);
@@ -275,10 +316,17 @@ export function buildNexus(opts: { runs?: number; seed?: number } = {}) {
     config: cfg, rules: { minSquad: cfg.minSquad, maxSquad: cfg.maxSquad, maxOverseas: cfg.maxOverseas, increments: "5L to ₹1 Cr, 10L to ₹2 Cr, 20L to ₹5 Cr, 25L above" },
     market: { candidates: lots.length, sets: sets.length, slots: teams.reduce((a, t) => a + (cfg.maxSquad - t.squad), 0), overseasSlots: teams.reduce((a, t) => a + (cfg.maxOverseas - t.overseas), 0), purseLakh: teams.reduce((a, t) => a + t.purse, 0), ...sim.market },
     roleTargets: target, roles,
-    teams: TEAMS.map((t) => { const s = teams.find((x) => x.team === t)!; return { team: t, purseLakh: s.purse, squad: s.squad, overseas: s.overseas, slots: cfg.maxSquad - s.squad, overseasSlots: cfg.maxOverseas - s.overseas, need: s.need, dna: dna[t], sim: sim.teams[t] }; }),
+    teams: TEAMS.map((t) => { const s = teams.find((x) => x.team === t)!; return { team: t, purseLakh: s.purse, squad: s.squad, overseas: s.overseas, slots: cfg.maxSquad - s.squad, overseasSlots: cfg.maxOverseas - s.overseas, need: s.need, dna: dna[t], sim: sim.teams[t], policy: policies[t] }; }),
     // One calibrated range for every page (services/auction-nexus/market.ts); the raw simulated range is kept beside it.
-    calibration: { widen, capLakh: cap, note: "price = simulated 80% range, each side stretched by its 2026 replay factor, and capped at the biggest spendable purse; priceRaw = the simulation itself" },
-    players: sim.players.map((p) => { const l = lots.find((x) => x.id === p.id)! as Lot & { _source: string }; const rp = reg.players.find((x) => x.listSrNo === p.id)!; return { ...p, price: p.price && p.price.p50 != null ? calibrate(p.price.p50, p.price.p10, p.price.p90, l.reserve, widen, cap) : p.price, priceRaw: p.price, name: l.name, set: l.set, setNo: l.setNo, reserve: l.reserve, overseas: l.overseas, country: rp.country, role: rp.specialism, capped: rp.cappedStatus, age: rp.age, groups: l.groups, valueSource: l._source, fit: l.fit }; }),
+    calibration: { widen, capLakh: cap, note: "price = canonical price if sold (market.ts canonicalPrice): the value prior and its 80% band for model/editorial players, else the simulated 80% range stretched by its 2026 replay factor and capped at the biggest spendable purse; priceSim = that simulated range; priceRaw = the simulation itself; upsideLakh = aggressive upside (simulated 90th percentile or the editorial upper figure)" },
+    players: sim.players.map((p) => {
+      const l = lots.find((x) => x.id === p.id)! as Lot & { _source: string; _vp: ValuePrior }; const rp = reg.players.find((x) => x.listSrNo === p.id)!;
+      const priceSim = p.price && p.price.p50 != null ? calibrate(p.price.p50, p.price.p10, p.price.p90, l.reserve, widen, cap) : null;
+      const canon = canonicalPrice(l._vp, priceSim, l.reserve);
+      const ed = editorialFor(l.name);
+      const upsideLakh = Math.min(cap, RECORD_HAMMER_LAKH, Math.max(canon.p90, p.price?.p90 ?? 0, ed?.upperLakh ?? 0));
+      return { ...p, price: canon.basis === "reserve" ? null : { p10: canon.p10, p50: canon.p50, p90: canon.p90 }, basis: canon.basis, upsideLakh, priceSim, priceRaw: p.price, valuePrior: l._vp, name: l.name, set: l.set, setNo: l.setNo, reserve: l.reserve, overseas: l.overseas, country: rp.country, role: rp.specialism, capped: rp.cappedStatus, age: rp.age, groups: l.groups, valueSource: l._source, fit: l.fit };
+    }),
     sets, scenarios: sim.scenarios, runs: sim.runs, backtest: bt,
   };
   return out;

@@ -1,3 +1,4 @@
+import { valuationFor } from "../services/auction-2027/valuation";
 import { readLedger } from "../services/retention/ledger";
 import { buildOfficialRoom, officialRelease } from "../services/retention/official";
 import franchiseIntelligenceJson from "../../data/retention/franchise-intelligence-2027.json";
@@ -221,12 +222,12 @@ router.get("/auction-2027/registry/:listSrNo", (req, res) => {
   const n = Number(req.params.listSrNo);
   const d = Number.isInteger(n) ? dossier(n) : null;
   if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  res.set("cache-control", "public, max-age=60").json({ ...d, auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
+  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
 });
 
 // ── Scout Lab 3.0 (recruitment intelligence over the same registry) ──
 //   GET /api/auction-2027/scout/overview?team=      counts, franchise gaps, scarcity, set roadmap, method
-//   GET /api/auction-2027/scout/candidates?team=&…  registry filters + identityClass, feasible, minFfi; sort list|ffi|form|pressure|value|reserve|model|recent
+//   GET /api/auction-2027/scout/candidates?team=&…  registry filters + identityClass, feasible, minFfi; sort list|ffi|form|pressure|value|reserve|model|recent|ability|price|upside
 //   GET /api/auction-2027/scout/player/:n?team=     dossier: FFI for all 10 teams, feasibility, verdict, value, alternatives
 //   GET /api/auction-2027/scout/strategy?team=      Plan A/B/C per departed role group
 //   GET /api/auction-2027/scout/heatmap             FFI for all 282 × 10 pairs
@@ -234,7 +235,7 @@ router.get("/auction-2027/registry/:listSrNo", (req, res) => {
 const teamParam = z.object({ team: z.enum(scoutLab.TEAMS).default("CSK") });
 const scoutQuery = registryQuery.omit({ sort: true }).extend({
   team: z.enum(scoutLab.TEAMS).default("CSK"),
-  sort: z.enum(["list", "ffi", "form", "pressure", "value", "reserve", "model", "recent"]).optional(),
+  sort: z.enum(["list", "ffi", "form", "pressure", "value", "reserve", "model", "recent", "ability", "price", "upside"]).optional(),
   identityClass: z.enum(["verified", "high_confidence", "ambiguous", "unmatched"]).optional(),
   feasible: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
   minFfi: z.coerce.number().int().min(0).max(100).optional(),

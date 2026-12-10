@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { Link } from "wouter";
 import { Search } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
-import { cr, type AltClass, type AltPick, type AltRole, type Gates, type TeamBody } from "@/lib/auction-plan-api";
+import { cr, type AltClass, type BudgetPolicy, type SetBudget, type AltPick, type AltRole, type Gates, type TeamBody } from "@/lib/auction-plan-api";
 import { panel, Title } from "./hq-shared";
 
 // Squad HQ › Auction Strategy: 01 Recruitment Priorities, 02 Budget Planning and 04 Alternative Opportunities.
@@ -104,9 +104,10 @@ export function BudgetView({ data }: { data: TeamBody }) {
     <section className={panel} aria-label="Budget planning">
       <Title>02 · Budget Planning · {plan.strategy.replace("-", " ")}</Title>
       <p className="mt-1 text-xs text-white/60">
-        This strategy may commit up to <b className="text-white">{Math.round(p.capShare * 100)}%</b> of the spendable purse ({cr(p.primaryCapLakh)}) to the curated priorities.
-        The rest stays free for alternative and opportunistic buys. Change the strategy above and every figure here moves.
+        Budget split <b className="text-white">{plan.budgetPolicy?.selected.key ?? `${Math.round(p.capShare * 100)}%`}</b>: up to {cr(p.primaryCapLakh)} goes to the curated priorities.
+        The rest stays free for alternative and opportunistic buys. Strategy changes how that money is shared between roles, not how much goes to them.
       </p>
+      {plan.budgetPolicy && <PolicyPanel bp={plan.budgetPolicy} />}
       <div className="mt-3 flex h-4 w-full overflow-hidden rounded-md border border-white/10 bg-black/30" role="img"
         aria-label={`Purse ${cr(p.totalLakh)}: priorities ${cr(p.allocatedLakh)}, alternatives ${cr(p.alternativesReserveLakh)}, squad fill ${cr(p.reservedForSquadFillLakh)}`}>
         <div style={{ width: seg(p.allocatedLakh) }} className="bg-[var(--team-accent)]" />
@@ -145,8 +146,75 @@ export function BudgetView({ data }: { data: TeamBody }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[10px] text-white/45">Walk-away prices never exceed the priority cap minus the cheapest credible price of the other open roles. Prices come from the Auction Nexus forecast.</p>
+      <p className="mt-2 text-[10px] text-white/45">Walk-away prices never exceed the priority cap minus the cheapest credible price of the other open roles. Prices are the canonical price-if-sold (model value where it exists, otherwise the Auction Nexus simulation).</p>
+      {plan.setBudgets && plan.setBudgets.length > 0 && <SetBudgetTable sets={plan.setBudgets} />}
     </section>
+  );
+}
+
+/** Overview + side-by-side comparison of the 90:10 / 80:20 / 70:30 splits for this franchise. */
+function PolicyPanel({ bp }: { bp: BudgetPolicy }) {
+  return (
+    <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3" aria-label="Budget strategy">
+      <div className="text-[11px] font-bold uppercase tracking-wider text-white/55">Budget strategy</div>
+      <p className="mt-1 text-xs text-white/75">
+        Recommended: <b className="text-emerald-300">{bp.recommended.key}</b>. {bp.reason}
+      </p>
+      <div className="mt-2 grid gap-1.5 text-[11px] sm:grid-cols-4">
+        {([
+          ["Protected squad reserve", cr(bp.protectedLakh), `${bp.protectedSlots} slot${bp.protectedSlots === 1 ? "" : "s"} at base price to reach 18`],
+          ["Spendable", cr(bp.spendableLakh), "Purse minus the protected reserve"],
+          ["Essential roles (P0)", cr(bp.essentialLakh), "Cheapest credible price, must fit in priority"],
+          ["Wanted Plan A (P0 + P1)", cr(bp.wantedLakh), "Expected price if sold"],
+        ] as const).map(([k, v, d]) => (
+          <div key={k} className="rounded-md border border-white/10 bg-black/25 px-2.5 py-1.5"><div className="text-white/55">{k}</div><b className="font-mono text-sm text-white">{v}</b><div className="text-[10px] text-white/40">{d}</div></div>
+        ))}
+      </div>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
+            <tr><th className="px-2 py-1.5">Split</th><th className="px-2 py-1.5">Priority</th><th className="px-2 py-1.5">Flexibility</th><th className="px-2 py-1.5">Feasible</th><th className="px-2 py-1.5">Covers Plan A</th><th className="px-2 py-1.5">Note</th></tr>
+          </thead>
+          <tbody className="divide-y divide-white/5">
+            {bp.policies.map((x) => (
+              <tr key={x.key} className={x.key === bp.selected.key ? "bg-white/[0.04]" : ""}>
+                <td className="px-2 py-1.5 font-bold text-white">{x.key}{x.key === bp.recommended.key && <span className="ml-1 text-[10px] text-emerald-300">recommended</span>}</td>
+                <td className="px-2 py-1.5 font-mono text-white/80">{cr(x.priorityLakh)}</td>
+                <td className="px-2 py-1.5 font-mono text-white/80">{cr(x.flexibilityLakh)}</td>
+                <td className={`px-2 py-1.5 font-bold ${x.feasible ? "text-emerald-300" : "text-red-300"}`}>{x.feasible ? "Yes" : "No"}</td>
+                <td className="px-2 py-1.5 text-white/70">{x.coversWanted ? "Yes" : `Short ${cr(x.shortfallLakh)}`}</td>
+                <td className="px-2 py-1.5 text-[11px] text-white/60">{x.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** Set-by-set money inside the one priority budget: Plan A commits once; Plan B/C are conditional and add nothing. */
+function SetBudgetTable({ sets }: { sets: SetBudget[] }) {
+  return (
+    <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20" aria-label="Set-wise budget">
+      <table className="w-full text-left text-xs">
+        <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
+          <tr><th className="px-3 py-2">Set</th><th className="px-3 py-2">Commit (Plan A)</th><th className="px-3 py-2">Only if Plan A missed</th><th className="px-3 py-2">Committed</th><th className="px-3 py-2">Priority left after</th></tr>
+        </thead>
+        <tbody className="divide-y divide-white/5">
+          {sets.map((s) => (
+            <tr key={s.setNo}>
+              <td className="px-3 py-2 font-mono text-white/80">{s.code}</td>
+              <td className="px-3 py-2 text-white/80">{s.primary.map((x) => `${x.target} (${x.role}, ${cr(x.budgetLakh)})`).join("; ") || "—"}</td>
+              <td className="px-3 py-2 text-white/55">{s.conditional.map((x) => `${x.target} — Plan ${x.plan} for ${x.role}, ${cr(x.budgetLakh)}`).join("; ") || "—"}</td>
+              <td className="px-3 py-2 font-mono text-emerald-300">{cr(s.committedLakh)}</td>
+              <td className="px-3 py-2 font-mono text-white/70">{cr(s.priorityLeftLakh)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="px-3 py-1.5 text-[10px] text-white/45">One purse: conditional rows reuse the money of the Plan A they replace, so totals are never counted twice.</p>
+    </div>
   );
 }
 

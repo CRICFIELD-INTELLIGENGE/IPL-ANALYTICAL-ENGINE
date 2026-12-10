@@ -11,6 +11,7 @@ import {
 } from "./engine";
 import { ctx as planCtx, buildState, teamPlan, PRIO_W } from "../auction-plan/plan";
 import { marketFor } from "../auction-nexus/market";
+import { valuationFor } from "../auction-2027/valuation";
 
 type Lots = Map<number, { status: string; team: string | null; priceLakhs: number | null; sourceUrl: string; conflict?: string }>;
 interface Ctx {
@@ -122,10 +123,11 @@ function row(c: Ctx, p: RegistryPlayer, team: Team, lots: Lots) {
     windows: { last5: pick("last5"), last10: pick("last10"), last20: pick("last20"), days180: pick("days180"), career: pick("career") },
     price: { reserveLakh: p.reservePriceLakh, marketLakh: pr.basis === "market" ? pr.lakh : null, lastPaid: sp?.history.at(-1) ?? null, basis: pr.basis },
     valuePerCr: f.score != null ? Math.round((f.score / (pr.lakh / 100)) * 10) / 10 : null,
+    valuation: (() => { const v = valuationFor(p); return { ability: v.cricketingValue.index, form: v.form.index, priceLakh: v.priceIfSold.p50, low: v.priceIfSold.p10, high: v.priceIfSold.p90, basis: v.priceIfSold.basis, upsideLakh: v.upsideLakh, sold: v.soldProbability.value, profile: v.profile, availability: v.availability.status, reliability: v.evidence.reliability, why: v.explanation[0] }; })(),
   };
 }
 
-export type ScoutSort = "list" | "ffi" | "form" | "pressure" | "value" | "reserve" | "model" | "recent";
+export type ScoutSort = "list" | "ffi" | "form" | "pressure" | "value" | "reserve" | "model" | "recent" | "ability" | "price" | "upside";
 export function candidates(team: Team, query: Omit<RegistryQuery, "sort"> & { sort?: string; identityClass?: IdentityClass; feasible?: boolean; minFfi?: number }, lots: Lots) {
   const c = scoutCtx(); if (!c) return null;
   const { sort, page = 1, pageSize = 50, ...filters } = query;
@@ -138,6 +140,8 @@ export function candidates(team: Team, query: Omit<RegistryQuery, "sort"> & { so
   const val = (p: RegistryPlayer) => { const f = c.ffi.get(p.listSrNo)![team].score; return f == null ? -1 : f / c.price.get(p.listSrNo)!.lakh; };
   const by: Record<string, (p: RegistryPlayer) => number> = {
     ffi: (p) => -ffiOf(p), form: (p) => -(sc(p).form?.score ?? -1), pressure: (p) => -(sc(p).pressure?.score ?? -1), value: (p) => -val(p),
+    // Ability = 36-month cricketing value index; price = canonical price if sold; upside = bidding-war upside (valuation.ts).
+    ability: (p) => -(valuationFor(p).cricketingValue.index ?? -1), price: (p) => -marketFor(p).p50, upside: (p) => -marketFor(p).upsideLakh,
     reserve: (p) => -p.reservePriceLakh, model: (p) => -(c.price.get(p.listSrNo)!.basis === "market" ? c.price.get(p.listSrNo)!.lakh : -1), recent: (p) => p.coverage.daysSinceLastMatch ?? 1e9, list: () => 0,
   };
   const k = by[sort ?? "list"] ?? by.list;
@@ -164,7 +168,7 @@ export function playerDossier(srNo: number, team: Team, lots: Lots) {
     value: {
       reserveLakh: p.reservePriceLakh, model: mv ? { lakh: mv.marketLakh, low: mv.lowLakh, high: mv.highLakh, factors: mv.factors, label: mv.label } : null,
       noModelReason: mv ? null : "No validated price model for this player: the auction model only covers players with an IPL record in the intelligence snapshot.",
-      history: sp?.history ?? [], validation: validation(),
+      history: sp?.history ?? [], validation: validation(), pricing: valuationFor(p),
     },
     alternatives,
   };

@@ -33,6 +33,8 @@ export interface ScoutRow extends RegistryRow {
   windows: Record<"last5" | "last10" | "last20" | "days180" | "career", Win>;
   price: { reserveLakh: number; marketLakh: number | null; lastPaid: { season: number; team: string; paidLakh: number } | null; basis: "market" | "reserve" };
   valuePerCr: number | null;
+  /** Canonical valuation (api-server auction-2027/valuation.ts): the same price every page shows. sold is not validated. */
+  valuation?: { ability: number | null; form: number | null; priceLakh: number; low: number; high: number; basis: "model" | "editorial" | "simulation" | "reserve"; upsideLakh: number; sold: number; profile: string; availability: string; reliability: string; why: string };
 }
 export interface CandidatePage { version: string; team: Team; total: number; page: number; pageSize: number; pages: number; rows: ScoutRow[] }
 export interface FfiDetail { score: number | null; status: FfiStatus; coverage: string; components: { key: string; weight: number; score: number | null; detail: string; source: string }[] }

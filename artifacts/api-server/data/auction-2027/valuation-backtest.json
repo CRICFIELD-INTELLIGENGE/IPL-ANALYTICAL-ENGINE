@@ -1,0 +1,332 @@
+{
+ "gate": {
+  "maeLower": true,
+  "medianNoWorse": true,
+  "coverage": [
+   0.75,
+   0.88
+  ],
+  "passed": false
+ },
+ "merges": [
+  {
+   "from": "sq:prasidh-krishna|india",
+   "to": "cs:85e0cf10"
+  },
+  {
+   "from": "sq:sai-kishore|india",
+   "to": "cs:c7a995d3"
+  },
+  {
+   "from": "sq:shahrukh-khan|india",
+   "to": "cs:7dcb9bc9"
+  }
+ ],
+ "old": {
+  "model": "old: published blend",
+  "holdout": {
+   "n": 328,
+   "maeCr": 2.154,
+   "medianAeCr": 0.605,
+   "typicalMultiple": 1.85,
+   "rankCorrelation": 0.703
+  },
+  "byBand": [
+   {
+    "band": "over ₹5 Cr",
+    "n": 73,
+    "maeCr": 6.37,
+    "medianAeCr": 4.861,
+    "typicalMultiple": 2.82,
+    "rankCorrelation": 0.447
+   },
+   {
+    "band": "under ₹1 Cr",
+    "n": 143,
+    "maeCr": 0.351,
+    "medianAeCr": 0.208,
+    "typicalMultiple": 1.66,
+    "rankCorrelation": 0.581
+   },
+   {
+    "band": "₹1–5 Cr",
+    "n": 112,
+    "maeCr": 1.709,
+    "medianAeCr": 0.957,
+    "typicalMultiple": 1.72,
+    "rankCorrelation": 0.221
+   }
+  ],
+  "byProfile": [
+   {
+    "profile": "comeback",
+    "n": 6,
+    "maeCr": 5.093,
+    "medianAeCr": 1.32,
+    "typicalMultiple": 2.31,
+    "rankCorrelation": 0.841
+   },
+   {
+    "profile": "domestic-veteran",
+    "n": 59,
+    "maeCr": 1.1,
+    "medianAeCr": 0.362,
+    "typicalMultiple": 1.99,
+    "rankCorrelation": 0.495
+   },
+   {
+    "profile": "emerging",
+    "n": 96,
+    "maeCr": 1.102,
+    "medianAeCr": 0.179,
+    "typicalMultiple": 1.6,
+    "rankCorrelation": 0.247
+   },
+   {
+    "profile": "international",
+    "n": 117,
+    "maeCr": 2.658,
+    "medianAeCr": 1.038,
+    "typicalMultiple": 1.74,
+    "rankCorrelation": 0.539
+   },
+   {
+    "profile": "ipl-established",
+    "n": 50,
+    "maeCr": 3.889,
+    "medianAeCr": 2.26,
+    "typicalMultiple": 1.98,
+    "rankCorrelation": 0.716
+   }
+  ],
+  "bySeason": [
+   {
+    "season": 2024,
+    "n": 71,
+    "maeCr": 2.574,
+    "medianAeCr": 0.685,
+    "typicalMultiple": 2.22,
+    "rankCorrelation": 0.622
+   },
+   {
+    "season": 2025,
+    "n": 180,
+    "maeCr": 2.091,
+    "medianAeCr": 0.655,
+    "typicalMultiple": 1.71,
+    "rankCorrelation": 0.796
+   },
+   {
+    "season": 2026,
+    "n": 77,
+    "maeCr": 1.915,
+    "medianAeCr": 0.476,
+    "typicalMultiple": 1.61,
+    "rankCorrelation": 0.625
+   }
+  ],
+  "interval": {
+   "nominal": 0.8,
+   "allSeasons": 0.798,
+   "holdout": 0.847,
+   "bySeason": [
+    {
+     "season": 2021,
+     "coverage": 0.754,
+     "n": 57
+    },
+    {
+     "season": 2022,
+     "coverage": 0.719,
+     "n": 203
+    },
+    {
+     "season": 2023,
+     "coverage": 0.825,
+     "n": 80
+    },
+    {
+     "season": 2024,
+     "coverage": 0.789,
+     "n": 71
+    },
+    {
+     "season": 2025,
+     "coverage": 0.872,
+     "n": 180
+    },
+    {
+     "season": 2026,
+     "coverage": 0.844,
+     "n": 77
+    }
+   ]
+  },
+  "reserveAsGuess": null
+ },
+ "revised": {
+  "model": "revised: identity repair + decayed anchor + reserve + profile",
+  "holdout": {
+   "n": 328,
+   "maeCr": 2.146,
+   "medianAeCr": 0.687,
+   "typicalMultiple": 1.87,
+   "rankCorrelation": 0.72
+  },
+  "byBand": [
+   {
+    "band": "over ₹5 Cr",
+    "n": 73,
+    "maeCr": 6.26,
+    "medianAeCr": 4.804,
+    "typicalMultiple": 2.33,
+    "rankCorrelation": 0.376
+   },
+   {
+    "band": "under ₹1 Cr",
+    "n": 143,
+    "maeCr": 0.322,
+    "medianAeCr": 0.24,
+    "typicalMultiple": 1.75,
+    "rankCorrelation": 0.684
+   },
+   {
+    "band": "₹1–5 Cr",
+    "n": 112,
+    "maeCr": 1.795,
+    "medianAeCr": 1.327,
+    "typicalMultiple": 1.9,
+    "rankCorrelation": 0.249
+   }
+  ],
+  "byProfile": [
+   {
+    "profile": "comeback",
+    "n": 6,
+    "maeCr": 4.465,
+    "medianAeCr": 0.943,
+    "typicalMultiple": 1.64,
+    "rankCorrelation": 0.928
+   },
+   {
+    "profile": "domestic-veteran",
+    "n": 59,
+    "maeCr": 1.111,
+    "medianAeCr": 0.414,
+    "typicalMultiple": 2.24,
+    "rankCorrelation": 0.556
+   },
+   {
+    "profile": "emerging",
+    "n": 96,
+    "maeCr": 1.072,
+    "medianAeCr": 0.203,
+    "typicalMultiple": 1.74,
+    "rankCorrelation": 0.267
+   },
+   {
+    "profile": "international",
+    "n": 117,
+    "maeCr": 2.749,
+    "medianAeCr": 1.434,
+    "typicalMultiple": 1.87,
+    "rankCorrelation": 0.623
+   },
+   {
+    "profile": "ipl-established",
+    "n": 50,
+    "maeCr": 3.742,
+    "medianAeCr": 1.98,
+    "typicalMultiple": 1.81,
+    "rankCorrelation": 0.765
+   }
+  ],
+  "bySeason": [
+   {
+    "season": 2024,
+    "n": 71,
+    "maeCr": 2.559,
+    "medianAeCr": 0.9,
+    "typicalMultiple": 2.2,
+    "rankCorrelation": 0.597
+   },
+   {
+    "season": 2025,
+    "n": 180,
+    "maeCr": 2.116,
+    "medianAeCr": 0.687,
+    "typicalMultiple": 1.8,
+    "rankCorrelation": 0.824
+   },
+   {
+    "season": 2026,
+    "n": 77,
+    "maeCr": 1.837,
+    "medianAeCr": 0.508,
+    "typicalMultiple": 1.57,
+    "rankCorrelation": 0.612
+   }
+  ],
+  "interval": {
+   "nominal": 0.8,
+   "allSeasons": 0.804,
+   "holdout": 0.82,
+   "bySeason": [
+    {
+     "season": 2021,
+     "coverage": 0.772,
+     "n": 57
+    },
+    {
+     "season": 2022,
+     "coverage": 0.813,
+     "n": 203
+    },
+    {
+     "season": 2023,
+     "coverage": 0.738,
+     "n": 80
+    },
+    {
+     "season": 2024,
+     "coverage": 0.704,
+     "n": 71
+    },
+    {
+     "season": 2025,
+     "coverage": 0.861,
+     "n": 180
+    },
+    {
+     "season": 2026,
+     "coverage": 0.831,
+     "n": 77
+    }
+   ]
+  },
+  "reserveAsGuess": null
+ },
+ "ablation": {
+  "identity repair only": {
+   "n": 328,
+   "maeCr": 2.222,
+   "medianAeCr": 0.649,
+   "typicalMultiple": 1.87,
+   "rankCorrelation": 0.701
+  },
+  "+ decayed anchor": {
+   "n": 328,
+   "maeCr": 2.218,
+   "medianAeCr": 0.637,
+   "typicalMultiple": 1.86,
+   "rankCorrelation": 0.702
+  },
+  "+ reserve": {
+   "n": 328,
+   "maeCr": 2.157,
+   "medianAeCr": 0.713,
+   "typicalMultiple": 1.84,
+   "rankCorrelation": 0.727
+  }
+ }
+}

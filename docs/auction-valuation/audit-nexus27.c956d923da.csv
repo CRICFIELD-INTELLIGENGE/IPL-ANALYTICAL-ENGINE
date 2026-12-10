@@ -1,0 +1,283 @@
+srNo,player,set,role,overseas,capped,reserveLakh,shownP10,shownP50,shownP90,simSold,priorSource,priorMedianLakh,formPct,evidence,flags,causes
+1,Bevon Jacobs,BA1,BATTER,Y,Capped,200,200,460,1980,0.855,history,500,52,current; 20 T20s in last-20 window to 2026-11-01,,value prior = reserve-band history (does not beat reserve)
+2,Daryl Mitchell,BA1,BATTER,Y,Capped,200,200,525,2558,0.868,history,500,49,current; 20 T20s in last-20 window to 2026-11-01,,value prior = reserve-band history (does not beat reserve)
+3,Jake Fraser-McGurk,BA1,BATTER,Y,Capped,200,200,550,2700,0.833,model,501,32,current; 20 T20s in last-20 window to 2026-01-17,"high price, weak recent form",model leans on previous price (+63%)
+4,Karun Nair,BA1,BATTER,N,Capped,75,75,150,1759,0.507,model,87,53,partial; 20 T20s in last-20 window to 2026-11-26,simulated price 1.7× its own value prior,
+5,Pathum Nissanka,BA1,BATTER,Y,Capped,75,75,500,2700,0.968,model,510,48,current; 20 T20s in last-20 window to 2026-09-19,,
+6,Shimron Hetmyer,BA1,BATTER,Y,Capped,200,240,900,2700,0.952,model,806,79,current; 20 T20s in last-20 window to 2026-10-17,,model leans on previous price (+84%); model leans on IPL experience (+179%)
+7,Sineth Jayawardena,BA1,BATTER,Y,Capped,75,75,75,536,0.296,history,75,,current; 4 T20s in last-20 window to 2026-10-13,,value prior = reserve-band history (does not beat reserve)
+8,Ben Stokes,AL1,ALL-ROUNDER,Y,Capped,200,200,200,330,0.289,editorial,1265,50,partial; 20 T20s in last-20 window to 2023-04-03,simulated price 0.16× its own value prior,value prior = unverified editorial research; last T20 1344 days before cutoff; high value prior but few simulated bidders (demand gating)
+9,Deepak Hooda,AL1,ALL-ROUNDER,N,Capped,75,75,75,251,0.136,model,97,45,partial; 20 T20s in last-20 window to 2026-12-02,"all-rounder label, plays as unverified secondary skill",
+10,Dian Forrester,AL1,ALL-ROUNDER,Y,Capped,75,75,120,1072,0.567,history,75,64,current; 20 T20s in last-20 window to 2026-07-12,simulated price 1.6× its own value prior,value prior = reserve-band history (does not beat reserve)
+11,Duan Jansen,AL1,ALL-ROUNDER,Y,Capped,100,100,200,825,0.806,history,160,71,current; 20 T20s in last-20 window to 2026-09-06,,value prior = reserve-band history (does not beat reserve)
+12,Nathan Smith,AL1,ALL-ROUNDER,Y,Capped,100,100,200,825,0.81,history,160,31,current; 20 T20s in last-20 window to 2026-11-01,,value prior = reserve-band history (does not beat reserve)
+13,Rachin Ravindra,AL1,ALL-ROUNDER,Y,Capped,200,200,320,1980,0.593,model,314,88,current; 20 T20s in last-20 window to 2026-07-18,"priced 3.2× Mohammad Nabi (similar role, form)",
+14,Shamar Springer,AL1,ALL-ROUNDER,Y,Capped,75,75,75,251,0.057,history,75,45,current; 20 T20s in last-20 window to 2026-10-17,,value prior = reserve-band history (does not beat reserve)
+15,Wanindu Hasaranga,AL1,ALL-ROUNDER,Y,Capped,200,200,360,2063,0.661,model,329,41,current; 20 T20s in last-20 window to 2026-09-19,"priced 4.8× Shamar Springer (similar role, form)",model leans on IPL experience (+59%)
+16,Connor Esterhuizen,WK1,WICKETKEEPER,Y,Capped,75,75,75,251,0.046,history,75,44,current; 20 T20s in last-20 window to 2026-09-06,,value prior = reserve-band history (does not beat reserve)
+17,Kusal Mendis,WK1,WICKETKEEPER,Y,Capped,100,100,100,1400,0.166,model,154,81,current; 20 T20s in last-20 window to 2026-10-13,"low price, strong recent form",
+18,Rahul Tripathi,WK1,WICKETKEEPER,N,Capped,75,75,140,1675,0.477,model,77,38,partial; 20 T20s in last-20 window to 2026-11-16,simulated price 1.8× its own value prior,
+19,Shai Hope,WK1,WICKETKEEPER,Y,Capped,200,200,200,330,0.371,editorial,424,62,current; 20 T20s in last-20 window to 2026-10-17,,value prior = unverified editorial research
+20,Akash Deep,FA1,BOWLER,N,Capped,100,100,150,1759,0.372,model,100,9,partial; 20 T20s in last-20 window to 2025-05-22,simulated price 1.5× its own value prior,last T20 564 days before cutoff
+21,Anrich Nortje,FA1,BOWLER,Y,Capped,200,200,340,1733,0.613,model,200,47,current; 20 T20s in last-20 window to 2026-04-01,"simulated price 1.7× its own value prior; priced 4.5× Shamar Joseph (similar role, form)",
+22,Avesh Khan,FA1,BOWLER,N,Capped,200,220,650,2700,0.91,model,508,18,partial; 20 T20s in last-20 window to 2026-11-26,"high price, weak recent form; priced 4.3× Akash Deep (similar role, form)",model leans on previous price (+83%); model leans on IPL experience (+232%)
+23,Deepak Chahar,FA1,BOWLER,N,Capped,200,240,725,2700,0.882,model,494,51,partial; 20 T20s in last-20 window to 2026-12-02,"priced 9.7× Shivam Mavi (similar role, form)",model leans on previous price (+93%); model leans on IPL experience (+235%)
+24,Jaydev Unadkat,FA1,BOWLER,N,Capped,100,100,190,2010,0.553,model,121,72,partial; 20 T20s in last-20 window to 2026-11-26,simulated price 1.6× its own value prior,model leans on IPL experience (+85%)
+25,Matheesha Pathirana,FA1,BOWLER,Y,Capped,200,320,1075,2700,0.963,model,746,37,current; 20 T20s in last-20 window to 2026-05-16,"priced 10.8× Maheesh Theekshana (similar role, form)",model leans on previous price (+96%); model leans on IPL experience (+85%)
+26,Trent Boult,FA1,BOWLER,Y,Capped,200,240,875,2700,0.946,model,642,13,current; 20 T20s in last-20 window to 2026-07-15,"high price, weak recent form; priced 11.7× Kwena Maphaka (similar role, form)",model leans on previous price (+89%); model leans on IPL experience (+117%)
+27,Tushar Deshpande,FA1,BOWLER,N,Capped,100,110,400,2393,0.874,model,326,17,partial; 20 T20s in last-20 window to 2026-12-04,"high price, weak recent form; priced 4.0× Umesh Yadav (similar role, form)",model leans on IPL experience (+213%)
+28,Allah Mohammad Ghazanfar,SP1,BOWLER,Y,Capped,150,150,150,503,0.416,model,484,52,partial; 20 T20s in last-20 window to 2026-09-16,simulated price 0.31× its own value prior,model leans on IPL experience (+73%)
+29,Arab Gul,SP1,BOWLER,Y,Capped,75,75,75,251,0.057,history,75,63,identity review,,value prior = reserve-band history (does not beat reserve)
+30,Maheesh Theekshana,SP1,BOWLER,Y,Capped,100,100,100,335,0.324,model,308,32,current; 20 T20s in last-20 window to 2026-10-11,simulated price 0.32× its own value prior,model leans on IPL experience (+65%)
+31,Mujeeb Ur Rahman,SP1,BOWLER,Y,Capped,200,200,200,330,0.161,model,200,59,partial; 20 T20s in last-20 window to 2026-09-06,,
+32,Himmat Singh,UBA1,BATTER,N,Uncapped,30,30,75,1005,0.585,model,59,65,partial; 20 T20s in last-20 window to 2026-12-04,,
+33,Mahipal Lomror,UBA1,BATTER,N,Uncapped,40,40,120,1608,0.663,model,80,71,partial; 20 T20s in last-20 window to 2026-12-04,"simulated price 1.5× its own value prior; priced 4.0× Ashwin Hebbar (similar role, form)",
+34,Nitish Rana,UBA1,BATTER,N,Uncapped,50,65,280,1898,0.88,model,251,43,partial; 20 T20s in last-20 window to 2026-12-02,"priced 9.3× Manan Vohra (similar role, form)",model leans on IPL experience (+207%)
+35,Pukhraj Mann,UBA1,BATTER,N,Uncapped,30,30,50,570,0.287,history,30,72,partial; 9 T20s in last-20 window to 2026-11-26,simulated price 1.7× its own value prior,value prior = reserve-band history (does not beat reserve)
+36,Sahil Parakh,UBA1,BATTER,N,Uncapped,30,30,65,871,0.442,model,50,70,partial; 11 T20s in last-20 window to 2026-11-26,,
+37,Shahrukh Khan,UBA1,BATTER,N,Uncapped,30,220,900,2700,0.998,model,496,33,partial; 20 T20s in last-20 window to 2026-11-24,"high price, weak recent form; simulated price 1.8× its own value prior; priced 30.0× Ajay Mandal (similar role, form)",model leans on previous price (+103%); model leans on IPL experience (+172%); name appears under 2+ identities in the intelligence snapshot (sale history may be split)
+38,Uday Saharan,UBA1,BATTER,N,Uncapped,30,85,260,759,0.973,editorial,283,71,partial; 10 T20s in last-20 window to 2026-12-04,"priced 3.5× Himmat Singh (similar role, form)",value prior = unverified editorial research
+39,Yash Dhull,UBA1,BATTER,N,Uncapped,30,30,45,536,0.268,history,30,62,partial; 20 T20s in last-20 window to 2026-12-04,simulated price 1.5× its own value prior,value prior = reserve-band history (does not beat reserve)
+40,Khilan Patel,UAL1,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,,partial; 4 T20s in last-20 window to 2026-11-24,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+41,Krish Bhagat,UAL1,ALL-ROUNDER,N,Uncapped,30,30,30,503,0.363,model,56,27,partial; 10 T20s in last-20 window to 2026-12-02,,
+42,M Hemanth Reddy,UAL1,ALL-ROUNDER,N,Uncapped,30,30,40,469,0.182,history,30,65,partial; 11 T20s in last-20 window to 2026-12-06,"all-rounder label, plays as specialist batter; price shown but rarely sold in simulation",value prior = reserve-band history (does not beat reserve)
+43,Manvanth Kumar,UAL1,ALL-ROUNDER,N,Uncapped,30,30,50,536,0.36,history,30,58,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); simulated price 1.7× its own value prior",value prior = reserve-band history (does not beat reserve)
+44,Nehal Wadhera,UAL1,ALL-ROUNDER,N,Uncapped,30,100,420,2516,0.987,model,308,15,partial; 20 T20s in last-20 window to 2026-11-26,"high price, weak recent form; all-rounder label, plays as batter with secondary bowling; priced 14.0× Hrithik Shokeen (similar role, form)",model leans on IPL experience (+236%)
+45,Prashant Veer,UAL1,ALL-ROUNDER,N,Uncapped,30,78,320,1815,0.979,model,209,66,partial; 14 T20s in last-20 window to 2026-11-26,"simulated price 1.5× its own value prior; priced 8.0× M Hemanth Reddy (similar role, form)",model leans on previous price (+142%)
+46,Sukhdeep Singh Bajwa,UAL1,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,44,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+47,Vikalp Tiwari,UAL1,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,90,partial; 6 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+48,Abishek Porel,UWK1,WICKETKEEPER,N,Uncapped,40,75,360,2351,0.969,model,317,55,partial; 20 T20s in last-20 window to 2026-11-26,"priced 10.3× Mohammed Azharuddeen (similar role, form)",model leans on IPL experience (+186%)
+49,Bipin Saurabh,UWK1,WICKETKEEPER,N,Uncapped,30,30,30,101,0.003,history,30,42,partial; 13 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+50,Mohammed Azharuddeen,UWK1,WICKETKEEPER,N,Uncapped,30,30,35,469,0.265,history,30,62,partial; 20 T20s in last-20 window to 2026-12-04,,value prior = reserve-band history (does not beat reserve)
+51,Ravi Singh,UWK1,WICKETKEEPER,N,Uncapped,30,30,75,1072,0.645,model,58,89,partial; 8 T20s in last-20 window to 2026-11-26,,
+52,SDNV Prasad,UWK1,WICKETKEEPER,N,Uncapped,30,30,95,871,0.93,editorial,158,66,partial; 11 T20s in last-20 window to 2026-12-06,,value prior = unverified editorial research
+53,Siddharth Joon,UWK1,WICKETKEEPER,N,Uncapped,30,30,50,570,0.42,history,30,72,identity unmatched,simulated price 1.7× its own value prior,value prior = reserve-band history (does not beat reserve)
+54,Tejasvi Dahiya,UWK1,WICKETKEEPER,N,Uncapped,30,30,65,871,0.534,model,44,79,partial; 12 T20s in last-20 window to 2026-12-04,,
+55,Yash Dalal,UWK1,WICKETKEEPER,N,Uncapped,30,30,30,101,0.003,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+56,Abhilash Shetty,UFA1,BOWLER,N,Uncapped,30,30,40,503,0.306,history,30,70,partial; 5 T20s in last-20 window to 2026-11-22,,value prior = reserve-band history (does not beat reserve)
+57,Mohammed Izhar,UFA1,BOWLER,N,Uncapped,30,30,30,60,0,history,30,,partial; 2 T20s in last-20 window to 2026-11-16,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+58,Money Grewal,UFA1,BOWLER,N,Uncapped,30,30,30,60,0.001,history,30,49,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+59,Naman Tiwari,UFA1,BOWLER,N,Uncapped,30,30,30,101,0.007,editorial,229,63,identity review,simulated price 0.13× its own value prior,value prior = unverified editorial research; high value prior but few simulated bidders (demand gating)
+60,Onkar Tarmale,UFA1,BOWLER,N,Uncapped,30,30,30,60,0.001,history,30,60,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+61,Pratyush Kumar,UFA1,BOWLER,N,Uncapped,30,30,30,60,0,history,30,30,partial; 3 T20s in last-20 window to 2026-11-24,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+62,Raj Limbani,UFA1,BOWLER,N,Uncapped,30,30,150,1843,0.902,editorial,424,63,partial; 11 T20s in last-20 window to 2026-12-06,"simulated price 0.35× its own value prior; priced 5.0× Naman Tiwari (similar role, form)",value prior = unverified editorial research
+63,Satyanarayana Raju,UFA1,BOWLER,N,Uncapped,30,30,30,101,0.009,editorial,283,72,identity review,simulated price 0.11× its own value prior,value prior = unverified editorial research; high value prior but few simulated bidders (demand gating)
+64,Badal Rawat,USP1,BOWLER,N,Uncapped,30,30,40,469,0.254,history,30,68,partial; 7 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+65,Bailapudi Yeswanth,USP1,BOWLER,N,Uncapped,30,30,45,536,0.311,history,30,61,partial; 11 T20s in last-20 window to 2026-12-06,simulated price 1.5× its own value prior,value prior = reserve-band history (does not beat reserve)
+66,Gurdeep Singh Sodhi,USP1,BOWLER,N,Uncapped,30,30,30,60,0,history,30,,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+67,Kartik Chadha,USP1,BOWLER,N,Uncapped,30,30,45,503,0.296,history,30,72,identity review,simulated price 1.5× its own value prior,value prior = reserve-band history (does not beat reserve)
+68,Kumar Kartikeya,USP1,BOWLER,N,Uncapped,30,30,40,570,0.399,model,48,63,partial; 20 T20s in last-20 window to 2026-11-26,,
+69,Mayank Markande,USP1,BOWLER,N,Uncapped,30,30,30,60,0,model,49,14,partial; 20 T20s in last-20 window to 2026-04-12,reserve shown as the forecast (no simulated sale),
+70,Satvik Deswal,USP1,BOWLER,N,Uncapped,30,30,30,60,0,history,30,14,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+71,Shivam Shukla,USP1,BOWLER,N,Uncapped,30,30,45,536,0.298,history,30,49,partial; 10 T20s in last-20 window to 2026-11-26,simulated price 1.5× its own value prior,value prior = reserve-band history (does not beat reserve)
+72,Dan Lawrence,AL2,ALL-ROUNDER,Y,Capped,200,200,525,2104,0.944,history,500,63,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); priced 4.4× Dian Forrester (similar role, form)",value prior = reserve-band history (does not beat reserve)
+73,James Coles,AL2,ALL-ROUNDER,Y,Capped,75,75,75,150,0,history,75,53,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+74,Keemo Paul,AL2,ALL-ROUNDER,Y,Capped,150,150,150,300,0,history,240,26,current; 20 T20s in last-20 window to 2026-10-17,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+75,Michael Bracewell,AL2,ALL-ROUNDER,Y,Capped,200,200,200,1069,0.319,history,500,72,current; 20 T20s in last-20 window to 2026-11-01,simulated price 0.40× its own value prior,value prior = reserve-band history (does not beat reserve)
+76,Nikhil Chaudhary,AL2,ALL-ROUNDER,Y,Capped,100,100,130,1206,0.748,history,160,42,current; 20 T20s in last-20 window to 2026-08-20,,value prior = reserve-band history (does not beat reserve)
+77,Tom Curran,AL2,ALL-ROUNDER,Y,Capped,200,200,480,1980,0.882,history,500,41,current; 20 T20s in last-20 window to 2026-07-15,"priced 6.4× Shamar Springer (similar role, form)",value prior = reserve-band history (does not beat reserve)
+78,Wiaan Mulder,AL2,ALL-ROUNDER,Y,Capped,200,200,200,1279,0.421,model,200,30,current; 20 T20s in last-20 window to 2026-07-05,,
+79,Will Sutherland,AL2,ALL-ROUNDER,Y,Capped,75,75,75,150,0,history,75,68,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+80,Kuldeep Sen,FA2,BOWLER,N,Capped,75,75,75,150,0,model,75,30,partial; 20 T20s in last-20 window to 2024-04-16,reserve shown as the forecast (no simulated sale),last T20 965 days before cutoff
+81,Mahli Beardman,FA2,BOWLER,Y,Capped,200,200,420,1980,0.805,history,500,72,current; 14 T20s in last-20 window to 2026-01-29,"priced 5.6× Arab Gul (similar role, form)",value prior = reserve-band history (does not beat reserve)
+82,Riley Meredith,FA2,BOWLER,Y,Capped,150,150,150,1675,0.408,history,240,59,current; 20 T20s in last-20 window to 2026-07-18,,value prior = reserve-band history (does not beat reserve)
+83,Shamar Joseph,FA2,BOWLER,Y,Capped,75,75,75,1407,0.426,model,175,49,current; 20 T20s in last-20 window to 2026-10-17,,
+84,Shivam Mavi,FA2,BOWLER,N,Capped,75,75,75,436,0.205,model,75,50,partial; 20 T20s in last-20 window to 2026-11-24,,
+85,Sonny Baker,FA2,BOWLER,Y,Capped,200,200,525,1733,0.881,editorial,566,80,current; 20 T20s in last-20 window to 2026-09-19,"priced 7.0× Blessing Muzarabani (similar role, form)",value prior = unverified editorial research
+86,Spencer Johnson,FA2,BOWLER,Y,Capped,200,200,300,1650,0.568,model,283,55,current; 20 T20s in last-20 window to 2026-06-21,"priced 4.0× Arab Gul (similar role, form)",
+87,Umran Malik,FA2,BOWLER,N,Capped,75,75,75,150,0,model,75,32,partial; 20 T20s in last-20 window to 2026-11-14,reserve shown as the forecast (no simulated sale),
+88,Aaryavir Sehwag,UBA2,BATTER,N,Uncapped,30,30,30,60,0,editorial,100,,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = unverified editorial research
+89,Abhinav Manohar,UBA2,BATTER,N,Uncapped,30,30,30,60,0,model,66,5,partial; 20 T20s in last-20 window to 2026-11-24,reserve shown as the forecast (no simulated sale),
+90,Ashwin Hebbar,UBA2,BATTER,N,Uncapped,30,30,30,503,0.749,editorial,122,76,partial; 20 T20s in last-20 window to 2026-12-06,"low price, strong recent form; simulated price 0.25× its own value prior",value prior = unverified editorial research
+91,Atharva Taide,UBA2,BATTER,N,Uncapped,30,30,45,938,0.488,model,56,72,partial; 20 T20s in last-20 window to 2026-12-04,,
+92,Balasubramaniam Sachin,UBA2,BATTER,N,Uncapped,30,30,30,60,0,editorial,87,76,identity review,"low price, strong recent form; reserve shown as the forecast (no simulated sale)",value prior = unverified editorial research
+93,Kodimela Himateja,UBA2,BATTER,N,Uncapped,30,30,40,469,0.302,history,30,91,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+94,Shikhar Mohan,UBA2,BATTER,N,Uncapped,30,30,40,436,0.32,history,30,75,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+95,Vihaan Malhotra,UBA2,BATTER,N,Uncapped,30,30,30,251,0.157,history,30,74,partial; 7 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+96,Emanjot Singh Chahal,UAL2,ALL-ROUNDER,N,Uncapped,30,30,30,60,0,history,30,73,partial; 4 T20s in last-20 window to 2026-12-04,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+97,Karan Lal,UAL2,ALL-ROUNDER,N,Uncapped,30,280,480,1320,1,editorial,300,92,partial; 14 T20s in last-20 window to 2026-11-26,"simulated price 1.6× its own value prior; priced 16.0× Varun Bisht (similar role, form)",value prior = unverified editorial research
+98,Mangesh Yadav,UAL2,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,editorial,212,,partial; 1 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = unverified editorial research; high value prior but few simulated bidders (demand gating)
+99,Md Kounain Quraishi,UAL2,ALL-ROUNDER,N,Uncapped,30,30,30,60,0,history,30,,partial; 7 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+100,Nachiket Bhute,UAL2,ALL-ROUNDER,N,Uncapped,30,30,45,536,0.554,history,30,54,partial; 10 T20s in last-20 window to 2026-12-04,simulated price 1.5× its own value prior,value prior = reserve-band history (does not beat reserve)
+101,Samant Jakhar,UAL2,ALL-ROUNDER,N,Uncapped,30,30,30,218,0.149,history,30,72,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+102,Sanvir Singh,UAL2,ALL-ROUNDER,N,Uncapped,30,30,30,60,0,history,30,63,partial; 20 T20s in last-20 window to 2026-11-30,"all-rounder label, plays as unverified secondary skill; reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+103,Yudhvir Singh,UAL2,ALL-ROUNDER,N,Uncapped,30,30,30,60,0,model,55,33,partial; 20 T20s in last-20 window to 2026-11-20,"all-rounder label, plays as bowler with secondary batting; reserve shown as the forecast (no simulated sale)",
+104,Andries Gous,UWK2,WICKETKEEPER,Y,Associate,50,50,50,402,0.123,history,99,74,partial; 20 T20s in last-20 window to 2026-08-19,,value prior = reserve-band history (does not beat reserve)
+105,Aryan Juyal,UWK2,WICKETKEEPER,N,Uncapped,30,30,30,436,0.313,history,30,35,partial; 14 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+106,Harvansh Pangalia,UWK2,WICKETKEEPER,N,Uncapped,30,30,30,60,0.001,history,30,64,identity review,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+107,Harvik Desai,UWK2,WICKETKEEPER,N,Uncapped,30,30,30,60,0.001,history,30,52,identity review,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+108,Kunal Chandela,UWK2,WICKETKEEPER,N,Uncapped,30,30,30,60,0.001,history,30,29,partial; 19 T20s in last-20 window to 2026-11-26,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+109,Kunal Singh Rathore,UWK2,WICKETKEEPER,N,Uncapped,30,30,60,1005,0.604,model,54,63,partial; 13 T20s in last-20 window to 2026-12-04,,
+110,Robin Minz,UWK2,WICKETKEEPER,N,Uncapped,30,30,30,101,0.002,model,56,,partial; 6 T20s in last-20 window to 2026-11-16,,
+111,Ruchit Ahir,UWK2,WICKETKEEPER,N,Uncapped,30,30,30,60,0.001,history,30,,identity review,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+112,Chetan Sakariya,UFA2,BOWLER,N,Uncapped,30,30,30,804,0.375,model,53,59,partial; 20 T20s in last-20 window to 2026-11-26,,
+113,Harsh Raj,UFA2,BOWLER,N,Uncapped,30,30,30,184,0.065,history,30,81,partial; 5 T20s in last-20 window to 2026-11-24,,value prior = reserve-band history (does not beat reserve)
+114,Ishant Sharma,UFA2,BOWLER,N,Uncapped,50,50,50,436,0.164,model,77,25,partial; 20 T20s in last-20 window to 2026-11-30,,
+115,M Nidheesh,UFA2,BOWLER,N,Uncapped,30,30,30,60,0.001,history,30,65,identity review,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+116,Rishabh Rajput,UFA2,BOWLER,N,Uncapped,30,30,30,60,0.001,history,30,,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+117,Safvan Patel,UFA2,BOWLER,N,Uncapped,30,30,30,436,0.684,editorial,122,78,identity review,"low price, strong recent form; simulated price 0.25× its own value prior",value prior = unverified editorial research
+118,Simarjeet Singh,UFA2,BOWLER,N,Uncapped,30,30,30,436,0.218,model,79,18,partial; 20 T20s in last-20 window to 2026-12-02,simulated price 0.38× its own value prior,
+119,Vivek Shelar,UFA2,BOWLER,N,Uncapped,30,30,30,268,0.067,history,30,71,partial; 5 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+120,Amit Kumar,USP2,BOWLER,N,Uncapped,30,30,30,60,0,history,30,,partial; 1 T20s in last-20 window to 2026-11-26,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+121,Jhathavedh Subramanyan,USP2,BOWLER,N,Uncapped,30,30,40,536,0.293,history,30,87,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+122,Karthik B Nair,USP2,BOWLER,N,Uncapped,30,30,40,503,0.288,history,30,59,identity review,,value prior = reserve-band history (does not beat reserve)
+123,Mohit Rathee,USP2,BOWLER,N,Uncapped,30,30,30,60,0,model,42,,partial; 1 T20s in last-20 window to 2023-04-09,reserve shown as the forecast (no simulated sale),last T20 1338 days before cutoff
+124,Rahul Bhutra,USP2,BOWLER,N,Uncapped,30,30,30,60,0,history,30,,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+125,Rohan Bhutra,USP2,BOWLER,N,Uncapped,30,30,35,489,0.273,history,30,38,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+126,Vignesh Puthur,USP2,BOWLER,N,Uncapped,30,30,30,60,0,model,44,53,partial; 6 T20s in last-20 window to 2026-11-22,reserve shown as the forecast (no simulated sale),
+127,Vishal Nishad,USP2,BOWLER,N,Uncapped,30,30,40,570,0.277,history,30,60,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+128,Daniel Sams,AL3,ALL-ROUNDER,Y,Capped,150,150,150,1608,0.57,history,240,83,current; 20 T20s in last-20 window to 2026-09-16,"low price, strong recent form; priced below 3 less-proven all-rounders with no better form",value prior = reserve-band history (does not beat reserve)
+129,David Wiese,AL3,ALL-ROUNDER,Y,Capped,150,150,150,503,0.022,history,240,7,current; 20 T20s in last-20 window to 2026-07-26,,value prior = reserve-band history (does not beat reserve)
+130,Matthew Forde,AL3,ALL-ROUNDER,Y,Capped,125,125,125,419,0.018,history,200,58,current; 20 T20s in last-20 window to 2026-10-06,"all-rounder label, plays as bowler with secondary batting",value prior = reserve-band history (does not beat reserve)
+131,Mohammad Nabi,AL3,ALL-ROUNDER,Y,Capped,100,100,100,1005,0.556,history,160,81,partial; 20 T20s in last-20 window to 2026-09-08,"low price, strong recent form; priced below 5 less-proven all-rounders with no better form",value prior = reserve-band history (does not beat reserve)
+132,Nqobani Mokoena,AL3,ALL-ROUNDER,Y,Capped,75,75,75,251,0.035,history,75,44,current; 16 T20s in last-20 window to 2026-09-06,,value prior = reserve-band history (does not beat reserve)
+133,Roston Chase,AL3,ALL-ROUNDER,Y,Capped,75,75,75,503,0.31,history,75,64,current; 20 T20s in last-20 window to 2026-10-17,priced below 4 less-proven all-rounders with no better form,value prior = reserve-band history (does not beat reserve)
+134,Adam Milne,FA3,BOWLER,Y,Capped,200,200,200,330,0.028,model,200,60,current; 20 T20s in last-20 window to 2026-11-01,,
+135,Blessing Muzarabani,FA3,BOWLER,Y,Capped,75,75,75,603,0.226,model,139,74,current; 20 T20s in last-20 window to 2026-09-06,priced below 6 less-proven bowlers with no better form,
+136,Dilshan Madushanka,FA3,BOWLER,Y,Capped,75,75,75,251,0.042,model,224,36,current; 20 T20s in last-20 window to 2026-09-19,simulated price 0.33× its own value prior,
+137,Fazalhaq Farooqi,FA3,BOWLER,Y,Capped,200,200,200,759,0.153,model,200,68,partial; 20 T20s in last-20 window to 2026-07-25,,
+138,Gerald Coetzee,FA3,BOWLER,Y,Capped,200,200,200,429,0.093,model,210,37,current; 20 T20s in last-20 window to 2026-03-25,,
+139,Ottneil Baartman,FA3,BOWLER,Y,Capped,100,100,100,536,0.175,history,160,83,current; 20 T20s in last-20 window to 2026-07-10,"low price, strong recent form; priced below 6 less-proven bowlers with no better form",value prior = reserve-band history (does not beat reserve)
+140,Umesh Yadav,FA3,BOWLER,N,Capped,100,100,100,335,0.035,history,271,12,partial; 20 T20s in last-20 window to 2026-12-04,simulated price 0.37× its own value prior,value prior = reserve-band history (does not beat reserve)
+141,Will O'Rourke,FA3,BOWLER,Y,Capped,200,200,200,363,0.095,model,200,53,partial; 20 T20s in last-20 window to 2025-07-24,,last T20 501 days before cutoff
+142,Ajay Mandal,UBA3,BATTER,N,Uncapped,30,30,30,101,0.082,history,30,27,partial; 20 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+143,Aman Mokhade,UBA3,BATTER,N,Uncapped,30,30,30,60,0.002,history,30,,partial; 4 T20s in last-20 window to 2026-12-02,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+144,Ankit Kumar,UBA3,BATTER,N,Uncapped,30,30,30,201,0.129,history,30,74,partial; 11 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+145,Anmolpreet Singh,UBA3,BATTER,N,Uncapped,30,30,30,201,0.128,history,30,81,partial; 20 T20s in last-20 window to 2026-12-04,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+146,Jay Jain,UBA3,BATTER,N,Uncapped,30,30,30,60,0.001,history,30,,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+147,Manan Vohra,UBA3,BATTER,N,Uncapped,30,30,30,218,0.094,history,30,35,partial; 20 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+148,Paul Walter,UBA3,BATTER,Y,Uncapped,50,50,50,168,0.009,history,99,73,identity review,,value prior = reserve-band history (does not beat reserve)
+149,Rahul Kumar,UBA3,BATTER,N,Uncapped,30,30,30,60,0.001,history,30,79,identity review,"low price, strong recent form; reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+150,Arjun Rajput,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,history,30,,partial; 1 T20s in last-20 window to 2026-11-16,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+151,Ayush Vartak,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+152,Deepesh Devendran,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+153,Kartik Yadav,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,history,30,,partial; 1 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+154,Mohit Ulva,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+155,R S Ambrish,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,60,0.001,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s); reserve shown as the forecast (no simulated sale)",value prior = reserve-band history (does not beat reserve)
+156,Tripuresh Singh,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,452,0.069,history,30,55,partial; 9 T20s in last-20 window to 2026-11-24,"all-rounder label, plays as bowler with secondary batting",value prior = reserve-band history (does not beat reserve)
+157,Varun Bisht,UAL3,ALL-ROUNDER,N,Uncapped,30,30,30,302,0.159,history,30,94,identity review,"low price, strong recent form; all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+158,Abhishek Pathak,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,369,0.353,history,30,97,identity unmatched,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+159,Aditya Raval,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,101,0.031,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+160,Ashish Siwach,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,101,0.033,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+161,Athish SR,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,101,0.032,history,30,78,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+162,Dinesh Bana,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,117,0.034,history,30,,identity review,,value prior = reserve-band history (does not beat reserve)
+163,Hardik Tamore,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,409,0.232,history,30,36,partial; 15 T20s in last-20 window to 2026-12-04,,value prior = reserve-band history (does not beat reserve)
+164,Rituraj Sharma,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,117,0.035,history,30,25,identity review,,value prior = reserve-band history (does not beat reserve)
+165,Tushar Raheja,UWK3,WICKETKEEPER,N,Uncapped,30,30,30,151,0.173,editorial,212,,partial; 6 T20s in last-20 window to 2026-11-26,simulated price 0.14× its own value prior,value prior = unverified editorial research; high value prior but few simulated bidders (demand gating)
+166,Jakeem Pollard,UFA3,BOWLER,Y,Uncapped,40,40,40,134,0.081,history,79,80,identity review,,value prior = reserve-band history (does not beat reserve)
+167,KM Asif,UFA3,BOWLER,N,Uncapped,30,30,30,101,0.04,history,30,25,partial; 20 T20s in last-20 window to 2026-12-04,,value prior = reserve-band history (does not beat reserve)
+168,Kuldip Yadav,UFA3,BOWLER,N,Uncapped,30,30,30,603,0.256,model,43,37,partial; 10 T20s in last-20 window to 2026-11-26,,
+169,Navpreet Singh,UFA3,BOWLER,N,Uncapped,30,30,30,101,0.023,history,30,48,identity review,,value prior = reserve-band history (does not beat reserve)
+170,Pranav Ragavendra,UFA3,BOWLER,N,Uncapped,30,30,30,101,0.027,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+171,Sahil Bhaskar,UFA3,BOWLER,N,Uncapped,30,30,30,101,0.025,history,30,60,identity review,,value prior = reserve-band history (does not beat reserve)
+172,Sayan Ghosh,UFA3,BOWLER,N,Uncapped,30,30,30,369,0.121,history,30,81,partial; 20 T20s in last-20 window to 2026-11-26,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+173,Tom Balkin,UFA3,BOWLER,Y,Uncapped,30,30,30,101,0.003,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+174,Aniket Rahal,USP3,BOWLER,N,Uncapped,30,30,30,101,0.009,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+175,Jassinder Singh,USP3,BOWLER,N,Uncapped,30,30,30,101,0.01,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+176,Jikku Bright,USP3,BOWLER,N,Uncapped,30,30,30,101,0.008,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+177,Jishan Adil,USP3,BOWLER,N,Uncapped,30,30,30,101,0.009,history,30,98,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+178,Khairullah Nikmal,USP3,BOWLER,Y,Uncapped,30,30,30,60,0.001,history,30,,identity unmatched,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+179,Mayur Patel,USP3,BOWLER,N,Uncapped,30,30,30,469,0.335,history,30,63,identity review,,value prior = reserve-band history (does not beat reserve)
+180,Ramesh Kumar,USP3,BOWLER,N,Uncapped,30,30,30,101,0.008,history,30,,identity review,,value prior = reserve-band history (does not beat reserve)
+181,Tejpreet Singh,USP3,BOWLER,N,Uncapped,30,30,30,101,0.009,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+182,Chris Green,AL4,ALL-ROUNDER,Y,Capped,75,75,75,402,0.138,history,75,66,current; 20 T20s in last-20 window to 2026-09-16,,value prior = reserve-band history (does not beat reserve)
+183,Dunith Wellalage,AL4,ALL-ROUNDER,Y,Capped,100,100,100,603,0.237,history,160,59,current; 20 T20s in last-20 window to 2026-10-09,,value prior = reserve-band history (does not beat reserve)
+184,Eathan Bosch,AL4,ALL-ROUNDER,Y,Capped,75,75,75,402,0.069,history,75,21,current; 20 T20s in last-20 window to 2026-09-06,,value prior = reserve-band history (does not beat reserve)
+185,Jason Smith,AL4,ALL-ROUNDER,Y,Capped,75,75,75,335,0.077,history,75,17,current; 20 T20s in last-20 window to 2026-03-25,"all-rounder label, plays as unverified secondary skill",value prior = reserve-band history (does not beat reserve)
+186,Zak Foulkes,AL4,ALL-ROUNDER,Y,Capped,100,100,110,1206,0.663,history,160,27,current; 20 T20s in last-20 window to 2026-03-25,"all-rounder label, plays as bowler with secondary batting",value prior = reserve-band history (does not beat reserve)
+187,Billy Stanlake,FA4,BOWLER,Y,Capped,125,125,125,553,0.094,history,200,45,current; 20 T20s in last-20 window to 2026-01-23,,value prior = reserve-band history (does not beat reserve)
+188,Dushmantha Chameera,FA4,BOWLER,Y,Capped,100,100,100,570,0.178,model,135,44,current; 20 T20s in last-20 window to 2026-10-09,,name appears under 2+ identities in the intelligence snapshot (sale history may be split)
+189,Kwena Maphaka,FA4,BOWLER,Y,Capped,75,75,75,536,0.229,model,215,18,current; 20 T20s in last-20 window to 2026-09-06,simulated price 0.35× its own value prior,
+190,Lizaad Williams,FA4,BOWLER,Y,Capped,75,75,75,302,0.046,history,75,63,current; 20 T20s in last-20 window to 2026-08-08,priced below 5 less-proven bowlers with no better form,value prior = reserve-band history (does not beat reserve)
+191,Matthew Fisher,FA4,BOWLER,Y,Capped,100,100,100,402,0.087,history,160,22,current; 20 T20s in last-20 window to 2026-10-30,,value prior = reserve-band history (does not beat reserve)
+192,Aarya Desai,UBA4,BATTER,N,Uncapped,30,30,30,134,0.077,history,30,28,partial; 9 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+193,Adarsh Singh,UBA4,BATTER,N,Uncapped,30,30,30,134,0.081,history,30,,partial; 4 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+194,Danish Malewar,UBA4,BATTER,N,Uncapped,30,30,30,201,0.225,model,43,40,partial; 10 T20s in last-20 window to 2026-12-04,,
+195,Parth Choudhary,UBA4,BATTER,N,Uncapped,30,30,30,335,0.243,history,30,90,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+196,Rohan Kunnummal,UBA4,BATTER,N,Uncapped,30,30,30,335,0.199,history,30,48,partial; 20 T20s in last-20 window to 2026-12-02,,value prior = reserve-band history (does not beat reserve)
+197,Sachin Yadav,UBA4,BATTER,N,Uncapped,30,30,30,134,0.078,history,30,,identity review,,value prior = reserve-band history (does not beat reserve)
+198,Salman Nizar,UBA4,BATTER,N,Uncapped,30,30,30,168,0.129,history,30,72,partial; 20 T20s in last-20 window to 2026-12-04,,value prior = reserve-band history (does not beat reserve)
+199,Yajas Sharma,UBA4,BATTER,N,Uncapped,30,30,30,318,0.234,history,30,89,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+200,Aman Bhadoriya,UAL4,ALL-ROUNDER,N,Uncapped,30,30,50,536,0.435,history,30,82,identity review,"low price, strong recent form; all-rounder label, dual skill unverified (<8 logged T20s); simulated price 1.7× its own value prior",value prior = reserve-band history (does not beat reserve)
+201,Arjun Azad,UAL4,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.07,history,30,57,partial; 7 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+202,Aryaman Singh,UAL4,ALL-ROUNDER,N,Uncapped,30,30,45,536,0.437,history,30,73,partial; 7 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s); simulated price 1.5× its own value prior",value prior = reserve-band history (does not beat reserve)
+203,Maxwell Swaminathan,UAL4,ALL-ROUNDER,N,Uncapped,30,30,50,603,0.49,history,30,59,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); simulated price 1.7× its own value prior",value prior = reserve-band history (does not beat reserve)
+204,Pugazhendi Akash,UAL4,ALL-ROUNDER,N,Uncapped,30,30,30,134,0.123,history,30,69,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+205,Ritik Tada,UAL4,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.065,history,30,,partial; 2 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+206,Sunny Sandhu,UAL4,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.063,history,30,,partial; 4 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+207,Yash Kadam,UAL4,ALL-ROUNDER,N,Uncapped,30,30,50,570,0.498,history,30,86,identity review,"low price, strong recent form; all-rounder label, dual skill unverified (<8 logged T20s); simulated price 1.7× its own value prior",value prior = reserve-band history (does not beat reserve)
+208,Anshuman Hooda,UFA4,BOWLER,N,Uncapped,30,30,30,101,0.054,history,30,55,identity review,,value prior = reserve-band history (does not beat reserve)
+209,Arbind Rai,UFA4,BOWLER,N,Uncapped,30,30,30,251,0.144,history,30,81,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+210,Atif Mushtaq,UFA4,BOWLER,N,Uncapped,30,30,30,101,0.051,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+211,Ishant Bhardwaj,UFA4,BOWLER,N,Uncapped,30,30,30,101,0.052,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+212,JJ Basson,UFA4,BOWLER,Y,Uncapped,30,30,30,101,0.031,history,30,58,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+213,Rakshan Readdi,UFA4,BOWLER,N,Uncapped,30,30,30,101,0.066,history,30,68,partial; 15 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+214,Vidwath Kaverappa,UFA4,BOWLER,N,Uncapped,30,30,30,101,0.068,history,30,88,partial; 7 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+215,Vijay Kumar,UFA4,BOWLER,N,Uncapped,30,30,30,101,0.058,history,30,55,identity review,,value prior = reserve-band history (does not beat reserve)
+216,Blair Tickner,FA5,BOWLER,Y,Capped,100,100,100,335,0.007,history,160,59,current; 20 T20s in last-20 window to 2026-11-01,priced below 4 less-proven bowlers with no better form,value prior = reserve-band history (does not beat reserve)
+217,Jayden Seales,FA5,BOWLER,Y,Capped,150,150,150,503,0.006,history,240,18,current; 20 T20s in last-20 window to 2026-09-20,,value prior = reserve-band history (does not beat reserve)
+218,Matthew Potts,FA5,BOWLER,Y,Capped,75,75,75,251,0.02,history,75,68,current; 20 T20s in last-20 window to 2026-07-12,,value prior = reserve-band history (does not beat reserve)
+219,Reece Topley,FA5,BOWLER,Y,Capped,75,75,75,251,0.025,model,145,63,current; 20 T20s in last-20 window to 2026-07-15,priced below 5 less-proven bowlers with no better form,
+220,Richard Gleeson,FA5,BOWLER,Y,Capped,150,150,150,503,0.046,model,150,57,current; 20 T20s in last-20 window to 2026-07-12,,
+221,Anirudh Singh,UBA5,BATTER,N,Uncapped,30,30,30,218,0.307,history,30,,identity review,,value prior = reserve-band history (does not beat reserve)
+222,Anmol Sharma,UBA5,BATTER,N,Uncapped,30,30,30,218,0.299,history,30,72,identity review,,value prior = reserve-band history (does not beat reserve)
+223,Matthew de Villiers,UBA5,BATTER,Y,Uncapped,30,30,30,101,0.004,history,30,28,identity review,,value prior = reserve-band history (does not beat reserve)
+224,Musaif Ajaz,UBA5,BATTER,N,Uncapped,30,30,30,235,0.292,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+225,Rahul Raj Namala,UBA5,BATTER,N,Uncapped,30,30,30,235,0.306,history,30,48,identity review,,value prior = reserve-band history (does not beat reserve)
+226,Atharva Ankolekar,UAL5,ALL-ROUNDER,N,Uncapped,30,30,40,536,0.383,history,30,66,partial; 19 T20s in last-20 window to 2026-12-02,"all-rounder label, plays as bowler with secondary batting",value prior = reserve-band history (does not beat reserve)
+227,Daksh Kamra,UAL5,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.056,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+228,Dev Lakra,UAL5,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.07,history,30,,partial; 4 T20s in last-20 window to 2023-11-04,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve); last T20 1129 days before cutoff
+229,Eden Apple Tom,UAL5,ALL-ROUNDER,N,Uncapped,30,30,30,117,0.069,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+230,Jordan Thompson,UAL5,ALL-ROUNDER,Y,Uncapped,50,50,50,168,0.021,history,99,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+231,Madhav Singh Pathania,UAL5,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.057,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+232,Sairaj Patil,UAL5,ALL-ROUNDER,N,Uncapped,30,30,30,184,0.13,history,30,73,partial; 11 T20s in last-20 window to 2026-12-04,,value prior = reserve-band history (does not beat reserve)
+233,Swapnil Singh,UAL5,ALL-ROUNDER,N,Uncapped,30,30,35,670,0.489,model,40,58,partial; 20 T20s in last-20 window to 2024-05-22,"all-rounder label, plays as bowler with secondary batting",last T20 929 days before cutoff
+234,Divansh Rawat,UFA5,BOWLER,N,Uncapped,50,50,50,168,0.092,history,174,67,identity review,simulated price 0.29× its own value prior,value prior = reserve-band history (does not beat reserve)
+235,Ganesh Suthar,UFA5,BOWLER,N,Uncapped,30,30,30,101,0.018,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+236,Jitender Rana,UFA5,BOWLER,N,Uncapped,30,30,30,101,0.017,history,30,,partial; 4 T20s in last-20 window to 2026-11-20,,value prior = reserve-band history (does not beat reserve)
+237,Lalit Yadav,UFA5,BOWLER,N,Uncapped,30,30,30,101,0.024,history,30,29,partial; 9 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+238,Manit Jasrotia,UFA5,BOWLER,N,Uncapped,30,30,30,101,0.017,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+239,Parush Mandal,UFA5,BOWLER,N,Uncapped,30,30,30,101,0.046,history,30,81,identity unmatched,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+240,Dheeraj Kumar,UBA6,BATTER,N,Uncapped,30,30,30,101,0.031,history,30,,identity review,,value prior = reserve-band history (does not beat reserve)
+241,S Sooraj Varma,UBA6,BATTER,N,Uncapped,30,30,30,101,0.032,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+242,Shubham Khajuria,UBA6,BATTER,N,Uncapped,30,30,30,101,0.068,history,30,34,partial; 20 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+243,Sumeir Zaveri,UBA6,BATTER,N,Uncapped,30,30,30,101,0.028,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+244,Yash Bhatia,UBA6,BATTER,N,Uncapped,30,30,30,168,0.223,history,30,84,identity review,"low price, strong recent form",value prior = reserve-band history (does not beat reserve)
+245,Aman Khan,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,184,0.163,model,43,31,partial; 20 T20s in last-20 window to 2026-11-26,,
+246,Atit Sheth,UAL6,ALL-ROUNDER,N,Uncapped,30,30,45,536,0.586,history,30,55,identity review,"all-rounder label, dual skill unverified (<8 logged T20s); simulated price 1.5× its own value prior",value prior = reserve-band history (does not beat reserve)
+247,Chiragvir Dhindsa,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.017,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+248,Hrithik Shokeen,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.014,history,30,23,partial; 15 T20s in last-20 window to 2023-10-23,"all-rounder label, plays as bowler with secondary batting",value prior = reserve-band history (does not beat reserve); last T20 1141 days before cutoff
+249,Mayank Rawat,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.036,model,38,,partial; 5 T20s in last-20 window to 2026-11-24,"all-rounder label, dual skill unverified (<8 logged T20s)",
+250,Praveen Dubey,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.049,model,41,34,partial; 20 T20s in last-20 window to 2026-11-24,,
+251,Tanush Kotian,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.019,history,30,82,partial; 17 T20s in last-20 window to 2024-12-15,"low price, strong recent form",value prior = reserve-band history (does not beat reserve); last T20 722 days before cutoff
+252,Yuvraj Chaudhary,UAL6,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.027,history,30,51,partial; 6 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+253,Ajay Yadav,UFA6,BOWLER,N,Uncapped,30,30,30,101,0.008,history,30,59,identity review,,value prior = reserve-band history (does not beat reserve)
+254,Gideon Peters,UFA6,BOWLER,Y,Uncapped,30,30,30,60,0.001,history,30,32,identity review,reserve shown as the forecast (no simulated sale),value prior = reserve-band history (does not beat reserve)
+255,Harsh Tanna,UFA6,BOWLER,N,Uncapped,30,30,30,101,0.008,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+256,Irfan Umair,UFA6,BOWLER,N,Uncapped,30,30,30,101,0.006,history,30,44,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+257,Sayed Irfan Aftab,UFA6,BOWLER,N,Uncapped,30,30,30,101,0.007,history,30,,identity unmatched,,value prior = reserve-band history (does not beat reserve)
+258,Sunil Kumar,UFA6,BOWLER,N,Uncapped,30,30,30,101,0.006,history,30,,identity review,,value prior = reserve-band history (does not beat reserve)
+259,Divyansh Joshi,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+260,Kartik Siddhu,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.008,history,30,53,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+261,R Rajkumar,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.008,history,30,52,partial; 7 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+262,Rajandeep Singh,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,,partial; 6 T20s in last-20 window to 2026-11-24,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+263,Sammar Gajjar,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,31,partial; 8 T20s in last-20 window to 2026-11-26,,value prior = reserve-band history (does not beat reserve)
+264,Shubhang Hegde,UAL7,ALL-ROUNDER,N,Uncapped,30,30,35,503,0.4,history,30,62,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+265,Vanshaj Sharma,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.009,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+266,Yash Dabas,UAL7,ALL-ROUNDER,N,Uncapped,30,30,30,101,0.038,history,30,87,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+267,Amshi de Silva,UAL8,ALL-ROUNDER,Y,Associate,40,40,40,134,0.033,history,79,56,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+268,Aryan Pandey,UAL8,ALL-ROUNDER,N,Uncapped,30,30,30,218,0.213,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+269,Ashwanth Valthapa,UAL8,ALL-ROUNDER,N,Uncapped,30,30,30,218,0.179,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+270,Harsh Tyagi,UAL8,ALL-ROUNDER,N,Uncapped,30,30,30,218,0.18,history,30,49,partial; 20 T20s in last-20 window to 2024-12-13,,value prior = reserve-band history (does not beat reserve); last T20 724 days before cutoff
+271,Luckyraj Vaghela,UAL8,ALL-ROUNDER,N,Uncapped,30,30,30,235,0.217,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+272,Mopada Ravikiran,UAL8,ALL-ROUNDER,N,Uncapped,30,30,35,436,0.482,history,30,75,identity unmatched,"low price, strong recent form; all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+273,Rohit Kumar,UAL8,ALL-ROUNDER,N,Uncapped,30,30,40,503,0.65,history,30,92,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+274,Yash Rathod,UAL8,ALL-ROUNDER,N,Uncapped,30,30,30,235,0.186,history,30,,partial; 2 T20s in last-20 window to 2026-11-26,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+275,Ankit Dabas,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,201,0.141,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+276,Irfan ul-Haq,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,184,0.201,history,30,37,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+277,Jitender Pal,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,184,0.145,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+278,Jonty Sidhu,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,184,0.143,history,30,,partial; 1 T20s in last-20 window to 2021-01-19,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve); last T20 2148 days before cutoff
+279,Pavan Shankar,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,184,0.146,history,30,58,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+280,Rohan Rana,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,201,0.209,history,30,,identity unmatched,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+281,Siddhant Bansal,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,168,0.142,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)
+282,Sumit Sharma,UAL9,ALL-ROUNDER,N,Uncapped,30,30,30,201,0.193,history,30,,identity review,"all-rounder label, dual skill unverified (<8 logged T20s)",value prior = reserve-band history (does not beat reserve)

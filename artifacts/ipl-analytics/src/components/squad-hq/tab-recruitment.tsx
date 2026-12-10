@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUp, FlaskConical, Layers, Lightbulb, ListOr
 import { playerSlug } from "@/lib/aggregates";
 import { type ScoutRow, TEAMS } from "@/lib/scout-lab-3";
 import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
-import { STRATEGIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
+import { POLICIES, STRATEGIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
 import { AlternativesView, BudgetView, PrioritiesView } from "./auction-alternatives";
@@ -28,6 +28,7 @@ const ADVICE: Record<Advice, string> = {
   Pass: "bg-white/5 text-white/40 border-white/10",
 };
 const IMPORTANCE: Record<string, string> = { High: "text-red-300", Medium: "text-amber-300", Low: "text-white/50" };
+const BASIS: Record<string, string> = { model: "model value", editorial: "market buzz, unverified", simulation: "simulated", reserve: "reserve" };
 const VIEWS = [["priorities", "01 Recruitment Priorities"], ["budget", "02 Budget Planning"], ["board", "03 Target Board"], ["alts", "04 Alternative Opportunities"], ["sets", "05 Set-wise Strategy"], ["whatif", "06 Auction Scenarios"]] as const;
 type View = (typeof VIEWS)[number][0];
 const PLAN = ["Plan A", "Plan B", "Plan C", "Depth", "Depth"];
@@ -35,9 +36,10 @@ const chip = "inline-flex items-center gap-1.5 rounded-md border border-white/10
 
 export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team" | "intelData">) {
   const [strategy, setStrategy] = useState<Strategy>("balanced");
+  const [policy, setPolicy] = useState("");
   const [view, setView] = useState<View>("priorities");
   const [selected, setSelected] = useState("");
-  const { data, isLoading, error } = useTeamAuctionPlan(team, strategy);
+  const { data, isLoading, error } = useTeamAuctionPlan(team, strategy, policy);
   useEffect(() => setSelected(""), [team]);
 
   if (isLoading || !data) {
@@ -64,6 +66,13 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
                 <select value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)}
                   className="rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] font-bold text-white">
                   {STRATEGIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-white/70" title="Priority : flexibility split of the spendable purse">
+                Budget split
+                <select value={policy} onChange={(e) => setPolicy(e.target.value)}
+                  className="rounded-md border border-white/15 bg-[#081325] px-2 py-1 text-[12px] font-bold text-white">
+                  {POLICIES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
               </label>
               <Link href={`/squad-hq/${team}?tab=tactical`} className={btn}>Tactical Evidence <ArrowRight className="h-3 w-3" /></Link>
@@ -272,7 +281,7 @@ function PlanRow({ p, tag, point }: { p: Candidate; tag: string; point: boolean 
       <td className="px-3 py-2 font-mono font-bold text-[var(--team-accent)]">{p.score}</td>
       <td className="px-3 py-2 font-mono text-sky-300">
         {p.market.source === "reserve" ? <span className="text-[10px] text-white/45">No market estimate</span>
-          : point ? <>{cr(p.market.p50)} <span className="text-[10px] text-white/45">{cr(p.market.p10)}–{cr(p.market.p90)}</span></>
+          : point ? <>{cr(p.market.p50)} <span className="text-[10px] text-white/45">{cr(p.market.p10)}–{cr(p.market.p90)}{p.market.basis ? ` · ${BASIS[p.market.basis]}` : ""}</span></>
           : <>{cr(p.market.p10)}–{cr(p.market.p90)}</>}
       </td>
       <td className="px-3 py-2 font-mono font-bold text-emerald-300">{p.maxBidLakh ? cr(p.maxBidLakh) : <span className="font-normal text-white/45">Above budget</span>}</td>

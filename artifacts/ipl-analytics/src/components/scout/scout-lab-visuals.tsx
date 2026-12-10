@@ -113,7 +113,7 @@ export function FormPulse({ series, bowler }: { series: ScoutRow["last10Series"]
 /** FFI against price (log scale). Hollow = reserve price (no validated model price for this player). */
 export function ValueFitScatter({ rows, onPick, selected }: { rows: ScoutRow[]; onPick: (sr: number) => void; selected?: number }) {
   const pts = rows.filter((r) => r.ffi.score != null);
-  const price = (r: ScoutRow) => r.price.marketLakh ?? r.price.reserveLakh;
+  const price = (r: ScoutRow) => r.valuation?.priceLakh ?? r.price.marketLakh ?? r.price.reserveLakh;
   const lo = Math.log(20), hi = Math.log(Math.max(2500, ...pts.map(price)));
   const W = 520, Hh = 220, x = (r: ScoutRow) => 30 + ((Math.log(price(r)) - lo) / (hi - lo)) * (W - 40), y = (r: ScoutRow) => Hh - 20 - ((r.ffi.score ?? 0) / 100) * (Hh - 30);
   return (

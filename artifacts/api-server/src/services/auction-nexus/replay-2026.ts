@@ -29,7 +29,19 @@ function roleOf(r: LotRow, listRole: Map<string, string>): "batter" | "wicketkee
   return null;
 }
 
-export function replay2026(runs = 2000, seed = 2026) {
+/**
+ * Value priors as the 2027 build makes them: the published price model where the player has an IPL identity, else the
+ * reserve-band history. The model file (scripts/intelligence/valuation-backtest.py) was trained on sales up to 2025
+ * and scored on the whole 2026 pool, sold and unsold, so having a model prior says nothing about the outcome.
+ */
+function modelPriors(): Map<string, { median: number; sigma: number }> {
+  const fp = path.join(dataDir(), "replay-2026-model-priors.json");
+  return fs.existsSync(fp) ? new Map(Object.entries(readJson<{ players: Record<string, { median: number; sigma: number }> }>(fp).players)) : new Map();
+}
+
+export function replay2026(runs = 2000, seed = 2026, opts: { priors?: "model" | "history" } = {}) {
+  const useModel = (opts.priors ?? "model") === "model";
+  const model = useModel ? modelPriors() : new Map<string, { median: number; sigma: number }>();
   const base = path.join(dataDir(), "..", "..", "..", "ipl-analytics", "src", "data");
   const lotsFile = readJson<{ lots: LotRow[] }>(path.join(base, "auction-2026-lots.json"));
   const start = readJson<{ source: string; teams: { team: TeamCode; purseLakh: number; slots: number; overseasSlots: number }[] }>(path.join(dataDir(), "backtest-2026-start.json"));
@@ -52,9 +64,10 @@ export function replay2026(runs = 2000, seed = 2026) {
       : role === "bowler" ? [...(style ? [SPIN.test(style) ? "spin" : "pace"] : []), "bowler"] : [];
     const kind = role === "batter" ? "BA" : role === "wicketkeeper" ? "WK" : role === "all-rounder" ? "AL" : style && SPIN.test(style) ? "SP" : "FA";
     const logs = cellLogs(cells, r.baseLakh, r.capped, overseas);
+    const m = model.get(r.player);
     return {
       id: i + 1, name: r.player, set: `${r.capped ? "" : "U"}${kind}`, setNo: (r.capped ? 0 : 5) + SEQ.indexOf(kind) + 1, overseas, reserve: r.baseLakh, groups,
-      prior: { median: Math.round(r.baseLakh * Math.exp(q(logs, 0.5))), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56) }, fit: {},
+      prior: m ? { median: Math.round(Math.max(r.baseLakh, m.median)), sigma: m.sigma } : { median: Math.round(r.baseLakh * Math.exp(q(logs, 0.5))), sigma: Math.max(0.3, (q(logs, 0.9) - q(logs, 0.1)) / 2.56) }, fit: {},
     };
   });
   // shortcut: no 2026 role mandates exist in our data, so agents buy on need-free depth (any open slot); add mandates if they are ever sourced.
@@ -69,7 +82,11 @@ export function replay2026(runs = 2000, seed = 2026) {
   const brier = (f: (i: number) => number) => actual.reduce((a, x, i) => a + (f(i) - (x.sold ? 1 : 0)) ** 2, 0) / actual.length;
   let conc = 0, pairs = 0;
   actual.forEach((a, i) => { if (!a.sold) return; actual.forEach((b, j) => { if (b.sold) return; pairs++; conc += ps[i] > ps[j] ? 1 : ps[i] === ps[j] ? 0.5 : 0; }); });
-  const sale = { players: actual.length, actualSold: actual.filter((a) => a.sold).length, expectedSold: Math.round(ps.reduce((a, b) => a + b, 0)), auc: +(conc / pairs).toFixed(3), brier: +brier((i) => ps[i]).toFixed(3), baselineBrier: +brier(() => meanP).toFixed(3) };
+  const ratio = lots.map((l) => l.prior.median / l.reserve);
+  let conc2 = 0;
+  actual.forEach((a, i) => { if (!a.sold) return; actual.forEach((b, j) => { if (b.sold) return; conc2 += ratio[i] > ratio[j] ? 1 : ratio[i] === ratio[j] ? 0.5 : 0; }); });
+  const sale = { priorRatioAuc: 0, players: actual.length, actualSold: actual.filter((a) => a.sold).length, expectedSold: Math.round(ps.reduce((a, b) => a + b, 0)), auc: +(conc / pairs).toFixed(3), brier: +brier((i) => ps[i]).toFixed(3), baselineBrier: +brier(() => meanP).toFixed(3) };
+  sale.priorRatioAuc = +(conc2 / pairs).toFixed(3); // value prior ÷ reserve as a ranking score: no fitting, so no 2026 leakage
   // Price: sold players only, simulated median vs the reserve as a guess.
   const priced = actual.map((a, i) => ({ a, p: pred[i].price, reserve: rows[i].baseLakh })).filter((x) => x.a.sold && x.a.price != null && x.p);
   const price = {
@@ -103,6 +120,35 @@ export function replay2026(runs = 2000, seed = 2026) {
   const spend = TEAMS.map((t) => ({ team: t, actualLakh: spentActual[t], p10: sim.teams[t].spend.p10, p50: sim.teams[t].spend.p50, p90: sim.teams[t].spend.p90 }));
   const spendCover = spend.filter((s) => s.actualLakh >= s.p10 && s.actualLakh <= s.p90).length;
 
+  // Point price, three ways, on the same sold players: the simulated median (what the site publishes), the value
+  // prior with no simulation, and the reserve. Ranges: the raw simulated 10–90 band vs the prior's own 80% band.
+  const band = (l: number) => (l < 100 ? "under ₹1 Cr" : l < 500 ? "₹1–5 Cr" : "over ₹5 Cr");
+  const score = (f: (x: (typeof priced)[number], i: number) => number, xs = priced) => {
+    const e = xs.map((x, i) => Math.abs(f(x, i) - x.a.price!)).sort((a, b) => a - b);
+    return { n: e.length, maeLakh: e.length ? Math.round(e.reduce((a, b) => a + b, 0) / e.length) : null, medianAeLakh: e.length ? Math.round(q(e, 0.5)) : null };
+  };
+  const pricedAll = actual.map((a, i) => ({ a, p: pred[i].price, reserve: rows[i].baseLakh, prior: lots[i].prior, hasModel: model.has(rows[i].player), sim: pred[i] })).filter((x) => x.a.sold && x.a.price != null);
+  const z = 1.2816;
+  const method = (xs: typeof pricedAll) => ({
+    simMedian: score((x) => x.p?.p50 ?? x.reserve, xs as never),
+    // The revised rule market.ts publishes: model-backed players get their value prior, everyone else keeps the simulation.
+    revised: score((x) => { const y = x as never as (typeof pricedAll)[number]; return y.hasModel ? y.prior.median : y.p?.p50 ?? y.reserve; }, xs as never),
+    priorMedian: score((x) => (x as never as (typeof pricedAll)[number]).prior.median, xs as never), reserve: score((x) => x.reserve, xs as never),
+    coverage80: {
+      sim: +(xs.filter((x) => x.p && x.a.price! >= x.p.p10 && x.a.price! <= x.p.p90).length / Math.max(1, xs.length)).toFixed(2),
+      revised: +(xs.filter((x) => x.hasModel ? x.a.price! >= Math.max(x.reserve, x.prior.median * Math.exp(-z * x.prior.sigma)) && x.a.price! <= x.prior.median * Math.exp(z * x.prior.sigma) : !!x.p && x.a.price! >= x.p.p10 && x.a.price! <= x.p.p90).length / Math.max(1, xs.length)).toFixed(2),
+      prior: +(xs.filter((x) => x.a.price! >= Math.max(x.reserve, x.prior.median * Math.exp(-z * x.prior.sigma)) && x.a.price! <= x.prior.median * Math.exp(z * x.prior.sigma)).length / Math.max(1, xs.length)).toFixed(2),
+    },
+  });
+  const methods = {
+    note: "Sold players only. simMedian = the Nexus simulated median (unsold-in-simulation players fall back to reserve, as the site does); priorMedian = the value prior the agents start from; reserve = the list price.",
+    priors: useModel ? "model where available, else reserve-band history" : "reserve-band history",
+    all: method(pricedAll),
+    byBand: Object.fromEntries(["under ₹1 Cr", "₹1–5 Cr", "over ₹5 Cr"].map((b) => [b, method(pricedAll.filter((x) => band(x.a.price!) === b))])),
+    withModelPrior: method(pricedAll.filter((x) => x.hasModel)), historyPriorOnly: method(pricedAll.filter((x) => !x.hasModel)),
+    simOverPrior: +q(pricedAll.filter((x) => x.p).map((x) => x.p!.p50 / x.prior.median), 0.5).toFixed(2),
+  };
+
   const gates = {
     saleChance: sale.auc >= 0.6 && sale.brier < sale.baselineBrier,
     pricePoint: price.maeLakh < price.reserveMaeLakh,
@@ -117,7 +163,7 @@ export function replay2026(runs = 2000, seed = 2026) {
       "The real order inside each set is not in our sources, so it is shuffled.",
       "No 2026 role mandates: agents fill open slots without role targets.",
     ],
-    sale, price, range, buyer, spend: { teams: spend, within80: spendCover }, gates,
+    sale, price, range, buyer, spend: { teams: spend, within80: spendCover }, methods, gates,
   };
 }
 

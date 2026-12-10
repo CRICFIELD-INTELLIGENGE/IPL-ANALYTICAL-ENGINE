@@ -12,12 +12,14 @@ export const STRATEGIES = [
 ] as const;
 export type Strategy = (typeof STRATEGIES)[number][0];
 
-export interface Market { p10: number; p50: number; p90: number; source: "forecast" | "reserve" }
+/** Price if sold (one canonical estimate for every page). basis: model / editorial = value prior, simulation = Nexus, reserve = no estimate. */
+export interface Market { p10: number; p50: number; p90: number; source: "forecast" | "reserve"; basis?: "model" | "editorial" | "simulation" | "reserve"; upsideLakh?: number }
 export interface Candidate {
   /** direct | conditional | development | structural | thin: kept apart, never one mixed ranking. */
   group?: "direct" | "conditional" | "development" | "structural" | "thin"; groupLabel?: string; pathway?: string;
   srNo: number; name: string; set: string; country: string; overseas: boolean; age: number | null; reserveLakh: number;
   score: number; evidence: "record" | "profile"; reasons: string[]; market: Market; maxBidLakh: number | null;
+  /** What he is worth to this franchise: price if sold lifted by fit and mandate priority. */ acquisitionValueLakh?: number;
   rivals: { team: string; priority: string }[]; orderClass: string;
 }
 export interface Budget { minimum: number; recommended: number; comfortable: [number, number]; maximum: number; contingency: number }
@@ -32,8 +34,13 @@ export interface MandatePlan {
   req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
 }
+export const POLICIES = [["", "Recommended"], ["90:10", "90:10"], ["80:20", "80:20"], ["70:30", "70:30"]] as const;
+export type PolicyKey = "90:10" | "80:20" | "70:30" | "custom";
+export interface PolicyEval { key: PolicyKey; share: number; priorityLakh: number; flexibilityLakh: number; feasible: boolean; coversWanted: boolean; shortfallLakh: number; note: string }
+export interface BudgetPolicy { protectedLakh: number; protectedSlots: number; spendableLakh: number; essentialLakh: number; wantedLakh: number; policies: PolicyEval[]; recommended: PolicyEval; reason: string; selected: PolicyEval }
+export interface SetBudget { setNo: number; code: string; primary: { mandateId: string; role: string; priority: string; target: string; budgetLakh: number }[]; conditional: { mandateId: string; role: string; target: string; plan: "B" | "C"; budgetLakh: number }[]; committedLakh: number; priorityLeftLakh: number }
 export interface TeamPlan {
-  team: string; strategy: Strategy; phase: string;
+  team: string; strategy: Strategy; phase: string; budgetPolicy?: BudgetPolicy; setBudgets?: SetBudget[];
   purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number; capShare: number; primaryCapLakh: number; allocatedLakh: number; alternativesReserveLakh: number; spentLakh: number };
   slots: { squad: number; overseas: number; openMandates: number };
   bought: { srNo: number; name: string; priceLakh: number }[];
@@ -75,10 +82,10 @@ export type ScenarioEvent = { type: "sold"; srNo: number; team: string; priceLak
 const api = `${`${import.meta.env.BASE_URL}api`.replace(/\/+$/, "")}/auction-plan`;
 const json = async <T,>(r: Response): Promise<T> => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `auction plan ${r.status}`); return r.json(); };
 
-export function useTeamAuctionPlan(team: string, strategy: Strategy) {
+export function useTeamAuctionPlan(team: string, strategy: Strategy, policy = "") {
   return useQuery<TeamBody>({
-    queryKey: ["auction-plan", team, strategy],
-    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}`).then((r) => json<TeamBody>(r)),
+    queryKey: ["auction-plan", team, strategy, policy],
+    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}`).then((r) => json<TeamBody>(r)),
     staleTime: 60_000, retry: 1,
   });
 }
