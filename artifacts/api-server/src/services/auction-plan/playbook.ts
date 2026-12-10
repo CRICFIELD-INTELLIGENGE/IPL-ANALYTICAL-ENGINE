@@ -8,7 +8,7 @@ import { registryPath } from "../auction-2027/registry";
 import { valuationFor } from "../auction-2027/valuation";
 import { PRIO_W, type Requirement } from "./requirement";
 import { entryWindows, outlookOf, RELIABLE, FORMAT } from "./timing";
-import { available, buildState, ctx, marketOf, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
+import { buildState, ctx, marketOf, rankedFor, resolvedPlanA, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
 
 export const TIERS = [
   { id: "T1", label: "Marquee", min: 1000 }, { id: "T2", label: "Premium", min: 600 }, { id: "T3", label: "Established value", min: 300 },
@@ -16,14 +16,16 @@ export const TIERS = [
 ] as const;
 type TierId = (typeof TIERS)[number]["id"];
 export const tierOf = (lakh: number): TierId => TIERS.find((t) => lakh >= t.min)!.id;
+/** Upper edge of a tier: a strategy that gives a role tier T can afford any target priced below it. */
+const tierTop = (id: TierId) => { const i = TIERS.findIndex((t) => t.id === id); return i === 0 ? Infinity : TIERS[i - 1].min; };
 type Family = "Batting" | "Pace" | "Spin" | "All-rounder";
 const familyOf = (q: Requirement): Family => q.discipline === "ar" ? "All-rounder" : q.discipline === "bowl" ? (q.bowl === "spin" ? "Spin" : "Pace") : "Batting";
 
 const CREDIBLE = 50, PER_TIER = 3, BEAM = 300, FILLER = 30, PREMIUM = 300;
 export const WEIGHTS = { quality: 0.4, completion: 0.2, budget: 0.15, availability: 0.1, timing: 0.1, future: 0.05 };
 
-interface Option { srNo: number; name: string; set: string; setNo: number; fit: number; ability: number | null; quality: number; p50: number; p90: number; tier: TierId; active: boolean; young: boolean; reliable: boolean }
-interface Role { id: string; role: string; priority: "P0" | "P1" | "P2"; family: Family; overseas: boolean; options: Option[] }
+interface Option { rank: number; plan: "A" | "B" | "C" | null; srNo: number; name: string; set: string; setNo: number; fit: number; ability: number | null; quality: number; p50: number; p90: number; tier: TierId; active: boolean; young: boolean; reliable: boolean }
+interface Role { id: string; role: string; priority: "P0" | "P1" | "P2"; family: Family; overseas: boolean; ladder: Option[]; options: Option[] }
 interface Pick { roleId: string; opt: Option | null }
 export interface Strategy {
   archetype: string; picks: { roleId: string; srNo: number | null; name: string | null; set: string | null; tier: TierId | null; p50: number; fit: number | null; quality: number | null }[];
@@ -33,14 +35,18 @@ export interface Strategy {
 
 function rolesFor(team: Team, st: State): Role[] {
   const c = ctx(), t = st.teams[team];
+  const planA = resolvedPlanA(st), base = baselinePlans();
   return (c.reqs.get(team) ?? []).filter((q) => t.filled[q.mandateId] == null).map((q) => {
-    const all: Option[] = [...(c.suit.get(q.mandateId) ?? new Map())].filter(([sr, s]) => s.score >= CREDIBLE && available(st, sr)).map(([sr, s]) => {
+    // Plan letters: A from the league-wide clash resolution, B/C from the pre-auction plan (same as Auction Strategy).
+    const letter = (sr: number): Option["plan"] => sr === planA.get(q.mandateId) ? "A" : (base[q.mandateId]?.find((p) => p.srNo === sr && p.plan !== "A")?.plan as Option["plan"]) ?? null;
+    const all: Option[] = rankedFor(st, q).filter(([, s]) => s.score >= CREDIBLE).map(([sr, s], rank) => {
       const p = c.bySr.get(sr)!, m = marketOf(p), v = valuationFor(p), ab = v.cricketingValue.index;
       // Quality blends role fit with ability: fit alone makes the cheapest credible player look best.
-      return { srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, fit: Math.round(s.score), ability: ab, quality: Math.round(ab == null ? s.score : (s.score + ab) / 2), p50: m.p50, p90: m.p90, tier: tierOf(m.p50), active: v.availability.status === "active", young: (p.age ?? 99) <= 23, reliable: RELIABLE.includes(outlookOf(st, sr).outlook) };
+      return { rank, plan: letter(sr), srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, fit: Math.round(s.score), ability: ab, quality: Math.round(ab == null ? s.score : (s.score + ab) / 2), p50: m.p50, p90: m.p90, tier: tierOf(m.p50), active: v.availability.status === "active", young: (p.age ?? 99) <= 23, reliable: RELIABLE.includes(outlookOf(st, sr).outlook) };
     });
-    const options = TIERS.flatMap((tr) => all.filter((o) => o.tier === tr.id).sort((a, b) => b.quality - a.quality).slice(0, PER_TIER));
-    return { id: q.mandateId, role: q.role, priority: q.priority, family: familyOf(q), overseas: q.overseas, options };
+    // Plan A-C always stay in play; otherwise the best-ranked few per tier.
+    const options = TIERS.flatMap((tr) => all.filter((o) => o.tier === tr.id && (o.plan || all.filter((x) => x.tier === tr.id && !x.plan).indexOf(o) < PER_TIER)));
+    return { id: q.mandateId, role: q.role, priority: q.priority, family: familyOf(q), overseas: q.overseas, ladder: all, options };
   });
 }
 
@@ -100,7 +106,7 @@ export function teamPlaybook(team: Team, st: State) {
           const n = b.picks.filter((p) => p.opt).length + (o ? 1 : 0);
           if (spend + tail[i] > cap || os > t.overseasSlots || n > t.slots) continue;
           explored++;
-          next.push({ picks: [...b.picks, { roleId: role.id, opt: o }], spend, used: o ? new Set([...b.used, o.srNo]) : b.used, os, partial: b.partial + PRIO_W[role.priority] * (o?.quality ?? 0) - (o?.p50 ?? 0) / 50 + (o ? arche.bias(role, o) : 0) });
+          next.push({ picks: [...b.picks, { roleId: role.id, opt: o }], spend, used: o ? new Set([...b.used, o.srNo]) : b.used, os, partial: b.partial + PRIO_W[role.priority] * (o?.quality ?? 0) - (o?.p50 ?? 0) / 50 + (o ? arche.bias(role, o) + (o.plan ? 8 : 0) - o.rank : 0) });
         }
       }
       beam = next.sort((a, b) => b.partial - a.partial).slice(0, BEAM);
@@ -117,19 +123,47 @@ export function teamPlaybook(team: Team, st: State) {
   const seen = new Set<string>(), unique = strategies.sort((a, b) => b.scores.overall - a.scores.overall).filter((s) => { const k = s.picks.map((p) => p.srNo ?? "-").join(","); return !seen.has(k) && !!seen.add(k); });
   const best = ARCHETYPES.map((a) => unique.find((s) => s.archetype === a.name)).filter((s): s is Strategy => !!s);
 
-  // Set-entry matrix: for each archetype's best strategy, where its money goes set by set.
-  const sets = ctx().sets;
-  const entry = sets.map(({ setNo, code }) => ({ set: code, setNo, by: Object.fromEntries(best.map((s) => {
-    const here = s.picks.filter((p) => p.set === code);
-    const top = here.sort((a, b) => b.p50 - a.p50)[0];
-    return [s.archetype, top ? { tier: top.tier, label: TIERS.find((x) => x.id === top.tier)!.label, name: top.name, roleId: top.roleId, lakh: here.reduce((a, p) => a + p.p50, 0) } : null];
-  })) })).filter((r) => Object.values(r.by).some(Boolean));
+  const plans = Object.fromEntries(best.map((s) => [s.archetype, gamePlan(s, roles, byId)]));
 
   return {
     team, purseLakh: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, contingencyLakh: contingency, fillerReserveLakh: fillers, spendCapLakh: cap,
-    roles: roles.map(({ options, ...r }) => ({ ...r, byTier: Object.fromEntries(TIERS.map((tr) => [tr.id, options.filter((o) => o.tier === tr.id).map(({ srNo, name, set, fit, quality, p50 }) => ({ srNo, name, set, fit, quality, p50 }))])) })),
-    feasible: unique.length, explored, best, leaderboard: unique.slice(0, 25), entry, windows: entryWindows(team, st),
+    roles: roles.map(({ id, role, priority, family, overseas }) => ({ id, role, priority, family, overseas })),
+    feasible: unique.length, explored, best, leaderboard: unique.slice(0, 10), plans, windows: entryWindows(team, st),
   };
+}
+
+type Target = { srNo: number; name: string; set: string; setNo: number; plan: Option["plan"]; rank: number; fit: number; p50: number; tier: TierId; reliable: boolean };
+// Plan A, B, C first (they match the other tabs), then the rest in ladder order.
+const byPlan = (a: Option, b: Option) => (a.plan ?? "Z").localeCompare(b.plan ?? "Z") || a.rank - b.rank;
+const targetOf = (o: Option): Target => ({ srNo: o.srNo, name: o.name, set: o.set, setNo: o.setNo, plan: o.plan, rank: o.rank, fit: o.fit, p50: o.p50, tier: o.tier, reliable: o.reliable });
+export type SetAction = "Attack" | "Selective" | "Last regular chance" | "Accelerated: if nominated";
+
+/** One strategy as a buying plan: what each role may spend, every target it can afford in shared ladder order,
+ *  and, set by set, which of them to go for. Nomination order inside a set is random, so a set lists all of them. */
+function gamePlan(s: Strategy, roles: Role[], byId: Map<string, Role>) {
+  const regularLast = FORMAT.regularThroughSet;
+  const budgets = s.picks.map((p) => {
+    const r = byId.get(p.roleId)!;
+    if (p.srNo == null) return { roleId: r.id, role: r.role, priority: r.priority, overseas: r.overseas, tier: null as TierId | null, budgetLakh: 0, targets: [] as Target[] };
+    const cap = tierTop(p.tier!);
+    return { roleId: r.id, role: r.role, priority: r.priority, overseas: r.overseas, tier: p.tier, budgetLakh: p.p50, targets: r.ladder.filter((o) => o.p50 < cap).sort(byPlan).slice(0, 8).map(targetOf) };
+  });
+  const sets = ctx().sets.map(({ setNo, code }) => {
+    const rows = budgets.filter((b) => b.targets.length).flatMap((b) => {
+      const here = b.targets.filter((x) => x.setNo === setNo);
+      if (!here.length) return [];
+      const first = b.targets[0], laterRegular = b.targets.filter((x) => x.setNo > setNo && x.setNo <= regularLast);
+      const order = (x: Target) => b.targets.indexOf(x);
+      const betterLater = laterRegular.find((x) => order(x) < order(here[0]));
+      const action: SetAction = setNo > regularLast ? "Accelerated: if nominated" : here.some((x) => x.srNo === first.srNo) ? "Attack" : !laterRegular.length ? "Last regular chance" : "Selective";
+      const fallback = b.targets.find((x) => x.setNo > setNo);
+      return [{ roleId: b.roleId, role: b.role, priority: b.priority, targets: here.slice(0, 3), more: Math.max(0, here.length - 3), action,
+        why: action === "Attack" ? `Top-ranked target for this budget is in this set` : betterLater ? `${betterLater.name} (${betterLater.set}) ranks higher and comes later` : action === "Last regular chance" ? "No affordable target left in later regular sets" : action === "Selective" ? "Buy if the price holds; more options follow" : "Only if a franchise nominates him",
+        ifMissed: fallback ? `${fallback.name} (${fallback.set})` : "Role likely unfilled" }];
+    });
+    return { set: code, setNo, regular: setNo <= regularLast, rows };
+  }).filter((x) => x.rows.length);
+  return { budgets, sets };
 }
 
 /** Effective buying power: purse minus what each team's other open roles are budgeted to need. */
@@ -142,6 +176,12 @@ export function rivalPower(st: State) {
     for (const q of open) { const f = familyOf(q), cur = demand[f]; if (!cur || q.priority < cur) demand[f] = q.priority; }
     return { team, purseLakh: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, protectedLakh, flexibleLakh: t.purse - protectedLakh, demand };
   });
+}
+function baselinePlans(): Record<string, { srNo: number; plan: string }[]> {
+  const fp = path.join(path.dirname(registryPath()), "war-room-baseline.json");
+  if (!fs.existsSync(fp)) return {};
+  const b = JSON.parse(fs.readFileSync(fp, "utf8")) as { mandates: Record<string, { plans: { srNo: number; plan: string }[] }> };
+  return Object.fromEntries(Object.entries(b.mandates).map(([k, v]) => [k, v.plans ?? []]));
 }
 function baselineBudgets(): Record<string, number> {
   const fp = path.join(path.dirname(registryPath()), "war-room-baseline.json");
@@ -159,7 +199,8 @@ export function playbook(scenario: AuctionEvent[] = [], teams: readonly Team[] =
     rivals: rivalPower(st),
     teams: Object.fromEntries(teams.map((t) => [t, teamPlaybook(t, st)])),
     notes: [
-      "Each option is a real candidate (fit 50+, still available) at his expected price; strategies are combinations of those, not predicted sales.",
+      "Targets come from the same ranked list as Auction Strategy, the Live room and Competition (Plan A-C letters match). A strategy decides how much each role may spend; every target it can afford is listed in that order.",
+      "Nomination order inside a set is random, so each set lists every affordable target for a role, not one name.",
       "Quality blends role fit with the player's 3-season ability index. All scores are model estimates and have not been validated against past auctions.",
       "Beam search keeps the strongest combinations per archetype; it is not an exhaustive search of every combination.",
       "Protected money is the recommended budget of a team's other open roles; flexible funds are not a hard ceiling.",

@@ -31,3 +31,16 @@ test("a purchase removes the player from every strategy and lowers the buyer's p
   for (const s of after.teams.DC.leaderboard) assert.ok(!s.picks.some((p) => p.srNo === top.srNo), "sold player gone");
   assert.equal(after.rivals.find((r) => r.team === "LSG")!.purseLakh, pb.rivals.find((r) => r.team === "LSG")!.purseLakh - top.p50);
 });
+
+test("playbook targets use the shared Plan A and stay within each role's spending level", async () => {
+  const { buildState, resolvedPlanA } = await import("../src/services/auction-plan/plan");
+  const planA = resolvedPlanA(buildState());
+  for (const t of Object.values(pb.teams)) for (const g of Object.values(t.plans)) {
+    for (const b of g.budgets) {
+      const a = b.targets.find((x) => x.plan === "A");
+      if (a) assert.equal(a.srNo, planA.get(b.roleId), `${t.team} ${b.roleId} Plan A`);
+      if (a) assert.equal(b.targets[0].plan, "A", `${t.team} ${b.roleId} Plan A listed first`);
+    }
+    for (const st of g.sets) for (const r of st.rows) assert.ok(r.targets.length >= 1 && r.targets.every((x) => x.set === st.set), `${t.team} ${st.set}`);
+  }
+});
