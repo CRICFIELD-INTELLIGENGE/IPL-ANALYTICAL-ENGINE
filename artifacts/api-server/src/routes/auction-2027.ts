@@ -18,6 +18,7 @@ import { targetsBySr } from "../services/auction-plan/plan";
 import { classificationSnapshot } from "../services/auction-2027/classification";
 import { franchiseDnaSnapshot } from "../services/auction-2027/franchise-dna";
 import { competitionSnapshot } from "../services/auction-2027/competition-index";
+import { navigatorSnapshot } from "../services/auction-2027/navigator";
 
 // IPL 2027 desk: an append-only, server-timestamped log of admin updates — official announcements,
 // retention decisions, verified purses and auction lots. Pulse, Feed and the retentions list all read it.
@@ -220,6 +221,13 @@ router.get("/auction-2027/registry", (req, res) => {
   if (!result) { res.status(503).json({ error: "The official IPL 2027 auction registry has not been built on this server." }); return; }
   const lots = lotStatuses(), targets = targetsBySr();
   res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" }, targets: (targets.get(r.listSrNo) ?? []).slice(0, 3) })) });
+});
+
+// Recruitment Navigator: every tactical position, franchise-free fits, tiers and timing advice; static copy at /data/auction-navigator.json.
+router.get("/auction-2027/navigator", (_req, res) => {
+  const snap = navigatorSnapshot();
+  if (!snap) { res.status(503).json({ error: "Recruitment navigator has not been built on this server." }); return; }
+  res.set("cache-control", "public, max-age=300").json(snap);
 });
 
 // Recruitment Competition Index: role, player and set × franchise demand levels; static copy at /data/auction-competition.json.
