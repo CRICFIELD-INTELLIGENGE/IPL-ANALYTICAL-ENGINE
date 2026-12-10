@@ -1830,14 +1830,18 @@
    "iplTeam2026": "SRH"
   },
   "Shivang Kumar": {
-   "role": "batter",
+   "role": "all-rounder",
+   "roleSource": "https://www.sunrisershyderabad.in/squad/player_2026_81f15a27e4064c4a90af0cba024ab119",
+   "roleVerifiedOn": "2026-12-10",
    "bowlingStyle": "LEFT ARM Slow Unorthodox",
    "styleSource": "official-2027 identities",
    "iplName": "Shivang Kumar",
    "iplTeam2026": "SRH"
   },
   "Krains Fuletra": {
-   "role": "bowler",
+   "role": "all-rounder",
+   "roleSource": "https://www.sunrisershyderabad.in/squad/player_2026_f693a1d3189e44128b3b2ff0a33e080b",
+   "roleVerifiedOn": "2026-12-10",
    "bowlingStyle": "Left-arm wrist-spin",
    "styleSource": "hammer-xi (iplt20 profile)",
    "iplName": "Krains Fuletra",
