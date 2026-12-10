@@ -59,7 +59,8 @@ function seasonFilterClause(windowParam: string | undefined): { sql: string; par
   const w = (windowParam ?? "2026").trim();
   if (w === "2025_2026") return { sql: "season_id IN ('2025', '2026')", params: [], label: "2025–2026" };
   if (w === "2024_2026") return { sql: "season_id IN ('2024', '2025', '2026')", params: [], label: "2024–2026" };
-  if (w === "2008_2026" || w === "all") return { sql: "1=1", params: [], label: "2008–2026" };
+  // Callers prefix this with a table alias (fe.${sql}), so it must start with a column name.
+  if (w === "2008_2026" || w === "all") return { sql: "season_id IS NOT NULL", params: [], label: "2008–2026" };
   return { sql: "season_id = ?", params: [w], label: w };
 }
 
