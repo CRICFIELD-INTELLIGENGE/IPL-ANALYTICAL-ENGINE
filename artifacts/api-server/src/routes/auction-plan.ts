@@ -7,6 +7,7 @@ import {
 import { POLICY_SHARES } from "../services/auction-plan/policy";
 import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
+import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -59,6 +60,15 @@ const event = z.discriminatedUnion("type", [
   z.object({ type: z.literal("nominated"), srNos: z.array(sr).max(400) }),
   z.object({ type: z.literal("phase"), phase: z.enum(["regular", "accelerated", "complete"]) }),
 ]);
+const liveBody = z.object({ events: z.array(event).max(400), srNo: sr, bidLakh: z.number().int().positive().max(5000).nullable().optional() });
+// Live War Room: one call per franchise for a nominated player, on official + entered events.
+router.post("/auction-plan/live-call", (req, res) => {
+  const p = liveBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid live call", issues: p.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
+  try { return res.json(liveCalls(p.data.events as AuctionEvent[], p.data.srNo, p.data.bidLakh ?? null)); }
+  catch (e) { if (e instanceof ScenarioError || e instanceof LiveCallError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
 const scenarioBody = z.object({ events: z.array(event).max(300), team: z.enum(TEAMS).optional(), strategy: z.enum(STRATEGIES).optional() });
 
 router.post("/auction-plan/scenario", (req, res) => {
