@@ -128,19 +128,12 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
         </>
       )}
 
-<<<<<<< HEAD
-      {(intelData?.team?.mandates?.length || tacticalDna?.counterstrategy?.oppositionMatrix?.length) && (
-        <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
-          <Title>Remaining Weaknesses &amp; Opposition-Specific Assessment</Title>
-          <div className="mt-3 grid gap-4 lg:grid-cols-2 text-xs">
-=======
       <LeagueStrength team={team} buys={s.purchases.map((p) => p.name)} without={(official?.players ?? []).filter((p) => s.removedOfficialIds.includes(p.id)).map((p) => p.name)} />
 
       {!!intelData?.team?.mandates?.length && (
         <section className={panel} aria-label="Remaining weaknesses and opposition assessment">
           <Title>Remaining priorities</Title>
           <div className="mt-3 grid gap-4 text-xs">
->>>>>>> origin/main
             <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
               <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
                 Remaining Priority Mandates ({intelData?.team?.mandates.filter((m) => m.priority === "P0" || m.priority === "P1").length ?? 0} P0/P1)
@@ -157,35 +150,12 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
                 ))}
               </ul>
             </div>
-<<<<<<< HEAD
-            <div className="rounded-xl border border-[#1d3456] bg-[#071222]/80 p-3">
-              <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
-                Simulated XI vs IPL Rivals
-              </h4>
-              <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
-                {(tacticalDna?.counterstrategy?.oppositionMatrix ?? []).slice(0, 6).map((o) => (
-                  <div key={o.opponent} className="rounded border border-white/10 bg-black/25 p-2">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-white">vs {o.opponent}</strong>
-                      <span className={`text-[10px] font-bold ${o.risk === "High" ? "text-rose-300" : o.risk === "Medium" ? "text-amber-300" : "text-emerald-300"}`}>
-                        {o.risk}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[10px] text-white/60">{o.batMatchup}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-=======
->>>>>>> origin/main
+
           </div>
         </section>
       )}
 
-<<<<<<< HEAD
-      <AuctionDigitalTwin team={team} defaultTab="resilience" focused />
-=======
->>>>>>> origin/main
+
     </div>
   );
 }

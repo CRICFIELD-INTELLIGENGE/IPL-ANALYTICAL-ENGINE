@@ -429,17 +429,17 @@ export default function TacticalTab({ team, setUrl, dna: roleDna, tacticalDna, i
               <div className="mt-1 text-xl font-black text-amber-300">{dna.brainMap.deathBowlAllTime} → {dna.brainMap.deathBowlRecent}</div>
             </div>
           </div>
-          {intel && (
+          {intelData?.team && (
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2 text-xs">
               <div className="rounded-lg border border-white/10 bg-black/20 p-3">
                 <div className="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Team-Building &amp; Coaching Philosophy</div>
-                <p className="mt-1 text-[#a7b9d1]">{intel.philosophy}</p>
+                <p className="mt-1 text-[#a7b9d1]">{intelData.team.philosophy}</p>
               </div>
               <div className="rounded-lg border border-white/10 bg-black/20 p-3">
                 <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Recruitment &amp; Archetype Preferences</div>
                 <p className="mt-1 text-[#a7b9d1]">
-                  {intel.indianSlots} Indian &amp; {intel.overseasSlots} OS slots open · Priority archetypes:{" "}
-                  {intel.mandates.slice(0, 3).map((m) => m.role).join(", ")}.
+                  {intelData.team.indianSlots} Indian &amp; {intelData.team.overseasSlots} OS slots open · Priority archetypes:{" "}
+                  {intelData.team.mandates.slice(0, 3).map((m) => m.role).join(", ")}.
                 </p>
               </div>
             </div>
