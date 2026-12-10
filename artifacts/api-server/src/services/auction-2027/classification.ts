@@ -149,7 +149,7 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   if (days != null && days >= 365 && (ipl >= 20 || t20i >= 20)) exp.push({ tag: "Comeback", basis: "record", note: `last T20 ${days} days ago` });
 
   // Owner's rule (11 Dec 2026): two labels only. Sample size is handled by each fit score's own shrinkage, not by this label.
-  const evidence: Classification["evidence"] = innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 || !!p.external?.form ? "record" : "profile";
+  const evidence: Classification["evidence"] = innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 || !!p.external?.form || !!p.sourced?.hasNumbers ? "record" : "profile";
   return {
     listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, evidence,
     batting: { innings, period: useCareer ? "career" : "window", periodNote: useCareer ? `No innings in the window: career positions to ${ev?.careerLast ?? "?"}` : null, slots, recentShift, tactical },

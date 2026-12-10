@@ -70,7 +70,8 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
       else if (c) level = "backup";
       else if (share >= OPP_SHARE) level = "opportunistic";
       else if (groups.length && groups.every((g) => !(t.need[g] > 0))) level = "covered";
-      else level = ev === "profile" ? "unknown" : "none";
+      // Sourced (non-Cricsheet) evidence is display-only and cannot produce a fit, so interest stays unknown.
+      else level = ev === "profile" || p.sourced ? "unknown" : "none";
       return { team, level, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100 };
     });
     const live = byTeam.filter((x) => WEIGHT[x.level] > 0);

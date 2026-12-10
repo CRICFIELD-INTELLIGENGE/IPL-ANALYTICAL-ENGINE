@@ -10,6 +10,7 @@ import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lu
 import { Layout } from "@/components/layout";
 import { AuctionGlossary, AuctionTabs, auctionSection } from "@/components/auction/auction-guide";
 import { TeamLists } from "@/components/auction/team-lists";
+import { SourcedEvidence } from "@/components/auction/sourced-evidence";
 import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
 import { Card, ErrorBanner, Loading, ModuleHeader, Pill, SectionTitle, Segmented, Select, Tile } from "@/components/decision/module-shell";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -381,6 +382,7 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
                 <div className="mt-1.5 flex flex-wrap gap-1">{fits.length ? fits.map(([t, f]) => <span key={t} className="rounded px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: accent(t) }}>{t} +{f.rpm.toFixed(1)}</span>) : <span className="text-slate-500 dark:text-muted-foreground">{Object.keys(x.fit).length ? "No team" : "Not rated"}</span>}</div>
               </div>
             </div>
+            <SourcedEvidence srNo={x.id} />
             <Link href={`/ai-analyst/player-pool?lot=${x.id}`} className="inline-block text-xs text-amber-500 hover:underline">Recent form and dossier in Player Pool →</Link>
           </div>
         )}

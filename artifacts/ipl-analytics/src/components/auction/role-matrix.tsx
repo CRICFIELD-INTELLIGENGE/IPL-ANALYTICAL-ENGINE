@@ -16,7 +16,7 @@ const BASIS_CLS: Record<string, string> = {
   adaptation: "border-dashed border-amber-500/60 italic text-amber-700 dark:text-amber-200",
 };
 const EVIDENCE_CLS: Record<string, string> = { record: "text-emerald-600 dark:text-emerald-300", profile: "text-slate-400" };
-const EVIDENCE_LABEL: Record<string, string> = { record: "match data", profile: "no data" };
+const EVIDENCE_LABEL: Record<string, string> = { record: "has data", profile: "no data" };
 const P_CLS: Record<string, string> = { P0: "text-rose-500", P1: "text-amber-500", P2: "text-sky-500" };
 type Sort = "list" | "name" | "wanted";
 
@@ -61,7 +61,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
         {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Open mandate matches only</label>}
         <Select label="Category" value={cat} onChange={setCat} options={[{ value: "", label: "All" }, ...CATS.map((c) => ({ value: c, label: c }))]} />
         <Select label="Batting slot" value={slot} onChange={setSlot} options={[{ value: "", label: "Any" }, ...SLOTS.map((s) => ({ value: s, label: s }))]} />
-        <Select label="Evidence" value={ev} onChange={setEv} options={[{ value: "", label: "All" }, { value: "record", label: "Has match data" }, { value: "profile", label: "No match data" }]} />
+        <Select label="Evidence" value={ev} onChange={setEv} options={[{ value: "", label: "All" }, { value: "record", label: "Has data" }, { value: "profile", label: "No data" }]} />
         <Select label="Connected to" value={linked} onChange={setLinked} options={[{ value: "", label: "Any" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
         <span className="text-[11px] text-slate-500 dark:text-muted-foreground">{rows.length} shown</span>
       </div>
