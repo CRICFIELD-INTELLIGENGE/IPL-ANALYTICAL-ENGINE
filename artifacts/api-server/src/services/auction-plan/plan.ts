@@ -604,21 +604,23 @@ export function stateSummary(st: State) {
 export type Target = { team: Team; plan: "A" | "B" | "C"; role: string; priority: string };
 /** Open priority roles per franchise, counted in the Nexus role groups (batter, wicketkeeper, all-rounder, pace, spin). */
 export type Gaps = Record<Team, Record<string, number>>;
-let targetsMemo: { key: string; map: Map<number, Target[]>; gaps: Gaps } | null = null;
+let targetsMemo: { key: string; map: Map<number, Target[]>; gaps: Gaps; plans: Record<Team, ReturnType<typeof teamPlan>> } | null = null;
 function demandMemo() {
   const st = buildState(), key = `${ctx().version}|${st.events.length}`;
   if (targetsMemo?.key === key) return targetsMemo;
-  const map = new Map<number, Target[]>(), gaps = {} as Gaps;
+  const map = new Map<number, Target[]>(), gaps = {} as Gaps, plans = {} as Record<Team, ReturnType<typeof teamPlan>>;
   for (const t of TEAMS) {
     const g: Record<string, number> = (gaps[t] = {});
-    for (const m of teamPlan(t, st).mandates) if (m.status === "open") {
+    for (const m of (plans[t] = teamPlan(t, st)).mandates) if (m.status === "open") {
       const q = m.req, grp = nexusGroup(q);
       g[grp] = (g[grp] ?? 0) + 1;
       m.plans.slice(0, 3).forEach((x, i) => { const l = map.get(x.srNo) ?? []; l.push({ team: t, plan: (["A", "B", "C"] as const)[i], role: q.role, priority: q.priority }); map.set(x.srNo, l); });
     }
   }
   for (const l of map.values()) l.sort((a, b) => a.plan.localeCompare(b.plan) || a.priority.localeCompare(b.priority));
-  return (targetsMemo = { key, map, gaps });
+  return (targetsMemo = { key, map, gaps, plans });
 }
+/** Every franchise's balanced plan on the official state, memoized with the demand lookups above. */
+export const teamPlans = () => { const d = demandMemo(); return { key: d.key, byTeam: d.plans }; };
 export const targetsBySr = (): Map<number, Target[]> => demandMemo().map;
 export const openGaps = (): Gaps => demandMemo().gaps;
