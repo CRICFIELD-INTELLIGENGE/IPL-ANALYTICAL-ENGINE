@@ -16,9 +16,9 @@ function benchmarks() {
   return auditBench;
 }
 
-export type Priority = "P0" | "P1" | "P2";
+export type Priority = "P0" | "P1" | "P2" | "P3";
 /** Mandate priority weights, shared by Squad HQ budgets, Scout Lab need and Nexus agents. */
-export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5 } as const;
+export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5, P3: 0.25 } as const;
 export interface Mandate { id: string; role: string; nationality: string; priority: string; replacing?: string; deployment: string; gapType: string }
 export interface Requirement {
   mandateId: string; team: string; priority: Priority; role: string; deployment: string; gapType: string;
@@ -53,7 +53,7 @@ export function parseMandate(m: Mandate, team: string): Requirement {
   const phaseFlexible = /death (or|\/) all-phase|death \/ multi-phase|preferred/.test(r);
   const bat = /opener|opening/.test(r) ? "opener" : /finish|lower-order/.test(r) || (/power hitter/.test(r) && !/middle-order/.test(r)) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
   return {
-    mandateId: m.id, team, priority: (["P0", "P1", "P2"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
+    mandateId: m.id, team, priority: (["P0", "P1", "P2", "P3"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
     overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
     startingXi: /starting xi|no\. ?\d/.test(d) && !/backup|cover|rotation|competition/.test(d),
     specialist: discipline === "bowl" && r.includes("specialist") && !r.includes("/bat"),

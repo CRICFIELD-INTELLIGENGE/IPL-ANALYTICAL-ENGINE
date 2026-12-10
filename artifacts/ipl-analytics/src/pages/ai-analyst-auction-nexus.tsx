@@ -3,6 +3,7 @@
  * 39-set list 10,000 times (api-server/src/services/auction-nexus). This page only reads the published runs.
  */
 import "./recruitment-workspace.css";
+import { RecruitmentAssurance } from "@/components/auction/recruitment-assurance";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -80,9 +81,10 @@ export default function AuctionNexusPage() {
             </section>
             <AuctionTabs value={tab} onChange={(t) => go(t)} />
             <AuctionGlossary />
+            {tab !== "live" && <RecruitmentAssurance team={team} onTeamChange={(t) => { setTeam(t); writeParams({ team: t }); }} currentId={player ?? undefined} />}
             {tab === "strategy" && <Strategy n={n} team={team} setTeam={(t) => { setTeam(t); writeParams({ team: t }); }} />}
             {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}><StrategyPlaybook initialTeam={team} /></Suspense>}
-            {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} /></Suspense>}
+            {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} team={team} /></Suspense>}
             {tab === "navigator" && <Suspense fallback={<Loading label="Loading recruitment navigator…" />}><RecruitmentNavigator open={openPlayer} /></Suspense>}
             {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} /></Suspense>}
             {tab === "roles" && <Suspense fallback={<Loading label="Loading role matrix…" />}><RoleMatrix open={openPlayer} /></Suspense>}

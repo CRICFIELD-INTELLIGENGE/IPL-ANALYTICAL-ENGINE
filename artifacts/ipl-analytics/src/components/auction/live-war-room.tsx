@@ -1,5 +1,6 @@
 // Live War Room: pick the nominated player and the current bid, get a call for all ten franchises, then record the
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
+import { RecruitmentAssurance } from "./recruitment-assurance";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Radio, RotateCcw, Trash2 } from "lucide-react";
@@ -28,7 +29,7 @@ const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left fon
 
 function loadEvents(): Ev[] { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } }
 
-export default function LiveWarRoom({ players }: { players: NexusPlayer[] }) {
+export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPlayer[]; team?: string }) {
   const [events, setEvents] = useState<Ev[]>(loadEvents);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(events)); }, [events]);
   const done = useMemo(() => new Set(events.map((e) => e.srNo)), [events]);
@@ -52,6 +53,7 @@ export default function LiveWarRoom({ players }: { players: NexusPlayer[] }) {
 
   return (
     <Card>
+      <RecruitmentAssurance team={team} events={[...events.map(e => e.type === "sold" ? {type:"sold" as const, id:e.srNo, team:e.team, priceLakh:e.priceLakh} : {type:"unsold" as const, id:e.srNo}), {type:"nominated", ids:[srNo]}]} currentId={srNo} bidLakh={bid ?? undefined} compact />
       <SectionTitle icon={<Radio className="w-4 h-4 text-rose-400" />} title="Live war room" sub="Nominated player, current bid, and what each franchise should do now" />
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <Select label="Nominated player" value={srNo} onChange={(v) => { setSrNo(Number(v)); setExpanded(null); }} className="min-w-[260px]"

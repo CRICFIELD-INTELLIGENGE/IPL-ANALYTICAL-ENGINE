@@ -9,6 +9,8 @@ import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
 import { playbook } from "../services/auction-plan/playbook";
+import { assurance as Assurance } from "@workspace/arcade-rules";
+import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assurance";
 import { ledger } from "../services/auction-plan/target-ledger";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
@@ -32,9 +34,33 @@ const policyOf = (k: unknown, share: unknown): PolicyChoice => {
 };
 const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null) => {
   const plan = teamPlan(team, st, strategy, policy);
-  return { plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
+  return { assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
+// Same pure input/evaluator powers official results, private scenarios and Arena replays.
+router.get("/auction-plan/assurance/input", (_req, res) => res.set("Cache-Control", "no-store").json(assuranceInput()));
+const assuranceConfig = z.object({
+  regularCutoff: z.number().int().min(0).max(282).optional(),
+  essentialTarget: z.number().min(0).max(1).optional(),
+  planATarget: z.number().min(0).max(1).optional(),
+  scarcityPremium: z.number().min(0).max(1).optional(),
+  comparableGap: z.number().min(0).max(100).optional(),
+}).strict();
+router.post("/auction-plan/assurance", (req, res) => {
+  const parsed = z.object({ team: z.enum(TEAMS), events: z.array(z.unknown()).max(500).default([]), config: assuranceConfig.optional() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({error:"Invalid assurance request"});
+  // The shared evaluator validates event identities, finance, slots and assignments.
+  try {
+    const events = z.array(z.discriminatedUnion("type", [
+      z.object({type:z.literal("sold"),id:z.number().int().positive(),team:z.enum(TEAMS),priceLakh:z.number().int().positive(),departmentId:z.string().optional()}),
+      z.object({type:z.enum(["unsold","withdrawn","skipped"]),id:z.number().int().positive()}),
+      z.object({type:z.literal("nominated"),ids:z.array(z.number().int().positive()).max(282)}),
+      z.object({type:z.literal("set_closed"),setNo:z.number().int().min(0).max(39)}),
+      z.object({type:z.literal("phase"),phase:z.enum(["regular","accelerated","complete"])}),
+    ])).parse(parsed.data.events);
+    return res.json(Assurance.evaluate(assuranceInput(),parsed.data.team,events as Assurance.Event[],parsed.data.config));
+  } catch(error) { return res.status(400).json({error:error instanceof Error?error.message:"Invalid auction state"}); }
+});
 router.get("/auction-plan/state", (_req, res) => {
   const st = buildState();
   res.json({ ...stateSummary(st), insights: insights(st) });
@@ -67,7 +93,20 @@ const liveBody = z.object({ events: z.array(event).max(400), srNo: sr, bidLakh: 
 router.post("/auction-plan/live-call", (req, res) => {
   const p = liveBody.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Invalid live call", issues: p.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
-  try { return res.json(liveCalls(p.data.events as AuctionEvent[], p.data.srNo, p.data.bidLakh ?? null)); }
+  try {
+    const result = liveCalls(p.data.events as AuctionEvent[], p.data.srNo, p.data.bidLakh ?? null);
+    const input = assuranceInput(), events = toAssuranceEvents(p.data.events as AuctionEvent[]);
+    const calls = result.calls.map(call => {
+      const report = Assurance.evaluate(input, call.team, events, {}, p.data.srNo, p.data.bidLakh ?? undefined);
+      const decisions = report.departments.flatMap(d => d.recommendations.filter(x => x.id === p.data.srNo).map(x => ({...x, priority:d.priority})));
+      const best = decisions.sort((a,b) => a.priority.localeCompare(b.priority) || b.quality-a.quality)[0];
+      const decision = best?.action.startsWith("Withdraw") ? "Skip" : best?.action.startsWith("Secure") ? "Attack" : best?.action.startsWith("Wait") ? "Wait" : best ? "Selective bid" : call.call;
+      return {...call, call:decision, maxBidLakh:best?.ceilingLakh ?? call.maxBidLakh,
+        reason:best ? best.action + ". Frozen Plan " + best.preference + "; " + report.status + ". " + call.reason : call.reason,
+        assurance:{summary:report.summary,status:report.status,decision:best??null}};
+    });
+    return res.json({...result,calls});
+  }
   catch (e) { if (e instanceof ScenarioError || e instanceof LiveCallError) return res.status(400).json({ error: e.message }); throw e; }
 });
 

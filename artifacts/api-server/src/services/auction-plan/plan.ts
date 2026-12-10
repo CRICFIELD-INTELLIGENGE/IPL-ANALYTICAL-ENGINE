@@ -30,7 +30,7 @@ export class ScenarioError extends Error {}
 const MIN_BID = 30; // lowest reserve on the official list (lakh)
 export { PRIO_W } from "./requirement";
 import { PRIO_W } from "./requirement";
-const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1 } as const;
+const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1, P3: 1 } as const;
 /** A budget policy choice: a standard Priority–Flexibility split, or a custom priority share (0–1). Absent = the recommended policy. */
 export type PolicyChoice = { key: PolicyKey; share?: number } | null;
 
@@ -312,7 +312,7 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
   // floors; the chosen policy's priority budget caps what the mandates may take. Strategy only shapes the split inside it.
   const policies: PolicyResult = recommendPolicy({
     purseLakh: ts.purse, squad: 25 - ts.slots, minBidLakh: MIN_BID,
-    mandates: openRows.filter((r) => r.plans.length).map((r) => ({ id: r.q.mandateId, priority: r.q.priority as "P0" | "P1" | "P2", floorLakh: floorOf(r), wantLakh: r.plans[0].market.p50 })),
+    mandates: openRows.filter((r) => r.plans.length).map((r) => ({ id: r.q.mandateId, priority: r.q.priority as "P0" | "P1" | "P2" | "P3", floorLakh: floorOf(r), wantLakh: r.plans[0].market.p50 })),
   }, policy?.key === "custom" ? policy.share : undefined);
   const chosen: PolicyEval = (policy && policies.policies.find((x) => x.key === policy.key)) || policies.recommended;
   const primaryCap = Math.min(spendable, Math.max(chosen.priorityLakh, floorTotal));
