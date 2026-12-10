@@ -139,7 +139,11 @@ export interface BrainMap extends Envelope {
   building: FranchiseBuilding | null;
 }
 
-const opts = { staleTime: 10 * 60_000, retry: 1 } as const;
+const opts = {
+  staleTime: 10 * 60_000,
+  retry: 2,
+  retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 5000),
+} as const;
 export const useTacticalSeasons = (team: string) => useQuery({ queryKey: ["tac-seasons", team], queryFn: () => apiGet<{ seasons: number[] }>(`/api/tactical/seasons${qs({ team })}`), ...opts });
 export const useSeasonReview = (team: string, season?: number) => useQuery({ queryKey: ["tac-review", team, season], queryFn: () => apiGet<SeasonReview>(`/api/tactical/season-review${qs({ team, season })}`), ...opts });
 export const useCaseStudy = (team: string, matchId: string | null) => useQuery({ queryKey: ["tac-case", team, matchId], queryFn: () => apiGet<CaseStudy>(`/api/tactical/match/${matchId}${qs({ team })}`), enabled: !!matchId, ...opts });
