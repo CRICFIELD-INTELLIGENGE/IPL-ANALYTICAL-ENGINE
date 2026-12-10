@@ -146,19 +146,38 @@ export function latestSeason(): string {
 export const SQUAD_SEASON = "2027";
 
 /** The official 2027 squad: warehouse ids we can rate, and the names with no IPL record to rate them on. */
-export function officialSquad(teamId: number): { ids: number[]; unrated: string[] } | null {
+export function officialSquad(teamId: number): { ids: number[]; unrated: string[]; overseas: Map<number, boolean> } | null {
   const short = teamRows().get(teamId)?.shortName;
   if (!short || !(TEAMS as readonly string[]).includes(short)) return null;
   const room = officialRoom(Number(SQUAD_SEASON), short as Team);
   if (!room) return null;
   const byCs = warehouseIdByCricsheet(), meta = getPlayerMeta();
-  const ids: number[] = [], unrated: string[] = [];
+  const ids: number[] = [], unrated: string[] = [], overseas = new Map<number, boolean>();
   for (const p of room.players) {
     if (p.decision !== "retained" && p.decision !== "traded_in") continue;
-    const id = p.canonicalId?.startsWith("cs:") ? byCs.get(p.canonicalId.slice(3)) : undefined;
-    if (id !== undefined && meta.has(id)) ids.push(id); else unrated.push(p.name);
+    const id = p.canonicalId?.startsWith("cs:") ? byCs.get(p.canonicalId.slice(3)) : byName(p.name, meta);
+    if (id !== undefined && meta.has(id)) { ids.push(id); if (p.overseas != null) overseas.set(id, p.overseas); } else unrated.push(p.name);
   }
-  return { ids, unrated };
+  return { ids, unrated, overseas };
+}
+
+/** One-edit match for long name tokens (e.g. Chakaravarthy / Chakravarthy). */
+function near(a: string, b: string) {
+  if (a === b) return true;
+  if (a.length < 6 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+/** Squad-page ids (sq:) carry no Cricsheet id: take the one warehouse player whose name or full name holds every token. */
+function byName(name: string, meta: ReturnType<typeof getPlayerMeta>): number | undefined {
+  const want = name.toLowerCase().split(/\s+/);
+  const hits = [...meta.values()].filter((m) => { const have = `${m.name} ${m.fullName ?? ""}`.toLowerCase().split(/\s+/); return want.every((w) => have.some((h) => near(w, h))); });
+  return hits.length === 1 ? hits[0].playerId : undefined;
 }
 
 export function listFranchises(season: string): Franchise[] {
@@ -215,7 +234,8 @@ function buildCandidates(req: PlayingXiRequest, season: string): XiCandidate[] {
         name: m.name,
         fullName: m.fullName,
         country: m.country,
-        overseas: ov?.overseas ?? m.overseas,
+        // Warehouse nationality is often missing; the official 2027 room states it per player.
+        overseas: ov?.overseas ?? official?.overseas.get(id) ?? m.overseas,
         keeper,
         role,
         bowlingType: est.usage.bowlingCapacity > 0 ? m.bowlingType : "none",
