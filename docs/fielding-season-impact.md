@@ -55,6 +55,6 @@ runs opponents gave away to it, so its gain is smaller. In 2024 its NRR even fal
 
 ## Known data issues
 
-- `points-tables.json` lists DC 2025 NRR as −0.011. The ball data gives +0.011. Not changed here; check it against the official source.
+- `points-tables.json` listed DC 2025 NRR as −0.011. The ball data and ESPNcricinfo's final-day table both give +0.011, so it is corrected.
 - The warehouse has no playoff flag and no washed-out matches. Playoffs come from `ipl-match-stages.json`; points come from the official
   points table.
