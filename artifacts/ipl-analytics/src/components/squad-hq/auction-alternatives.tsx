@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
 import { cr, type AltClass, type BudgetPolicy, type SetBudget, type AltPick, type AltRole, type Gates, type TeamBody } from "@/lib/auction-plan-api";
 import { panel, Title } from "./hq-shared";
+import { PRIORITY_LABEL } from "@/components/auction/auction-guide";
 
 // Squad HQ › Auction Strategy: 01 Recruitment Priorities, 02 Budget Planning and 04 Alternative Opportunities.
 const CLASS_STYLE: Record<AltClass, string> = {
@@ -27,35 +28,32 @@ export function PrioritiesView({ data, onOpen, replacing }: { data: TeamBody; on
   const { plan } = data, p = plan.purse;
   return (
     <section className={panel} aria-label="Priorities and budget">
-      <Title>Priorities &amp; budget</Title>
+      <Title>What {plan.team} needs, and what to pay</Title>
       <p className="mt-1 text-xs text-white/60">
-        Every open role for {plan.team}, in priority order, with the money set aside for it. Budgets follow priority: no role gets more than the
-        top budget of a higher priority unless its cheapest credible player costs more. Click a role to open its target board.
+        Each row is a role the squad still needs, most important first. "Plan to pay" is the money set aside; "Stop bidding at" is where to switch to the next option.
+        A more important role never gets a smaller budget than a less important one. Click a row to see all its targets.
       </p>
       <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/55">
-            <tr><th className="px-3 py-2">ID</th><th className="px-3 py-2">Priority</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Replacing / upgrade</th><th className="px-3 py-2">Gap</th><th className="px-3 py-2">Plan A</th><th className="px-3 py-2">Options</th><th className="px-3 py-2">Budget</th><th className="px-3 py-2">Walk away</th><th className="px-3 py-2">Share</th></tr>
+            <tr><th className="px-3 py-2">How important</th><th className="px-3 py-2">Role needed</th><th className="px-3 py-2">Why</th><th className="px-3 py-2">First choice</th><th className="px-3 py-2">Other good options</th><th className="px-3 py-2">Plan to pay</th><th className="px-3 py-2">Stop bidding at</th></tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {plan.mandates.map((m) => (
               <tr key={m.req.mandateId} className="cursor-pointer hover:bg-white/5" onClick={() => onOpen(m.req.mandateId)}>
-                <td className="px-3 py-2 font-mono text-[10px] text-white/50">{m.req.mandateId}</td>
-                <td className="px-3 py-2"><span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{m.req.priority}</span></td>
+                <td className="px-3 py-2 whitespace-nowrap"><span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${P_BADGE[m.req.priority] ?? ""}`}>{PRIORITY_LABEL[m.req.priority] ?? m.req.priority}</span></td>
                 <td className="px-3 py-2 font-bold text-white">{m.req.role}{m.req.overseas && <span className="text-amber-300"> ✈</span>}<div className="text-[10px] font-normal text-white/50">{m.req.deployment}</div></td>
-                <td className="px-3 py-2 text-white/60">{replacing?.get(m.req.mandateId) ?? "—"}</td>
-                <td className="px-3 py-2 text-white/70">{m.req.gapType}</td>
+                <td className="px-3 py-2 text-white/60">{replacing?.get(m.req.mandateId) ?? "—"}<div className="text-[10px] text-white/40">{m.req.gapType}</div></td>
                 <td className="px-3 py-2 text-white/85">{m.status === "filled" ? <span className="text-emerald-300">Filled: {m.filledBy?.name}</span> : m.plans[0]?.name ?? "No eligible player"}{m.budget && m.plans[0] && m.plans[0].market.p50 > m.budget.maximum && (() => { const fit = m.plans.find((x) => x.market.p50 <= m.budget!.maximum); return <div className="text-[10px] text-amber-200/80">likely {cr(m.plans[0].market.p50)}, above this budget{fit ? `; within budget: ${fit.name}` : ""}</div>; })()}</td>
-                <td className="px-3 py-2 font-mono text-white/70">{m.status === "filled" ? "—" : m.credible}</td>
+                <td className="px-3 py-2 text-white/70">{m.status === "filled" ? "—" : m.credible > 1 ? `${m.credible - 1} more` : "none"}</td>
                 <td className="px-3 py-2 font-mono text-emerald-300">{m.budget ? cr(m.budget.recommended) : "—"}</td>
                 <td className="px-3 py-2 font-mono text-amber-300">{m.budget ? cr(m.budget.maximum) : "—"}</td>
-                <td className="px-3 py-2 font-mono text-white/60">{m.budget && p.allocatedLakh ? `${Math.round((m.budget.recommended / p.allocatedLakh) * 100)}%` : "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[10px] text-white/45">Prices are the shared price-if-sold (model value where it exists, otherwise the Auction Nexus simulation). Share is of the money this plan uses for priorities ({cr(p.allocatedLakh)}).</p>
+      <p className="mt-2 text-[10px] text-white/45">Prices are the shared price-if-sold (model value where it exists, otherwise the Auction Nexus simulation). Together these roles are planned at {cr(p.allocatedLakh)}.</p>
       {plan.budgetPolicy && <details className="mt-3"><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">Compare budget splits</summary><PolicyPanel bp={plan.budgetPolicy} /></details>}
       <details className="mt-3"><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">How to play each priority</summary><TacticsList data={data} /></details>
       <details className="mt-3"><summary className="cursor-pointer text-[11px] font-bold uppercase tracking-wider text-white/70">Why this player?</summary><WhyList data={data} /></details>
