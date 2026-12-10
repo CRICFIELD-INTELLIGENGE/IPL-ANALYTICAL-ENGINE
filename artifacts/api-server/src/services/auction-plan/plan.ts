@@ -189,7 +189,7 @@ export function orderClass(m: Market, fallbackFor: number): string {
 // States are immutable once built, so rankings and plans are memoised per state object.
 const rankMemo = new WeakMap<State, Map<string, [number, Suitability][]>>();
 const planMemo = new WeakMap<State, Map<string, ReturnType<typeof computePlan>>>();
-function rankedFor(st: State, q: Requirement) {
+export function rankedFor(st: State, q: Requirement) {
   let m = rankMemo.get(st); if (!m) { m = new Map(); rankMemo.set(st, m); }
   let r = m.get(q.mandateId);
   if (!r) { r = computeRanked(st, q); m.set(q.mandateId, r); }
