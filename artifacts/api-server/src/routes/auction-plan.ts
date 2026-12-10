@@ -9,6 +9,7 @@ import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
 import { playbook } from "../services/auction-plan/playbook";
+import { ledger } from "../services/auction-plan/target-ledger";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -83,6 +84,21 @@ router.post("/auction-plan/playbook", (req, res) => {
   const p = playbookBody.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Invalid playbook request" });
   try { return res.json(playbook(p.data.events as AuctionEvent[], p.data.team ? [p.data.team] : TEAMS)); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
+// Target ledger: every player's place in every team's ranked lists (the ranking all auction tabs read).
+// GET = official state (static copy /data/auction-ledger.json); POST applies Live room events.
+let ldMemo: { key: number; body: ReturnType<typeof ledger> } | null = null;
+router.get("/auction-plan/ledger", (_req, res) => {
+  const key = buildState().events.length;
+  if (ldMemo?.key !== key) ldMemo = { key, body: ledger() };
+  res.set("cache-control", "public, max-age=120").json(ldMemo.body);
+});
+router.post("/auction-plan/ledger", (req, res) => {
+  const p = z.object({ events: z.array(event).max(400) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid ledger request" });
+  try { return res.json(ledger(p.data.events as AuctionEvent[])); }
   catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
 });
 

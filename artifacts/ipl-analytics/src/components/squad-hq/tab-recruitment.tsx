@@ -5,6 +5,7 @@ import { playerSlug } from "@/lib/aggregates";
 import { type ScoutRow, TEAMS } from "@/lib/scout-lab-3";
 import { groupOfRegistry, type Purchase } from "@/lib/squad-hq-model";
 import { POLICIES, cr, crRange, useAuctionScenario, useOrderScenario, useTeamAuctionPlan, type Advice, type Candidate, type Gates, type MandatePlan, type RoadSet, type Strategy } from "@/lib/auction-plan-api";
+import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
 import type { TabProps } from "@/pages/squad-hq";
 import { btn, btnHi, panel, Title } from "./hq-shared";
 import { AlternativesView, PrioritiesView, SetBudgetTable } from "./auction-alternatives";
@@ -133,6 +134,7 @@ export default function RecruitmentTab({ team, intelData }: Pick<TabProps, "team
           </section>
           <section className={`${panel} lg:col-span-8`} aria-label="Target board">
             {active && <MandateDetail m={active} team={team} gates={data.gates} />}
+            {active && active.status !== "filled" && <FullList roleId={active.req.mandateId} />}
           </section>
         </div>
       )}
@@ -468,5 +470,28 @@ function OrderView({ team, mandates, sets }: { team: string; mandates: MandatePl
         </div>
       )}
     </section>
+  );
+}
+
+/** Every player who can do this role, in the team's order, beyond Plan A-C. Same list the Navigator and Sets tabs use. */
+function FullList({ roleId }: { roleId: string }) {
+  const q = useTargetLedger();
+  const role = q.data?.roles.find((r) => r.roleId === roleId);
+  if (!role) return null;
+  const by = ledgerBySr(q.data);
+  const rest = role.list.filter((x) => !x.band.startsWith("Plan"));
+  if (!rest.length) return null;
+  return (
+    <details className="mt-3 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs">
+      <summary className="cursor-pointer font-bold text-white/80">Everyone else who can do this job ({rest.length}): if A, B and C go early or get too expensive</summary>
+      <ol className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+        {rest.map((x) => { const p = by.get(x.srNo); return p ? (
+          <li key={x.srNo} className="flex items-baseline gap-1.5 text-white/75">
+            <span className="w-6 shrink-0 text-right font-mono text-white/40">{x.rank}.</span>
+            <b className="text-white">{p.name}</b>
+            <span className="text-[10px] text-white/45">{p.set} · {cr(p.p50)} · fit {x.fit}{x.band === "Possible option" ? " · outside option" : ""}{p.outlook !== "Scheduled" ? ` · ${p.outlook.toLowerCase()}` : ""}</span>
+          </li>) : null; })}
+      </ol>
+    </details>
   );
 }

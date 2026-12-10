@@ -8,6 +8,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { AuctionGlossary, AuctionTabs } from "@/components/auction/auction-guide";
+import { TeamLists } from "@/components/auction/team-lists";
+import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
 import { Card, ErrorBanner, Loading, ModuleHeader, Pill, SectionTitle, Segmented, Select, Tile } from "@/components/decision/module-shell";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";
@@ -240,6 +242,8 @@ function Sets({ n, byId, open }: { n: Nexus; byId: Map<number, NexusPlayer>; ope
   const [sn, setSn] = useState(n.sets[0].setNo);
   const s = n.sets.find((x) => x.setNo === sn)!;
   const ps = s.players.map((id) => byId.get(id)!).sort((a, b) => b.heat - a.heat);
+  const ledgerQ = useTargetLedger();
+  const lsr = useMemo(() => ledgerBySr(ledgerQ.data), [ledgerQ.data]);
   return (
     <div className="space-y-4">
       <div className="flex gap-1.5 overflow-x-auto pb-1">{n.sets.map((x) => (
@@ -254,13 +258,13 @@ function Sets({ n, byId, open }: { n: Nexus; byId: Map<number, NexusPlayer>; ope
         </div>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-xs tabular-nums min-w-[640px]">
-            <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground"><tr className="text-left"><th className="py-1.5">Player</th><th>Reserve</th><th>Sold</th><th>Price (80%)</th><th>Likely buyers</th><th title="Median price if he comes up in the first half of the set, then the second half">Early → late</th><th>Heat</th></tr></thead>
+            <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground"><tr className="text-left"><th className="py-1.5">Player</th><th>Reserve</th><th>Sold</th><th>Price (80%)</th><th title="His place on each team's target list (A/B/C = first to third choice, list = good fit lower down, maybe = outside option) and how often that team buys him in simulated auctions">On team lists</th><th title="Median price if he comes up in the first half of the set, then the second half">Early → late</th><th>Heat</th></tr></thead>
             <tbody>{ps.map((x) => (
               <tr key={x.id} className="border-t border-slate-200 dark:border-white/5 hover:bg-amber-400/5 cursor-pointer" onClick={() => open(x.id)}>
                 <td className="py-1.5 pr-2"><span className="font-semibold text-slate-900 dark:text-white">{x.name}</span> <span className="text-slate-500">{x.overseas ? x.country : ""}</span></td>
                 <td>{cr(x.reserve)}</td><td>{pct(x.sold)}</td>
                 <td>{x.price ? <><b>{cr(x.price.p50)}</b> <span className="text-slate-500">{cr(x.price.p10)}–{cr(x.price.p90)}</span></> : "—"}</td>
-                <td><Buyers x={x} n={2} /></td>
+                <td><TeamLists teams={lsr.get(x.id)?.teams ?? []} max={4} /></td>
                 <td>{x.order.earlyPrice && x.order.latePrice ? <span className={x.orderSensitivity && Math.abs(x.orderSensitivity) >= 0.1 ? "font-bold text-amber-500" : ""}>{cr(x.order.earlyPrice)} → {cr(x.order.latePrice)}</span> : "—"}</td>
                 <td><Pill tone={TIER_TONE[x.tier] ?? "neutral"}>{x.heat}</Pill></td>
               </tr>
