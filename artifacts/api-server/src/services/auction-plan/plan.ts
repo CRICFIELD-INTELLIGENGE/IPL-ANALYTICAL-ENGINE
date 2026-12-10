@@ -602,15 +602,23 @@ export function stateSummary(st: State) {
 
 /** Which franchises' auction plans name each player as Plan A/B/C, so every page states demand the same way. */
 export type Target = { team: Team; plan: "A" | "B" | "C"; role: string; priority: string };
-let targetsMemo: { key: string; map: Map<number, Target[]> } | null = null;
-export function targetsBySr(): Map<number, Target[]> {
+/** Open priority roles per franchise, counted in the Nexus role groups (batter, wicketkeeper, all-rounder, pace, spin). */
+export type Gaps = Record<Team, Record<string, number>>;
+let targetsMemo: { key: string; map: Map<number, Target[]>; gaps: Gaps } | null = null;
+function demandMemo() {
   const st = buildState(), key = `${ctx().version}|${st.events.length}`;
-  if (targetsMemo?.key === key) return targetsMemo.map;
-  const map = new Map<number, Target[]>();
-  for (const t of TEAMS) for (const m of teamPlan(t, st).mandates) if (m.status === "open") m.plans.slice(0, 3).forEach((x, i) => {
-    const l = map.get(x.srNo) ?? []; l.push({ team: t, plan: (["A", "B", "C"] as const)[i], role: m.req.role, priority: m.req.priority }); map.set(x.srNo, l);
-  });
+  if (targetsMemo?.key === key) return targetsMemo;
+  const map = new Map<number, Target[]>(), gaps = {} as Gaps;
+  for (const t of TEAMS) {
+    const g: Record<string, number> = (gaps[t] = {});
+    for (const m of teamPlan(t, st).mandates) if (m.status === "open") {
+      const q = m.req, grp = q.discipline === "bat" ? "batter" : q.discipline === "wk" ? "wicketkeeper" : q.discipline === "ar" ? "all-rounder" : q.bowl === "spin" ? "spin" : "pace";
+      g[grp] = (g[grp] ?? 0) + 1;
+      m.plans.slice(0, 3).forEach((x, i) => { const l = map.get(x.srNo) ?? []; l.push({ team: t, plan: (["A", "B", "C"] as const)[i], role: q.role, priority: q.priority }); map.set(x.srNo, l); });
+    }
+  }
   for (const l of map.values()) l.sort((a, b) => a.plan.localeCompare(b.plan) || a.priority.localeCompare(b.priority));
-  targetsMemo = { key, map };
-  return map;
+  return (targetsMemo = { key, map, gaps });
 }
+export const targetsBySr = (): Map<number, Target[]> => demandMemo().map;
+export const openGaps = (): Gaps => demandMemo().gaps;

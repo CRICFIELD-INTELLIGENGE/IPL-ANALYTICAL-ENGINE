@@ -5,6 +5,7 @@ import { z } from "zod";
 import { registryPath } from "../services/auction-2027/registry";
 import { buildInputs, readObserved, simulate } from "../services/auction-nexus/build";
 import { DEFAULT_CONFIG } from "../services/auction-nexus/engine";
+import { openGaps } from "../services/auction-plan/plan";
 
 // Auction Nexus — precomputed Monte Carlo of the 2027 auction (built by `pnpm nexus:build`).
 //   GET /api/auction-nexus            the published snapshot (10,000 runs)
@@ -16,7 +17,12 @@ router.get("/auction-nexus", (_req, res) => {
   const fp = path.join(path.dirname(registryPath()), "nexus.json");
   if (!fs.existsSync(fp)) return res.status(503).json({ error: "Auction Nexus has not been built yet" });
   const mtime = fs.statSync(fp).mtimeMs;
-  if (!cached || cached.mtime !== mtime) cached = { mtime, body: fs.readFileSync(fp, "utf8") };
+  if (!cached || cached.mtime !== mtime) {
+    // Role gaps come from the curated P0-P2 mandates (same as Auction Strategy), not the frozen league-norm counts.
+    const body = JSON.parse(fs.readFileSync(fp, "utf8")) as { teams: { team: string; need: Record<string, number> }[] };
+    try { const g = openGaps(); for (const t of body.teams) if (g[t.team as keyof typeof g]) t.need = g[t.team as keyof typeof g]; } catch { /* plan unavailable: keep the snapshot */ }
+    cached = { mtime, body: JSON.stringify(body) };
+  }
   return res.type("json").set("Cache-Control", "public, max-age=300").send(cached.body);
 });
 
