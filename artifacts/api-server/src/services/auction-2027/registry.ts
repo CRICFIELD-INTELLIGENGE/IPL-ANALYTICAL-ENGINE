@@ -10,6 +10,7 @@ import { getProjectRoot } from "../decision/db";
 import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
 import { marketFor } from "../auction-nexus/market";
+import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
@@ -29,6 +30,8 @@ export interface RegistryPlayer {
   fit?: TeamFit | null;
   /** Owner's 122-player audit (external/verification-audit-v5), verified by the owner on 2026-12-09. Only for players with no Cricsheet form. */
   external?: ExternalForm | null;
+  /** Owner-supplied sourced evidence for players outside Cricsheet (external/player-evidence-17). Display only. */
+  sourced?: SourcedEvidence | null;
 }
 type Form = NonNullable<RegistryPlayer["form"]>;
 export type ExternalForm = {
@@ -122,6 +125,7 @@ export function getRegistry(): Registry | null {
   if (cache?.mtime === mtime) return cache.registry;
   const registry = JSON.parse(fs.readFileSync(fp, "utf8")) as Registry;
   attachExternal(registry.players, fp);
+  attachSourced(registry.players, fp);
   // The audit can move players to "current" coverage: recount so the summary matches the players.
   const cov = registry.summary.coverage as Record<string, number> | undefined;
   if (cov) { for (const k of Object.keys(cov)) cov[k] = 0; for (const p of registry.players) cov[p.coverage.status] = (cov[p.coverage.status] ?? 0) + 1; }

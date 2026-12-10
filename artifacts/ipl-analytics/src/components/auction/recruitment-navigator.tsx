@@ -39,6 +39,8 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const [set, setSet] = useState("");
   const [advice, setAdvice] = useState("");
   const [depth, setDepth] = useState(false);
+  // Off by default: the headline counts every credible fit, so the table shows them all; ticking it keeps the team's Plan A/B targets.
+  const [onlyTeam, setOnlyTeam] = useState(false);
   const ledgerQ = useTargetLedger();
   const lsr = useMemo(() => ledgerBySr(ledgerQ.data), [ledgerQ.data]);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -47,9 +49,9 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const sets = useMemo(() => [...new Map(Object.values(q.data?.players ?? {}).map((p) => [p.setNo, p.set])).entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c), [q.data]);
   const keep = useMemo(() => (c: Snap["positions"][number]["candidates"][number]) => {
     const p = q.data!.players[c.listSrNo];
-    return (depth || c.fit >= 50) && (!team || p.chasing.includes(team)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
+    return (depth || c.fit >= 50) && (!team || !onlyTeam || p.chasing.includes(team)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
-  }, [q.data, team, tier, nat, maxPrice, minForm, set, advice, depth]);
+  }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, depth]);
   const rows = useMemo(() => (position?.candidates ?? []).filter(keep), [position, keep]);
   // A team role opened from Auction Strategy fills this same table, in that team's list order.
   const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id) : undefined;
@@ -115,7 +117,8 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
             <Select label="Set" value={set} onChange={setSet} options={[{ value: "", label: "All" }, ...sets.map((s) => ({ value: s, label: s }))]} />
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
             <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} /> Include depth (fit 45–49)</label>
-            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} rated players{showUnrated && unrated.get(pos)?.length ? ` + ${unrated.get(pos)!.length} not yet rated` : ""}{team ? ` · chased by ${team}` : ""}</span>
+            {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s Plan A/B targets</label>}
+            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} rated players{showUnrated && unrated.get(pos)?.length ? ` + ${unrated.get(pos)!.length} not yet rated` : ""}{team && onlyTeam ? ` · ${team}'s Plan A/B targets` : ""}</span>
           </div>
           <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">
