@@ -172,7 +172,9 @@ export function adaptationNote(c: Classification, p: RegistryPlayer): Record<str
 
 export interface MatrixCell { team: string; mandateId: string; role: string; priority: string; score: number; evidence: "record" | "profile" | "owner"; slotFit: string | null; plan: "A" | "B" | "C" | null; ceilingLakh: number | null; alternatives: { role: string; priority: string; score: number }[]; xi: { enters: boolean; replaces: string[]; runsPerMatch: number } | null }
 
-let memo: { key: string; byId: Map<number, Classification>; matrix: Map<number, MatrixCell[]>; meta: { window: { from: string; to: string }; registryVersion: string } } | null = null;
+/** His closest open mandate for a team when none reaches 50 (not a deployment). */
+export interface NearCell { team: string; role: string; priority: string; score: number }
+let memo: { key: string; byId: Map<number, Classification>; matrix: Map<number, MatrixCell[]>; near: Map<number, NearCell[]>; meta: { window: { from: string; to: string }; registryVersion: string } } | null = null;
 
 function evidenceFile(): EvidenceFile | null {
   const fp = path.join(path.dirname(registryPath()), "player-evidence.json");
@@ -187,14 +189,19 @@ export function classificationState() {
   if (memo?.key === key) return memo;
   const evBy = new Map(ev.players.map((e) => [e.listSrNo, e]));
   const byId = new Map(reg.players.map((p) => [p.listSrNo, classify(p, evBy.get(p.listSrNo), ev.league)]));
-  const matrix = new Map<number, MatrixCell[]>();
+  const matrix = new Map<number, MatrixCell[]>(), near = new Map<number, NearCell[]>();
   for (const p of reg.players) {
-    const cells: MatrixCell[] = [];
+    const cells: MatrixCell[] = [], close: NearCell[] = [];
     for (const [team, plan] of Object.entries(plans.byTeam)) {
       // Same rule as the Nexus build: a proven player with no recent record is scored at 50 on profile, not dropped.
       const inactive = provenInactive(p);
-      const fits = plan.mandates.filter((m) => m.status === "open").map((m) => { const s = suitability(p, m.req); return { m, s: s && s.score < 50 && s.evidence === "profile" && inactive ? { ...s, score: 50 } : s }; }).filter((x) => x.s && x.s.score >= 50).sort((a, b) => b.s!.score - a.s!.score);
-      if (!fits.length) continue;
+      const scored = plan.mandates.filter((m) => m.status === "open").map((m) => { const s = suitability(p, m.req); return { m, s: s && s.score < 50 && s.evidence === "profile" && inactive ? { ...s, score: 50 } : s }; }).filter((x) => x.s).sort((a, b) => b.s!.score - a.s!.score);
+      const fits = scored.filter((x) => x.s && x.s.score >= 50);
+      if (!fits.length) {
+        const c = scored.filter((x) => x.s).sort((x, y) => y.s!.score - x.s!.score)[0];
+        if (c) close.push({ team, role: c.m.req.role, priority: c.m.req.priority, score: Math.round(c.s!.score) });
+        continue;
+      }
       const { m, s } = fits[0], rank = m.plans.findIndex((x) => x.srNo === p.listSrNo);
       const f = p.fit?.teams.find((x) => x.team === team);
       cells.push({ team, mandateId: m.req.mandateId, role: m.req.role, priority: m.req.priority, score: Math.round(s!.score), evidence: s!.evidence, slotFit: s!.slotFit ?? null,
@@ -204,8 +211,9 @@ export function classificationState() {
     }
     cells.sort((a, b) => a.priority.localeCompare(b.priority) || b.score - a.score);
     matrix.set(p.listSrNo, cells);
+    near.set(p.listSrNo, close);
   }
-  return (memo = { key, byId, matrix, meta: { window: ev.window, registryVersion: ev.registryVersion } });
+  return (memo = { key, byId, matrix, near, meta: { window: ev.window, registryVersion: ev.registryVersion } });
 }
 
 /** The whole snapshot the Role matrix page needs: definitions, every classification, every matrix row. */
@@ -215,6 +223,6 @@ export function classificationSnapshot() {
   const reg = getRegistry()!;
   return {
     meta: { ...s.meta, plansKey: s.key, builtAt: new Date().toISOString() }, definitions: DEFINITIONS,
-    players: reg.players.map((p) => ({ ...s.byId.get(p.listSrNo)!, adaptations: adaptationNote(s.byId.get(p.listSrNo)!, p), matrix: s.matrix.get(p.listSrNo) ?? [] })),
+    players: reg.players.map((p) => ({ ...s.byId.get(p.listSrNo)!, adaptations: adaptationNote(s.byId.get(p.listSrNo)!, p), matrix: s.matrix.get(p.listSrNo) ?? [], near: s.near.get(p.listSrNo) ?? [] })),
   };
 }

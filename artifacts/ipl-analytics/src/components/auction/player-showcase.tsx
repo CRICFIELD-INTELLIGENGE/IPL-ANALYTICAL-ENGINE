@@ -67,7 +67,7 @@ function ScoutingLine({ s }: { s: NonNullable<ShowcasePlayer["scouting"]> }) {
       <div className="flex flex-wrap items-center gap-2"><b className="text-slate-900 dark:text-white">Owner scouting</b><span className="text-slate-500">{VIS[s.visibility] ?? s.visibility} · {s.confidence.replace("_", " ")} confidence · IPL readiness {s.readiness ?? "—"} · potential {s.potential ?? "—"}</span></div>
       <div className="mt-1 flex flex-wrap gap-1.5">{Object.entries(s.ratings).sort((a, b) => b[1] - a[1]).map(([role, v]) => <span key={role} className="rounded border border-dashed border-violet-400/60 px-1.5 py-0.5 text-[11px] text-slate-700 dark:text-slate-300" title="Projected rating, not a demonstrated role">{role} {v}</span>)}</div>
       <p className="mt-1 text-slate-600 dark:text-slate-400">{s.reason}</p>
-      {s.conflict && <p className="mt-1 text-amber-700 dark:text-amber-400">Flag: {s.conflict}</p>}
+      {s.resolved ? <p className="mt-1 text-emerald-700 dark:text-emerald-400">Resolved: {s.resolved}</p> : s.conflict && <p className="mt-1 text-amber-700 dark:text-amber-400">Flag: {s.conflict}</p>}
       <p className="mt-1 text-[10px] text-slate-500">{use}. Ratings are projected, never proof of a role; prices ignore them.</p>
     </div>
   );

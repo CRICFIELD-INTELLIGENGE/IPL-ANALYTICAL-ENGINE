@@ -34,7 +34,7 @@ export interface ShowcasePlayer {
 /** The owner's manual scouting assessment (172 thin-evidence players). fit: best rating on the fit scale; usable: feeds fits and plans. */
 export interface Scouting {
   ratings: Record<string, number>; best: number; fit: number; showcaseScale: number; readiness: number | null; potential: number | null; confidence: string;
-  visibility: string; reason: string; conflict: string | null; hold: boolean; usable: boolean; group: string;
+  visibility: string; reason: string; conflict: string | null; hold: boolean; usable: boolean; group: string; resolved: string | null;
 }
 export interface Showcase { source: string; purpose: string; cutoff: string; rules: string[]; players: ShowcasePlayer[]; rankings: { role: string; view: View; rank: number; sr: number; status: string; score: number | null }[] }
 

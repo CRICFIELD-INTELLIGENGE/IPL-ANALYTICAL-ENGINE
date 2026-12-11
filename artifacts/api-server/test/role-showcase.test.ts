@@ -65,11 +65,24 @@ test("manual scouting: usable ratings win over the showcase, watchlist and held 
     if (!x.usable) assert.ok(![base].some((q) => ownerRoleScore(sr, q)?.status === "manual scouting"));
   }
   assert.ok(used > 0);
-  assert.ok([...s.values()].some((x) => x.hold), "the file flags at least one identity hold");
+  // Rohit Kumar (#273): flagged for a namesake in the file, confirmed by the owner, ratings activated off the watchlist.
+  const rk = s.get(273)!;
+  assert.equal(rk.hold, false);
+  assert.equal(rk.usable, true);
+  assert.match(rk.resolved ?? "", /Identity confirmed/);
 });
 
 test("left-arm spin role takes only left-arm spinners (official right-arm leg-spinners excluded)", () => {
   const reg = getRegistry()!, q: Requirement = { ...base, discipline: "bowl", bowl: "spin", spin: "left", phase: "mid", specialist: true } as Requirement;
   for (const sr of [122, 125, 127, 179]) assert.equal(eligible(reg.players.find((p) => p.listSrNo === sr)!, q), false);
   assert.ok(reg.players.some((p) => /^left arm/i.test(p.bowlingStyle ?? "") && eligible(p, q)));
+});
+
+test("owner style resolution: Ajay Mandal bowls left-arm orthodox; the register value is kept; no wrist-spin eligibility", () => {
+  const p = getRegistry()!.players.find((x) => x.listSrNo === 142)!;
+  assert.equal(p.bowlingStyle, "LEFT ARM Orthodox");
+  assert.equal(p.bowlingStyleRegister, "LEFT ARM Unorthodox");
+  const spin = { ...base, discipline: "bowl", bowl: "spin", phase: "mid", specialist: false } as Requirement;
+  assert.equal(eligible(p, { ...spin, spin: "wrist" }), false);
+  assert.equal(eligible(p, { ...spin, discipline: "ar", spin: null, leftArm: true }), true);
 });

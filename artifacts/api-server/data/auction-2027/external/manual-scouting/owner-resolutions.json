@@ -1,0 +1,39 @@
+{
+  "recorded": "2026-12-11",
+  "by": "owner",
+  "purpose": "Owner decisions on players the manual scouting file flagged. Read by src/services/auction-2027/showcase.ts (scouting holds) and registry.ts (tactical bowling style). Every entry must join the official list on serial, name and set.",
+  "players": [
+    {
+      "auction_serial": 273,
+      "player": "Rohit Kumar",
+      "set_code": "UAL8",
+      "identity": "confirmed",
+      "identity_note": "Bengal right-arm pace all-rounder, born 19 November 2001.",
+      "external_ids": { "cricbuzz": "1433139", "fancode": "78677" },
+      "activate_scouting": true,
+      "alias": {
+        "name": "Rohit Kumar-III",
+        "team": "Shrachi Rarh Tigers",
+        "competition": "Bengal Pro T20 League 2026",
+        "status": "unvalidated: do not merge match-level records under this alias until it is validated"
+      },
+      "sources": [
+        "https://m.cricbuzz.com/profiles/1433139/rohit-kumar",
+        "https://www.fancode.com/cricket/players/rohit-kumar/78677",
+        "https://www.crictracker.com/bengal-pro-t20-league/stats/bowling-top-wicket-takers/"
+      ]
+    },
+    {
+      "auction_serial": 142,
+      "player": "Ajay Mandal",
+      "set_code": "UBA3",
+      "register_bowling_style": "LEFT ARM Unorthodox",
+      "tactical_bowling_style": "LEFT ARM Orthodox",
+      "style_note": "Slow left-arm orthodox spin all-rounder per the BCCI player profile, Delhi Capitals profile and Cricbuzz. The auction register's 'Unorthodox' is kept as raw metadata; no wrist-spin eligibility.",
+      "sources": [
+        "https://www.bcci.tv/players/14944865-9494-455c-b339-cff5b8b039eb/ajay-mandal/news",
+        "https://www.delhicapitals.in/players/66558-ajay-mandal-profile"
+      ]
+    }
+  ]
+}

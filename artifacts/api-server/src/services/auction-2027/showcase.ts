@@ -115,7 +115,22 @@ const SCOUT_FILE = ["data", "auction-2027", "external", "manual-scouting", "Cric
 export const SCOUT_FIT = { a: 16.06, b: 0.482 }; // n 151 shared player-roles, r 0.51 (equated, see the script)
 export interface Scouting {
   ratings: Record<string, number>; best: number; readiness: number | null; potential: number | null; confidence: string; visibility: string;
-  reason: string; conflict: string | null; hold: boolean; usable: boolean;
+  reason: string; conflict: string | null; hold: boolean; usable: boolean; resolved: string | null;
+}
+
+// ---- Owner resolutions (external/manual-scouting/owner-resolutions.json): decisions on flagged players.
+const RES_FILE = ["data", "auction-2027", "external", "manual-scouting", "owner-resolutions.json"];
+export interface Resolution {
+  auction_serial: number; player: string; set_code: string; identity?: string; identity_note?: string; activate_scouting?: boolean;
+  register_bowling_style?: string; tactical_bowling_style?: string; style_note?: string; alias?: { name: string; status: string }; sources: string[];
+}
+let resCache: Map<number, Resolution> | null = null;
+export function resolutions(): Map<number, Resolution> {
+  if (resCache) return resCache;
+  const fp = [path.join(getProjectRoot(), "artifacts", "api-server", ...RES_FILE), path.join(process.cwd(), ...RES_FILE)].find((f) => fs.existsSync(f));
+  resCache = new Map();
+  if (fp) for (const r of (JSON.parse(fs.readFileSync(fp, "utf8")) as { players: Resolution[] }).players) resCache.set(r.auction_serial, r);
+  return resCache;
 }
 let scoutCache: Map<number, Scouting> | null = null;
 export function scouting(): Map<number, Scouting> {
@@ -125,11 +140,15 @@ export function scouting(): Map<number, Scouting> {
   if (!fp) return scoutCache;
   const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: { auction_serial: number; role_ratings: Record<string, number>; best_role_rating: number; ipl_readiness: number | null; development_potential: number | null; evidence_confidence: string; recommended_visibility: string; scouting_reason: string; role_or_identity_conflict_note: string | null }[] };
   for (const p of f.players) {
-    // The file asks to hold an identity it flags (namesake risk); bowling-style conflicts are settled by the official list instead.
-    const hold = /namesake|hold identity/i.test(p.role_or_identity_conflict_note ?? "");
+    // The file asks to hold an identity it flags (namesake risk) until the owner confirms it; "activate_scouting" uses the
+    // ratings even off the watchlist. Bowling-style conflicts are settled by the official list or an owner style resolution.
+    const res = resolutions().get(p.auction_serial);
+    const hold = /namesake|hold identity/i.test(p.role_or_identity_conflict_note ?? "") && res?.identity !== "confirmed";
     scoutCache.set(p.auction_serial, {
       ratings: p.role_ratings, best: p.best_role_rating, readiness: p.ipl_readiness, potential: p.development_potential, confidence: p.evidence_confidence,
-      visibility: p.recommended_visibility, reason: p.scouting_reason, conflict: p.role_or_identity_conflict_note, hold, usable: !hold && p.recommended_visibility !== "scouting_watchlist",
+      visibility: p.recommended_visibility, reason: p.scouting_reason, conflict: p.role_or_identity_conflict_note, hold,
+      usable: !hold && (p.recommended_visibility !== "scouting_watchlist" || !!res?.activate_scouting),
+      resolved: res ? [res.identity === "confirmed" ? `Identity confirmed by the owner: ${res.identity_note ?? ""}`.trim() : null, res.tactical_bowling_style ? `Bowls ${res.tactical_bowling_style.toLowerCase()} (auction register: ${res.register_bowling_style?.toLowerCase()})` : null].filter(Boolean).join(" · ") : null,
     });
   }
   return scoutCache;

@@ -17,6 +17,8 @@ export interface ClassifiedPlayer {
   formats: { window: Record<string, number>; career: Record<string, number> };
   adaptations: Record<string, string>;
   matrix: MatrixCell[];
+  /** Closest open role per team when none reaches 50 (not a deployment). */
+  near?: { team: string; role: string; priority: string; score: number }[];
 }
 export interface ClassificationSnapshot { meta: { window: { from: string; to: string }; registryVersion: string; builtAt: string }; definitions: Record<string, string>; players: ClassifiedPlayer[] }
 
