@@ -210179,7 +210179,17 @@ var corsOptions = {
 app.use((0, import_cors.default)(corsOptions));
 app.use(import_express20.default.json({ limit: "100kb" }));
 app.use(import_express20.default.urlencoded({ extended: true, limit: "100kb" }));
-app.use("/api", (_req, res, next) => {
+var CDN_CACHEABLE = /^\/api\/(?:tactical|fielding|tactics|opposition)(?:\/|\?|$)/;
+app.use("/api", (req, res, next) => {
+  if (req.method === "GET" && CDN_CACHEABLE.test(req.originalUrl)) {
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800");
+    const writeHead = res.writeHead;
+    res.writeHead = function(code, ...rest) {
+      if (code !== 200) this.setHeader("Cache-Control", "no-store");
+      return writeHead.call(this, code, ...rest);
+    };
+    return next();
+  }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");

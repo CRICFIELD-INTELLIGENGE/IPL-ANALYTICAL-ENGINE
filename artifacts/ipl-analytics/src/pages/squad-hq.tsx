@@ -196,10 +196,10 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
   ];
   const current = steps.findIndex((s) => !s.done);
   return (
-    <header className="hq-masthead">
+    <header className="hq-masthead hq-hero">
       <div>
-        <p className="workspace-eyebrow">CricField / Franchise intelligence / 2027</p>
-        <h1>Squad <span>HQ.</span></h1>
+        <span className="hq-edition">IPL 2027</span>
+        <h1>Squad <em>HQ</em></h1>
         <p className="workspace-deck">Know your core. Find the gaps. Plan the next move.</p>
       </div>
       <ol aria-label="IPL 2027 journey" className="hq-journey">
