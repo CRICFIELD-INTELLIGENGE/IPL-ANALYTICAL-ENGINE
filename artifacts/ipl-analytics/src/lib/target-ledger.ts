@@ -5,7 +5,7 @@ import { apiGet } from "@/lib/discovery-api";
 export type Band = "Plan A" | "Plan B" | "Plan C" | "Shortlist" | "Possible option";
 export interface LedgerEntry { team: string; roleId: string; role: string; priority: string; rank: number; of: number; band: Band; fit: number; chance: number }
 export interface LedgerPlayer { srNo: number; name: string; set: string; setNo: number; overseas: boolean; p50: number; sold: number | null; outlook: string; teams: LedgerEntry[]; roles: number }
-export interface LedgerRole { team: string; roleId: string; role: string; priority: string; overseas: boolean; list: { srNo: number; rank: number; band: Band; fit: number; chance: number }[] }
+export interface LedgerRole { team: string; roleId: string; role: string; priority: string; overseas: boolean; pos?: string; list: { srNo: number; rank: number; band: Band; fit: number; chance: number }[] }
 export interface Ledger { bands: Record<Band, string>; notes: string[]; roles: LedgerRole[]; players: LedgerPlayer[] }
 
 export async function fetchLedger(): Promise<Ledger> {

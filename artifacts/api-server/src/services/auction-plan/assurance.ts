@@ -17,7 +17,7 @@ export function assuranceInput(): A.Input {
     for(const team of TEAMS) {
       const plan=teamPlan(team,baseline);
       for(const q of c.reqs.get(team)??[]) {
-        const all=rankedFor(baseline,q), credible=all.filter(([id,s])=>s.evidence==="record"&&s.score>=50&&groupOf(id,q,s).group==="direct");
+        const all=rankedFor(baseline,q), credible=all.filter(([id,s])=>s.evidence!=="profile"&&s.score>=50&&groupOf(id,q,s).group==="direct"); // record or approved owner scouting, never a bare profile
         const first=credible[0]?.[0];
         let alternatives=0;
         const ranked=[...all].sort((a,b)=>Number(b[0]===first)-Number(a[0]===first)||b[1].score-a[1].score);

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getRegistry, registryPath } from "./registry";
 import { classificationState } from "./classification";
-import { teamPlans } from "../auction-plan/plan";
+import { buildState, ctx as planCtx, originalPlanA, teamPlans } from "../auction-plan/plan";
 import type { Requirement } from "../auction-plan/requirement";
 import { marketFor, MIN_BID } from "../auction-nexus/market";
 
@@ -50,6 +50,9 @@ export function competitionSnapshot() {
 
 function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: NexusFile) {
   const reg = getRegistry()!, plans = teamPlans().byTeam;
+  // Genuine first choices (P0/P1, before the clash fix) per team: a player five teams prefer keeps five primary bidders.
+  const first = originalPlanA(buildState()), firstBy = new Map<string, Set<number>>();
+  for (const [team, reqs] of planCtx().reqs) for (const q of reqs) { const sr = first.get(q.mandateId); if (sr != null && q.priority !== "P2" && q.priority !== "P3") (firstBy.get(team) ?? firstBy.set(team, new Set()).get(team)!).add(sr); }
   const TEAMS = (Object.keys(plans) as (keyof typeof plans)[]).sort();
   const nt = new Map(nexus.teams.map((t) => [t.team, t]));
   const groupsOf = new Map(nexus.players.map((p) => [p.id, p.groups ?? []]));
@@ -65,14 +68,14 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
       const share = m.buyers.find((b) => b.team === team)?.share ?? 0;
       let level: Level;
       if (t.slots < 1 || (p.overseas && t.overseasSlots < 1) || p.reservePriceLakh > t.purseLakh - MIN_BID * Math.max(0, t.slots - 1)) level = "blocked";
-      else if (c?.plan === "A" && c.priority !== "P2") level = "primary";
+      else if ((c?.plan === "A" && c.priority !== "P2") || firstBy.get(team)?.has(p.listSrNo)) level = "primary";
       else if (c?.plan) level = "secondary";
       else if (c) level = "backup";
       else if (share >= OPP_SHARE) level = "opportunistic";
       else if (groups.length && groups.every((g) => !(t.need[g] > 0))) level = "covered";
       // Sourced (non-Cricsheet) evidence is display-only and cannot produce a fit, so interest stays unknown.
       else level = ev === "profile" || p.sourced ? "unknown" : "none";
-      return { team, level, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100 };
+      return { team, level, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo) };
     });
     const live = byTeam.filter((x) => WEIGHT[x.level] > 0);
     return { listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserveLakh: p.reservePriceLakh,

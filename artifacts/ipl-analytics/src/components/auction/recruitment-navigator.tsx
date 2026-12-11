@@ -18,6 +18,7 @@ type Advice = "Buy early" | "Wait for later set" | "Uncapped alternative" | "Sel
 interface NavPlayer { listSrNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string; tier: Tier; profile: string; multiRole: boolean; ability: number | null; form: number | null; reliability: string; availability: string; outlook: string; reserveLakh: number; price: { p10: number; p50: number; p90: number; basis: string }; sold: number | null; chasing: string[] }
 interface Snap {
   meta: { teams: string[]; nexusVersion: string };
+  setPreferences?: { setNo: number; pos: string; cohort: string; srNos: number[]; note?: string }[];
   rules: Record<string, string>;
   players: Record<string, NavPlayer>;
   positions: { id: string; label: string; family: string; credible: number; byTier: { capped: number; uncapped: number; emerging: number }; candidates: { listSrNo: number; fit: number; evidence: string; reasons: string[]; rank: number; advice: Advice; why: string; laterComparable: number; radar?: string; pedigree?: string | null }[] }[];
@@ -45,18 +46,35 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const [onlyTeam, setOnlyTeam] = useState(false);
   const ledgerQ = useTargetLedger();
   const lsr = useMemo(() => ledgerBySr(ledgerQ.data), [ledgerQ.data]);
+  // The selected team's place for each player in its open roles at this position (ledger = the plan engine's order).
+  const teamOrder = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const r of ledgerQ.data?.roles ?? []) if (team && r.team === team && r.pos === pos) for (const e of r.list) m.set(e.srNo, Math.min(m.get(e.srNo) ?? Infinity, e.rank));
+    return m;
+  }, [ledgerQ.data, team, pos]);
+  // The engine's own position for a role opened from Auction Strategy (one shared mapping), over the link's guess.
+  useEffect(() => { const r = focus?.id ? ledgerQ.data?.roles.find((x) => x.roleId === focus.id) : undefined; if (r?.pos) setPos(r.pos); }, [focus?.id, ledgerQ.data]);
   const [expanded, setExpanded] = useState<number | null>(null);
 
   const position = q.data?.positions.find((p) => p.id === pos);
   const sets = useMemo(() => [...new Map(Object.values(q.data?.players ?? {}).map((p) => [p.setNo, p.set])).entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c), [q.data]);
   const keep = useMemo(() => (c: Snap["positions"][number]["candidates"][number]) => {
     const p = q.data!.players[c.listSrNo];
-    return (depth || c.fit >= 50) && (!team || !onlyTeam || p.chasing.includes(team)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
+    return (depth || c.fit >= 50) && (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
-  }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, depth]);
-  const rows = useMemo(() => (position?.candidates ?? []).filter(keep), [position, keep]);
+  }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, depth, teamOrder]);
+  // Franchise mode: the team's own list order for this position (Plan A, B, C, then the rest of its ladder), then everyone else in
+  // the universal order. A selected set puts the owner's within-set order first.
+  const rows = useMemo(() => {
+    const setNo = set ? q.data?.players[(position?.candidates ?? []).find((c) => q.data!.players[c.listSrNo]?.set === set)?.listSrNo ?? -1]?.setNo : undefined;
+    const inSet = new Map((q.data?.setPreferences ?? []).filter((w) => w.setNo === setNo && w.pos === pos).flatMap((w) => w.srNos).map((sr, i) => [sr, i] as const));
+    const key = (sr: number) => [inSet.get(sr) ?? Infinity, teamOrder.get(sr) ?? Infinity];
+    return (position?.candidates ?? []).filter(keep).map((c, i) => ({ c, i, k: key(c.listSrNo) }))
+      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.i - b.i).map((x) => x.c);
+  }, [position, keep, set, pos, q.data, teamOrder]);
   // A team role opened from Auction Strategy fills this same table, in that team's list order.
-  const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id) : undefined;
+  // A role opened from Auction Strategy belongs to one franchise: never show it once another team is selected.
+  const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id && (!team || r.team === team)) : undefined;
   const bestBySr = useMemo(() => {
     const m = new Map<number, Snap["positions"][number]["candidates"][number]>();
     for (const x of q.data?.positions ?? []) for (const c of x.candidates) if ((m.get(c.listSrNo)?.fit ?? -1) < c.fit) m.set(c.listSrNo, c);
@@ -119,8 +137,8 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
             <Select label="Set" value={set} onChange={setSet} options={[{ value: "", label: "All" }, ...sets.map((s) => ({ value: s, label: s }))]} />
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
             <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} /> Include depth (fit 45–49)</label>
-            {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s Plan A/B targets</label>}
-            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} rated players{showUnrated && unrated.get(pos)?.length ? ` + ${unrated.get(pos)!.length} not yet rated` : ""}{team && onlyTeam ? ` · ${team}'s Plan A/B targets` : ""}</span>
+            {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s list for this role</label>}
+            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} rated players{showUnrated && unrated.get(pos)?.length ? ` + ${unrated.get(pos)!.length} not yet rated` : ""}{team && onlyTeam ? ` · ${team}'s list, in its plan order` : ""}</span>
           </div>
           <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">

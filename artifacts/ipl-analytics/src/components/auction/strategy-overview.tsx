@@ -10,9 +10,9 @@ function navPosition(r: MandatePlan["req"]): string {
   if (r.discipline === "ar") return r.bowl === "spin" ? "spin-ar" : "pace-ar";
   if (r.discipline === "wk" || r.wkCapable) return "keeper";
   if (r.discipline === "bowl") {
-    if (r.bowl === "spin") return r.leftArm ? "left-spin" : r.spin === "wrist" || r.spin === "leg" ? "wrist" : "off";
+    if (r.bowl === "spin") return r.leftArm || r.spin === "left" ? "left-spin" : r.spin === "wrist" || r.spin === "leg" ? "wrist" : "off";
     if (r.leftArm) return "left-pace";
-    return r.phase === "pp" ? "pace-pp" : r.phase === "middle" ? "pace-mid" : "pace-death";
+    return r.phase === "pp" ? "pace-pp" : r.phase === "mid" || r.phase === "middle" ? "pace-mid" : "pace-death";
   }
   return ({ opener: "opener", top: "top", middle: "middle", finisher: "finisher" } as Record<string, string>)[r.bat ?? ""] ?? "middle";
 }
