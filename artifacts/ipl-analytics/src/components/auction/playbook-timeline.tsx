@@ -19,7 +19,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
   const setLabel = (c: Candidate) => `Set ${setNo.get(c.set) ?? "?"} · ${c.set}`;
   // The plan target's price comes from that plan's budget (same numbers as Auction Strategy); fallbacks use their own estimate.
   const price = (m: MandatePlan, c: Candidate) => c === m.plans[0] && m.budget
-    ? `Plan ${cr(m.budget.recommended)} · stop ${cr(m.budget.maximum)}`
+    ? `Plan ${cr(m.budget.recommended)} · stop ${cr(c.maxBidLakh ?? m.budget.maximum)}`
     : `Expected ${cr(c.market.p50)}${c.maxBidLakh ? ` · stop ${cr(c.maxBidLakh)}` : ""}`;
   const cardPrice = (x: Card) => x.kind === "backup" ? `Buy here if ${x.next!.name}'s nomination looks unlikely` : price(x.m, x.c);
 
