@@ -1,0 +1,1849 @@
+{
+ "builtAt": "2026-12-11T09:23:04.224Z",
+ "sources": {
+  "iplMatches": "registry.json iplCaps",
+  "bought": "franchise-dna.json auctions (IPL auction purchases since 2008)",
+  "called2026": "ipl-analytics/src/data/auction-2026-lots.json (players called at the 2026 auction, sold or unsold)"
+ },
+ "players": {
+  "1": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "2": {
+   "iplMatches": 15,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "RR",
+     "lakh": 75
+    },
+    {
+     "season": 2024,
+     "team": "CSK",
+     "lakh": 1400
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "3": {
+   "iplMatches": 15,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "DC",
+     "lakh": 900
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "4": {
+   "iplMatches": 86,
+   "bought": [
+    {
+     "season": 2014,
+     "team": "RR",
+     "lakh": 75
+    },
+    {
+     "season": 2016,
+     "team": "DC",
+     "lakh": 400
+    },
+    {
+     "season": 2018,
+     "team": "PBKS",
+     "lakh": 560
+    },
+    {
+     "season": 2021,
+     "team": "KKR",
+     "lakh": 50
+    },
+    {
+     "season": 2022,
+     "team": "RR",
+     "lakh": 140
+    },
+    {
+     "season": 2025,
+     "team": "DC",
+     "lakh": 50
+    }
+   ],
+   "called2026": null
+  },
+  "5": {
+   "iplMatches": 10,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "DC",
+     "lakh": 400
+    }
+   ],
+   "called2026": "sold"
+  },
+  "6": {
+   "iplMatches": 94,
+   "bought": [
+    {
+     "season": 2019,
+     "team": "RCB",
+     "lakh": 420
+    },
+    {
+     "season": 2020,
+     "team": "DC",
+     "lakh": 775
+    },
+    {
+     "season": 2022,
+     "team": "RR",
+     "lakh": 850
+    }
+   ],
+   "called2026": null
+  },
+  "8": {
+   "iplMatches": 45,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "RR",
+     "lakh": 1250
+    },
+    {
+     "season": 2023,
+     "team": "CSK",
+     "lakh": 1625
+    }
+   ],
+   "called2026": null
+  },
+  "9": {
+   "iplMatches": 125,
+   "bought": [
+    {
+     "season": 2014,
+     "team": "RR",
+     "lakh": 40
+    },
+    {
+     "season": 2016,
+     "team": "SRH",
+     "lakh": 420
+    },
+    {
+     "season": 2018,
+     "team": "SRH",
+     "lakh": 360
+    },
+    {
+     "season": 2020,
+     "team": "PBKS",
+     "lakh": 50
+    },
+    {
+     "season": 2022,
+     "team": "LSG",
+     "lakh": 575
+    },
+    {
+     "season": 2025,
+     "team": "CSK",
+     "lakh": 170
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "11": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "MI",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "12": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "13": {
+   "iplMatches": 18,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "CSK",
+     "lakh": 180
+    },
+    {
+     "season": 2025,
+     "team": "CSK",
+     "lakh": 400
+    },
+    {
+     "season": 2026,
+     "team": "KKR",
+     "lakh": 200
+    }
+   ],
+   "called2026": "sold"
+  },
+  "15": {
+   "iplMatches": 37,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "RCB",
+     "lakh": 1075
+    },
+    {
+     "season": 2024,
+     "team": "SRH",
+     "lakh": 150
+    },
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 525
+    },
+    {
+     "season": 2026,
+     "team": "LSG",
+     "lakh": 200
+    }
+   ],
+   "called2026": "sold"
+  },
+  "16": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "17": {
+   "iplMatches": 1,
+   "bought": [],
+   "called2026": null
+  },
+  "18": {
+   "iplMatches": 102,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "RR",
+     "lakh": 340
+    },
+    {
+     "season": 2020,
+     "team": "KKR",
+     "lakh": 60
+    },
+    {
+     "season": 2022,
+     "team": "SRH",
+     "lakh": 850
+    },
+    {
+     "season": 2025,
+     "team": "CSK",
+     "lakh": 340
+    },
+    {
+     "season": 2026,
+     "team": "KKR",
+     "lakh": 75
+    }
+   ],
+   "called2026": "sold"
+  },
+  "19": {
+   "iplMatches": 9,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "DC",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "20": {
+   "iplMatches": 14,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "RCB",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "LSG",
+     "lakh": 800
+    },
+    {
+     "season": 2026,
+     "team": "KKR",
+     "lakh": 100
+    }
+   ],
+   "called2026": "sold"
+  },
+  "21": {
+   "iplMatches": 49,
+   "bought": [
+    {
+     "season": 2019,
+     "team": "KKR",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "KKR",
+     "lakh": 650
+    },
+    {
+     "season": 2026,
+     "team": "LSG",
+     "lakh": 200
+    }
+   ],
+   "called2026": "sold"
+  },
+  "22": {
+   "iplMatches": 83,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "DC",
+     "lakh": 70
+    },
+    {
+     "season": 2022,
+     "team": "LSG",
+     "lakh": 1000
+    },
+    {
+     "season": 2025,
+     "team": "LSG",
+     "lakh": 975
+    }
+   ],
+   "called2026": null
+  },
+  "23": {
+   "iplMatches": 103,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "CSK",
+     "lakh": 80
+    },
+    {
+     "season": 2022,
+     "team": "CSK",
+     "lakh": 1400
+    },
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 925
+    }
+   ],
+   "called2026": null
+  },
+  "24": {
+   "iplMatches": 116,
+   "bought": [
+    {
+     "season": 2011,
+     "team": "KKR",
+     "lakh": null
+    },
+    {
+     "season": 2013,
+     "team": "RCB",
+     "lakh": null
+    },
+    {
+     "season": 2014,
+     "team": "DC",
+     "lakh": 280
+    },
+    {
+     "season": 2015,
+     "team": "DC",
+     "lakh": 110
+    },
+    {
+     "season": 2016,
+     "team": "KKR",
+     "lakh": 160
+    },
+    {
+     "season": 2018,
+     "team": "RR",
+     "lakh": 1150
+    },
+    {
+     "season": 2019,
+     "team": "RR",
+     "lakh": 840
+    },
+    {
+     "season": 2020,
+     "team": "RR",
+     "lakh": 300
+    },
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 130
+    },
+    {
+     "season": 2023,
+     "team": "LSG",
+     "lakh": 50
+    },
+    {
+     "season": 2024,
+     "team": "SRH",
+     "lakh": 160
+    },
+    {
+     "season": 2025,
+     "team": "SRH",
+     "lakh": 100
+    }
+   ],
+   "called2026": null
+  },
+  "25": {
+   "iplMatches": 33,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "KKR",
+     "lakh": 1800
+    }
+   ],
+   "called2026": "sold"
+  },
+  "26": {
+   "iplMatches": 125,
+   "bought": [
+    {
+     "season": 2015,
+     "team": "SRH",
+     "lakh": 380
+    },
+    {
+     "season": 2017,
+     "team": "KKR",
+     "lakh": 500
+    },
+    {
+     "season": 2018,
+     "team": "DC",
+     "lakh": 220
+    },
+    {
+     "season": 2022,
+     "team": "RR",
+     "lakh": 800
+    },
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 1250
+    }
+   ],
+   "called2026": null
+  },
+  "27": {
+   "iplMatches": 53,
+   "bought": [
+    {
+     "season": 2020,
+     "team": "DC",
+     "lakh": 20
+    },
+    {
+     "season": 2022,
+     "team": "CSK",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 650
+    }
+   ],
+   "called2026": null
+  },
+  "28": {
+   "iplMatches": 11,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 480
+    }
+   ],
+   "called2026": null
+  },
+  "30": {
+   "iplMatches": 38,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "CSK",
+     "lakh": 70
+    },
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 440
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "31": {
+   "iplMatches": 20,
+   "bought": [
+    {
+     "season": 2021,
+     "team": "SRH",
+     "lakh": 150
+    },
+    {
+     "season": 2024,
+     "team": "KKR",
+     "lakh": 200
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "32": {
+   "iplMatches": 9,
+   "bought": [
+    {
+     "season": 2019,
+     "team": "RCB",
+     "lakh": 65
+    },
+    {
+     "season": 2025,
+     "team": "LSG",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "33": {
+   "iplMatches": 40,
+   "bought": [
+    {
+     "season": 2016,
+     "team": "DC",
+     "lakh": 10
+    },
+    {
+     "season": 2018,
+     "team": "RR",
+     "lakh": 20
+    },
+    {
+     "season": 2022,
+     "team": "RCB",
+     "lakh": 95
+    },
+    {
+     "season": 2025,
+     "team": "GT",
+     "lakh": 170
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "34": {
+   "iplMatches": 129,
+   "bought": [
+    {
+     "season": 2015,
+     "team": "MI",
+     "lakh": 10
+    },
+    {
+     "season": 2018,
+     "team": "KKR",
+     "lakh": 340
+    },
+    {
+     "season": 2022,
+     "team": "KKR",
+     "lakh": 800
+    },
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 420
+    }
+   ],
+   "called2026": null
+  },
+  "36": {
+   "iplMatches": 4,
+   "bought": [],
+   "called2026": null
+  },
+  "37": {
+   "iplMatches": 65,
+   "bought": [
+    {
+     "season": 2021,
+     "team": "PBKS",
+     "lakh": 525
+    },
+    {
+     "season": 2022,
+     "team": "PBKS",
+     "lakh": 900
+    },
+    {
+     "season": 2024,
+     "team": "GT",
+     "lakh": 740
+    }
+   ],
+   "called2026": null
+  },
+  "39": {
+   "iplMatches": 4,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "DC",
+     "lakh": 50
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "41": {
+   "iplMatches": 3,
+   "bought": [],
+   "called2026": null
+  },
+  "43": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "DC",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "44": {
+   "iplMatches": 44,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "MI",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "PBKS",
+     "lakh": 420
+    }
+   ],
+   "called2026": null
+  },
+  "45": {
+   "iplMatches": 6,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "CSK",
+     "lakh": 1420
+    }
+   ],
+   "called2026": "sold"
+  },
+  "48": {
+   "iplMatches": 35,
+   "bought": [],
+   "called2026": null
+  },
+  "50": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2021,
+     "team": "RCB",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "51": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "RR",
+     "lakh": 95
+    }
+   ],
+   "called2026": "sold"
+  },
+  "54": {
+   "iplMatches": 2,
+   "bought": [],
+   "called2026": null
+  },
+  "58": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "59": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "LSG",
+     "lakh": 100
+    }
+   ],
+   "called2026": "sold"
+  },
+  "60": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "SRH",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "62": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "63": {
+   "iplMatches": 2,
+   "bought": [],
+   "called2026": null
+  },
+  "68": {
+   "iplMatches": 16,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "69": {
+   "iplMatches": 40,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "MI",
+     "lakh": 20
+    },
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 65
+    },
+    {
+     "season": 2023,
+     "team": "SRH",
+     "lakh": 50
+    },
+    {
+     "season": 2025,
+     "team": "KKR",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "70": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "RCB",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "71": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "72": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "74": {
+   "iplMatches": 8,
+   "bought": [
+    {
+     "season": 2019,
+     "team": "DC",
+     "lakh": 50
+    }
+   ],
+   "called2026": null
+  },
+  "75": {
+   "iplMatches": 5,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "77": {
+   "iplMatches": 13,
+   "bought": [
+    {
+     "season": 2020,
+     "team": "RR",
+     "lakh": 100
+    },
+    {
+     "season": 2021,
+     "team": "DC",
+     "lakh": 525
+    },
+    {
+     "season": 2024,
+     "team": "RCB",
+     "lakh": 150
+    }
+   ],
+   "called2026": null
+  },
+  "78": {
+   "iplMatches": 1,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "80": {
+   "iplMatches": 12,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "RR",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "PBKS",
+     "lakh": 80
+    },
+    {
+     "season": 2026,
+     "team": "RR",
+     "lakh": 75
+    }
+   ],
+   "called2026": "sold"
+  },
+  "82": {
+   "iplMatches": 18,
+   "bought": [
+    {
+     "season": 2021,
+     "team": "PBKS",
+     "lakh": 800
+    },
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 100
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "83": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "LSG",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "84": {
+   "iplMatches": 32,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "KKR",
+     "lakh": 300
+    },
+    {
+     "season": 2022,
+     "team": "KKR",
+     "lakh": 725
+    },
+    {
+     "season": 2023,
+     "team": "GT",
+     "lakh": 600
+    },
+    {
+     "season": 2024,
+     "team": "LSG",
+     "lakh": 640
+    },
+    {
+     "season": 2026,
+     "team": "SRH",
+     "lakh": 75
+    }
+   ],
+   "called2026": "sold"
+  },
+  "86": {
+   "iplMatches": 12,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "GT",
+     "lakh": 1000
+    },
+    {
+     "season": 2025,
+     "team": "KKR",
+     "lakh": 280
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "87": {
+   "iplMatches": 26,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "KKR",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "89": {
+   "iplMatches": 27,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "SRH",
+     "lakh": 320
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "90": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "DC",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "91": {
+   "iplMatches": 10,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "PBKS",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "SRH",
+     "lakh": 30
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "95": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "RCB",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "97": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "98": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "RCB",
+     "lakh": 520
+    }
+   ],
+   "called2026": "sold"
+  },
+  "102": {
+   "iplMatches": 6,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "SRH",
+     "lakh": 20
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "103": {
+   "iplMatches": 9,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 35
+    }
+   ],
+   "called2026": null
+  },
+  "105": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "LSG",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "109": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "RR",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "110": {
+   "iplMatches": 4,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "GT",
+     "lakh": 360
+    },
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 65
+    }
+   ],
+   "called2026": null
+  },
+  "111": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "112": {
+   "iplMatches": 20,
+   "bought": [
+    {
+     "season": 2021,
+     "team": "RR",
+     "lakh": 120
+    },
+    {
+     "season": 2022,
+     "team": "DC",
+     "lakh": 420
+    },
+    {
+     "season": 2024,
+     "team": "KKR",
+     "lakh": 50
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "114": {
+   "iplMatches": 117,
+   "bought": [
+    {
+     "season": 2008,
+     "team": "KKR",
+     "lakh": null
+    },
+    {
+     "season": 2014,
+     "team": "SRH",
+     "lakh": 425
+    },
+    {
+     "season": 2019,
+     "team": "DC",
+     "lakh": 110
+    },
+    {
+     "season": 2023,
+     "team": "DC",
+     "lakh": 50
+    },
+    {
+     "season": 2025,
+     "team": "GT",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "115": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "MI",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "118": {
+   "iplMatches": 14,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "CSK",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "SRH",
+     "lakh": 150
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "120": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "SRH",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "121": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "SRH",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "123": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "PBKS",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "RCB",
+     "lakh": 30
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "126": {
+   "iplMatches": 5,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 30
+    },
+    {
+     "season": 2026,
+     "team": "RR",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "127": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "PBKS",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "128": {
+   "iplMatches": 17,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 260
+    },
+    {
+     "season": 2023,
+     "team": "LSG",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "129": {
+   "iplMatches": 19,
+   "bought": [
+    {
+     "season": 2015,
+     "team": "RCB",
+     "lakh": 280
+    },
+    {
+     "season": 2023,
+     "team": "KKR",
+     "lakh": 100
+    }
+   ],
+   "called2026": null
+  },
+  "131": {
+   "iplMatches": 24,
+   "bought": [
+    {
+     "season": 2017,
+     "team": "SRH",
+     "lakh": 30
+    },
+    {
+     "season": 2018,
+     "team": "SRH",
+     "lakh": 100
+    },
+    {
+     "season": 2022,
+     "team": "KKR",
+     "lakh": 100
+    },
+    {
+     "season": 2024,
+     "team": "MI",
+     "lakh": 150
+    }
+   ],
+   "called2026": null
+  },
+  "134": {
+   "iplMatches": 11,
+   "bought": [
+    {
+     "season": 2015,
+     "team": "RCB",
+     "lakh": 70
+    },
+    {
+     "season": 2021,
+     "team": "MI",
+     "lakh": 320
+    },
+    {
+     "season": 2022,
+     "team": "CSK",
+     "lakh": 190
+    },
+    {
+     "season": 2026,
+     "team": "RR",
+     "lakh": 240
+    }
+   ],
+   "called2026": "sold"
+  },
+  "135": {
+   "iplMatches": 2,
+   "bought": [],
+   "called2026": null
+  },
+  "136": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "MI",
+     "lakh": 460
+    }
+   ],
+   "called2026": null
+  },
+  "137": {
+   "iplMatches": 12,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "SRH",
+     "lakh": 50
+    },
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 200
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "138": {
+   "iplMatches": 14,
+   "bought": [
+    {
+     "season": 2024,
+     "team": "MI",
+     "lakh": 500
+    },
+    {
+     "season": 2025,
+     "team": "GT",
+     "lakh": 240
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "140": {
+   "iplMatches": 148,
+   "bought": [
+    {
+     "season": 2011,
+     "team": "DC",
+     "lakh": null
+    },
+    {
+     "season": 2014,
+     "team": "KKR",
+     "lakh": 260
+    },
+    {
+     "season": 2018,
+     "team": "RCB",
+     "lakh": 420
+    },
+    {
+     "season": 2021,
+     "team": "DC",
+     "lakh": 100
+    },
+    {
+     "season": 2022,
+     "team": "KKR",
+     "lakh": 200
+    },
+    {
+     "season": 2024,
+     "team": "GT",
+     "lakh": 580
+    }
+   ],
+   "called2026": null
+  },
+  "141": {
+   "iplMatches": 3,
+   "bought": [],
+   "called2026": null
+  },
+  "142": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "CSK",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "DC",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "145": {
+   "iplMatches": 9,
+   "bought": [
+    {
+     "season": 2019,
+     "team": "MI",
+     "lakh": 80
+    },
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 20
+    },
+    {
+     "season": 2023,
+     "team": "SRH",
+     "lakh": 20
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "147": {
+   "iplMatches": 56,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "RCB",
+     "lakh": 110
+    },
+    {
+     "season": 2019,
+     "team": "RR",
+     "lakh": 20
+    },
+    {
+     "season": 2022,
+     "team": "LSG",
+     "lakh": 20
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "151": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "155": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "165": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "167": {
+   "iplMatches": 7,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "CSK",
+     "lakh": 40
+    },
+    {
+     "season": 2022,
+     "team": "CSK",
+     "lakh": 20
+    },
+    {
+     "season": 2023,
+     "team": "RR",
+     "lakh": 30
+    }
+   ],
+   "called2026": "unsold"
+  },
+  "168": {
+   "iplMatches": 3,
+   "bought": [
+    {
+     "season": 2021,
+     "team": "RR",
+     "lakh": 20
+    },
+    {
+     "season": 2022,
+     "team": "RR",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "172": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2017,
+     "team": "KKR",
+     "lakh": 10
+    },
+    {
+     "season": 2018,
+     "team": "DC",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "176": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "180": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "KKR",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "182": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2020,
+     "team": "KKR",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "186": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "CSK",
+     "lakh": 75
+    }
+   ],
+   "called2026": "sold"
+  },
+  "187": {
+   "iplMatches": 6,
+   "bought": [
+    {
+     "season": 2017,
+     "team": "RCB",
+     "lakh": 30
+    },
+    {
+     "season": 2018,
+     "team": "SRH",
+     "lakh": 50
+    }
+   ],
+   "called2026": null
+  },
+  "188": {
+   "iplMatches": 20,
+   "bought": [
+    {
+     "season": 2018,
+     "team": "RR",
+     "lakh": 50
+    },
+    {
+     "season": 2022,
+     "team": "LSG",
+     "lakh": 200
+    },
+    {
+     "season": 2025,
+     "team": "DC",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "189": {
+   "iplMatches": 4,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "RR",
+     "lakh": 150
+    }
+   ],
+   "called2026": null
+  },
+  "190": {
+   "iplMatches": 2,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "194": {
+   "iplMatches": 2,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "MI",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "198": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "205": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "214": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "PBKS",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "219": {
+   "iplMatches": 6,
+   "bought": [
+    {
+     "season": 2023,
+     "team": "RCB",
+     "lakh": 190
+    },
+    {
+     "season": 2025,
+     "team": "MI",
+     "lakh": 75
+    }
+   ],
+   "called2026": null
+  },
+  "220": {
+   "iplMatches": 3,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "226": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "MI",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "227": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "KKR",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "233": {
+   "iplMatches": 14,
+   "bought": [
+    {
+     "season": 2016,
+     "team": "PBKS",
+     "lakh": 10
+    },
+    {
+     "season": 2023,
+     "team": "LSG",
+     "lakh": 20
+    },
+    {
+     "season": 2024,
+     "team": "RCB",
+     "lakh": 20
+    },
+    {
+     "season": 2025,
+     "team": "RCB",
+     "lakh": 50
+    }
+   ],
+   "called2026": null
+  },
+  "237": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2020,
+     "team": "DC",
+     "lakh": 20
+    },
+    {
+     "season": 2022,
+     "team": "DC",
+     "lakh": 65
+    }
+   ],
+   "called2026": null
+  },
+  "240": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "245": {
+   "iplMatches": 12,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "KKR",
+     "lakh": 20
+    },
+    {
+     "season": 2026,
+     "team": "CSK",
+     "lakh": 40
+    }
+   ],
+   "called2026": "sold"
+  },
+  "248": {
+   "iplMatches": 13,
+   "bought": [
+    {
+     "season": 2022,
+     "team": "MI",
+     "lakh": 20
+    }
+   ],
+   "called2026": null
+  },
+  "249": {
+   "iplMatches": 1,
+   "bought": [
+    {
+     "season": 2026,
+     "team": "MI",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "250": {
+   "iplMatches": 5,
+   "bought": [
+    {
+     "season": 2016,
+     "team": "RCB",
+     "lakh": 35
+    },
+    {
+     "season": 2017,
+     "team": "RCB",
+     "lakh": 10
+    },
+    {
+     "season": 2025,
+     "team": "PBKS",
+     "lakh": 30
+    },
+    {
+     "season": 2026,
+     "team": "PBKS",
+     "lakh": 30
+    }
+   ],
+   "called2026": "sold"
+  },
+  "251": {
+   "iplMatches": 1,
+   "bought": [],
+   "called2026": "unsold"
+  },
+  "252": {
+   "iplMatches": 0,
+   "bought": [
+    {
+     "season": 2025,
+     "team": "LSG",
+     "lakh": 30
+    }
+   ],
+   "called2026": null
+  },
+  "256": {
+   "iplMatches": 0,
+   "bought": [],
+   "called2026": "unsold"
+  }
+ }
+}

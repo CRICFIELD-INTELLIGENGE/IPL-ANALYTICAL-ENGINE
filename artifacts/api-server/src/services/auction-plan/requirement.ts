@@ -1,5 +1,6 @@
 // Mandate → structured requirement → per-player suitability. A player is judged by the problem he solves
 // (powerplay pacer vs death specialist), not by his registered auction set. Pure: no I/O.
+import { benchmarkFor, notPreferred } from "../auction-2027/benchmark";
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
 import { ownerRoleScore } from "../auction-2027/showcase";
 
@@ -132,7 +133,9 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
   if (q.young && (p.age ?? 99) > 24) return false;
-  return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle"));
+  // A top-order all-rounder (most of 10+ innings at No. 1-3, e.g. Rachin Ravindra) answers opener and top-order roles too.
+  const bp = p.role?.battingPositions, topOrder = !!bp && bp.innings >= 10 && bp.top / bp.innings >= 0.5;
+  return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle" || topOrder));
 }
 
 /** Where an unproven record is held: just under the fit line (50), so thin evidence never makes a player a fit on its own. */
@@ -192,18 +195,28 @@ export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
   return out;
 }
 
-export interface Suitability { score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; slotFit?: "best" | "recent" | "flex" }
+export interface Suitability { score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; slotFit?: "best" | "recent" | "flex"; bench?: number }
+/** Sort key: fit plus the owner benchmark bonus. Credibility lines (50, 45) still use the fit alone. */
+export const rankKey = (s: Suitability) => s.score + (s.bench ?? 0);
 
 /** 0–100 suitability for one requirement, from the player's own phase record. Null when ineligible. */
 /** opts.owner false: ignore the owner's showcase evidence (the price simulation does, so valuations are not moved by it). */
+/** The owner's role corrections remove a role; the owner's benchmark adds a bounded sort bonus (`bench`), never to the fit. */
 export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
+  if (opts.owner !== false && notPreferred(p.listSrNo, q)) return null;
+  const s = fitCore(p, q, opts);
+  const b = s && opts.owner !== false ? benchmarkFor(p.listSrNo, q) : null;
+  return b ? { ...s!, bench: b.bonus, reasons: [b.label, ...s!.reasons] } : s;
+}
+
+function fitCore(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
   if (!eligible(p, q)) return null;
   // The owner's collected evidence for this role: stands in for a missing record and is the prior a thin record shrinks to.
   const own = opts.owner === false ? null : ownerRoleScore(p.listSrNo, q);
   const ownReason = own?.label ?? "";
   const byOwner = (base: Suitability): Suitability => (own ? { score: clamp(own.fit), evidence: "owner", reasons: [ownReason, ...base.reasons] } : base);
   if (q.either && q.discipline === "ar" && playingSpecialism(p) !== "ALL-ROUNDER") {
-    const s = suitability(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false }, opts);
+    const s = fitCore(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false }, opts);
     return s && { ...s, reasons: [`Batting pathway of an either/or role: judged as a specialist ${q.bat ?? "batter"}`, ...s.reasons] };
   }
   const parts: number[] = [];

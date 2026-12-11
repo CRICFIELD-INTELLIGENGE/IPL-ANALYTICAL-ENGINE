@@ -29,7 +29,7 @@ export class ScenarioError extends Error {}
 
 const MIN_BID = 30; // lowest reserve on the official list (lakh)
 export { PRIO_W } from "./requirement";
-import { PRIO_W } from "./requirement";
+import { PRIO_W, rankKey } from "./requirement";
 const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1, P3: 1 } as const;
 /** A budget policy choice: a standard Priority–Flexibility split, or a custom priority share (0–1). Absent = the recommended policy. */
 export type PolicyChoice = { key: PolicyKey; share?: number } | null;
@@ -200,7 +200,7 @@ function computeRanked(st: State, q: Requirement): [number, Suitability][] {
   const rank = (sr: number, s: Suitability) => { const g = groupOf(sr, q, s).group; return g === "direct" ? 0 : g === "conditional" ? 1 : 2; };
   return [...c.suit.get(q.mandateId)!.entries()]
     .filter(([sr, s]) => s.score >= 35 && available(st, sr))
-    .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || b[1].score - a[1].score || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50);
+    .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || rankKey(b[1]) - rankKey(a[1]) || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50);
 }
 /**
  * League-wide Plan A clash check. Each team's ladder is ranked on its own, so a cheap good fit can be Plan A for
