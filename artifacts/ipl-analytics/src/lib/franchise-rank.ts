@@ -1,8 +1,10 @@
 // One pick order per franchise covering all 282 players, so every player has a number for every team.
-// Tier 1: on that team's own role lists (priority first, then list position).
-// Tier 2: not on that team's lists, ranked by the owner's scouting score (all formats, last 12 months).
-// Tier 3: no scouting score, ranked by best Navigator role fit, then expected price.
-// shortcut: a sort over existing outputs, not a validated model; replace if a per-team value score for all 282 is built.
+// Each player gets one preference score for the team:
+//   on its role lists  → best (fit × priority weight) over those roles, so a strong fit for a P1 role beats a weak P0 option;
+//   not on its lists   → his best Navigator role fit (else the owner's scouting score) × OFF_LIST, so a star the team
+//                        has no role for still outranks its outside options;
+//   no rating at all   → after everyone rated, by expected price.
+// shortcut: a weighted sort over existing outputs, not a validated model; replace if a per-team value model is built.
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./discovery-api";
@@ -14,6 +16,9 @@ export interface Scouting { players: Record<string, { score: number | null; prim
 export interface FranchiseRank { rank: number; of: number; tier: RankTier; note: string }
 
 const PRI: Record<string, number> = { P0: 0, P1: 1, P2: 2, P3: 3 };
+/** How much a role's priority lifts a fit; and the discount for a player the team has no role for. */
+const PRI_W: Record<string, number> = { P0: 1, P1: 0.9, P2: 0.8, P3: 0.7 };
+const OFF_LIST = 0.75;
 
 export function rankAllForTeams(ledger: Ledger, nav: NavRoles, teams: readonly string[], scouting?: Scouting): Map<string, Map<number, FranchiseRank>> {
   const best = new Map<number, { fit: number; label: string }>();
@@ -24,15 +29,15 @@ export function rankAllForTeams(ledger: Ledger, nav: NavRoles, teams: readonly s
   const out = new Map<string, Map<number, FranchiseRank>>();
   for (const team of teams) {
     const rows = ledger.players.map((p) => {
-      const mine = p.teams.filter((e) => e.team === team).sort((a, b) => (PRI[a.priority] ?? 9) - (PRI[b.priority] ?? 9) || a.rank / a.of - b.rank / b.of)[0];
+      const mine = p.teams.filter((e) => e.team === team).map((e) => ({ e, v: e.fit * (PRI_W[e.priority] ?? 0.6) })).sort((a, b) => b.v - a.v || (PRI[a.e.priority] ?? 9) - (PRI[b.e.priority] ?? 9))[0];
       const role = best.get(p.srNo), sc = scouting?.players[p.srNo];
-      if (mine) return { id: p.srNo, tier: "list" as const, k: [PRI[mine.priority] ?? 9, mine.rank / mine.of, -mine.fit], note: `${mine.priority} · #${mine.rank} of ${mine.of} for ${mine.role}` };
-      if (sc?.score != null) return { id: p.srNo, tier: "scout" as const, k: [-sc.score, -p.p50, p.srNo], note: `Not on ${team}'s lists · scouting score ${sc.score.toFixed(1)} · ${sc.primary}${sc.status === "Provisional audit" ? " (provisional)" : ""}` };
-      if (role) return { id: p.srNo, tier: "role" as const, k: [-role.fit, -p.p50, p.srNo], note: `Not on ${team}'s lists · best role ${role.label} (fit ${role.fit})` };
-      return { id: p.srNo, tier: "price" as const, k: [-p.p50, p.srNo, 0], note: "No scouting data yet · ordered by expected price" };
+      const off = role ? { v: role.fit * OFF_LIST, why: `best role ${role.label} (fit ${role.fit})` } : sc?.score != null ? { v: sc.score * OFF_LIST, why: `scouting score ${sc.score.toFixed(1)} · ${sc.primary}${sc.status === "Provisional audit" ? " (provisional)" : ""}` } : null;
+      // A listed player keeps his list score unless his best role elsewhere is worth more to the team.
+      if (mine && (!off || mine.v >= off.v)) return { id: p.srNo, tier: "list" as const, v: mine.v, p50: p.p50, note: `${mine.e.priority} · #${mine.e.rank} of ${mine.e.of} for ${mine.e.role} (fit ${mine.e.fit})` };
+      if (off) return { id: p.srNo, tier: role ? "role" as const : "scout" as const, v: off.v, p50: p.p50, note: `${mine ? `Listed lower for ${mine.e.role}; ` : `Not on ${team}'s role lists · `}${off.why}` };
+      return { id: p.srNo, tier: "price" as const, v: -1, p50: p.p50, note: "No rating yet · ordered by expected price" };
     });
-    const tierOrder = { list: 0, scout: 1, role: 2, price: 3 };
-    rows.sort((a, b) => tierOrder[a.tier] - tierOrder[b.tier] || a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2]);
+    rows.sort((a, b) => b.v - a.v || b.p50 - a.p50 || a.id - b.id);
     out.set(team, new Map(rows.map((r, i) => [r.id, { rank: i + 1, of: rows.length, tier: r.tier, note: r.note }])));
   }
   return out;

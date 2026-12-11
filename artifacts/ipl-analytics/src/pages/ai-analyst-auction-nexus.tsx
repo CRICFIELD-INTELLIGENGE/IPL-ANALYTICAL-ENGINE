@@ -228,7 +228,7 @@ function Teams({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numb
                       <span className={`w-4 font-bold ${i ? "text-slate-400" : "text-amber-500"}`} title={i ? "If the plan target is missed" : `Plan ${pk} target`}>{i ? "↳" : pk}</span>
                       <span className="flex-1 truncate text-slate-800 dark:text-slate-100">{c.name}</span>
                       <span className="text-slate-500 dark:text-muted-foreground">{c.set}</span>
-                      <span className="tabular-nums font-semibold text-right" title="80% range across runs">{x?.price ? `${cr(x.price.p10)}–${cr(x.price.p90)}` : x ? `${cr(x.reserve)} if picked` : "—"}</span>
+                      <span className="tabular-nums font-semibold text-right whitespace-nowrap" title={x?.price ? `Median price; 80% of runs ${cr(x.price.p10)}–${cr(x.price.p90)}` : "Almost never sold in the simulation: reserve price"}>{x?.price ? cr(x.price.p50) : x ? `${cr(x.reserve)} if picked` : "—"}</span>
                       <span className="tabular-nums w-9 text-right text-slate-500">{pct(s)}</span>
                     </button>); })}
                 </div>

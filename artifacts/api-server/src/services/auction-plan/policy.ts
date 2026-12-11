@@ -43,8 +43,8 @@ export function evaluate(input: PolicyInput, share: number, key: PolicyKey): Pol
   const coversWanted = priority >= wanted;
   const note = !feasible
     ? priority < essential ? `Priority budget ${cr(priority)} cannot pay the essential mandates' cheapest credible prices (${cr(essential)}).` : `Purse after the protected reserve (${cr(spendable)}) cannot pay every mandate's cheapest credible price (${cr(allFloors)}).`
-    : coversWanted ? `Covers the Plan A prices of every P0/P1 mandate (${cr(wanted)}) and keeps ${cr(flex)} flexible.`
-    : `Pays the essential mandates; Plan A prices of P0/P1 (${cr(wanted)}) exceed the priority budget by ${cr(wanted - priority)}.`;
+    : coversWanted ? `Covers the target prices of every P0/P1 role (${cr(wanted)}) and keeps ${cr(flex)} flexible.`
+    : `Pays the essential roles; P0/P1 target prices (${cr(wanted)}) exceed the priority budget by ${cr(wanted - priority)}.`;
   return { key, share, priorityLakh: priority, flexibilityLakh: flex, feasible, coversWanted, shortfallLakh: Math.max(0, wanted - priority), note };
 }
 

@@ -222,15 +222,17 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
     }
   }
   let bowled = parts.length > 0; // only the bowling block has pushed so far
+  const nBowl = parts.length; // parts[0..nBowl) are bowling; the batting part (if any) comes next
   const bowlBalls = phases.reduce((a, x) => a + (x.bowling?.balls ?? 0), 0);
   const batsInReq = q.discipline !== "bowl";
-  let batted = false;
+  let batted = false, batBelowLeague = false;
   if (batsInReq && q.bat) {
     const k = q.bat === "opener" ? "pp" : q.bat === "finisher" ? "death" : "mid";
     const b = row(k)?.batting;
     if (b && b.balls >= 60) {
       parts.push(clamp(55 + (b.strikeRate / b.leagueStrikeRate - 1) * (b.balls / (b.balls + 150)) * 200)); // shrunk like bowling
       batted = true;
+      batBelowLeague = b.strikeRate < b.leagueStrikeRate;
       reasons.push(`${PHASE_ROW[k]}: SR ${b.strikeRate} vs league ${b.leagueStrikeRate} (${b.balls} balls)`);
     }
   }
@@ -287,13 +289,29 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   // Reliability: shrink the whole score toward just under the fit line by how much record backs the role's key figure
   // (half weight at 300 balls bowling / 400 batting; the verified audit counts as half, having no phase split).
   // Share-of-overs, pressure and bonus parts are not sample-adjusted on their own, so a 42-ball spell cannot look proven.
-  const raw = parts.reduce((a, b) => a + b, 0) / parts.length + bonus;
+  // All-rounder roles with a batting job: batting is one whole skill, not one part beside up to three bowling parts.
+  // Batting-led roles ("batting AR", middle-order) weigh it 65%, finishing ARs 50%.
+  const batW = arBattingWeight(q);
+  let mean = parts.reduce((a, b) => a + b, 0) / parts.length;
+  if (batW != null && nBowl > 0 && parts.length > nBowl && batted && !bench) {
+    const bowlMean = parts.slice(0, nBowl).reduce((a, b) => a + b, 0) / nBowl, rest = parts.slice(nBowl + 1);
+    mean = (2 * ((1 - batW) * bowlMean + batW * parts[nBowl]) + rest.reduce((a, b) => a + b, 0)) / (2 + rest.length);
+  }
+  const raw = mean + bonus;
   const ms = keyMetrics(p, q);
   const w = ms.length ? ms.reduce((acc, m) => { const n = m.source === "audit" ? m.balls / 2 : m.balls; return acc + n / (n + (m.lowerIsBetter ? 300 : 400)); }, 0) / ms.length : 0;
   const score = clamp(RELIABILITY_PRIOR + (Math.min(100, raw) - RELIABILITY_PRIOR) * w);
   const n = Math.max(0, ...ms.map((m) => m.balls));
   if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit is held near the line until he shows more`);
+  // The batting job is why the role exists: below-league batting there cannot be a credible (50+) fit.
+  if (batW != null && batBelowLeague && score >= 50) return { score: 49, evidence: "record", reasons: [...reasons, "Batting below the league in the role's overs: held under the fit line for a batting job"], slotFit };
   return { score, evidence: "record", reasons, slotFit };
+}
+
+/** Share of an all-rounder role's fit that comes from batting, or null when the role has no batting job. */
+export function arBattingWeight(q: Requirement): number | null {
+  if (q.discipline !== "ar" || !q.bat || q.either) return null;
+  return /batting|batter/.test((q.role ?? "").toLowerCase()) || q.bat === "middle" || q.bat === "top" ? 0.65 : 0.5;
 }
 
 export type Group = "direct" | "conditional" | "development" | "structural" | "thin";
