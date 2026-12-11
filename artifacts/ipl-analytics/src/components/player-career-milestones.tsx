@@ -458,7 +458,7 @@ export function PlayerCareerMilestones({
           <div className="fm-photo-panel">
             {photo && (
               <div className="fm-photo-heading">
-                <span>{photo.matchDate === moment.date ? `RELIVE ${moment.season} · THE MATCH` : `${(photo.depicts?.[0] ?? name).toUpperCase()} · IPL ${photo.matchDate?.slice(0, 4) ?? ""}`}</span>
+                <span>{photo.matchDate === moment.date ? `RELIVE ${moment.season} · THE MATCH` : `${(photo.depicts?.find((d: string) => names.includes(normalize(d))) ?? name).toUpperCase()} · IPL ${photo.matchDate?.slice(0, 4) ?? ""}`}</span>
                 <span>GETTY IMAGES</span>
               </div>
             )}
