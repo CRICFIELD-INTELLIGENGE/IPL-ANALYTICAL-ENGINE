@@ -1,6 +1,7 @@
 // Mandate → structured requirement → per-player suitability. A player is judged by the problem he solves
 // (powerplay pacer vs death specialist), not by his registered auction set. Pure: no I/O.
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
+import { ownerRoleScore } from "../auction-2027/showcase";
 
 type Season = { batting?: { runs: number; balls: number } | null; bowling?: { balls: number; runs: number; wickets: number } | null } | null | undefined;
 /** Pooled whole-match benchmarks of the owner's 122-player audit (same competitions), built once per registry. */
@@ -190,13 +191,18 @@ export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
   return out;
 }
 
-export interface Suitability { score: number; evidence: "record" | "profile"; reasons: string[]; slotFit?: "best" | "recent" | "flex" }
+export interface Suitability { score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; slotFit?: "best" | "recent" | "flex" }
 
 /** 0–100 suitability for one requirement, from the player's own phase record. Null when ineligible. */
-export function suitability(p: RegistryPlayer, q: Requirement): Suitability | null {
+/** opts.owner false: ignore the owner's showcase evidence (the price simulation does, so valuations are not moved by it). */
+export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
   if (!eligible(p, q)) return null;
+  // The owner's collected evidence for this role: stands in for a missing record and is the prior a thin record shrinks to.
+  const own = opts.owner === false ? null : ownerRoleScore(p.listSrNo, q);
+  const ownReason = own ? `Owner-collected evidence: ${own.role} showcase ${own.score.toFixed(1)} → fit ${Math.round(own.fit)} (${own.scoreStatus})${own.context ? ` · ${own.context}` : ""}` : "";
+  const byOwner = (base: Suitability): Suitability => (own ? { score: clamp(own.fit), evidence: "owner", reasons: [ownReason, ...base.reasons] } : base);
   if (q.either && q.discipline === "ar" && playingSpecialism(p) !== "ALL-ROUNDER") {
-    const s = suitability(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false });
+    const s = suitability(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false }, opts);
     return s && { ...s, reasons: [`Batting pathway of an either/or role: judged as a specialist ${q.bat ?? "batter"}`, ...s.reasons] };
   }
   const parts: number[] = [];
@@ -270,7 +276,7 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   }
   // An all-rounder role needs a bowling record: batting alone must not fill it (below 50 = not a fit). Specialist
   // bowler roles keep the profile fallback, since recent domestic T20 is missing from the warehouse.
-  if (q.discipline === "ar" && !bowled) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] };
+  if (q.discipline === "ar" && !bowled) return byOwner({ score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] });
   // Batting roles: judge him for his best slot only. Batting elsewhere is shown, never scored as a fit.
   const want = q.discipline !== "bowl" ? slotOf(q) : null, sl = want ? battingSlots(p) : null;
   let slotFit: Suitability["slotFit"];
@@ -284,8 +290,8 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
     if (slotFit === "flex") reasons.push(`Middle-order batter who finishes: death-overs SR ${deathBat!.strikeRate} vs league ${deathBat!.leagueStrikeRate} (${deathBat!.balls} balls)`);
   }
   // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
-  if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
-  if (!parts.length) return { score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] };
+  if (q.bat === "finisher" && !batted) return byOwner({ score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] });
+  if (!parts.length) return byOwner({ score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] });
   // Reliability: shrink the whole score toward just under the fit line by how much record backs the role's key figure
   // (half weight at 300 balls bowling / 400 batting; the verified audit counts as half, having no phase split).
   // Share-of-overs, pressure and bonus parts are not sample-adjusted on their own, so a 42-ball spell cannot look proven.
@@ -300,9 +306,11 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   const raw = mean + bonus;
   const ms = keyMetrics(p, q);
   const w = ms.length ? ms.reduce((acc, m) => { const n = m.source === "audit" ? m.balls / 2 : m.balls; return acc + n / (n + (m.lowerIsBetter ? 300 : 400)); }, 0) / ms.length : 0;
-  const score = clamp(RELIABILITY_PRIOR + (Math.min(100, raw) - RELIABILITY_PRIOR) * w);
+  const prior = own?.fit ?? RELIABILITY_PRIOR;
+  const score = clamp(prior + (Math.min(100, raw) - prior) * w);
+  if (own && w < 0.9) reasons.push(ownReason);
   const n = Math.max(0, ...ms.map((m) => m.balls));
-  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit is held near the line until he shows more`);
+  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit leans on ${own ? "the owner's evidence" : "a line just under credible"} until he shows more`);
   // The batting job is why the role exists: below-league batting there cannot be a credible (50+) fit.
   if (batW != null && batBelowLeague && score >= 50) return { score: 49, evidence: "record", reasons: [...reasons, "Batting below the league in the role's overs: held under the fit line for a batting job"], slotFit };
   return { score, evidence: "record", reasons, slotFit };

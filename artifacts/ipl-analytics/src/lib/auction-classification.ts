@@ -5,9 +5,9 @@ export type Basis = "record" | "list" | "adaptation";
 export interface Tag { tag: string; basis: Basis; note?: string }
 export const SLOTS = ["Opener", "No. 3", "No. 4", "No. 5", "No. 6", "No. 7 and lower"] as const;
 export type Slot = (typeof SLOTS)[number];
-export interface MatrixCell { team: string; mandateId: string; role: string; priority: string; score: number; evidence: "record" | "profile"; slotFit: string | null; plan: "A" | "B" | "C" | null; ceilingLakh: number | null; alternatives: { role: string; priority: string; score: number }[]; xi: { enters: boolean; replaces: string[]; runsPerMatch: number } | null }
+export interface MatrixCell { team: string; mandateId: string; role: string; priority: string; score: number; evidence: "record" | "profile" | "owner"; slotFit: string | null; plan: "A" | "B" | "C" | null; ceilingLakh: number | null; alternatives: { role: string; priority: string; score: number }[]; xi: { enters: boolean; replaces: string[]; runsPerMatch: number } | null }
 export interface ClassifiedPlayer {
-  listSrNo: number; name: string; set: string; evidence: "record" | "profile";
+  listSrNo: number; name: string; set: string; evidence: "record" | "profile" | "owner";
   batting: { innings: number; period: "window" | "career"; periodNote: string | null; slots: { slot: Slot; share: number; basis: Basis; level: "primary" | "regular" | "occasional" | "adaptation" }[]; recentShift: string | null; tactical: Tag[] };
   bowling: { balls: number; jobs: Tag[]; style: Tag[] };
   allRounder: Tag | null;

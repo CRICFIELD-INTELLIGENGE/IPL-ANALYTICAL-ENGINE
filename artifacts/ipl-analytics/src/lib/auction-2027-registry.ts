@@ -6,7 +6,13 @@ export type Coverage = "current" | "partial" | "no_records" | "identity_review" 
 export type RegistryRole = "BAT" | "WK" | "AR" | "BOWL";
 export type NeedGroup = "batter" | "wicketkeeper" | "all-rounder" | "pace" | "spin" | "bowler";
 
+/** The owner's role showcase for one player (owner-collected evidence; see data/auction-showcase.json). */
+export interface ShowcaseRow {
+  cohort: string; unassessed: boolean; status: string; context: string | null; ranks: Record<"balanced" | "form" | "young_talent" | "stalwarts", number | null>;
+  roles: { role: string; status: string }[]; scores: { showcase: number | null; form: number | null; experience: number | null; development: number | null }; sources: string[];
+}
 export interface RegistryRow {
+  showcase?: ShowcaseRow | null;
   listSrNo: number; setNo: number; setCode: string; name: string; country: string; overseas: boolean; age: number | null;
   specialism: string; role: RegistryRole; battingHand: string | null; bowlingStyle: string | null; cappedStatus: string;
   reservePriceLakh: number; team2026: string | null; iplCaps: number | null; t20Caps: number | null;
@@ -37,11 +43,12 @@ export interface RegistryMeta {
 }
 export interface RegistryPage {
   meta: RegistryMeta; total: number; page: number; pageSize: number; pages: number; rows: RegistryRow[];
-  facets: { sets: { value: string; setNo: number }[]; roles: { value: string; count: number }[]; countries: { value: string; count: number }[]; capped: { value: string; count: number }[]; coverage: { value: string; count: number }[]; identity: { value: string; count: number }[] };
+  facets: { showcase?: { roles: { value: string; count: number }[]; cohorts: { value: string; count: number }[] }; sets: { value: string; setNo: number }[]; roles: { value: string; count: number }[]; countries: { value: string; count: number }[]; capped: { value: string; count: number }[]; coverage: { value: string; count: number }[]; identity: { value: string; count: number }[] };
 }
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
 type PressureRole = { status: "qualified"; adjustedPer100: number; interval90: [number, number]; pressureBalls: number; pressureMatches: number; competitions: string[] } | { status: "insufficient_sample" | "no_sample"; pressureBalls: number; pressureMatches?: number };
 export interface Dossier {
+  showcase?: ShowcaseRow | null;
   meta: RegistryMeta;
   targets?: RegistryRow["targets"];
   auction: RegistryRow["auction"];
@@ -69,7 +76,7 @@ export const JOBS = ["Top order", "Middle order", "Finisher", "New ball", "Middl
 export type Job = (typeof JOBS)[number];
 export interface RegistryFilters {
   q?: string; set?: string; role?: RegistryRole; country?: string; overseas?: boolean; capped?: string; coverage?: Coverage; identity?: string;
-  need?: NeedGroup; minMatches?: number; pressure?: "batting" | "bowling"; job?: Job; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; sort?: "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
+  need?: NeedGroup; minMatches?: number; pressure?: "batting" | "bowling"; job?: Job; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
 }
 export function fetchRegistry(f: RegistryFilters) {
   const qs = new URLSearchParams();

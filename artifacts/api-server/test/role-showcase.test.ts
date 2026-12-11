@@ -1,45 +1,43 @@
-// Role showcase (Player Discovery): every player present, file order kept, unassessed only on the watchlist, counts live.
+// Owner role showcase: orders and filters the official list, and fills role fits where our ball record is missing or thin.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { chipCounts, rank, roleTier, type Filters, type Showcase } from "../../ipl-analytics/src/lib/showcase";
+import { getRegistry, queryRegistry } from "../src/services/auction-2027/registry";
+import { ownerEvidence, ownerRoleScore, showcaseRolesFor, showcaseRow } from "../src/services/auction-2027/showcase";
+import { suitability, type Requirement } from "../src/services/auction-plan/requirement";
 
-const sc = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../ipl-analytics/public/data/auction-showcase.json"), "utf8")) as Showcase;
-const base: Filters = { view: "balanced", roles: [], cohorts: [], set: "", q: "" };
+const all = (q: Parameters<typeof queryRegistry>[0]) => queryRegistry({ ...q, pageSize: 100, page: 1 })!;
 
-test("all 282 are reachable: ranked plus watchlist", () => {
-  const r = rank(sc, base);
-  assert.equal(sc.players.length, 282);
-  assert.equal(r.ranked.length + r.watchlist.length + r.notInView, 282);
-  assert.ok(r.watchlist.every((p) => p.showcase_score == null));
-  assert.ok(r.ranked.every((x) => x.p.showcase_score != null));
-  for (let i = 1; i < r.ranked.length; i++) assert.ok(r.ranked[i - 1].p.display_rank! < r.ranked[i].p.display_rank!);
+test("balanced mode follows the file's rank, unassessed last in list order", () => {
+  const rows = [1, 2, 3].flatMap((page) => queryRegistry({ sort: "showcase", pageSize: 100, page })!.rows);
+  assert.equal(rows.length, 282);
+  const ranked = rows.filter((r) => !r.showcase!.unassessed), tail = rows.filter((r) => r.showcase!.unassessed);
+  assert.deepEqual(rows.slice(-tail.length).map((r) => r.listSrNo), tail.map((r) => r.listSrNo));
+  for (let i = 1; i < tail.length; i++) assert.ok(tail[i - 1].listSrNo < tail[i].listSrNo);
+  const withRank = ranked.filter((r) => r.showcase!.ranks.balanced != null);
+  for (let i = 1; i < withRank.length; i++) assert.ok(withRank[i - 1].showcase!.ranks.balanced! < withRank[i].showcase!.ranks.balanced!);
 });
 
-test("role filter follows the file's role order, category only narrows it", () => {
-  const all = rank(sc, { ...base, roles: ["Leg-spin / wrist spin"] }).ranked;
-  const file = sc.rankings.filter((x) => x.role === "Leg-spin / wrist spin" && x.view === "balanced" && x.score != null).sort((a, b) => a.rank - b.rank).map((x) => x.sr);
-  assert.deepEqual(all.map((x) => x.p.auction_serial), file);
-  const iu = rank(sc, { ...base, roles: ["Leg-spin / wrist spin"], cohorts: ["Indian Uncapped"] }).ranked.map((x) => x.p.auction_serial);
-  assert.deepEqual(iu, file.filter((sr) => sc.players.find((p) => p.auction_serial === sr)!.cohort === "Indian Uncapped"));
+test("role and category filters narrow; counts ignore their own filter", () => {
+  const leg = all({ sort: "showcase", roles: "Leg-spin / wrist spin" });
+  assert.ok(leg.rows.every((r) => r.showcase!.roles.some((x) => x.role === "Leg-spin / wrist spin")));
+  const iu = all({ sort: "showcase", roles: "Leg-spin / wrist spin", cohort: "Indian Uncapped" });
+  assert.ok(iu.total < leg.total && iu.rows.every((r) => r.showcase!.cohort === "Indian Uncapped"));
+  assert.equal(iu.facets.showcase.cohorts.find((c) => c.value === "Overseas Capped")?.count, leg.rows.filter((r) => r.showcase!.cohort === "Overseas Capped").length);
+  assert.equal(all({ cohort: "Overseas Capped" }).total, 64);
 });
 
-test("multi-role takes each player once, at his best role", () => {
-  const r = rank(sc, { ...base, roles: ["Opener", "Wicketkeeper-batter"] }).ranked;
-  assert.equal(new Set(r.map((x) => x.p.auction_serial)).size, r.length);
-});
-
-test("chip counts react to the other filters", () => {
-  const c0 = chipCounts(sc, base), c1 = chipCounts(sc, { ...base, cohorts: ["Overseas Capped"] });
-  assert.equal(c0.cohorts.get("Overseas Capped"), 64);
-  assert.ok((c1.roles.get("Opener") ?? 0) < (c0.roles.get("Opener") ?? 0));
-  assert.equal(c1.cohorts.get("Indian Uncapped"), 196, "a category's own count ignores the category filter");
-});
-
-test("role tiers keep projected roles apart", () => {
-  assert.equal(roleTier("registry primary role"), "primary");
-  assert.equal(roleTier("youth projection"), "projected");
-  assert.equal(roleTier("candidate all-rounder"), "secondary");
-  assert.equal(roleTier("listed bowling style"), "secondary");
+test("owner evidence fills a missing record; prices (owner: false) never see it; projected roles never count", () => {
+  const reg = getRegistry()!;
+  const q: Requirement = { mandateId: "T-1", team: "MI", priority: "P1", role: "test spinner", deployment: "", gapType: "", overseas: false, discipline: "bowl", bowl: "spin", spin: "leg", leftArm: false, phase: "mid", phaseFlexible: true, bat: null, wkCapable: false, young: false, startingXi: false };
+  let filled = 0;
+  for (const p of reg.players) {
+    const own = ownerRoleScore(p.listSrNo, q), withOwner = suitability(p, q), without = suitability(p, q, { owner: false });
+    if (!withOwner || !without) continue;
+    if (without.evidence === "profile" && own) { assert.equal(withOwner.evidence, "owner"); assert.ok(Math.abs(withOwner.score - own.fit) < 1, "score is the calibrated owner fit"); filled++; }
+    if (!own) assert.deepEqual(withOwner, without);
+  }
+  assert.ok(filled > 0, "some leg-spinners have only owner evidence");
+  for (const e of ownerEvidence().values()) assert.ok(e.roles.every((r) => !/projection|projected/i.test(r.status)));
+  assert.deepEqual(showcaseRolesFor({ discipline: "bowl", bowl: "pace", spin: null, leftArm: false, phase: "death", bat: null }), ["Pace · death"]);
+  assert.ok(showcaseRow(1));
 });

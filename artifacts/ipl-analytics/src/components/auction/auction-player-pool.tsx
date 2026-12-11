@@ -8,17 +8,22 @@ import { Card, ErrorBanner, Loading, SectionTitle, Tile } from "@/components/dec
 import { PlayerAvatar } from "@/components/player-avatar";
 import { useFranchiseRanks, type FranchiseRank } from "@/lib/franchise-rank";
 import { useTargetLedger } from "@/lib/target-ledger";
+import { RoleChips, ShowcaseCard } from "./player-showcase";
 import { COVERAGE_LABEL, JOBS, fetchDossier, fetchRegistry, lakhLabel, type Dossier, type Job, type RegistryFilters, type RegistryRow } from "@/lib/auction-2027-registry";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
-const SORTS = [["value", "Highest expected price"], ["fit", "Biggest help to a team"], ["runs", "Most runs, last 10"], ["wickets", "Most wickets, last 10"], ["age", "Youngest"], ["reserve", "Highest base price"], ["list", "Official list order"]] as const;
+const SORTS = [["showcase", "Balanced (owner showcase)"], ["showcaseForm", "Current form"], ["youngTalent", "Young talent"], ["stalwarts", "Stalwarts"], ["value", "Highest expected price"], ["fit", "Biggest help to a team"], ["runs", "Most runs, last 10"], ["wickets", "Most wickets, last 10"], ["age", "Youngest"], ["reserve", "Highest base price"], ["list", "Official list order"]] as const;
 const PRICES = [[0, "Any price"], [50, "Up to ₹50 L"], [100, "Up to ₹1 Cr"], [200, "Up to ₹2 Cr"], [500, "Up to ₹5 Cr"], [1000, "Up to ₹10 Cr"]] as const;
+const SC_ROLES = ["Opener", "No. 3 / top order", "Middle order (4–5)", "Finisher (6–7)", "Wicketkeeper-batter", "Pace · powerplay", "Pace · middle overs", "Pace · death", "Left-arm pace", "Leg-spin / wrist spin", "Off-spin", "Left-arm spin", "Pace all-rounder", "Spin all-rounder", "Role / phase to confirm"];
+const COHORTS = [["Indian Capped", "Indian capped"], ["Indian Uncapped", "Indian uncapped"], ["Overseas Capped", "Overseas capped"], ["Overseas Uncapped", "Overseas uncapped"], ["Overseas Associate", "Associate"]] as const;
+const chip = (on: boolean) => `rounded-full border px-2 py-0.5 text-[11px] font-semibold ${on ? "border-amber-400 bg-amber-400/15 text-amber-700 dark:text-amber-200" : "border-slate-200 text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-300"}`;
+const csv = (v?: string) => (v ? v.split(",") : []);
 const ROLES = [["", "All types"], ["BAT", "Batters"], ["WK", "Wicketkeepers"], ["AR", "All-rounders"], ["BOWL", "Bowlers"]] as const;
 const sel = "rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-2 py-1.5 text-xs text-slate-800 dark:text-white";
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
 export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialLot: number | null; initialTeam?: string; onLot: (lot: number | null) => void }) {
-  const [f, setF] = useState<RegistryFilters>({ sort: initialTeam ? "fit" : "value", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
+  const [f, setF] = useState<RegistryFilters>({ sort: initialTeam ? "fit" : "showcase", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
   const [q, setQ] = useState("");
   const [lot, setLot] = useState<number | null>(initialLot);
   const dossierRef = useRef<HTMLDivElement>(null);
@@ -29,6 +34,8 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
   const d = list.data;
   const ranks = useFranchiseRanks();
   const ledgerQ = useTargetLedger();
+  const toggle = (k: "roles" | "cohort", v: string) => { const cur = csv(f[k]); const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; set({ [k]: next.join(",") || undefined }); };
+  const count = (list: { value: string; count: number }[] | undefined, v: string) => list?.find((x) => x.value === v)?.count ?? 0;
   const rankOf = (id: number) => TEAMS.map((t) => [t, ranks?.get(t)?.get(id)] as const).filter((x): x is readonly [typeof TEAMS[number], FranchiseRank] => !!x[1]);
 
   return (
@@ -45,19 +52,22 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
           <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: e.target.value ? "fit" : f.sort === "fit" ? "value" : f.sort })}><option value="">Fit for any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
           <select aria-label="Sort" className={sel} value={f.sort} onChange={(e) => set({ sort: e.target.value as RegistryFilters["sort"] })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
+        <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Roles (any of)">{SC_ROLES.map((r) => <button key={r} type="button" aria-pressed={csv(f.roles).includes(r)} className={chip(csv(f.roles).includes(r))} onClick={() => toggle("roles", r)}>{r} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.roles, r)}</span></button>)}</div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1" role="group" aria-label="Categories (any of)">{COHORTS.map(([c, l]) => <button key={c} type="button" aria-pressed={csv(f.cohort).includes(c)} className={chip(csv(f.cohort).includes(c))} onClick={() => toggle("cohort", c)}>{l} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.cohorts, c)}</span></button>)}
+          {(f.roles || f.cohort) && <button type="button" className="ml-1 text-[11px] text-amber-600 hover:underline" onClick={() => set({ roles: undefined, cohort: undefined })}>Clear roles and categories</button>}</div>
         {f.fitTeam && d?.meta.teams2027?.[f.fitTeam] && <TeamNeeds team={f.fitTeam} t={d.meta.teams2027[f.fitTeam]} />}
         {list.isError && <div className="mt-3"><ErrorBanner error={list.error} /></div>}
         {list.isLoading && <Loading label="Loading the official list…" />}
         {d && (
           <div className={`mt-3 transition-opacity ${list.isFetching ? "opacity-60" : ""}`}>
-            <p className="text-[11px] text-slate-500 dark:text-muted-foreground mb-2">{d.total} players match. Expected price, chance sold and team fit are CricField model estimates; players with no IPL record are not rated. Click a player for the full page.</p>
+            <p className="text-[11px] text-slate-500 dark:text-muted-foreground mb-2">{d.total} players match.{String(f.sort).match(/^(showcase|showcaseForm|youngTalent|stalwarts)$/) ? " Ordered by the owner's role showcase (role-specific when roles are chosen); unassessed players sit last on the scouting watchlist, in list order." : ""} Expected price, chance sold and team fit are CricField model estimates. Click a player for the full page.</p>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="border-b border-slate-200 dark:border-white/10 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground text-left">{["Player", "Main jobs", "Last 10 matches", "Base → expected", "Sold", f.fitTeam ? `${f.fitTeam} rank (of 282)` : "Best team ranks (of 282)"].map((h) => <th key={h} className="py-2 px-2 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead>
                 <tbody>{d.rows.map((r) => (
                   <tr key={r.listSrNo} onClick={() => open(r.listSrNo)} className={`border-b border-slate-100 dark:border-white/[0.05] align-top cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03] ${lot === r.listSrNo ? "bg-cyan-500/10" : ""}`}>
-                    <td className="py-2 px-2"><button className="font-semibold hover:underline text-left text-slate-900 dark:text-white" onClick={(e) => { e.stopPropagation(); open(r.listSrNo); }}>{r.name}</button>{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}<div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {r.setCode} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div></td>
-                    <td className="py-2 px-2 text-xs"><Jobs jobs={r.jobs} coverage={r.coverage} /></td>
+                    <td className="py-2 px-2"><button className="font-semibold hover:underline text-left text-slate-900 dark:text-white" onClick={(e) => { e.stopPropagation(); open(r.listSrNo); }}>{r.name}</button>{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}{r.showcase?.unassessed && <span className="ml-1.5 text-[9px] uppercase font-bold text-violet-600 dark:text-violet-300" title="Too little evidence for a showcase score">Watchlist</span>}<div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {r.setCode} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div></td>
+                    <td className="py-2 px-2 text-xs"><Jobs jobs={r.jobs} coverage={r.coverage} />{r.showcase && <div className="mt-1"><RoleChips roles={Object.fromEntries(r.showcase.roles.map((x) => [x.role, x.status]))} /></div>}</td>
                     <td className="py-2 px-2"><FormStrip r={r} /></td>
                     <td className="py-2 px-2 text-xs whitespace-nowrap"><span className="text-slate-500 dark:text-muted-foreground">{lakhLabel(r.reservePriceLakh)}</span>{r.expectedLakh != null && <> → <b className="text-slate-900 dark:text-white">{lakhLabel(Math.round(r.expectedLakh))}</b></>}</td>
                     <td className="py-2 px-2 text-xs whitespace-nowrap">{pct(r.soldLikelihood)}</td>
@@ -69,7 +79,7 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
               <button key={r.listSrNo} onClick={() => open(r.listSrNo)} className={`w-full text-left rounded-xl border p-3 ${lot === r.listSrNo ? "border-cyan-400/60 bg-cyan-500/10" : "border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02]"}`}>
                 <div className="flex justify-between gap-2"><span className="font-semibold text-slate-900 dark:text-white">{r.name}{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}</span><span className="text-xs whitespace-nowrap text-slate-500 dark:text-muted-foreground">{lakhLabel(r.reservePriceLakh)}{r.expectedLakh != null && <> → <b className="text-slate-900 dark:text-white">{lakhLabel(Math.round(r.expectedLakh))}</b></>}</span></div>
                 <div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div>
-                <div className="text-xs mt-1.5"><Jobs jobs={r.jobs} coverage={r.coverage} /></div>
+                <div className="text-xs mt-1.5"><Jobs jobs={r.jobs} coverage={r.coverage} />{r.showcase && <div className="mt-1"><RoleChips roles={Object.fromEntries(r.showcase.roles.map((x) => [x.role, x.status]))} /></div>}</div>
                 <div className="mt-1.5"><FormStrip r={r} /></div>
                 <div className="text-xs mt-1.5 flex flex-wrap gap-x-3"><span>Sold: {pct(r.soldLikelihood)}</span><RankCell rs={rankOf(r.listSrNo)} team={f.fitTeam} /></div>
               </button>))}</div>
@@ -82,7 +92,7 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
           </div>
         )}
       </Card>
-      <div ref={dossierRef} className="scroll-mt-20 space-y-4">{lot != null && <><TeamRankGrid name={ledgerQ.data?.players.find((p) => p.srNo === lot)?.name} rs={rankOf(lot)} team={f.fitTeam} /><PlayerDossier lot={lot} /></>}</div>
+      <div ref={dossierRef} className="scroll-mt-20 space-y-4">{lot != null && <><TeamRankGrid name={ledgerQ.data?.players.find((p) => p.srNo === lot)?.name} rs={rankOf(lot)} team={f.fitTeam} /><ShowcaseCard srNo={lot} /><PlayerDossier lot={lot} /></>}</div>
     </div>
   );
 }
@@ -114,7 +124,7 @@ function FormStrip({ r }: { r: RegistryRow }) {
 }
 
 type Ranked = readonly (readonly [string, FranchiseRank])[];
-const TIER_NOTE: Record<string, string> = { list: "on their lists", scout: "scouting score, not a target", role: "role fit, not a target", price: "no scouting data" };
+const TIER_NOTE: Record<string, string> = { list: "on their lists", showcase: "owner showcase, not a target", role: "role fit, not a target", watchlist: "unassessed · watchlist" };
 
 /** His number in one team's 1–282 order, or his three best teams when none is picked. */
 function RankCell({ rs, team }: { rs: Ranked; team?: string }) {
@@ -128,7 +138,7 @@ function TeamRankGrid({ name, rs, team }: { name?: string; rs: Ranked; team?: st
   if (!rs.length) return null;
   return (
     <Card>
-      <SectionTitle icon={<Target className="w-4 h-4 text-amber-400" />} title={`Where ${name ?? "he"} sits on each franchise's table`} sub="Every team ranks all 282 players: its own targets first (by priority), then everyone else by scouting score, then players with no data yet" />
+      <SectionTitle icon={<Target className="w-4 h-4 text-amber-400" />} title={`Where ${name ?? "he"} sits on each franchise's table`} sub="Every team ranks all 282 players: its own targets first (by priority), then everyone else by role fit or the owner's showcase, then the unassessed watchlist in list order" />
       <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {rs.map(([t, x]) => (
           <div key={t} className={`rounded-lg border px-2.5 py-2 text-xs ${t === team ? "border-amber-400/60 bg-amber-400/5" : "border-slate-200 dark:border-white/10"}`}>

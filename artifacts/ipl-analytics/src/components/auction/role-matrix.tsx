@@ -133,7 +133,7 @@ function Detail({ p, open, highlight }: { p: ClassifiedPlayer; open: (id: number
                 <tr key={m.team} className="align-top">
                   <td className="py-1 pr-2"><span className="inline-flex items-center gap-1 font-bold"><TeamLogo team={m.team} size="w-4 h-4" />{m.team}</span></td>
                   <td className="pr-2"><b className={P_CLS[m.priority]}>{m.priority}</b> {m.role}</td>
-                  <td className="pr-2 whitespace-nowrap">{m.score}<span className="text-slate-500"> {m.evidence === "profile" ? "profile" : m.slotFit === "flex" ? "slot flex" : m.slotFit === "recent" ? "recent slot" : ""}</span></td>
+                  <td className="pr-2 whitespace-nowrap">{m.score}<span className="text-slate-500"> {m.evidence === "profile" ? "profile" : m.evidence === "owner" ? "owner evidence" : m.slotFit === "flex" ? "slot flex" : m.slotFit === "recent" ? "recent slot" : ""}</span></td>
                   <td className="pr-2">{m.plan ? `Plan ${m.plan}` : "—"}</td>
                   <td className="pr-2 whitespace-nowrap">{m.ceilingLakh != null ? cr(m.ceilingLakh) : "—"}</td>
                   <td className="pr-2">{m.xi ? (m.xi.enters ? `In, for ${m.xi.replaces.join(", ") || "an open slot"}` : "Not in best XI") : "—"}</td>
