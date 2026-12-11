@@ -58,6 +58,21 @@ export function ShowcaseDetail({ p }: { p: ShowcasePlayer }) {
   );
 }
 
+const VIS: Record<string, string> = { recruitment_discovery: "recruitment discovery", developmental_shortlist: "developmental shortlist", scouting_watchlist: "scouting watchlist" };
+/** The owner's manual scouting: each rating and readiness, potential and confidence kept separate. */
+function ScoutingLine({ s }: { s: NonNullable<ShowcasePlayer["scouting"]> }) {
+  const use = s.hold ? "Held: identity to confirm, so not used in fits or team ranks" : s.usable ? `Used where our record is thin: best rating ${s.best} → fit ${Math.round(s.fit)}` : "Watchlist: orders discovery and team ranks, not team lists";
+  return (
+    <div className="mt-2 border-t border-slate-200 dark:border-white/10 pt-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2"><b className="text-slate-900 dark:text-white">Owner scouting</b><span className="text-slate-500">{VIS[s.visibility] ?? s.visibility} · {s.confidence.replace("_", " ")} confidence · IPL readiness {s.readiness ?? "—"} · potential {s.potential ?? "—"}</span></div>
+      <div className="mt-1 flex flex-wrap gap-1.5">{Object.entries(s.ratings).sort((a, b) => b[1] - a[1]).map(([role, v]) => <span key={role} className="rounded border border-dashed border-violet-400/60 px-1.5 py-0.5 text-[11px] text-slate-700 dark:text-slate-300" title="Projected rating, not a demonstrated role">{role} {v}</span>)}</div>
+      <p className="mt-1 text-slate-600 dark:text-slate-400">{s.reason}</p>
+      {s.conflict && <p className="mt-1 text-amber-700 dark:text-amber-400">Flag: {s.conflict}</p>}
+      <p className="mt-1 text-[10px] text-slate-500">{use}. Ratings are projected, never proof of a role; prices ignore them.</p>
+    </div>
+  );
+}
+
 /** Compact showcase block for one player's drawer. */
 export function ShowcaseCard({ srNo }: { srNo: number }) {
   const p = useShowcase().data?.players.find((x) => x.auction_serial === srNo);
@@ -66,6 +81,7 @@ export function ShowcaseCard({ srNo }: { srNo: number }) {
     <section className="rounded-xl border border-slate-200 dark:border-white/10 p-3" aria-label="Role showcase">
       <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs"><b className="text-slate-900 dark:text-white">Role showcase</b><span className="text-slate-500">{isUnassessed(p) ? "Unassessed · on the scouting watchlist" : `Balanced #${p.display_rank} · form #${p.form_rank ?? "—"} · stalwarts #${p.stalwarts_rank ?? "—"}${p.young_talent_rank ? ` · young talent #${p.young_talent_rank}` : ""}`}</span><span className="text-[10px] text-slate-500">Owner-collected evidence: fills role fits where our ball record is thin; never sets prices.</span></div>
       <ShowcaseDetail p={p} />
+      {p.scouting && <ScoutingLine s={p.scouting} />}
     </section>
   );
 }

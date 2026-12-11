@@ -33,7 +33,7 @@ export function ledger(scenario: AuctionEvent[] = []) {
   const players = c.players.map((p) => {
     const m = marketOf(p), all = (byPlayer.get(p.listSrNo) ?? []).sort((x, y) => x.rank - y.rank || pr(x.priority) - pr(y.priority));
     // One row per team: his best place across that team's roles (a player can sit on two of a team's lists).
-    const teams = [...new Map(all.map((e) => [e.team, e])).values()];
+    const seen = new Set<string>(), teams = all.filter((e) => !seen.has(e.team) && !!seen.add(e.team)); // first = best (a Map would keep the last)
     return { srNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, p50: m.p50, sold: m.sold ?? null,
       outlook: outlookOf(st, p.listSrNo).outlook as Outlook, teams, roles: all.length };
   });

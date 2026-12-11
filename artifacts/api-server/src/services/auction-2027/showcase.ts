@@ -69,12 +69,13 @@ export function showcaseMatch(srNo: number, roles: string[], cohorts: string[]) 
   const r = showcaseRow(srNo);
   return !!r && (!roles.length || r.roles.some((x) => roles.includes(x.role))) && (!cohorts.length || cohorts.includes(r.cohort));
 }
-/** Order for a mode: with roles chosen, his best role score for that mode; else the file's rank. Unrankable, then unassessed, last in list order. */
+/** Order for a mode: with roles chosen, his best role score for that mode; else the file's rank. Then unrankable in list order, then
+ * unassessed players by their manual scouting rating, and last the rest in list order. Never base price. */
 export function showcaseComparator(sort: ShowcaseSort, roles: string[]) {
   const view = SHOWCASE_SORTS[sort], { by, roleScore } = showcaseRows();
   const key = (sr: number): [number, number] => {
     const r = by.get(sr);
-    if (!r || r.unassessed) return [2, sr];
+    if (!r || r.unassessed) { const s = scouting().get(sr); return s && !s.hold ? [2, -s.best] : [3, sr]; }
     if (roles.length) {
       const s = Math.max(...roles.map((role) => roleScore.get(`${view}|${role}|${sr}`) ?? -Infinity));
       return Number.isFinite(s) ? [0, -s] : [1, sr];
@@ -101,16 +102,58 @@ export function showcaseRolesFor(q: Req): string[] {
   if (q.discipline === "wk") return ["Wicketkeeper-batter"];
   if (q.discipline === "bat") return q.bat ? [BAT[q.bat]] : Object.values(BAT);
   if (q.discipline === "ar") return q.bowl === "pace" ? ["Pace all-rounder"] : q.bowl === "spin" ? ["Spin all-rounder"] : ["Pace all-rounder", "Spin all-rounder"];
-  if (q.bowl === "spin") return q.spin === "leg" || q.spin === "wrist" ? ["Leg-spin / wrist spin"] : q.spin === "off" ? ["Off-spin"] : q.spin === "left" ? ["Left-arm spin"] : ["Leg-spin / wrist spin", "Off-spin", "Left-arm spin"];
+  if (q.bowl === "spin") return q.spin === "leg" || q.spin === "wrist" ? ["Leg-spin / wrist spin"] : q.spin === "off" ? ["Off-spin"] : q.spin === "left" || q.leftArm ? ["Left-arm spin"] : ["Leg-spin / wrist spin", "Off-spin", "Left-arm spin"];
   if (q.leftArm) return ["Left-arm pace"];
   return q.phase && q.phase !== "multi" ? [PACE[q.phase]] : Object.values(PACE);
 }
 
-/** The owner's best evidenced role score for this requirement, or null. */
-export function ownerRoleScore(srNo: number, q: Req): (OwnerRole & { fit: number; context: string | null; scoreStatus: string }) | null {
+// ---- Manual scouting ratings (external/manual-scouting): the owner's individual assessments of the 172 players our
+// record leaves thin. Editorial, so they are put on the fit scale by SCOUT_FIT before use, and they replace the showcase
+// score for these players. Watchlist ratings and identity holds order discovery and team ranks only, never fits or plans.
+const SCOUT_FILE = ["data", "auction-2027", "external", "manual-scouting", "CricField_172_Manual_Scouting_Ratings.json"];
+/** Scouting rating → fit scale; scripts/auction-2027/calibrate-showcase.ts prints it. */
+export const SCOUT_FIT = { a: 16.06, b: 0.482 }; // n 151 shared player-roles, r 0.51 (equated, see the script)
+export interface Scouting {
+  ratings: Record<string, number>; best: number; readiness: number | null; potential: number | null; confidence: string; visibility: string;
+  reason: string; conflict: string | null; hold: boolean; usable: boolean;
+}
+let scoutCache: Map<number, Scouting> | null = null;
+export function scouting(): Map<number, Scouting> {
+  if (scoutCache) return scoutCache;
+  const fp = [path.join(getProjectRoot(), "artifacts", "api-server", ...SCOUT_FILE), path.join(process.cwd(), ...SCOUT_FILE)].find((f) => fs.existsSync(f));
+  scoutCache = new Map();
+  if (!fp) return scoutCache;
+  const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: { auction_serial: number; role_ratings: Record<string, number>; best_role_rating: number; ipl_readiness: number | null; development_potential: number | null; evidence_confidence: string; recommended_visibility: string; scouting_reason: string; role_or_identity_conflict_note: string | null }[] };
+  for (const p of f.players) {
+    // The file asks to hold an identity it flags (namesake risk); bowling-style conflicts are settled by the official list instead.
+    const hold = /namesake|hold identity/i.test(p.role_or_identity_conflict_note ?? "");
+    scoutCache.set(p.auction_serial, {
+      ratings: p.role_ratings, best: p.best_role_rating, readiness: p.ipl_readiness, potential: p.development_potential, confidence: p.evidence_confidence,
+      visibility: p.recommended_visibility, reason: p.scouting_reason, conflict: p.role_or_identity_conflict_note, hold, usable: !hold && p.recommended_visibility !== "scouting_watchlist",
+    });
+  }
+  return scoutCache;
+}
+export const scoutToFit = (rating: number) => Math.max(1, Math.min(99, SCOUT_FIT.a + SCOUT_FIT.b * rating));
+
+/** The owner's best evidenced role score for this requirement, or null: his manual scouting rating when usable, else the showcase. */
+export function ownerRoleScore(srNo: number, q: Req, opts: { scouting?: boolean } = {}): (OwnerRole & { fit: number; label: string }) | null {
+  const want = new Set(showcaseRolesFor(q));
+  const s = opts.scouting === false ? null : scouting().get(srNo);
+  if (s?.hold) return null; // identity in question: neither owner source counts until it is confirmed
+  if (s?.usable) {
+    // Unverified-phase and unverified-position ratings only answer a requirement that names no phase or slot.
+    const roles = [...want, ...(q.bowl === "pace" && !q.leftArm && (!q.phase || q.phase === "multi") ? ["Pace · phase unverified"] : []), ...(q.discipline === "bat" && !q.bat ? ["Batter · position unverified"] : [])];
+    const best = roles.filter((r) => s.ratings[r] != null).sort((a, b) => s.ratings[b] - s.ratings[a])[0];
+    if (best) {
+      const fit = scoutToFit(s.ratings[best]);
+      return { role: best, score: s.ratings[best], status: "manual scouting", fit, label: `Owner scouting: ${best} rated ${s.ratings[best]} → fit ${Math.round(fit)} (${s.confidence} confidence) · ${s.reason}` };
+    }
+  }
   const e = ownerEvidence().get(srNo);
   if (!e) return null;
-  const want = new Set(showcaseRolesFor(q));
   const best = e.roles.filter((r) => want.has(r.role)).sort((a, b) => b.score - a.score)[0];
-  return best ? { ...best, fit: toFit(best.score), context: e.context, scoreStatus: e.scoreStatus } : null;
+  if (!best) return null;
+  const fit = toFit(best.score);
+  return { ...best, fit, label: `Owner-collected evidence: ${best.role} showcase ${best.score.toFixed(1)} → fit ${Math.round(fit)} (${e.scoreStatus})${e.context ? ` · ${e.context}` : ""}` };
 }

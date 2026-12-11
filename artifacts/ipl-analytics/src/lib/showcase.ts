@@ -29,6 +29,12 @@ export interface ShowcasePlayer {
   cross_format_context_index: number | null; showcase_score: number | null; score_status: string; production_gate: string | null; bat_signal: number | null; bowl_signal: number | null;
   source_urls: string[]; scouting_context: string | null; published_evidence: Ev[]; supplementary_evidence: Ev[]; evidence_patch: Ev[];
   display_rank: number | null; form_rank: number | null; young_talent_rank: number | null; stalwarts_rank: number | null;
+  scouting: Scouting | null;
+}
+/** The owner's manual scouting assessment (172 thin-evidence players). fit: best rating on the fit scale; usable: feeds fits and plans. */
+export interface Scouting {
+  ratings: Record<string, number>; best: number; fit: number; showcaseScale: number; readiness: number | null; potential: number | null; confidence: string;
+  visibility: string; reason: string; conflict: string | null; hold: boolean; usable: boolean; group: string;
 }
 export interface Showcase { source: string; purpose: string; cutoff: string; rules: string[]; players: ShowcasePlayer[]; rankings: { role: string; view: View; rank: number; sr: number; status: string; score: number | null }[] }
 

@@ -2,17 +2,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getRegistry, queryRegistry } from "../src/services/auction-2027/registry";
-import { ownerEvidence, ownerRoleScore, showcaseRolesFor, showcaseRow } from "../src/services/auction-2027/showcase";
-import { suitability, type Requirement } from "../src/services/auction-plan/requirement";
+import { ownerEvidence, ownerRoleScore, scouting, showcaseRolesFor, showcaseRow } from "../src/services/auction-2027/showcase";
+import { eligible, suitability, type Requirement } from "../src/services/auction-plan/requirement";
 
 const all = (q: Parameters<typeof queryRegistry>[0]) => queryRegistry({ ...q, pageSize: 100, page: 1 })!;
 
-test("balanced mode follows the file's rank, unassessed last in list order", () => {
+test("balanced mode follows the file's rank; unassessed last, by scouting rating then list order", () => {
   const rows = [1, 2, 3].flatMap((page) => queryRegistry({ sort: "showcase", pageSize: 100, page })!.rows);
   assert.equal(rows.length, 282);
   const ranked = rows.filter((r) => !r.showcase!.unassessed), tail = rows.filter((r) => r.showcase!.unassessed);
   assert.deepEqual(rows.slice(-tail.length).map((r) => r.listSrNo), tail.map((r) => r.listSrNo));
-  for (let i = 1; i < tail.length; i++) assert.ok(tail[i - 1].listSrNo < tail[i].listSrNo);
+  const rated = (sr: number) => { const x = scouting().get(sr); return x && !x.hold ? x.best : null; };
+  const k = tail.findIndex((r) => rated(r.listSrNo) == null);
+  for (let i = 1; i < tail.length; i++) {
+    if (k < 0 || i < k) assert.ok(rated(tail[i - 1].listSrNo)! >= rated(tail[i].listSrNo)!, "rated unassessed by rating");
+    else if (i > k) assert.ok(tail[i - 1].listSrNo < tail[i].listSrNo, "the rest in list order");
+  }
+  if (k >= 0) assert.ok(tail.slice(k).every((r) => rated(r.listSrNo) == null));
   const withRank = ranked.filter((r) => r.showcase!.ranks.balanced != null);
   for (let i = 1; i < withRank.length; i++) assert.ok(withRank[i - 1].showcase!.ranks.balanced! < withRank[i].showcase!.ranks.balanced!);
 });
@@ -40,4 +46,30 @@ test("owner evidence fills a missing record; prices (owner: false) never see it;
   for (const e of ownerEvidence().values()) assert.ok(e.roles.every((r) => !/projection|projected/i.test(r.status)));
   assert.deepEqual(showcaseRolesFor({ discipline: "bowl", bowl: "pace", spin: null, leftArm: false, phase: "death", bat: null }), ["Pace · death"]);
   assert.ok(showcaseRow(1));
+});
+
+const base: Requirement = { mandateId: "T-2", team: "MI", priority: "P1", role: "test", deployment: "", gapType: "", overseas: false, discipline: "bowl", bowl: "pace", spin: null, leftArm: false, phase: null, phaseFlexible: true, bat: null, wkCapable: false, young: false, startingXi: false };
+
+test("manual scouting: usable ratings win over the showcase, watchlist and held ones never feed a fit", () => {
+  const s = scouting();
+  assert.equal(s.size, 172);
+  let used = 0;
+  for (const [sr, x] of s) {
+    for (const q of [base, { ...base, phase: "death" as const }, { ...base, discipline: "bat" as const, bowl: null, bat: null }]) {
+      const own = ownerRoleScore(sr, q);
+      if (x.hold) assert.equal(own, null, "held: no owner evidence at all");
+      else if (own?.status === "manual scouting") { assert.ok(x.usable); assert.equal(own.score, x.ratings[own.role]); used++; }
+      // A rating for an unverified phase or slot never answers a role that names one.
+      if (q.phase === "death") assert.notEqual(own?.role, "Pace · phase unverified");
+    }
+    if (!x.usable) assert.ok(![base].some((q) => ownerRoleScore(sr, q)?.status === "manual scouting"));
+  }
+  assert.ok(used > 0);
+  assert.ok([...s.values()].some((x) => x.hold), "the file flags at least one identity hold");
+});
+
+test("left-arm spin role takes only left-arm spinners (official right-arm leg-spinners excluded)", () => {
+  const reg = getRegistry()!, q: Requirement = { ...base, discipline: "bowl", bowl: "spin", spin: "left", phase: "mid", specialist: true } as Requirement;
+  for (const sr of [122, 125, 127, 179]) assert.equal(eligible(reg.players.find((p) => p.listSrNo === sr)!, q), false);
+  assert.ok(reg.players.some((p) => /^left arm/i.test(p.bowlingStyle ?? "") && eligible(p, q)));
 });
