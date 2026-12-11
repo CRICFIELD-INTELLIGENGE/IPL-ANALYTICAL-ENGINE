@@ -53,7 +53,7 @@ export function handoffRoute(team: string, bought: readonly Claim[]) {
   return { active, description: active ? descriptions[active] : null, priorityMandate, retiredMandates, alternatives: descriptions, checkpoint: archive.checkpoint };
 }
 
-export function handoffBid(team: string, srNo: number, bought: readonly Claim[], available: boolean, status?: string) {
+export function handoffBid(team: string, srNo: number, bought: readonly Claim[], available: boolean, status?: string, rivalPurchases: ReadonlySet<number> = new Set()) {
   const history = checkpoints.get(`${team}:${srNo}`) ?? [];
   const baseline = history.filter(row => row.metric === "bidPct").at(-1)?.value ?? null;
   if (status === "sold" || status === "withdrawn") return { baseline, bidPct: null, scenarioPct: null, recallInterestPct: null, sourcePage: null };
@@ -67,6 +67,11 @@ export function handoffBid(team: string, srNo: number, bought: readonly Claim[],
     if (owns(67, "MI-01")) scenarios = { 65: 5, 69: 5, 71: 8 };
     else if (handoffRoute(team, bought)?.active === "A") scenarios = { 67: 65, 65: 55 };
   }
+  if (team === "MI" && rivalPurchases.has(8) && rivalPurchases.has(14)) {
+    scenarios = { ...scenarios, 77: 50, 79: 40 };
+  }
+  if (team === "DC" && rivalPurchases.has(26)) scenarios = { ...scenarios, 86: 55 };
+  if (team === "CSK" && owns(25) && rivalPurchases.has(23)) scenarios = { ...scenarios, 84: 35 };
   const scenarioPct = scenarios[srNo] ?? null;
   return {
     baseline,

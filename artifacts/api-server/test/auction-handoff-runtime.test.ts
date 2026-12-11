@@ -30,3 +30,10 @@ test("conditional forecasts preserve the published baseline and distinguish reca
   assert.equal(handoffBid("RCB", 75, [], false, "not_presented").bidPct, 0);
   assert.equal(handoffBid("DC", 1, [], true, "not_presented").bidPct, null);
 });
+
+test("missed-target forecasts follow rival purchases and leave unresolved possibilities open", () => {
+  assert.equal(handoffBid("MI", 77, [], true, "not_presented", new Set([8])).scenarioPct, null);
+  assert.equal(handoffBid("MI", 77, [], true, "not_presented", new Set([8, 14])).bidPct, 50);
+  assert.equal(handoffBid("DC", 86, [], true, "not_presented", new Set([26])).bidPct, 55);
+  assert.equal(handoffBid("CSK", 84, [{srNo:25, mandateId:"CSK-03"}], true, "not_presented", new Set([23])).bidPct, 35);
+});

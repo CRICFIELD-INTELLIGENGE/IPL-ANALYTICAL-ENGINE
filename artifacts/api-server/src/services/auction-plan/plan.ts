@@ -110,11 +110,18 @@ export function routeRequirements(st: State, team: Team, c: Ctx): Requirement[] 
   return (c.reqs.get(team) ?? []).filter(q => !route?.retiredMandates.includes(q.mandateId))
     .map(q => route?.priorityMandate === q.mandateId ? { ...q, priority: "P0" } : q);
 }
+const rivalPurchaseMemo = new WeakMap<State, Map<Team, Set<number>>>();
 export function researchedBid(st: State, team: Team, sr: number) {
   const p = ctx().bySr.get(sr)!;
   const ts = st.teams[team];
   const feasible = ts.slots > 0 && (!p.overseas || ts.overseasSlots > 0) && ts.purse >= p.reservePriceLakh;
-  return handoffBid(team, sr, ts.bought, feasible, st.status.get(sr));
+  let rivals = rivalPurchaseMemo.get(st);
+  if (!rivals) {
+    const purchases = new Map(TEAMS.map(code => [code, st.teams[code].bought.map(b => b.srNo)]));
+    rivals = new Map(TEAMS.map(code => [code, new Set(TEAMS.filter(other => other !== code).flatMap(other => purchases.get(other)!))]));
+    rivalPurchaseMemo.set(st, rivals);
+  }
+  return handoffBid(team, sr, ts.bought, feasible, st.status.get(sr), rivals.get(team));
 }
 function teamOpen(st: State, t: Team, c: Ctx) {
   let m = teamOpenMemo.get(st); if (!m) { m = new Map(); teamOpenMemo.set(st, m); }
