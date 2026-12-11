@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import {
-  STRATEGIES, TEAMS, ScenarioError, scenarioIntel, validation, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
+  STRATEGIES, TEAMS, ScenarioError, scenarioIntel, validation, recallComparison, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
   PLAN_KEYS, type AuctionEvent, type PlanKey, type PolicyChoice, type Strategy, type Team,
 } from "../services/auction-plan/plan";
 import { POLICY_SHARES } from "../services/auction-plan/policy";
@@ -37,7 +37,7 @@ const planOf = (p: unknown): PlanKey | null => ((PLAN_KEYS as readonly string[])
 const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null, planKey: PlanKey | null = null) => {
   const plan = teamPlan(team, st, strategy, policy, planKey), si = scenarioIntel(st);
   // intel: the versioned scenario result every module read for this state (prices, demand, presentation).
-  return { intel: { version: si.version, scenarioEvents: si.scenarioEvents, iterations: si.iterations, converged: si.converged, ms: si.ms }, assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
+  return { intel: { version: si.version, scenarioEvents: si.scenarioEvents, iterations: si.iterations, converged: si.converged, ms: si.ms }, assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), recallComparison: recallComparison(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
 // Same pure input/evaluator powers official results, private scenarios and Arena replays.

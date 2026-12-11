@@ -13,3 +13,7 @@ Phase 2 extraction checks: all 87 consecutive lots have player reasoning. The 24
 Static registry cross-check: 282 unique serials and 39 sets. All 87 recovered names (normalized), sets and reserves match the committed official-list artifact.
 
 Phase 3: bundled the new engine path and ran 2 focused Node tests. Both passed, including 150 seeded repeat-recall permutations. Review checked separation between request union and calls, sold exclusion, outstanding overseas slots, and legacy compatibility. Full suite, integration, lint, workspace typecheck and deployment build acceptance are still open.
+
+Phase 4: recall classifier unit test passed. Reference branch totals independently sum to 29,560L opening, 19,100L post-10 and 18,000L post-12, with 33 remaining slots and up to 12 overseas slots. 33 unique hypothetical purchases and 27 unknown individual hammers are retained. The displayed team allocations total 51 requests, which conflicts with the handoff narrative (52). Team API integration and all acceptance checks remain open.
+
+Type-check overlay found no diagnostics in the changed engine and planning services after the recall baseline fix. The local dependency setup still reports eight unrelated diagnostics. The route and project build require clean-checkout integration validation.

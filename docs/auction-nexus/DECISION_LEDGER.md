@@ -11,3 +11,5 @@
 | D07 | Adopted | Six requests is an optional stress test. Fresh-only AR1 and mixed recall eligibility are independent of bidder eligibility. Sets 13–39 candidate examples remain provisional. |
 | D08 | Unresolved | Reconcile franchise purse/availability revisions, HOLD evidence, historical aggregate reconstruction and confirmed auction format. Shared transcript URL returned access error. |
 | D09 | Next research | Set 13 starts at lot 88. Add evidence and role/market deltas in list order without replacing prior checkpoints. |
+| D10 | Conflict | The ten department allocations on handoff p.28 sum to 51 requests. The narrative says 52 and 8 unused. Preserve both figures and flag the discrepancy. |
+| D11 | Provisional | Recall comparison is emitted by the existing team API. Only evidence-backed exact, adjacent and emergency fits are ranked automatically. R4 needs a feasible reconstructed XII from the optimiser. |

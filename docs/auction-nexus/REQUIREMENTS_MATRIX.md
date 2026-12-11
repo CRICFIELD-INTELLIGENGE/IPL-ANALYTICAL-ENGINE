@@ -24,3 +24,13 @@ Paths below are relative to the API server unless identified otherwise. Implemen
 | DOC-01 | §31 persistent source, audit, decisions, progress and validation | docs/auction-2027 and docs/auction-plan | Partial at baseline; this directory adds durable entry points |
 
 Duplication risks: War Room baseline ceilings coexist with the scenario ceiling. Simulator uses its own bid calculation and may differ from the planner. Static snapshots can age independently from scenario data. Team and role ledgers should share identifiers and state while retaining each calculation's purpose. Existing fit/valuation scores are inputs; do not add an overall weights formula. Verify broad fit thresholds and hard budget floors before promoting depth to essential coverage.
+
+## Development branch changes after the audit
+
+| ID | Branch status | Remaining acceptance |
+|---|---|---|
+| REG-01, PROB-01 | 87 recovered forecasts and 1,360 team/metric observations preserved. Official list cross-check passes. | Consume recovered snapshots in the existing scenario engine. Implement the specific conditioned deltas. |
+| BASE-01, STR-01 | Ten reference baselines and 40 written strategy routes structured. | Bind reference definitions to event-driven route selection. Verify official baseline separately. |
+| RECALL-01 | Provisional team API comparison for remaining open mandates. | Derive R4 from the XI optimizer, compare waiting risk, and validate real cases through APIs. |
+| NOM-01, NOM-02 | Opt-in simulator round rules and request traces. | Connect actual round/request lifecycle and validate complete branch behavior. No later final shortlists. |
+| QA-01 | Source integrity and focused test coverage. | Full acceptance and independent integration review. |
