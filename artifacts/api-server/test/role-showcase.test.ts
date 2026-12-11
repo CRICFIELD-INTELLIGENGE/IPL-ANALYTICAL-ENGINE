@@ -86,3 +86,17 @@ test("owner style resolution: Ajay Mandal bowls left-arm orthodox; the register 
   assert.equal(eligible(p, { ...spin, spin: "wrist" }), false);
   assert.equal(eligible(p, { ...spin, discipline: "ar", spin: null, leftArm: true }), true);
 });
+
+test("role matrix: every player gets a place in his role type, in each team's own order", async () => {
+  const { roleType, typeRanks } = await import("../../ipl-analytics/src/lib/showcase");
+  const players = JSON.parse((await import("node:fs")).readFileSync(new URL("../../ipl-analytics/public/data/auction-showcase.json", import.meta.url), "utf8")).players;
+  const a = typeRanks(players, (sr) => sr), b = typeRanks(players, (sr) => 1000 - sr);
+  assert.equal(a.size, 282);
+  const byType = new Map<string, number[]>();
+  for (const [, x] of a) (byType.get(x.type) ?? byType.set(x.type, []).get(x.type)!).push(x.k);
+  for (const ks of byType.values()) assert.deepEqual([...ks].sort((x, y) => x - y), ks.map((_, i) => i + 1), "places 1..n, each once");
+  const sr = players[0].auction_serial;
+  assert.equal(a.get(sr)!.k, 1);
+  assert.equal(b.get(sr)!.k, a.get(sr)!.n, "a different team order gives a different place");
+  assert.equal(roleType({ official_role: "All-rounder", bowling_style: "Left-arm orthodox" }), "Spin all-rounder");
+});

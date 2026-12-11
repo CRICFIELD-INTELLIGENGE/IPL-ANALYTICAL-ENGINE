@@ -7,6 +7,9 @@ import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { SLOTS, fetchClassification, type ClassifiedPlayer, type Tag } from "@/lib/auction-classification";
 import { FranchiseConnections, useFranchiseDna } from "./franchise-connections";
+import { useFranchiseRanks } from "@/lib/franchise-rank";
+import { useShowcase } from "@/lib/showcase-query";
+import { typeRanks } from "@/lib/showcase";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"];
 const CATS = ["Indian capped", "Indian uncapped", "Overseas capped", "Overseas uncapped", "Associate"];
@@ -34,6 +37,12 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
   const linkedSet = useMemo(() => new Set((dna.data?.players ?? []).filter((p) => p.connections.some((c) => c.team === linked)).map((p) => p.listSrNo)), [dna.data, linked]);
   const [sort, setSort] = useState<Sort>("list");
   const [expanded, setExpanded] = useState<number | null>(null);
+  const franchise = useFranchiseRanks(), sc = useShowcase();
+  // Every player's place within his role type for this team, even where the team has no open role for that type.
+  const byType = useMemo(() => {
+    const r = team ? franchise?.get(team) : undefined;
+    return r && sc.data ? typeRanks(sc.data.players, (sr) => r.get(sr)?.rank) : null;
+  }, [franchise, sc.data, team]);
 
   const rows = useMemo(() => {
     const s = text.trim().toLowerCase();
@@ -99,7 +108,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                     <td className="px-2 py-1.5"><div className="flex flex-wrap gap-1">{p.experience.map((t) => <Chip key={t.tag} t={t} />)}</div></td>
                     <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[p.evidence]}`}>{EVIDENCE_LABEL[p.evidence]}</td>
                     <td className="px-2 py-1.5">
-                      {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <NearCell near={p.near?.find((m) => m.team === team)} team={team} />)
+                      {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <NearCell near={p.near?.find((m) => m.team === team)} team={team} place={byType?.get(p.listSrNo)} />)
                         : <div className="flex flex-wrap gap-1">{p.matrix.map((m) => <span key={m.team} title={`${m.priority} ${m.role} · fit ${m.score}`} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.plan ?? m.priority}</b></span>)}{!p.matrix.length && <span className="text-slate-400">{p.evidence === "profile" ? "Profile only" : "No qualifying open mandate"}</span>}</div>}
                     </td>
                   </tr>
@@ -119,9 +128,10 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
 }
 
 /** No open role reaches 50: his closest one, marked under the line, or why there is none. */
-function NearCell({ near, team }: { near?: { role: string; priority: string; score: number }; team: string }) {
-  if (!near) return <span className="text-slate-400">No open {team} role takes his type</span>;
-  return <span className="text-slate-500" title="Not a deployment: no open role reaches the credible line (50)"><b className={P_CLS[near.priority]}>{near.priority}</b> {near.role}<span> · fit {near.score}, under 50</span></span>;
+function NearCell({ near, team, place }: { near?: { role: string; priority: string; score: number }; team: string; place?: { type: string; k: number; n: number } }) {
+  const at = place && <div className="text-[10px] text-slate-500" title={`His place among the ${place.n} ${place.type.toLowerCase()}s in ${team}'s own 1-282 order`}>{place.type} #{place.k} of {place.n} for {team}</div>;
+  if (!near) return <span className="text-slate-400">{at ?? null}<span className="text-[10px]">No open {team} role for this type</span></span>;
+  return <span className="text-slate-500" title="Not a deployment: no open role reaches the credible line (50)"><b className={P_CLS[near.priority]}>{near.priority}</b> {near.role}<span> · fit {near.score}, under 50</span>{at}</span>;
 }
 
 function Detail({ p, open, highlight }: { p: ClassifiedPlayer; open: (id: number) => void; highlight?: string }) {

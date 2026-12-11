@@ -39,3 +39,24 @@ export interface Scouting {
 export interface Showcase { source: string; purpose: string; cutoff: string; rules: string[]; players: ShowcasePlayer[]; rankings: { role: string; view: View; rank: number; sr: number; status: string; score: number | null }[] }
 
 export const isUnassessed = (p: ShowcasePlayer) => p.showcase_score == null;
+
+/** His role type from the official list: specialism, and pace or spin for bowlers and all-rounders. */
+export function roleType(p: Pick<ShowcasePlayer, "official_role" | "bowling_style">): string {
+  const spin = /spin|orthodox|break|googly/i.test(p.bowling_style ?? "");
+  if (/wicket/i.test(p.official_role)) return "Wicketkeeper";
+  if (/batter/i.test(p.official_role)) return "Batter";
+  if (/all-rounder/i.test(p.official_role)) return spin ? "Spin all-rounder" : "Pace all-rounder";
+  return spin ? "Spinner" : "Pace bowler";
+}
+
+/** For one team: each player's place within his role type, in that team's own 1-282 order (unranked last, list order). */
+export function typeRanks(players: Pick<ShowcasePlayer, "auction_serial" | "official_role" | "bowling_style">[], teamRank: (sr: number) => number | undefined) {
+  const by = new Map<string, number[]>();
+  for (const p of players) { const t = roleType(p); (by.get(t) ?? by.set(t, []).get(t)!).push(p.auction_serial); }
+  const out = new Map<number, { type: string; k: number; n: number }>();
+  for (const [type, list] of by) {
+    list.sort((a, b) => (teamRank(a) ?? Infinity) - (teamRank(b) ?? Infinity) || a - b);
+    list.forEach((sr, i) => out.set(sr, { type, k: i + 1, n: list.length }));
+  }
+  return out;
+}
