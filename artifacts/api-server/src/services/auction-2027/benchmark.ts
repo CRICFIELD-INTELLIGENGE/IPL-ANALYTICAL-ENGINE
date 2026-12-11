@@ -12,16 +12,18 @@ const BENCH = path.join(DATA, "external", "expert-benchmark", "recruitment-bench
 export const BENCH_BONUS = [6, 4, 3, 2] as const;
 
 interface RoleList { cohort: string; role: string; slot?: "top" | "middle"; arm?: string; order: string[]; provisional?: boolean; notes?: Record<string, string> }
-interface BenchFile { roles: RoleList[]; young_talent: Record<string, string[]>; role_corrections: Record<string, { assessment: string; not_preferred?: string[]; all_rounder?: string }> }
+interface WithinSet { set: number; role: string; cohort: string; order: string[]; note?: string }
+interface BenchFile { roles: RoleList[]; within_set?: WithinSet[]; young_talent: Record<string, string[]>; role_corrections: Record<string, { assessment: string; not_preferred?: string[]; all_rounder?: string }> }
 export interface BenchEntry { role: string; slot?: string; place: number; cohort: string; provisional: boolean; note?: string }
 export interface Pedigree { iplMatches: number; bought: { season: number; team: string; lakh: number }[]; called2026: string | null }
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
-let cache: { entries: Map<number, BenchEntry[]>; young: Map<number, string>; corr: Map<number, BenchFile["role_corrections"][string]>; pedigree: Map<number, Pedigree> } | null = null;
+let cache: { entries: Map<number, BenchEntry[]>; young: Map<number, string>; corr: Map<number, BenchFile["role_corrections"][string]>; pedigree: Map<number, Pedigree>; withinSet: { setNo: number; pos: string; cohort: string; srNos: number[]; note?: string }[] } | null = null;
 
 function load() {
   if (cache) return cache;
-  const official = JSON.parse(fs.readFileSync(path.join(DATA, "official-list.json"), "utf8")).players as { listSrNo: number; displayName: string }[];
+  const official = JSON.parse(fs.readFileSync(path.join(DATA, "official-list.json"), "utf8")).players as { listSrNo: number; displayName: string; setNo: number }[];
+  const setOf = new Map(official.map((p) => [p.listSrNo, p.setNo]));
   const srOf = new Map(official.map((p) => [norm(p.displayName), p.listSrNo]));
   const sr = (name: string) => { const s = srOf.get(norm(name)); if (s == null) throw new Error(`benchmark: "${name}" is not on the official list`); return s; };
   const b: BenchFile = fs.existsSync(BENCH) ? JSON.parse(fs.readFileSync(BENCH, "utf8")) : { roles: [], young_talent: {}, role_corrections: {} };
@@ -37,7 +39,13 @@ function load() {
   const corr = new Map(Object.entries(b.role_corrections).map(([n, c]) => [sr(n), c]));
   const pf = path.join(DATA, "ipl-pedigree.json");
   const pedigree = new Map<number, Pedigree>(fs.existsSync(pf) ? Object.entries(JSON.parse(fs.readFileSync(pf, "utf8")).players).map(([k, v]) => [Number(k), v as Pedigree]) : []);
-  return (cache = { entries, young, corr, pedigree });
+  // A within-set list must name players of that set only: it is the order inside one set, not a cross-set ladder.
+  const withinSet = (b.within_set ?? []).map((w) => {
+    const srNos = w.order.map(sr);
+    for (const id of srNos) if (setOf.get(id) !== w.set) throw new Error(`benchmark: #${id} is not in set ${w.set}`);
+    return { setNo: w.set, pos: w.role, cohort: w.cohort, srNos, note: w.note };
+  });
+  return (cache = { entries, young, corr, pedigree, withinSet });
 }
 
 /** Benchmark role ids a requirement answers (Navigator position ids). */
@@ -52,6 +60,10 @@ export function roleIds(q: Pick<Requirement, "discipline" | "bowl" | "spin" | "l
     if (q.phase === "pp" || q.phase === "mid" || q.phase === "death") ids.push(`pace-${q.phase}`);
   }
   return ids;
+}
+/** The one Navigator position a requirement opens (Auction Strategy, ledger and Navigator share it). */
+export function navPos(q: Pick<Requirement, "discipline" | "bowl" | "spin" | "leftArm" | "phase" | "bat" | "wkCapable">): string {
+  return roleIds(q)[0] ?? (q.discipline === "bowl" || q.discipline === "ar" ? (q.bowl === "spin" ? "wrist" : "pace-death") : "middle");
 }
 const slotOf = (bat: Requirement["bat"]) => (bat === "opener" || bat === "top" ? "top" : bat ? "middle" : null);
 
@@ -74,6 +86,8 @@ export function notPreferred(sr: number, q: Requirement): boolean {
 export const benchEntries = (sr: number) => load().entries.get(sr) ?? [];
 export const youngTalent = (sr: number) => load().young.get(sr) ?? null;
 export const roleCorrection = (sr: number) => load().corr.get(sr) ?? null;
+/** The owner's within-set orders (set number, Navigator position, players in order). */
+export const withinSetPreferences = () => load().withinSet;
 export const pedigreeOf = (sr: number) => load().pedigree.get(sr) ?? null;
 
 /** One line: IPL matches, last purchase, 2026 auction call. */

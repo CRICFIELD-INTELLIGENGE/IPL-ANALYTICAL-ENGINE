@@ -4,6 +4,7 @@
 // A (league-wide clash fix) and B/C (pre-auction plan) shown in Auction Strategy, Live room and Playbook.
 import { baselinePlans } from "./playbook";
 import { outlookOf, type Outlook } from "./timing";
+import { navPos } from "../auction-2027/benchmark";
 import { buildState, ctx, marketOf, rankedFor, resolvedPlanA, type AuctionEvent, type State, type Team } from "./plan";
 
 export const GOOD = 50, POSSIBLE = 40;
@@ -12,7 +13,7 @@ export interface Entry { team: Team; roleId: string; role: string; priority: str
 
 export function ledger(scenario: AuctionEvent[] = []) {
   const st: State = buildState(scenario), c = ctx(), planA = resolvedPlanA(st), base = baselinePlans();
-  const roles: { team: Team; roleId: string; role: string; priority: string; overseas: boolean; list: { srNo: number; rank: number; band: Band; fit: number; chance: number }[] }[] = [];
+  const roles: { team: Team; roleId: string; role: string; priority: string; overseas: boolean; pos: string; list: { srNo: number; rank: number; band: Band; fit: number; chance: number }[] }[] = [];
   const byPlayer = new Map<number, Entry[]>();
   for (const [team, reqs] of c.reqs) for (const q of reqs) {
     if (st.teams[team].filled[q.mandateId] != null) continue;
@@ -26,7 +27,7 @@ export function ledger(scenario: AuctionEvent[] = []) {
       const band: Band = l ? (`Plan ${l}` as Band) : fit >= GOOD ? "Shortlist" : "Possible option";
       return { srNo: sr, rank: i + 1, band, fit, chance: marketOf(c.bySr.get(sr)!).buyers.find((b) => b.team === team)?.share ?? 0 };
     });
-    roles.push({ team, roleId: q.mandateId, role: q.role, priority: q.priority, overseas: q.overseas, list });
+    roles.push({ team, roleId: q.mandateId, role: q.role, priority: q.priority, overseas: q.overseas, pos: navPos(q), list });
     for (const e of list) (byPlayer.get(e.srNo) ?? byPlayer.set(e.srNo, []).get(e.srNo)!).push({ team, roleId: q.mandateId, role: q.role, priority: q.priority, rank: e.rank, of: list.length, band: e.band, fit: e.fit, chance: e.chance });
   }
   const pr = (p: string) => ({ P0: 0, P1: 1, P2: 2 })[p as "P0"] ?? 3;

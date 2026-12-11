@@ -210,6 +210,15 @@ function computeRanked(st: State, q: Requirement): [number, Suitability][] {
  * If a weaker claim has no such option, he stays its Plan A and the clash remains visible as rivals.
  */
 export const MAX_PLAN_A = 2, PLAN_A_MARGIN = 12;
+/** Each open mandate's own first choice before the clash fix: genuine preference, kept apart from the projected assignment. */
+export function originalPlanA(st: State): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const t of TEAMS) for (const q of ctx().reqs.get(t) ?? []) if (st.teams[t].filled[q.mandateId] == null) {
+    const first = rankedFor(st, q).find(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
+    if (first) out.set(q.mandateId, first[0]);
+  }
+  return out;
+}
 const clashMemo = new WeakMap<State, Map<string, number>>();
 export function resolvedPlanA(st: State): Map<string, number> {
   const hit = clashMemo.get(st); if (hit) return hit;

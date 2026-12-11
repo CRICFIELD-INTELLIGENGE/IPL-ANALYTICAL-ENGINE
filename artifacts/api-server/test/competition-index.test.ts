@@ -17,7 +17,8 @@ test("covers all 282 candidates, ten franchises and every official set", () => {
 test("primary and secondary agree with the role matrix plans", () => {
   for (const p of s.players) for (const c of p.byTeam) {
     const cell = cls.matrix.get(p.listSrNo)!.find((m) => m.team === c.team);
-    if (c.level === "primary") assert.ok(cell?.plan === "A" && cell.priority !== "P2", `${p.name} ${c.team}`);
+    // Primary = projected Plan A for a P0/P1, or that team's original first choice before the league clash fix.
+    if (c.level === "primary") assert.ok((cell?.plan === "A" && cell.priority !== "P2") || c.firstChoice, `${p.name} ${c.team}`);
     if (c.level === "secondary") assert.ok(cell?.plan, `${p.name} ${c.team}`);
     if (c.level === "backup") assert.ok(cell && !cell.plan, `${p.name} ${c.team}`);
     if (["covered", "none", "unknown", "opportunistic"].includes(c.level)) assert.ok(!cell, `${p.name} ${c.team} has a fit but is ${c.level}`);

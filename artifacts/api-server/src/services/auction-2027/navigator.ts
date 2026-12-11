@@ -3,7 +3,7 @@
 // Timing advice is a rule on each position's own ladder (set order, comparable alternatives, price), not a new model.
 import { getRegistry, type RegistryPlayer } from "./registry";
 import { suitability, rankKey, type Requirement } from "../auction-plan/requirement";
-import { benchmarkFor, pedigreeText, youngTalent } from "./benchmark";
+import { pedigreeText, withinSetPreferences, youngTalent } from "./benchmark";
 import { marketFor } from "../auction-nexus/market";
 import { valuationFor } from "./valuation";
 import { competitionSnapshot } from "./competition-index";
@@ -99,6 +99,8 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
 
   return {
     meta: { registryVersion: comp.meta.registryVersion, nexusVersion: comp.meta.nexusVersion, builtAt: new Date().toISOString(), teams: comp.meta.teams },
+    // Owner within-set orders: used when a set is selected (a separate order from the universal role order).
+    setPreferences: withinSetPreferences(),
     rules: {
       fit: `Same suitability score as the auction plan, against a franchise-free version of each position. Credible ${CREDIBLE}+; ${LISTED}–${CREDIBLE - 1} listed as depth.`,
       tiers: "Emerging prospect: valuation profile (age 23 or under, or IPL-emerging). Otherwise capped international or uncapped domestic from the official list.",
