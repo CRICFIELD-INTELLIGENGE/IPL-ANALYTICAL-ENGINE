@@ -23,7 +23,7 @@ const sel = "rounded-lg border border-slate-200 dark:border-white/10 bg-white da
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
 export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialLot: number | null; initialTeam?: string; onLot: (lot: number | null) => void }) {
-  const [f, setF] = useState<RegistryFilters>({ sort: initialTeam ? "fit" : "showcase", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
+  const [f, setF] = useState<RegistryFilters>({ sort: "showcase", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
   const [q, setQ] = useState("");
   const [lot, setLot] = useState<number | null>(initialLot);
   const dossierRef = useRef<HTMLDivElement>(null);
@@ -49,7 +49,7 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
           <select aria-label="Bowling type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin</option><option value="pace">Pace</option><option value="spin">Spin</option></select>
           <select aria-label="From" className={sel} value={f.overseas == null ? "" : String(f.overseas)} onChange={(e) => set({ overseas: e.target.value === "" ? undefined : e.target.value === "true" })}><option value="">India or overseas</option><option value="false">India</option><option value="true">Overseas</option></select>
           <select aria-label="Expected price" className={sel} value={f.maxExpected ?? 0} onChange={(e) => set({ maxExpected: Number(e.target.value) || undefined })}>{PRICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: e.target.value ? "fit" : f.sort === "fit" ? "value" : f.sort })}><option value="">Fit for any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
+          <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: !e.target.value && f.sort === "fit" ? "showcase" : f.sort })}><option value="">Fit for any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
           <select aria-label="Sort" className={sel} value={f.sort} onChange={(e) => set({ sort: e.target.value as RegistryFilters["sort"] })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
         <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Roles (any of)">{SC_ROLES.map((r) => <button key={r} type="button" aria-pressed={csv(f.roles).includes(r)} className={chip(csv(f.roles).includes(r))} onClick={() => toggle("roles", r)}>{r} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.roles, r)}</span></button>)}</div>
