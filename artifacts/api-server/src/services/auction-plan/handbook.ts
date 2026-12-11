@@ -56,3 +56,27 @@ export function paceCombinations(options: PaceOption[], budget: number, overseas
   }
   return out.sort((a,b)=>Number(a.evidence === "conditional")-Number(b.evidence === "conditional") || a.cost-b.cost);
 }
+
+export type RecallProximity = "R1" | "R2" | "R3" | "R4" | "R5";
+
+export interface RecallEvidence {
+  originalFirstChoice: boolean;
+  // Current role remains open and the evidence still supports this deployment.
+  credibleExact: boolean;
+  credibleAdjacent: boolean;
+  viableReconstructedXi: boolean;
+  emergencyCover: boolean;
+  affordable: boolean;
+  availableForSelection: boolean;
+}
+
+/** Classification for one franchise and open department. Round eligibility is a separate gate. */
+export function recallProximity(candidate: RecallEvidence): RecallProximity | null {
+  if (!candidate.affordable || !candidate.availableForSelection) return null;
+  if (candidate.originalFirstChoice && candidate.credibleExact) return "R1";
+  if (candidate.credibleExact) return "R2";
+  if (candidate.credibleAdjacent) return "R3";
+  if (candidate.viableReconstructedXi) return "R4";
+  if (candidate.emergencyCover) return "R5";
+  return null;
+}

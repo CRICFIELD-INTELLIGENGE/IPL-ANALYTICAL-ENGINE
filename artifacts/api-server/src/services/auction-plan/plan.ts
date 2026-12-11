@@ -1,4 +1,4 @@
-import { HANDBOOKS, HANDBOOK_VERSION, recruitmentCap, setReason, paceCombinations } from "./handbook";
+import { HANDBOOKS, HANDBOOK_VERSION, recruitmentCap, setReason, paceCombinations, recallProximity } from "./handbook";
 // Dynamic Auction Planning — the one shared auction-intelligence service (Squad HQ, Scout Lab, War Room, Squad Builder).
 // Builds on: the official registry (players, sets, reserves, cricket evidence), the Auction Nexus Monte Carlo
 // (market price ranges, likely buyers, order effect) and the curated franchise mandates. It adds the mandate layer:
@@ -999,6 +999,56 @@ export function acceleratedShortlist(team: Team, st: State, plan = teamPlan(team
     }
   }
   return out.sort((a, b) => a.priority.localeCompare(b.priority) || b.score - a.score);
+}
+
+/** Read-only comparison for the existing team response. Candidate supply is not a finalized shortlist. */
+export function recallComparison(team: Team, st: State, plan: ReturnType<typeof teamPlan>) {
+  const c = ctx();
+  const ts = st.teams[team];
+  if (ts.slots < 1 || st.phase === "complete") return [];
+  const baselineTeams = { ...st.teams };
+  for (const code of TEAMS) baselineTeams[code] = { ...st.teams[code], bought: [], filled: {} };
+  const preferenceBaseline: State = {
+    ...st, phase: "regular", nominated: new Set(), events: [],
+    status: new Map(c.players.map(p => [p.listSrNo, "not_presented" as const])),
+    teams: baselineTeams,
+  };
+  const original = originalPlanA(preferenceBaseline);
+  return plan.mandates.filter(m => m.status === "open").map(m => {
+    const fresh: number[] = [];
+    const recalls = [];
+    const protectedRoles = plan.mandates.filter(other => other !== m && other.status === "open" && other.req.priority !== "P2");
+    const protectedPurse = protectedRoles.reduce((sum, other) => sum + (other.budget?.minimum ?? MIN_BID), 0);
+    const filler = Math.max(0, ts.slots - 1 - protectedRoles.length) * MIN_BID;
+    const cap = Math.min(m.budget?.maximum ?? Infinity, ts.purse - protectedPurse - filler);
+    for (const [srNo, fit] of c.suit.get(m.req.mandateId) ?? []) {
+      const p = c.bySr.get(srNo)!;
+      const status = st.status.get(srNo);
+      if (status !== "not_presented" && status !== "unsold") continue;
+      if (p.retentionConflict || (p.overseas && ts.overseasSlots === 0)) continue;
+      const market = marketAt(st, p);
+      const affordable = Math.max(p.reservePriceLakh, market.p10) <= cap;
+      const group = groupOf(srNo, m.req, fit).group;
+      if (status === "not_presented" && srNo > SCENARIO_SIM.regularThrough && affordable && group === "direct" && fit.score >= 50) fresh.push(srNo);
+      if (status !== "unsold") continue;
+      const proximity = recallProximity({
+        originalFirstChoice: original.get(m.req.mandateId) === srNo,
+        credibleExact: fit.evidence !== "profile" && fit.score >= 50 && group === "direct",
+        credibleAdjacent: fit.evidence !== "profile" && fit.score >= 50 && group === "conditional",
+        // A single player's fit table cannot prove a rebuilt XI.
+        viableReconstructedXi: false,
+        emergencyCover: fit.evidence !== "profile" && fit.score >= 40 && (group === "direct" || group === "conditional"),
+        affordable, availableForSelection: true,
+      });
+      if (!proximity) continue;
+      recalls.push({ srNo, proximity, baseLakh: p.reservePriceLakh, expectedLakh: market.p50,
+        evidence: fit.evidence, medicalAvailability: null, requestProbability: null,
+        nominationProbability: null, conditionalSaleProbability: null,
+        freshRoundEligible: false, mixedRoundEligible: true });
+    }
+    recalls.sort((a, b) => a.proximity.localeCompare(b.proximity) || a.expectedLakh - b.expectedLakh || a.srNo - b.srNo);
+    return { mandateId: m.req.mandateId, priority: m.req.priority, fresh, recalls, researchStatus: "provisional" as const };
+  });
 }
 
 // ---- ripple & insights ----------------------------------------------------------------------------
