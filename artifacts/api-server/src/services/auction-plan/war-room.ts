@@ -8,7 +8,7 @@ import { registryPath } from "../auction-2027/registry";
 import { valuationFor } from "../auction-2027/valuation";
 import { PRIO_W } from "./requirement";
 import { outlookOf, RELIABLE, FORMAT } from "./timing";
-import { available, buildState, ctx, marketOf, officialEvents, teamPlan, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
+import { bidCeiling, marketAt, available, buildState, ctx, marketOf, officialEvents, teamPlan, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
 
 export type Call = "Attack" | "Selective bid" | "Wait" | "Pivot" | "Opportunistic" | "Skip";
 interface BaseMandate { budget: { recommended: number; maximum: number } | null; topScore: number | null; plans: { srNo: number; plan: "A" | "B" | "C"; maxBidLakh: number | null }[] }
@@ -58,7 +58,7 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
   if (!p) throw new Error(`No player #${srNo} on the official list`);
   const status = st.status.get(srNo)!;
   if (status === "sold" || status === "withdrawn") throw new LiveCallError(`${p.displayName} is already ${status}.`);
-  const m = marketOf(p), v = valuationFor(p);
+  const m = marketAt(st,p), v = valuationFor(p);
   const bid = Math.max(bidLakh ?? p.reservePriceLakh, p.reservePriceLakh);
 
   const calls: TeamCall[] = TEAMS.map((team) => {
@@ -86,7 +86,8 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
     const plan = bm?.plans.find((x) => x.srNo === srNo) ?? null;
     const ceilBase = plan?.maxBidLakh ?? (bm?.budget && bm.topScore ? ladder(bm.budget.maximum * Math.max(0.6, Math.min(1, best.fit / bm.topScore))) : null);
     // A depth fit (35–49) is worth his market price at most, not the role's full walk-away.
-    const maxBid = ceilBase == null ? null : Math.min(ceilBase, ladder(afford), best.fit < CREDIBLE ? ladder(m.p50) : Infinity);
+    const sharedCap = best.fit >= CREDIBLE ? bidCeiling(st,team,srNo,c) : m.p50;
+    const maxBid = ceilBase == null || sharedCap == null ? null : Math.min(ceilBase, ladder(afford), ladder(sharedCap));
     const alts = [...(c.suit.get(q.mandateId) ?? new Map())].filter(([sr, s]) => sr !== srNo && s.score >= CREDIBLE && available(st, sr))
       .map(([sr, s]) => { const o = c.bySr.get(sr)!; return { srNo: sr, name: o.displayName, set: o.setCode, setNo: o.setNo, fit: Math.round(s.score), p50: marketOf(o).p50, outlook: outlookOf(st, sr).outlook as string }; })
       .sort((a, b) => b.fit - a.fit);
@@ -101,6 +102,7 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
     const alternatives = later.slice(0, 3).map(({ setNo: _s, ...a }) => a);
     const out = (call: Call, reason: string): TeamCall => ({ team, call, maxBidLakh: maxBid, reason, mandate: role, alternatives, ifWin, ifLose, competitors: [], state });
 
+    if (maxBid == null) return out("Skip", "No justified ceiling after protecting the remaining recruitment pathway.");
     if (maxBid != null && bid > maxBid) return later.length ? out("Pivot", `Bid ${cr(bid)} is past his walk-away ${cr(maxBid)}. Switch to ${next.name} (${next.set}).`) : out("Skip", `Bid ${cr(bid)} is past his walk-away ${cr(maxBid)} and no credible option is left.`);
     if (best.fit < CREDIBLE) return out("Wait", `Fit ${best.fit} for ${q.mandateId} is a depth option only${later.length ? `; ${later.length} credible option${later.length > 1 ? "s" : ""} later` : ""}.`);
     if (q.priority !== "P2" && (plan?.plan === "A" || comparable.length < 2)) return out("Attack", `${q.priority} role${plan ? `, Plan ${plan.plan}` : ""}, fit ${best.fit}; ${comparable.length ? `only ${comparable.length} comparable option later` : "no comparable option later"}.`);
@@ -125,3 +127,4 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
     ],
   };
 }
+

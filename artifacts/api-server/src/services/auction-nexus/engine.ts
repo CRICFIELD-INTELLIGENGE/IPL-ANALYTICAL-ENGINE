@@ -1,3 +1,4 @@
+import { recruitmentCap } from "../auction-plan/handbook";
 // Auction Nexus — multi-agent Monte Carlo auction simulator. Pure: no I/O, so tests can build small markets.
 // Ten rule-based franchise agents bid in an English auction on the official set sequence.
 // Policy parameters are stated assumptions (no bid logs exist to fit them); see METHOD in build script.
@@ -134,15 +135,15 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       const need = Math.max(1, s.need[g] ?? 0);
       m *= alts >= 2 * need ? 0.85 : alts < need ? 1.15 : 1;
       m *= Math.sqrt((s.purse / Math.max(1, cfg.maxSquad - s.squad)) / avg); // budget pressure
-      const val = v.get(l.id)! * m * Math.exp(cfg.teamSigma * gauss(r));
+      const val = recruitmentCap(t,l.overseas,l.groups,l.prior.median,v.get(l.id)! * m * Math.exp(cfg.teamSigma * gauss(r)),s.bought.map(id => {const player=byId.get(id)!;return {groups:player.groups,overseas:player.overseas,price:sales.find(s=>s.id===id)?.price ?? 0};}));
       // Priority tactics: why overpay for this opener now if an equally useful one comes later? The team keeps the
       // surplus it expects from the best later candidate, discounted by the rivals chasing that profile too.
       if (md && !accelerated) {
         let wait = 0;
         for (const c of candidatesOf(lots).get(`${t}|${md.id}`) ?? []) {
-          if (c.id === l.id || !remaining.has(c.id) || (c.overseas && s.overseas + 1 >= cfg.maxOverseas)) continue;
+          if ((cfg.regularThrough != null && c.id > cfg.regularThrough) || c.id === l.id || !remaining.has(c.id) || (c.overseas && s.overseas + 1 >= cfg.maxOverseas)) continue;
           const cw = c.mandate![t]!.find((x) => x.id === md.id)!.w;
-          const surplus = v.get(c.id)! * (1 + MANDATE_PULL * cw) - c.prior.median;
+          const surplus = c.prior.median * MANDATE_PULL * cw; // public prior, never a hidden future valuation draw
           if (surplus <= wait) continue;
           wait = Math.max(wait, surplus / (1 + rivalsFor(c, t)));
         }
@@ -281,3 +282,4 @@ export function presentationOdds(lots: Lot[], start: TeamStart[], cfg: Config, o
   for (const p of players) if (valid && Math.abs(p.sold + p.presentedUnsold + p.notPresented - 1) > 0.002) throw new Error(`presentation outcomes do not add up for #${p.srNo}`);
   return { valid, players };
 }
+

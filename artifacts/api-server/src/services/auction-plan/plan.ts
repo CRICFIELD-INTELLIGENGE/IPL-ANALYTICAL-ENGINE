@@ -1,3 +1,4 @@
+import { HANDBOOKS, HANDBOOK_VERSION, recruitmentCap, setReason, paceCombinations } from "./handbook";
 // Dynamic Auction Planning — the one shared auction-intelligence service (Squad HQ, Scout Lab, War Room, Squad Builder).
 // Builds on: the official registry (players, sets, reserves, cricket evidence), the Auction Nexus Monte Carlo
 // (market price ranges, likely buyers, order effect) and the curated franchise mandates. It adds the mandate layer:
@@ -6,7 +7,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { getRegistry, registryPath, type RegistryPlayer } from "../auction-2027/registry";
+import { getRegistry, registryPath, needGroups, type RegistryPlayer } from "../auction-2027/registry";
 import { DEFAULT_CONFIG, increment, MANDATE_PULL, presentationOdds, type Observed, type PresentationOdds } from "../auction-nexus/engine";
 import { buildInputs, readObserved } from "../auction-nexus/build";
 import { evaluatePathways, type PathwayResult } from "./pathways";
@@ -115,7 +116,7 @@ export function bidCeiling(st: State, t: Team, sr: number, c: Ctx = ctx()): numb
   if (!fits.length) return null;
   const others = open.filter((q) => !fits.includes(q) && (q.priority === "P0" || q.priority === "P1"));
   const keep = others.reduce((a, q) => a + floor.get(q.mandateId)!, 0) + MIN_BID * Math.max(0, ts.slots - 1 - others.length);
-  return Math.max(0, ts.purse - keep);
+  return recruitmentCap(t, p.overseas, needGroups(p), marketOf(p).p50, Math.max(0, ts.purse - keep), ts.bought.map(b => { const player = c.bySr.get(b.srNo)!; return {groups:needGroups(player),overseas:player.overseas,price:b.priceLakh}; }));
 }
 export type Afford = "comfortable" | "feasible" | "stretch" | "inaccessible";
 /** Comfortable: his high-end price fits the ceiling; feasible: the median does; stretch: only the low end does. */
@@ -315,7 +316,7 @@ export function available(st: State, srNo: number): boolean {
 }
 
 // ---- franchise plan -------------------------------------------------------------------------------
-export const floorToLadder = (v: number) => { let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
+export const floorToLadder = (v: number) => { if (!Number.isFinite(v) || v < MIN_BID) return 0; let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
 export interface Candidate { group: Group; groupLabel: string; pathway: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null;
   /** What he is worth to this franchise: price if sold × the same fit premium the Nexus agents apply (1 + MANDATE_PULL × fit × priority weight). */
   acquisitionValueLakh: number; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
@@ -740,7 +741,13 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
       // Ceiling for this player: the mandate maximum scaled by how well he fits versus Plan A, never above what he is
       // worth to this franchise (acquisition value, or his price if sold when that is higher), on the bid ladder.
       const ceil = floorToLadder(Math.min(maximum * Math.max(0.6, Math.min(1, x.score / a.score)), Math.max(x.acquisitionValueLakh, x.market.p50)));
-      x.maxBidLakh = ceil >= x.reserveLakh ? ceil : null;
+      const sharedCap = bidCeiling(st, team, x.srNo, c);
+      const stop = floorToLadder(Math.min(ceil, sharedCap ?? 0));
+      x.maxBidLakh = stop >= x.reserveLakh ? stop : null;
+      x.reasons = [...x.reasons, `${team} strategic assumption: ${HANDBOOKS[team].objective}. ${HANDBOOKS[team].venue}.`,
+        `Set ${x.setNo}: ${setReason(team,x.setNo)}. Order within this set is unknown.`,
+        `Buying at ${x.market.p50}L leaves ${Math.max(0,ts.purse-x.market.p50)}L. Stop at ${x.maxBidLakh ?? 0}L after protecting other open requirements.`,
+        `If acquired, reassess complementary recruitment; if missed, revisit remaining alternatives and recall opportunities. ${HANDBOOKS[team].compromise}.`];
     }
     return { planned: selection.picks.get(id) != null, tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, others: r.others, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
@@ -750,6 +757,9 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
   const reconcile = reconcilePurse(ts.purse, fillerSlots * MIN_BID, mandates, marquee?.fundLakh ?? 0, selection);
   return {
     team, strategy, plan: planKey ?? "A", phase: st.phase,
+    handbook: {version:HANDBOOK_VERSION,...HANDBOOKS[team]},
+    setAssessments: c.sets.map(set => ({...set,reason:setReason(team,set.setNo)})),
+    complementaryPace: team === "CSK" && ts.slots >= 2 ? paceCombinations(c.players.filter(p => p.setNo === 4 && available(st,p.listSrNo)).map(p => ({id:p.listSrNo,name:p.displayName,overseas:p.overseas,price:marketAt(st,p).p50,main:p.role?.jobs.main ?? [],also:p.role?.jobs.also ?? []})), Math.max(0,ts.purse - fillerSlots*MIN_BID - mandates.filter(m => m.req.bowl !== "pace").reduce((a,m)=>a+(m.budget?.minimum ?? 0),0)),ts.overseasSlots) : [],
     budgetPolicy: { ...policies, selected: chosen },
     selection: { budgetLakh: selection.budgetLakh, value: selection.value, nodes: selection.nodes, excluded: selection.excluded },
     reconcile,
@@ -1079,3 +1089,4 @@ function demandMemo() {
 export const teamPlans = () => { const d = demandMemo(); return { key: d.key, byTeam: d.plans }; };
 export const targetsBySr = (): Map<number, Target[]> => demandMemo().map;
 export const openGaps = (): Gaps => demandMemo().gaps;
+
