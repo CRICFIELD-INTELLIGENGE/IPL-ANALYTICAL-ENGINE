@@ -2,7 +2,8 @@
 // franchise-free Requirement scored with the same suitability() the auction plan uses, so fits agree everywhere.
 // Timing advice is a rule on each position's own ladder (set order, comparable alternatives, price), not a new model.
 import { getRegistry, type RegistryPlayer } from "./registry";
-import { suitability, type Requirement } from "../auction-plan/requirement";
+import { suitability, rankKey, type Requirement } from "../auction-plan/requirement";
+import { benchmarkFor, pedigreeText, youngTalent } from "./benchmark";
 import { marketFor } from "../auction-nexus/market";
 import { valuationFor } from "./valuation";
 import { competitionSnapshot } from "./competition-index";
@@ -18,13 +19,13 @@ export const POSITIONS: { id: string; label: string; family: "bat" | "bowl" | "a
   { id: "finisher", label: "Finisher (6–7)", family: "bat", req: { ...none, discipline: "bat", bat: "finisher" } },
   // A keeper's batting slot varies, so he is scored as an opening and a middle-order keeper and the better fit counts.
   { id: "keeper", label: "Wicketkeeper-batter", family: "bat", req: { ...none, discipline: "wk", wkCapable: true, bat: "opener" }, alt: { ...none, discipline: "wk", wkCapable: true, bat: "middle" } },
-  { id: "pace-pp", label: "Pace · powerplay", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", phase: "pp", specialist: true } },
-  { id: "pace-mid", label: "Pace · middle overs", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", phase: "mid", specialist: true } },
-  { id: "pace-death", label: "Pace · death", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", phase: "death", specialist: true } },
-  { id: "left-pace", label: "Left-arm pace", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", leftArm: true, phase: "multi", specialist: true } },
-  { id: "wrist", label: "Leg-spin / wrist spin", family: "bowl", req: { ...none, discipline: "bowl", bowl: "spin", spin: "wrist", phase: "mid", specialist: true } },
-  { id: "off", label: "Off-spin", family: "bowl", req: { ...none, discipline: "bowl", bowl: "spin", spin: "off", phase: "mid", specialist: true } },
-  { id: "left-spin", label: "Left-arm spin", family: "bowl", req: { ...none, discipline: "bowl", bowl: "spin", spin: "left", phase: "mid", specialist: true } },
+  { id: "pace-pp", label: "Pace · powerplay", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", phase: "pp" } },
+  { id: "pace-mid", label: "Pace · middle overs", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", phase: "mid" } },
+  { id: "pace-death", label: "Pace · death", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", phase: "death" } },
+  { id: "left-pace", label: "Left-arm pace", family: "bowl", req: { ...none, discipline: "bowl", bowl: "pace", leftArm: true, phase: "multi" } },
+  { id: "wrist", label: "Leg-spin / wrist spin", family: "bowl", req: { ...none, discipline: "bowl", bowl: "spin", spin: "wrist", phase: "mid" } },
+  { id: "off", label: "Off-spin", family: "bowl", req: { ...none, discipline: "bowl", bowl: "spin", spin: "off", phase: "mid" } },
+  { id: "left-spin", label: "Left-arm spin", family: "bowl", req: { ...none, discipline: "bowl", bowl: "spin", spin: "left", phase: "mid" } },
   { id: "pace-ar", label: "Pace all-rounder", family: "ar", req: { ...none, discipline: "ar", bowl: "pace", phase: "multi" } },
   { id: "spin-ar", label: "Spin all-rounder", family: "ar", req: { ...none, discipline: "ar", bowl: "spin", phase: "mid" } },
 ];
@@ -51,10 +52,10 @@ export function navigatorSnapshot() {
 function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof competitionSnapshot>>) {
   const compBy = new Map(comp.players.map((p) => [p.listSrNo, p]));
   const st = buildState();
-  const fits = new Map<number, { pos: string; score: number; evidence: string; reasons: string[] }[]>();
+  const fits = new Map<number, { pos: string; score: number; bench: number; evidence: string; reasons: string[] }[]>();
   for (const p of players) for (const pos of POSITIONS) {
-    const s = [pos.req, pos.alt].filter((x): x is Base => !!x).map((r) => suitability(p, reqFor(pos, p.overseas, r))).filter((x) => !!x).sort((a, b) => b!.score - a!.score)[0];
-    if (s && s.score >= LISTED) (fits.get(p.listSrNo) ?? fits.set(p.listSrNo, []).get(p.listSrNo)!).push({ pos: pos.id, score: Math.round(s.score), evidence: s.evidence, reasons: s.reasons.slice(0, 2) });
+    const s = [pos.req, pos.alt].filter((x): x is Base => !!x).map((r) => suitability(p, reqFor(pos, p.overseas, r))).filter((x) => !!x).sort((a, b) => rankKey(b!) - rankKey(a!))[0];
+    if (s && s.score >= LISTED) (fits.get(p.listSrNo) ?? fits.set(p.listSrNo, []).get(p.listSrNo)!).push({ pos: pos.id, score: Math.round(s.score), bench: s.bench ?? 0, evidence: s.evidence, reasons: s.reasons.slice(0, 2) });
   }
   const famOf = new Map(POSITIONS.map((x) => [x.id, x.family]));
   const info = new Map(players.filter((p) => fits.has(p.listSrNo)).map((p) => {
@@ -71,7 +72,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
   }));
 
   const positions = POSITIONS.map((pos) => {
-    const rows = [...fits.entries()].flatMap(([sr, fs]) => fs.filter((f) => f.pos === pos.id).map((f) => ({ sr, ...f }))).sort((a, b) => b.score - a.score);
+    const rows = [...fits.entries()].flatMap(([sr, fs]) => fs.filter((f) => f.pos === pos.id).map((f) => ({ sr, ...f }))).sort((a, b) => b.score + b.bench - (a.score + a.bench));
     const credible = rows.filter((r) => r.score >= CREDIBLE);
     const candidates = rows.map((r, rank) => {
       const me = info.get(r.sr)!;
@@ -90,7 +91,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       else if (laterCheaper.length >= 2) { advice = "Wait for later set"; why = `${laterCheaper.length} comparable, cheaper options come later: ${names(laterCheaper)}.`; }
       else if (rank < 3 && (later.length < 2 || me.chasing.length >= 3)) { advice = "Buy early"; why = later.length < 2 ? `Top-3 fit with ${later.length ? "only one" : "no"} comparable option after his set.` : `Top-3 fit and ${me.chasing.length} franchises target him.`; }
       else { advice = "Selective"; why = later.length ? `${later.length} comparable option${later.length > 1 ? "s" : ""} later (${names(later)}); bid within value.` : "No comparable option later, but he is not a top-3 fit; bid within value."; }
-      return { listSrNo: r.sr, fit: r.score, evidence: r.evidence, reasons: r.reasons, rank: rank + 1, advice, why, laterComparable: later.length };
+      return { listSrNo: r.sr, fit: r.score, evidence: r.evidence, reasons: r.reasons, rank: rank + 1, advice, why, laterComparable: later.length, radar: radarTier(r.score, r.bench, r.evidence, youngTalent(r.sr)), pedigree: pedigreeText(r.sr) };
     });
     const count = (t: Tier) => credible.filter((r) => info.get(r.sr)!.tier === t).length;
     return { id: pos.id, label: pos.label, family: pos.family, credible: credible.length, byTier: { capped: count("Capped international"), uncapped: count("Uncapped domestic"), emerging: count("Emerging prospect") }, candidates };
@@ -111,4 +112,12 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
     players: Object.fromEntries([...info.entries()]),
     positions,
   };
+}
+
+/** Recruitment Radar, role-specific: S marquee, A+ first choice, A premium alternative, B+ value, B depth, T development. U (unassessed) never reaches the Navigator. */
+export function radarTier(fit: number, bench: number, evidence: string, young: string | null): "S" | "A+" | "A" | "B+" | "B" | "T" {
+  const first = bench >= 6, top3 = bench >= 3, listed = bench > 0;
+  const t = fit >= 75 || (first && fit >= 62) ? "S" : fit >= 66 || (first && fit >= 50) ? "A+" : fit >= 58 || (top3 && fit >= 50) ? "A" : fit >= 52 || listed ? "B+" : "B";
+  // A listed prospect whose evidence is still thin is a development target, not depth.
+  return young && (t === "B" || (t === "B+" && evidence !== "record")) ? "T" : t;
 }

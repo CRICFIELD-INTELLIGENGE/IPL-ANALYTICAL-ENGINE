@@ -20,7 +20,7 @@ interface Snap {
   meta: { teams: string[]; nexusVersion: string };
   rules: Record<string, string>;
   players: Record<string, NavPlayer>;
-  positions: { id: string; label: string; family: string; credible: number; byTier: { capped: number; uncapped: number; emerging: number }; candidates: { listSrNo: number; fit: number; evidence: string; reasons: string[]; rank: number; advice: Advice; why: string; laterComparable: number }[] }[];
+  positions: { id: string; label: string; family: string; credible: number; byTier: { capped: number; uncapped: number; emerging: number }; candidates: { listSrNo: number; fit: number; evidence: string; reasons: string[]; rank: number; advice: Advice; why: string; laterComparable: number; radar?: string; pedigree?: string | null }[] }[];
 }
 
 
@@ -161,7 +161,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                         </td>
                         <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p.set}<div className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? ""}`}>{p.outlook}</div></td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{TIER_SHORT[p.tier]}</td>
-                        <td className="px-2 py-1.5 font-bold">{c.fit}{c.evidence !== "record" && <span className="font-normal text-[10px] text-slate-500"> {c.evidence === "owner" ? "owner evidence" : "profile"}</span>}</td>
+                        <td className="px-2 py-1.5 font-bold">{c.radar && <span title="Recruitment Radar for this role: S marquee, A+ first choice, A premium alternative, B+ value, B depth, T development" className="mr-1 rounded border border-amber-500/40 px-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">{c.radar}</span>}{c.fit}{c.evidence !== "record" && <span className="font-normal text-[10px] text-slate-500"> {c.evidence === "owner" ? "owner evidence" : "profile"}</span>}</td>
                         <td className="px-2 py-1.5">{p.ability ?? "—"}</td>
                         <td className="px-2 py-1.5">{p.form ?? "—"}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></td>
@@ -172,6 +172,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                         <tr><td colSpan={10} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-2.5 text-[11px] text-slate-600 dark:text-slate-300">
                           <p><b className="text-slate-900 dark:text-white">{c.advice}:</b> {c.why}</p>
                           {c.reasons.length > 0 && <p className="mt-1"><b>Fit:</b> {c.reasons.join(" · ")}</p>}
+                          {c.pedigree && <p className="mt-1"><b>IPL pedigree:</b> {c.pedigree}</p>}
                           <p className="mt-1"><b>Profile:</b> {p.profile} · {p.capped} · evidence {p.reliability} · {p.availability === "inactive" ? "no T20 in the last year" : p.availability === "no record" ? "no linked match record" : "active"} · reserve {cr(p.reserveLakh)}{p.sold != null ? ` · sold in ${Math.round(p.sold * 100)}% of simulations (not validated)` : ""}</p>
                           <button onClick={() => open(c.listSrNo)} className="mt-1.5 text-amber-500 hover:underline">Price range and likely buyers →</button>
                         </td></tr>
