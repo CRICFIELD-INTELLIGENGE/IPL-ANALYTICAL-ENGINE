@@ -238,3 +238,18 @@
 .nexus-pick-team { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .nexus-pick-team button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--workspace-line); border-radius: 8px; font-weight: 600; }
 .nexus-pick-team button:hover { background: var(--workspace-raised); }
+
+/* Squad HQ hero: same banner language as the Tactical Board (italic heavy title, edition stamp, accent underline), floodlit in the team colour. */
+.hq-masthead.hq-hero { position: relative; overflow: hidden; min-height: 200px; padding: 26px 30px; border: 1px solid #1d3456; border-radius: 12px;
+  background: radial-gradient(55% 130% at 88% -15%, color-mix(in srgb, var(--team-accent, #3aa8ff) 42%, transparent), transparent 62%),
+    radial-gradient(30% 80% at 62% -25%, #ffffff1f, transparent 70%),
+    linear-gradient(90deg, #040b17 0%, #071428 55%, #0b1d38 100%); }
+.hq-hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 42%; pointer-events: none;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--team-accent, #3aa8ff) 18%, transparent), transparent); }
+.hq-hero > * { position: relative; z-index: 1; }
+.hq-hero .hq-edition { display: inline-block; color: #fff; border: 2px solid var(--team-accent, #3aa8ff); padding: 3px 16px; border-radius: 50%; font-style: italic; font-size: 15px; font-weight: 850; transform: rotate(-8deg); }
+.hq-hero h1 { font-size: clamp(34px, 4.2vw, 60px); font-weight: 950; font-style: italic; letter-spacing: -1.5px; line-height: 1; margin: 10px 0 8px; text-transform: uppercase; text-shadow: 2px 3px #0009; }
+.hq-hero h1 em { color: var(--team-accent, #3aa8ff); font-style: inherit; }
+.hq-hero .workspace-deck { font-size: 17px; font-weight: 700; color: #e8eef7; margin-top: 4px; }
+.hq-hero .workspace-deck::after { content: ""; display: block; width: 90px; height: 3px; background: var(--team-accent, #3aa8ff); margin-top: 12px; border-radius: 2px; }
+@media (max-width: 760px) { .hq-masthead.hq-hero { min-height: 0; padding: 20px 16px; } }
