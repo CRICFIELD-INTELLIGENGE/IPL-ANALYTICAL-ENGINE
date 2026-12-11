@@ -99,7 +99,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                     <td className="px-2 py-1.5"><div className="flex flex-wrap gap-1">{p.experience.map((t) => <Chip key={t.tag} t={t} />)}</div></td>
                     <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[p.evidence]}`}>{EVIDENCE_LABEL[p.evidence]}</td>
                     <td className="px-2 py-1.5">
-                      {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <span className="text-slate-400">{p.evidence === "profile" ? "Insufficient match evidence" : "No qualifying open mandate"}</span>)
+                      {team ? (cell ? <span><b className={P_CLS[cell.priority]}>{cell.priority}</b> {cell.role}<span className="text-slate-500"> · fit {cell.score}{cell.plan ? ` · Plan ${cell.plan}` : ""}{cell.ceilingLakh != null ? ` · ≤ ${cr(cell.ceilingLakh)}` : ""}</span></span> : <NearCell near={p.near?.find((m) => m.team === team)} team={team} />)
                         : <div className="flex flex-wrap gap-1">{p.matrix.map((m) => <span key={m.team} title={`${m.priority} ${m.role} · fit ${m.score}`} className="inline-flex items-center gap-0.5 whitespace-nowrap text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.plan ?? m.priority}</b></span>)}{!p.matrix.length && <span className="text-slate-400">{p.evidence === "profile" ? "Profile only" : "No qualifying open mandate"}</span>}</div>}
                     </td>
                   </tr>
@@ -116,6 +116,12 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
       </details>
     </Card>
   );
+}
+
+/** No open role reaches 50: his closest one, marked under the line, or why there is none. */
+function NearCell({ near, team }: { near?: { role: string; priority: string; score: number }; team: string }) {
+  if (!near) return <span className="text-slate-400">No open {team} role takes his type</span>;
+  return <span className="text-slate-500" title="Not a deployment: no open role reaches the credible line (50)"><b className={P_CLS[near.priority]}>{near.priority}</b> {near.role}<span> · fit {near.score}, under 50</span></span>;
 }
 
 function Detail({ p, open, highlight }: { p: ClassifiedPlayer; open: (id: number) => void; highlight?: string }) {

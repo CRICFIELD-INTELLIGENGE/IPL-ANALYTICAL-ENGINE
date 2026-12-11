@@ -11,7 +11,7 @@ import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
 import { marketFor } from "../auction-nexus/market";
 import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
-import { SHOWCASE_SORTS, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
+import { SHOWCASE_SORTS, resolutions, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
@@ -20,6 +20,8 @@ type PressureRole = { status: "qualified"; adjustedPer100: number; interval90: [
 export interface RegistryPlayer {
   listSrNo: number; setNo: number; setCode: string; displayName: string; firstName: string; surname: string; country: string; overseas: boolean;
   stateAssociation: string | null; dob: string | null; age: number | null; specialism: string; battingHand: string | null; bowlingStyle: string | null;
+  /** The auction register's bowling style when an owner resolution sets a different tactical one (bowlingStyle). */
+  bowlingStyleRegister?: string | null;
   testCaps: number | null; odiCaps: number | null; t20Caps: number | null; iplCaps: number | null; team2026: string | null; ipl2026Matches: number | null;
   cappedStatus: string; reservePriceLakh: number; page: number;
   identity: { status: "matched" | "review" | "ambiguous" | "unmatched"; method: string; cricsheetId: string | null; canonicalId: string | null; registerName: string | null; evidence: { kind: string; detail: string; supports: boolean | null }[]; candidates: { cricsheetId: string; registerName: string; sources: string[]; supports: number; conflicts: number }[]; note: string };
@@ -127,6 +129,13 @@ export function getRegistry(): Registry | null {
   const registry = JSON.parse(fs.readFileSync(fp, "utf8")) as Registry;
   attachExternal(registry.players, fp);
   attachSourced(registry.players, fp);
+  // Owner style resolutions: the tactical style drives eligibility; the register's value is kept beside it.
+  for (const p of registry.players) {
+    const r = resolutions().get(p.listSrNo);
+    if (!r?.tactical_bowling_style || normName(r.player) !== normName(p.displayName) || r.set_code !== p.setCode) continue;
+    p.bowlingStyleRegister = p.bowlingStyle;
+    p.bowlingStyle = r.tactical_bowling_style;
+  }
   // The audit can move players to "current" coverage: recount so the summary matches the players.
   const cov = registry.summary.coverage as Record<string, number> | undefined;
   if (cov) { for (const k of Object.keys(cov)) cov[k] = 0; for (const p of registry.players) cov[p.coverage.status] = (cov[p.coverage.status] ?? 0) + 1; }
@@ -161,7 +170,7 @@ export function compactRow(p: RegistryPlayer) {
   const q = (r?: PressureRole) => (r?.status === "qualified" ? { value: r.adjustedPer100, balls: r.pressureBalls } : r ? { value: null, balls: r.pressureBalls } : null);
   return {
     listSrNo: p.listSrNo, setNo: p.setNo, setCode: p.setCode, name: p.displayName, country: p.country, overseas: p.overseas, age: p.age,
-    specialism: p.specialism, role: ROLE_OF[p.specialism], battingHand: p.battingHand, bowlingStyle: p.bowlingStyle, cappedStatus: p.cappedStatus,
+    specialism: p.specialism, role: ROLE_OF[p.specialism], battingHand: p.battingHand, bowlingStyle: p.bowlingStyle, bowlingStyleRegister: p.bowlingStyleRegister ?? null, cappedStatus: p.cappedStatus,
     reservePriceLakh: p.reservePriceLakh, team2026: p.team2026, iplCaps: p.iplCaps, t20Caps: p.t20Caps,
     identity: p.identity.status, canonicalId: p.identity.canonicalId,
     coverage: p.coverage.status, daysSinceLastMatch: p.coverage.daysSinceLastMatch, lastMatch: formOf(p)?.lastMatch ?? null,

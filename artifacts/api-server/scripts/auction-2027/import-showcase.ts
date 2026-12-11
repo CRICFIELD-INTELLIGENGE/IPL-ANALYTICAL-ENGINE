@@ -5,7 +5,7 @@
 // Usage: node --import tsx scripts/auction-2027/import-showcase.ts
 import fs from "node:fs";
 import path from "node:path";
-import { OWNER_FIT, scouting, scoutToFit } from "../../src/services/auction-2027/showcase";
+import { OWNER_FIT, resolutions, scouting, scoutToFit } from "../../src/services/auction-2027/showcase";
 
 const API = path.resolve(import.meta.dirname, "..", "..");
 const SRC = path.join(API, "data", "auction-2027", "external", "role-showcase", "CricField_282_Role_Showcase.json");
@@ -37,6 +37,10 @@ for (const p of sf.players) {
   if (!o || norm(o.displayName) !== norm(p.player) || o.setCode !== p.set_code) errors.push(`scouting #${p.auction_serial} ${p.player} (${p.set_code}): official says ${o?.displayName} (${o?.setCode})`);
 }
 if (new Set(sf.players.map((p) => p.auction_serial)).size !== sf.players.length) errors.push("scouting file repeats a player");
+for (const r of resolutions().values()) {
+  const o = bySr.get(r.auction_serial);
+  if (!o || norm(o.displayName) !== norm(r.player) || o.setCode !== r.set_code) errors.push(`owner resolution #${r.auction_serial} ${r.player} (${r.set_code}): official says ${o?.displayName} (${o?.setCode})`);
+}
 if (errors.length) { console.error(errors.slice(0, 20).join("\n")); process.exit(1); }
 const group = new Map(sf.players.map((p) => [p.auction_serial, p.group]));
 
