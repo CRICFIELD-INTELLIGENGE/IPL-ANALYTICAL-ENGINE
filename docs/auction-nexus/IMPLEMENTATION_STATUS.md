@@ -5,3 +5,5 @@ Audit baseline: 6eca11d7f1258ef2f8cbefc8f4d0018869caf8f1. Local checkout at 45be
 Phase 1 static audit complete. Next integrate the recovered regular-window ledger without altering market priors. Then extend the canonical reducer, route selection and timing services. Review the acceptance scenarios before wiring existing API payloads. Release acceptance is open.
 
 Phase 2 source ingestion: 87 complete regular-lot reference assessments, 1,360 team/metric observations, 31 sparse revision sequences and 24 distributions captured. Missing team cells remain null by absence. Raw source pages retain all narrative and disputed claims. No market or live state consumes these forecasts yet.
+
+Phase 3: opt-in simulator round policy supports fresh-only and mixed rounds, per-team caps, request union, repeat unsold calls and traceable round history. Existing presentation-mode defaults stay in place pending acceptance. The branch has no finalized lists or changes to actual state.

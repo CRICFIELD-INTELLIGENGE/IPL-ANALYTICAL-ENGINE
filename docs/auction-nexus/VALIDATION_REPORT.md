@@ -10,4 +10,6 @@ Review order: verify source and forecast round-trip, branch isolation, legal sta
 
 Phase 2 extraction checks: all 87 consecutive lots have player reasoning. The 24 recovered bidder distributions sum to 100 and match the respective latest recovery sale percentages and marginal bounds for those checkpoints. Cross-check canonical registry and rerun acceptance checks before using these figures in live advice.
 
-Static registry cross-check on the pinned branch: 282 unique serials, 39 sets, all 87 recovered names (normalized), set numbers and reserves match the committed official-list artifact.
+Static registry cross-check: 282 unique serials and 39 sets. All 87 recovered names (normalized), sets and reserves match the committed official-list artifact.
+
+Phase 3: bundled the new engine path and ran 2 focused Node tests. Both passed, including 150 seeded repeat-recall permutations. Review checked separation between request union and calls, sold exclusion, outstanding overseas slots, and legacy compatibility. Full suite, integration, lint, workspace typecheck and deployment build acceptance are still open.
