@@ -23,6 +23,8 @@ import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { useFranchiseIntelligence } from "@/lib/franchise-intelligence-api";
 import { inkOn, vivid } from "@/lib/squad-hq-model";
 import { isTeamCode, useTeamTheme, type TeamCode } from "@/lib/team-context";
+import { useScenarioEvents } from "@/lib/scenario-events";
+import { apiPost } from "@/lib/discovery-api";
 
 const StrategyOverview = lazy(() => import("@/components/auction/strategy-overview"));
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
@@ -54,7 +56,14 @@ export default function AuctionNexusPage() {
   const [focus, setFocus] = useState<{ id: string; pos?: string } | null>(p.get("role") ? { id: p.get("role")! } : null);
   const [player, setPlayer] = useState<number | null>(p.get("player") ? Number(p.get("player")) : null);
   const q = useQuery({ queryKey: ["auction-nexus"], queryFn: fetchNexus, staleTime: 5 * 60_000 });
-  const n = q.data;
+  const events = useScenarioEvents();
+  const scen = useQuery({ queryKey: ["auction-competition", events], queryFn: () => apiPost<{ players: { listSrNo: number; price: { p10: number; p50: number; p90: number; scenario: unknown } }[] }>("/api/auction-2027/competition", { events }), enabled: events.length > 0, staleTime: 5 * 60_000 });
+  // Saved what-if scenario: prices that moved with demand replace the simulated range; the baseline file is untouched.
+  const n = useMemo(() => {
+    if (!q.data || !events.length || !scen.data) return q.data;
+    const moved = new Map(scen.data.players.filter((x) => x.price.scenario).map((x) => [x.listSrNo, x.price]));
+    return { ...q.data, players: q.data.players.map((x) => { const m = moved.get(x.id); return m && x.price ? { ...x, price: { ...x.price, p10: m.p10, p50: m.p50, p90: m.p90 } } : x; }) };
+  }, [q.data, scen.data, events.length]);
   const byId = useMemo(() => new Map((n?.players ?? []).map((x) => [x.id, x])), [n]);
   const go = (t: Tab, extra: Record<string, string | null> = {}) => { setTab(t); writeParams({ tab: t, ...extra }); };
   const openPlayer = (id: number) => { setPlayer(id); go("players", { player: String(id) }); };
@@ -68,6 +77,7 @@ export default function AuctionNexusPage() {
         <ModuleHeader phase="IPL 2027 · Auction" title="Auction Nexus" tagline="Every player. Every franchise. Ten thousand simulated auctions." icon={<Network className="w-5 h-5 text-amber-400" />}>
           <Link href="/ai-analyst/auction-valuation" className="text-xs text-amber-300 hover:text-amber-200 underline-offset-2 hover:underline">Player valuations →</Link>
         </ModuleHeader>
+        {events.length > 0 && <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">Showing your what-if scenario ({events.length} result{events.length === 1 ? "" : "s"} entered in Live room, saved in this browser): plans, target lists, competition and prices use it. Official data is unchanged.</p>}
         {q.isError && <ErrorBanner error={q.error} />}
         {q.isLoading && <Loading label="Loading simulated auctions…" />}
         {n && (
@@ -340,7 +350,7 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
           </div>)}</div>
         </div>}
         <p className="mt-3 px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{filtered ? `${list.length} of ${n.players.length} players match` : `Most wanted in the pool · ${n.players.length} players`}</p>
-        <div className="mt-2 space-y-1.5">{list.slice(0, filtered ? 60 : 12).map((y) => <PlayerLine key={y.id} x={y} onClick={() => setId(y.id)} right={<PriceRange x={y} />} />)}</div>
+        <div className="mt-2 space-y-1.5">{(filtered ? list : list.slice(0, 12)).map((y) => <PlayerLine key={y.id} x={y} onClick={() => setId(y.id)} right={<PriceRange x={y} />} />)}</div>
       </Card>
       <Card className="lg:col-span-3">
         {!x ? <div className="text-sm text-slate-500 dark:text-muted-foreground">Pick a player to see his simulated price and buyers.</div> : (

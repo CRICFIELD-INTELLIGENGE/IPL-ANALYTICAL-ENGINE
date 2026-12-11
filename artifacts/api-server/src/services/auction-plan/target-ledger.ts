@@ -5,7 +5,8 @@
 import { baselinePlans } from "./playbook";
 import { outlookOf, type Outlook } from "./timing";
 import { navPos } from "../auction-2027/benchmark";
-import { buildState, buyNow, ctx, marketAt, marketOf, presentationOf, rankedFor, resolvedPlanA, teamPlan, type Advice, type AuctionEvent, type State, type Team } from "./plan";
+import { competitionAt, competitionSnapshot } from "../auction-2027/competition-index";
+import { buildState, buyNow, ctx, marketAt, marketOf, presentationAt, presentationOf, rankedFor, resolvedPlanA, teamPlan, type Advice, type AuctionEvent, type State, type Team } from "./plan";
 
 export const GOOD = 50, POSSIBLE = 40;
 export type Band = "Plan A" | "Plan B" | "Plan C" | "Shortlist" | "Possible option";
@@ -32,14 +33,18 @@ export function ledger(scenario: AuctionEvent[] = []) {
     for (const e of list) (byPlayer.get(e.srNo) ?? byPlayer.set(e.srNo, []).get(e.srNo)!).push({ team, roleId: q.mandateId, role: q.role, priority: q.priority, rank: e.rank, of: list.length, band: e.band, fit: e.fit, chance: e.chance, buyNow: e.buyNow });
   }
   const pr = (p: string) => ({ P0: 0, P1: 1, P2: 2 })[p as "P0"] ?? 3;
+  // All ten franchise assessments per player (Competition Index levels, same state), so no player is missing a verdict.
+  const comp = scenario.length ? competitionAt(scenario) : competitionSnapshot();
+  const assess = new Map((comp?.players ?? []).map((x) => [x.listSrNo, x.byTeam.map((b) => ({ team: b.team, level: b.level, reason: b.reason }))]));
   const players = c.players.map((p) => {
-    const m = marketAt(st, p), pres = presentationOf(p.listSrNo), all = (byPlayer.get(p.listSrNo) ?? []).sort((x, y) => x.rank - y.rank || pr(x.priority) - pr(y.priority));
+    const m = marketAt(st, p), pres = presentationAt(st)?.odds.get(p.listSrNo) ?? null, base = presentationOf(p.listSrNo), all = (byPlayer.get(p.listSrNo) ?? []).sort((x, y) => x.rank - y.rank || pr(x.priority) - pr(y.priority));
     // One row per team: his best place across that team's roles (a player can sit on two of a team's lists).
     const seen = new Set<string>(), teams = all.filter((e) => !seen.has(e.team) && !!seen.add(e.team)); // first = best (a Map would keep the last)
     return { srNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, p50: m.p50, sold: m.sold ?? null,
-      outlook: outlookOf(st, p.listSrNo).outlook as Outlook, teams, roles: all.length,
+      outlook: outlookOf(st, p.listSrNo).outlook as Outlook, teams, roles: all.length, assessments: assess.get(p.listSrNo) ?? [],
       // Pre-auction simulated odds for accelerated-window players: the three outcomes add to 1.
-      presentation: pres?.accelerated ? { presented: pres.presented, soldIfPresented: pres.soldIfPresented, sold: pres.sold, presentedUnsold: pres.presentedUnsold, notPresented: pres.notPresented } : null };
+      // Current = this state (scenario re-simulated); baseline = before the auction. Kept apart.
+      presentation: pres?.accelerated || pres?.recalled ? { presented: pres.presented, soldIfPresented: pres.soldIfPresented, sold: pres.sold, presentedUnsold: pres.presentedUnsold, notPresented: pres.notPresented, recalled: pres.recalled, nominationIntent: pres.nominationIntent, baselinePresented: base?.presented ?? null } : null };
   });
   return {
     builtAt: new Date().toISOString(),

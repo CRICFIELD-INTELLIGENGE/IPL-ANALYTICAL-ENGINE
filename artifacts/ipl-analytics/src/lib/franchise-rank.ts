@@ -11,7 +11,7 @@ import { apiGet } from "./discovery-api";
 import { useTargetLedger, type Ledger } from "./target-ledger";
 import { useShowcase } from "./showcase-query";
 
-export interface NavRoles { positions: { id: string; label: string; candidates: { listSrNo: number; fit: number }[] }[] }
+export interface NavRoles { positions: { id: string; label: string; candidates: { listSrNo: number; fit: number | null }[] }[] }
 export type RankTier = "list" | "showcase" | "role" | "watchlist";
 /** Per player: the owner's manual scouting or balanced showcase score, on the showcase scale (null = unassessed). */
 export type ShowcaseScores = Map<number, number | null>;
@@ -26,7 +26,7 @@ export function rankAllForTeams(ledger: Ledger, nav: NavRoles, teams: readonly s
   const best = new Map<number, { fit: number; label: string }>();
   for (const p of nav.positions) for (const c of p.candidates) {
     const b = best.get(c.listSrNo);
-    if (!b || c.fit > b.fit) best.set(c.listSrNo, { fit: c.fit, label: p.label });
+    if (c.fit != null && (!b || c.fit > b.fit)) best.set(c.listSrNo, { fit: c.fit, label: p.label }); // unscored: the showcase score is used below
   }
   const out = new Map<string, Map<number, FranchiseRank>>();
   for (const team of teams) {

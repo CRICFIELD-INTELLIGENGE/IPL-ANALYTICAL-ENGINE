@@ -17,7 +17,8 @@ import * as scoutLab from "../services/scout-lab/service";
 import { targetsBySr } from "../services/auction-plan/plan";
 import { classificationSnapshot } from "../services/auction-2027/classification";
 import { franchiseDnaSnapshot } from "../services/auction-2027/franchise-dna";
-import { competitionSnapshot } from "../services/auction-2027/competition-index";
+import { competitionAt, competitionSnapshot } from "../services/auction-2027/competition-index";
+import { ScenarioError, type AuctionEvent } from "../services/auction-plan/plan";
 import { navigatorSnapshot } from "../services/auction-2027/navigator";
 
 // IPL 2027 desk: an append-only, server-timestamped log of admin updates — official announcements,
@@ -237,6 +238,20 @@ router.get("/auction-2027/competition", (_req, res) => {
   const snap = competitionSnapshot();
   if (!snap) { res.status(503).json({ error: "Competition index has not been built on this server." }); return; }
   res.set("cache-control", "public, max-age=300").json(snap);
+});
+// Same index for a private what-if scenario (events kept in the browser): scenario prices and bidder affordability.
+const scenarioEvents = z.object({ events: z.array(z.discriminatedUnion("type", [
+  z.object({ type: z.literal("sold"), srNo: z.number().int().min(1).max(400), team: z.string().max(5), priceLakh: z.number().int().positive().max(5000) }),
+  z.object({ type: z.enum(["unsold", "withdrawn", "deferred"]), srNo: z.number().int().min(1).max(400) }),
+])).max(400) });
+router.post("/auction-2027/competition", (req, res) => {
+  const p = scenarioEvents.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: "Invalid scenario" }); return; }
+  try {
+    const snap = competitionAt(p.data.events as AuctionEvent[]);
+    if (!snap) { res.status(503).json({ error: "Competition index has not been built on this server." }); return; }
+    res.json(snap);
+  } catch (e) { if (e instanceof ScenarioError) { res.status(400).json({ error: e.message }); return; } throw e; }
 });
 
 // Franchise Recruitment DNA + Core Protection: connections per player, bidding history and core cover per franchise; static copy at /data/franchise-dna.json.

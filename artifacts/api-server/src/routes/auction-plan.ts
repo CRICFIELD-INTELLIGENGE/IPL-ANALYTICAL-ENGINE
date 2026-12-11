@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import {
-  STRATEGIES, TEAMS, ScenarioError, validation, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
+  STRATEGIES, TEAMS, ScenarioError, scenarioIntel, validation, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
   PLAN_KEYS, type AuctionEvent, type PlanKey, type PolicyChoice, type Strategy, type Team,
 } from "../services/auction-plan/plan";
 import { POLICY_SHARES } from "../services/auction-plan/policy";
@@ -35,8 +35,9 @@ const policyOf = (k: unknown, share: unknown): PolicyChoice => {
 /** ?plan=A|B|C|D ; anything else = none (Plan A ladder with the recommended policy). */
 const planOf = (p: unknown): PlanKey | null => ((PLAN_KEYS as readonly string[]).includes(String(p)) ? (p as PlanKey) : null);
 const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null, planKey: PlanKey | null = null) => {
-  const plan = teamPlan(team, st, strategy, policy, planKey);
-  return { assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
+  const plan = teamPlan(team, st, strategy, policy, planKey), si = scenarioIntel(st);
+  // intel: the versioned scenario result every module read for this state (prices, demand, presentation).
+  return { intel: { version: si.version, scenarioEvents: si.scenarioEvents, iterations: si.iterations, converged: si.converged, ms: si.ms }, assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
 // Same pure input/evaluator powers official results, private scenarios and Arena replays.
@@ -68,6 +69,15 @@ router.get("/auction-plan/state", (_req, res) => {
   res.json({ ...stateSummary(st), insights: insights(st) });
 });
 
+// The same team plan on a private what-if scenario (Strategy, Price Lab and Franchise tabs read this when one is saved).
+router.post("/auction-plan/team/:team", (req, res) => {
+  const team = req.params.team.toUpperCase();
+  if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
+  const p = z.object({ events: z.array(event).max(400), strategy: z.string().optional(), policy: z.string().optional(), plan: z.string().optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid scenario" });
+  try { return res.json(teamBody(team, buildState(p.data.events as AuctionEvent[]), strategyOf(p.data.strategy), policyOf(p.data.policy, undefined), planOf(p.data.plan))); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
 router.get("/auction-plan/team/:team", (req, res) => {
   const team = req.params.team.toUpperCase();
   if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });

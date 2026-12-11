@@ -62,6 +62,8 @@ function showcaseRows() {
   return rows;
 }
 export const showcaseRow = (srNo: number) => showcaseRows().by.get(srNo) ?? null;
+/** The showcase's role ordering score for one view, role and player (null: unassessed). */
+export const showcaseRoleScore = (view: string, role: string, srNo: number) => showcaseRows().roleScore.get(`${view}|${role}|${srNo}`) ?? null;
 export const listParam = (v?: string) => (v ? v.split(",").map((x) => x.trim()).filter(Boolean) : []);
 /** Role and category filter: any chosen role, any chosen category. */
 export function showcaseMatch(srNo: number, roles: string[], cohorts: string[]) {

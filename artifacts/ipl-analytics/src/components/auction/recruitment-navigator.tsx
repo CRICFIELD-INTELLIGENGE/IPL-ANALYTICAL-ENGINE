@@ -8,8 +8,6 @@ import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/d
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { ROLE_EMOJI, fetchNavigator } from "@/lib/franchise-rank";
-import { ROLE_NAV, roleTier, type RoleTier } from "@/lib/showcase";
-import { useShowcase } from "@/lib/showcase-query";
 import { BUY_RANK, ledgerBySr, useTargetLedger, type BuyNow } from "@/lib/target-ledger";
 import { TeamLists } from "./team-lists";
 
@@ -21,12 +19,14 @@ interface Snap {
   setPreferences?: { setNo: number; pos: string; cohort: string; srNos: number[]; note?: string }[];
   rules: Record<string, string>;
   players: Record<string, NavPlayer>;
-  positions: { id: string; label: string; family: string; credible: number; byTier: { capped: number; uncapped: number; emerging: number }; candidates: { listSrNo: number; fit: number; evidence: string; reasons: string[]; rank: number; advice: Advice; why: string; laterComparable: number; radar?: string; pedigree?: string | null }[] }[];
+  positions: { id: string; label: string; family: string; credible: number; byTier: { capped: number; uncapped: number; emerging: number }; unscored?: number; candidates: { listSrNo: number; fit: number | null; status?: RoleStatus; evidence: string; reasons: string[]; rank: number; advice: Advice; why: string; laterComparable: number; radar?: string; pedigree?: string | null }[] }[];
 }
 
 
 const BUY_CLS: Record<BuyNow, string> = { "Must Pursue": "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40", "Priority Buy": "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40", "Buy at Value": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40", "Conditional Buy": "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/30", "Wait for Alternatives": "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/40", "Preserve Purse": "bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/40", Pass: "bg-slate-500/5 text-slate-500 border-slate-500/20" };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+type RoleStatus = "credible" | "depth" | "conditional" | "developmental" | "unassessed";
+const STATUS_LABEL: Record<string, string> = { conditional: "listed role · unscored", developmental: "development", unassessed: "watchlist" };
 const ADVICE_CLS: Record<Advice, string> = { "Buy early": "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40", "Wait for later set": "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/40", "Uncapped alternative": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40", Selective: "bg-slate-500/10 text-slate-500 dark:text-slate-300 border-slate-400/30" };
 const TIER_SHORT: Record<Tier, string> = { "Capped international": "Capped", "Uncapped domestic": "Uncapped", "Emerging prospect": "Prospect" };
 const OUTLOOK_CLS: Record<string, string> = { Scheduled: "text-emerald-600 dark:text-emerald-300", "Likely shortlisted": "text-sky-600 dark:text-sky-300", Possible: "text-amber-600 dark:text-amber-300", Unlikely: "text-rose-600 dark:text-rose-300" };
@@ -68,7 +68,8 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const sets = useMemo(() => [...new Map(Object.values(q.data?.players ?? {}).map((p) => [p.setNo, p.set])).entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c), [q.data]);
   const keep = useMemo(() => (c: Snap["positions"][number]["candidates"][number]) => {
     const p = q.data!.players[c.listSrNo];
-    return (depth || c.fit >= 50) && (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
+    // Unscored players (owner showcase roles) always show; form and advice filters then work on what they have.
+    return (c.fit == null || depth || c.fit >= 50) && (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
   }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, depth, teamOrder]);
   // Franchise mode: the team's own list order for this position (Plan A, B, C, then the rest of its ladder), then everyone else in
@@ -87,28 +88,10 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id && (!team || r.team === team)) : undefined;
   const bestBySr = useMemo(() => {
     const m = new Map<number, Snap["positions"][number]["candidates"][number]>();
-    for (const x of q.data?.positions ?? []) for (const c of x.candidates) if ((m.get(c.listSrNo)?.fit ?? -1) < c.fit) m.set(c.listSrNo, c);
+    for (const x of q.data?.positions ?? []) for (const c of x.candidates) if ((m.get(c.listSrNo)?.fit ?? -1) < (c.fit ?? -1)) m.set(c.listSrNo, c);
     return m;
   }, [q.data]);
   // Count per position inside the current filters, so the side list matches what the table will show.
-  // Players Navigator has not rated (thin or no evidence), placed by the owner's role showcase and in its role order;
-  // unassessed ones follow in official order as a watchlist. Display order only, never price.
-  const showQ = useShowcase();
-  const unrated = useMemo(() => {
-    const by = new Map<string, { srNo: number; name: string; set: string; p50: number; score: number | null; tier: RoleTier }[]>();
-    if (!q.data || !showQ.data || !ledgerQ.data) return by;
-    const lps = new Map(ledgerQ.data.players.map((lp) => [lp.srNo, lp]));
-    for (const r of showQ.data.rankings) {
-      const id = ROLE_NAV[r.role], lp = lps.get(r.sr);
-      if (r.view !== "balanced" || !id || !lp || q.data.players[r.sr]) continue;
-      if ((team && !lp.teams.some((e) => e.team === team)) || (nat && (nat === "OS") !== lp.overseas) || (maxPrice && lp.p50 > Number(maxPrice)) || (set && lp.set !== set)) continue;
-      by.set(id, [...(by.get(id) ?? []), { srNo: r.sr, name: lp.name, set: lp.set, p50: lp.p50, score: r.score, tier: roleTier(r.status) }]);
-    }
-    for (const list of by.values()) list.sort((a, b) => (a.score == null ? 1 : 0) - (b.score == null ? 1 : 0) || (b.score ?? 0) - (a.score ?? 0) || a.srNo - b.srNo);
-    return by;
-  }, [q.data, showQ.data, ledgerQ.data, team, nat, maxPrice, set]);
-  // Filters Navigator rates on (experience, form, advice, depth) say nothing about unrated players, so they hide them.
-  const showUnrated = !tier && !minForm && !advice;
   const counts = useMemo(() => new Map((q.data?.positions ?? []).map((p) => [p.id, p.candidates.filter(keep).length])), [q.data, keep]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
@@ -124,7 +107,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
             <button key={p.id} onClick={() => { setPos(p.id); setExpanded(null); }} aria-pressed={pos === p.id}
               className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${pos === p.id ? "border-amber-400 bg-amber-400/10 font-bold text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/50"}`}>
               <span><span aria-hidden="true" className="mr-1.5">{ROLE_EMOJI[p.id] ?? "•"}</span>{p.label}</span>
-              <span className="text-[10px] tabular-nums text-slate-500" title={`${counts.get(p.id) ?? 0} rated + ${showUnrated ? unrated.get(p.id)?.length ?? 0 : 0} not yet rated match the current filters`}>{(counts.get(p.id) ?? 0) + (showUnrated ? unrated.get(p.id)?.length ?? 0 : 0)}</span>
+              <span className="text-[10px] tabular-nums text-slate-500" title={`${counts.get(p.id) ?? 0} players match the current filters (scored and unscored)`}>{counts.get(p.id) ?? 0}</span>
             </button>
           ))}
         </nav>}
@@ -148,7 +131,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
             <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} /> Include depth (fit 45–49)</label>
             {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s list for this role</label>}
-            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} rated players{showUnrated && unrated.get(pos)?.length ? ` + ${unrated.get(pos)!.length} not yet rated` : ""}{team && onlyTeam ? ` · ${team}'s list, in its plan order` : ""}</span>
+            <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} players{position?.unscored ? ` (${position.unscored} unscored, from the owner's showcase, listed after the scored ones)` : ""}{team && onlyTeam ? ` · ${team}'s list, in its plan order` : ""}</span>
           </div>
           <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">
@@ -189,7 +172,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                         </td>
                         <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p.set}<div className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? ""}`}>{p.outlook}{lsr.get(c.listSrNo)?.presentation ? <span title={`Simulated, not calibrated: presented ${pct(lsr.get(c.listSrNo)!.presentation!.presented)} · sold if presented ${lsr.get(c.listSrNo)!.presentation!.soldIfPresented == null ? "—" : pct(lsr.get(c.listSrNo)!.presentation!.soldIfPresented!)} · not presented ${pct(lsr.get(c.listSrNo)!.presentation!.notPresented)}`}> · called {pct(lsr.get(c.listSrNo)!.presentation!.presented)}</span> : null}</div></td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{TIER_SHORT[p.tier]}</td>
-                        <td className="px-2 py-1.5 font-bold">{c.radar && <span title="Recruitment Radar for this role: S marquee, A+ first choice, A premium alternative, B+ value, B depth, T development" className="mr-1 rounded border border-amber-500/40 px-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">{c.radar}</span>}{c.fit}{c.evidence !== "record" && <span className="font-normal text-[10px] text-slate-500"> {c.evidence === "owner" ? "owner evidence" : "profile"}</span>}</td>
+                        <td className="px-2 py-1.5 font-bold">{c.radar && <span title="Recruitment Radar for this role: S marquee, A+ first choice, A premium alternative, B+ value, B depth, T development" className="mr-1 rounded border border-amber-500/40 px-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">{c.radar}</span>}{c.fit ?? <span title={c.why} className="font-normal text-[10px] text-violet-600 dark:text-violet-300">{STATUS_LABEL[c.status ?? ""] ?? "unscored"}</span>}{c.fit != null && c.evidence !== "record" && <span className="font-normal text-[10px] text-slate-500"> {c.evidence === "owner" ? "owner evidence" : "profile"}</span>}</td>
                         <td className="px-2 py-1.5">{p.ability ?? "—"}</td>
                         <td className="px-2 py-1.5">{p.form ?? "—"}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></td>
@@ -213,21 +196,6 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
               </tbody>
             </table>
           </div>
-          {!focusRole && showUnrated && (unrated.get(pos)?.length ?? 0) > 0 && (
-            <div className="mt-3 rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-3">
-              <p className="text-xs"><b className="text-slate-900 dark:text-white">Also in this role, not yet rated ({unrated.get(pos)!.length})</b> <span className="text-slate-500">· too little match data for a Navigator fit; placed and ordered by the owner's role showcase (discovery order, not fit or price), unassessed last</span></p>
-              <ol className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
-                {unrated.get(pos)!.map((u) => (
-                  <li key={u.srNo}>
-                    <button type="button" onClick={() => open(u.srNo)} className="flex w-full items-baseline gap-1.5 text-left hover:text-amber-500">
-                      <b className="text-slate-900 dark:text-white">{u.name}</b>
-                      <span className="truncate text-[10px] text-slate-500">{u.set} · {cr(u.p50)} · {u.score != null ? `showcase ${u.score.toFixed(1)}` : "unassessed · watchlist"}{u.tier === "primary" ? "" : ` · ${u.tier} role`}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
           <details className="mt-3 text-[11px] text-slate-600 dark:text-slate-300">
             <summary className="cursor-pointer font-semibold">How the navigator decides</summary>
             <dl className="mt-2 grid gap-1">{Object.entries(d.rules).map(([k, v]) => <div key={k}><dt className="inline font-semibold">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>

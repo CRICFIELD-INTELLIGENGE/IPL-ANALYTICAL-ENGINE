@@ -9,6 +9,17 @@ import { valuationFor } from "./valuation";
 import { competitionSnapshot } from "./competition-index";
 import { buildState } from "../auction-plan/plan";
 import { outlookOf, RELIABLE, FORMAT } from "../auction-plan/timing";
+import { isProjected, showcaseRow, showcaseRoleScore } from "./showcase";
+
+/** Showcase role -> Navigator position (same mapping as the site's lib/showcase.ts). */
+export const SHOWCASE_POS: Record<string, string> = {
+  "Opener": "opener", "No. 3 / top order": "top", "Middle order (4–5)": "middle", "Finisher (6–7)": "finisher", "Wicketkeeper-batter": "keeper",
+  "Pace · powerplay": "pace-pp", "Pace · middle overs": "pace-mid", "Pace · death": "pace-death", "Left-arm pace": "left-pace",
+  "Leg-spin / wrist spin": "wrist", "Off-spin": "off", "Left-arm spin": "left-spin", "Pace all-rounder": "pace-ar", "Spin all-rounder": "spin-ar",
+};
+/** A player's standing in one position. Scored: credible (fit 50+) or depth (45-49). Unscored, from the owner's showcase:
+ *  conditional (a listed role, no scored fit), developmental (projected role only), unassessed (on the scouting watchlist). */
+export type RoleStatus = "credible" | "depth" | "conditional" | "developmental" | "unassessed";
 
 type Base = Omit<Requirement, "mandateId" | "team" | "priority" | "role" | "deployment" | "gapType" | "overseas" | "young" | "startingXi">;
 const none = { bowl: null, spin: null, leftArm: false, phase: null, phaseFlexible: false, bat: null, wkCapable: false } as const;
@@ -58,9 +69,11 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
     if (s && s.score >= LISTED) (fits.get(p.listSrNo) ?? fits.set(p.listSrNo, []).get(p.listSrNo)!).push({ pos: pos.id, score: Math.round(s.score), bench: s.bench ?? 0, evidence: s.evidence, reasons: s.reasons.slice(0, 2) });
   }
   const famOf = new Map(POSITIONS.map((x) => [x.id, x.family]));
-  const info = new Map(players.filter((p) => fits.has(p.listSrNo)).map((p) => {
+  // Every official player has an identity record, scored or not: inclusion never depends on a fit threshold.
+  const info = new Map(players.map((p) => {
     const v = valuationFor(p), m = marketFor(p), c = compBy.get(p.listSrNo);
-    const fams = new Set(fits.get(p.listSrNo)!.filter((f) => f.score >= CREDIBLE).map((f) => famOf.get(f.pos)));
+    const fams = new Set((fits.get(p.listSrNo) ?? []).filter((f) => f.score >= CREDIBLE).map((f) => famOf.get(f.pos)));
+    const sc = showcaseRow(p.listSrNo);
     return [p.listSrNo, {
       listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, capped: p.cappedStatus,
       tier: tierOf(p, v.profile), profile: v.profile, multiRole: fams.size >= 2 || fams.has("ar"),
@@ -68,6 +81,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       reserveLakh: p.reservePriceLakh, price: { p10: m.p10, p50: m.p50, p90: m.p90, basis: m.basis }, sold: m.sold,
       outlook: outlookOf(st, p.listSrNo).outlook,
       chasing: (c?.byTeam ?? []).filter((x) => x.level === "primary" || x.level === "secondary").map((x) => x.team),
+      scored: fits.has(p.listSrNo), unassessed: sc?.unassessed ?? true,
     }];
   }));
 
@@ -91,10 +105,24 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       else if (laterCheaper.length >= 2) { advice = "Wait for later set"; why = `${laterCheaper.length} comparable, cheaper options come later: ${names(laterCheaper)}.`; }
       else if (rank < 3 && (later.length < 2 || me.chasing.length >= 3)) { advice = "Buy early"; why = later.length < 2 ? `Top-3 fit with ${later.length ? "only one" : "no"} comparable option after his set.` : `Top-3 fit and ${me.chasing.length} franchises target him.`; }
       else { advice = "Selective"; why = later.length ? `${later.length} comparable option${later.length > 1 ? "s" : ""} later (${names(later)}); bid within value.` : "No comparable option later, but he is not a top-3 fit; bid within value."; }
-      return { listSrNo: r.sr, fit: r.score, evidence: r.evidence, reasons: r.reasons, rank: rank + 1, advice, why, laterComparable: later.length, radar: radarTier(r.score, r.bench, r.evidence, youngTalent(r.sr)), pedigree: pedigreeText(r.sr) };
+      return { listSrNo: r.sr, fit: r.score as number | null, status: (r.score >= CREDIBLE ? "credible" : "depth") as RoleStatus, evidence: r.evidence, reasons: r.reasons, rank: rank + 1, advice, why, laterComparable: later.length, radar: radarTier(r.score, r.bench, r.evidence, youngTalent(r.sr)), pedigree: pedigreeText(r.sr) };
     });
+    const scoredHere = new Set(rows.map((r) => r.sr));
+    const extra = players.flatMap((p) => {
+      if (scoredHere.has(p.listSrNo)) return [];
+      const sc = showcaseRow(p.listSrNo);
+      const mine = (sc?.roles ?? []).filter((r) => SHOWCASE_POS[r.role] === pos.id);
+      if (!mine.length) return [];
+      const projected = mine.every((r) => isProjected(r.status));
+      const status: RoleStatus = sc!.unassessed ? "unassessed" : projected ? "developmental" : "conditional";
+      const score = Math.max(...mine.map((r) => showcaseRoleScore("balanced", r.role, p.listSrNo) ?? -Infinity));
+      return [{ sr: p.listSrNo, status, score: Number.isFinite(score) ? score : null, label: mine.map((r) => r.status).join("; ") }];
+    }).sort((a, b) => ["conditional", "developmental", "unassessed"].indexOf(a.status) - ["conditional", "developmental", "unassessed"].indexOf(b.status) || (b.score ?? -1) - (a.score ?? -1) || a.sr - b.sr);
+    const unscored = extra.map((x, i) => ({ listSrNo: x.sr, fit: null, status: x.status, evidence: "showcase", reasons: [`Owner showcase: ${x.label}`], rank: candidates.length + i + 1,
+      advice: "Selective" as Advice, why: x.status === "unassessed" ? "On the scouting watchlist: no scored fit and no showcase assessment yet." : x.status === "developmental" ? "Projected role in the owner's showcase: a development option, not a demonstrated one." : "Listed for this role in the owner's showcase, but our records give no scored fit: judge on scouting.",
+      laterComparable: 0, radar: null, pedigree: pedigreeText(x.sr), showcaseScore: x.score }));
     const count = (t: Tier) => credible.filter((r) => info.get(r.sr)!.tier === t).length;
-    return { id: pos.id, label: pos.label, family: pos.family, credible: credible.length, byTier: { capped: count("Capped international"), uncapped: count("Uncapped domestic"), emerging: count("Emerging prospect") }, candidates };
+    return { id: pos.id, label: pos.label, family: pos.family, credible: credible.length, byTier: { capped: count("Capped international"), uncapped: count("Uncapped domestic"), emerging: count("Emerging prospect") }, unscored: unscored.length, candidates: [...candidates, ...unscored] };
   });
 
   return {
@@ -110,6 +138,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       uncapped: `Capped, expected price ₹2 Cr+, and an uncapped player within ${UNCAPPED_MARGIN} fit points costs a third or less.`,
       timing: `Wait and buy-early advice count only later players who are Scheduled (regular rounds) or Likely shortlisted (2+ franchises with a genuine open need). ${FORMAT.note}`,
       caveat: "Expected prices and 'franchises targeting him' come from the auction plan and Nexus simulation; sale chances are not validated.",
+      unscored: "After the scored players: players our records cannot score for this position, placed from the owner's role showcase. Conditional = a listed role; developmental = projected only; unassessed = scouting watchlist. No fit number is given to them.",
     },
     players: Object.fromEntries([...info.entries()]),
     positions,

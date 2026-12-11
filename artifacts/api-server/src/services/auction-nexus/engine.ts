@@ -61,7 +61,7 @@ export function settle(reserve: number, values: number[]): { winner: number; pri
 }
 
 export interface Sale { id: number; team: TeamCode | null; price: number | null; bidders: number; position: number; posInSet: number; setSize: number; round: "main" | "accelerated" | "observed" | "unpresented"; /** The buyer's Squad HQ priority this purchase filled. */ mandate?: string }
-export interface RunResult { sales: Sale[]; teams: Record<TeamCode, { purse: number; squad: number; overseas: number; bought: number[] }>; violations: string[] }
+export interface RunResult { /** Presentation mode: who each franchise nominated. */ nominated?: Partial<Record<TeamCode, number[]>>; sales: Sale[]; teams: Record<TeamCode, { purse: number; squad: number; overseas: number; bought: number[] }>; violations: string[] }
 
 /** One complete auction. Agents see only the current state: no future draws, no rival values. */
 export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => number, observed: Observed[] = []): RunResult {
@@ -170,12 +170,13 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
   }
   if (cfg.regularThrough != null) {
     // Nominations: each franchise lists the players it values most right now (it has to want to bid on them).
-    const pool = lots.filter((l) => remaining.has(l.id) || sales.some((s) => s.id === l.id && s.round === "main" && s.team === null));
+    // Pool: never called, plus unsold in the regular rounds or in the results already recorded (recalls).
+    const pool = lots.filter((l) => remaining.has(l.id) || sales.some((s) => s.id === l.id && (s.round === "main" || s.round === "observed") && s.team === null));
     const vals = pool.map((l) => values(l, true));
-    const nominated = new Set<number>();
+    const nominated = new Set<number>(), byTeam: Partial<Record<TeamCode, number[]>> = {};
     TEAMS.forEach((t, ti) => {
       const k = Math.min(cfg.nominationsPerTeam ?? Infinity, 2 * Math.max(0, cfg.maxSquad - st[t].squad));
-      pool.map((l, i) => ({ id: l.id, v: vals[i][ti] })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, k).forEach((x) => nominated.add(x.id));
+      pool.map((l, i) => ({ id: l.id, v: vals[i][ti] })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, k).forEach((x) => { nominated.add(x.id); (byTeam[t] ??= []).push(x.id); });
     });
     for (const l of pool) {
       const prior = sales.findIndex((s) => s.id === l.id);
@@ -184,7 +185,7 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (prior >= 0) sales.splice(prior, 1); // one row per player: the accelerated result replaces the main-round unsold
       auctionLot(l, pos++, 0, 1, "accelerated");
     }
-    return { sales, teams: Object.fromEntries(TEAMS.map((t) => [t, { purse: st[t].purse, squad: st[t].squad, overseas: st[t].overseas, bought: st[t].bought }])) as RunResult["teams"], violations: validate(lots, start, cfg, sales, st) };
+    return { nominated: byTeam, sales, teams: Object.fromEntries(TEAMS.map((t) => [t, { purse: st[t].purse, squad: st[t].squad, overseas: st[t].overseas, bought: st[t].bought }])) as RunResult["teams"], violations: validate(lots, start, cfg, sales, st) };
   }
   // shortcut: one accelerated pass over unsold players in list order; the real list is picked by franchises.
   if (cfg.accelerated) {
@@ -248,4 +249,35 @@ export function validate(lots: Lot[], start: TeamStart[], cfg: Config, sales: Sa
     if (e.overseas > cfg.maxOverseas) out.push(`${t.team} overseas over ${cfg.maxOverseas}`);
   }
   return out;
+}
+
+/** Presentation odds per player from presentation-mode runs. The three outcomes (sold, presented unsold, not presented)
+ *  add to 1; recalled = presented in the nomination rounds; nominationIntent = share of runs each franchise nominated him.
+ *  Model frequencies from simulated events, not calibrated probabilities. */
+export interface PresentationOdds { srNo: number; accelerated: boolean; presented: number; notPresented: number; sold: number; presentedUnsold: number; soldIfPresented: number | null; recalled: number; nominationIntent: Partial<Record<TeamCode, number>> }
+export function presentationOdds(lots: Lot[], start: TeamStart[], cfg: Config, observed: Observed[] = []): { valid: number; players: PresentationOdds[] } {
+  if (cfg.regularThrough == null) throw new Error("presentationOdds needs presentation mode (regularThrough)");
+  const r = rng(cfg.seed);
+  const acc = new Map(lots.map((l) => [l.id, { sold: 0, unsold: 0, unpresented: 0, recalled: 0, intent: {} as Partial<Record<TeamCode, number>> }]));
+  let valid = 0;
+  for (let i = 0; i < cfg.runs; i++) {
+    const res = runOnce(lots, start, cfg, r, observed);
+    if (res.violations.length) continue;
+    valid++;
+    for (const x of res.sales) {
+      const a = acc.get(x.id); if (!a) continue;
+      if (x.round === "unpresented") a.unpresented++; else if (x.team) a.sold++; else a.unsold++;
+      if (x.round === "accelerated") a.recalled++;
+    }
+    for (const [t, ids] of Object.entries(res.nominated ?? {})) for (const id of ids ?? []) { const a = acc.get(id); if (a) a.intent[t as TeamCode] = (a.intent[t as TeamCode] ?? 0) + 1; }
+  }
+  const q = (n: number) => Math.round((n / Math.max(1, valid)) * 1000) / 1000;
+  const players = lots.map((l) => {
+    const a = acc.get(l.id)!, presented = valid - a.unpresented;
+    return { srNo: l.id, accelerated: l.id > cfg.regularThrough!, presented: q(presented), notPresented: q(a.unpresented), sold: q(a.sold), presentedUnsold: q(a.unsold),
+      soldIfPresented: presented ? Math.round((a.sold / presented) * 1000) / 1000 : null, recalled: q(a.recalled),
+      nominationIntent: Object.fromEntries(Object.entries(a.intent).map(([t, n]) => [t, q(n ?? 0)])) as Partial<Record<TeamCode, number>> };
+  });
+  for (const p of players) if (valid && Math.abs(p.sold + p.presentedUnsold + p.notPresented - 1) > 0.002) throw new Error(`presentation outcomes do not add up for #${p.srNo}`);
+  return { valid, players };
 }
