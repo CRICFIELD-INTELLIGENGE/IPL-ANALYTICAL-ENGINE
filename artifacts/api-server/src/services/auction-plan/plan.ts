@@ -657,7 +657,7 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
     const toCandidate = ([sr, s]: [number, Suitability]): Candidate => {
       const p = c.bySr.get(sr)!, m = marketAt(st, p), g = groupOf(sr, q, s);
-      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null,
+      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: m.handoff?.reasoning ? [...s.reasons, `Handoff ${m.handoff.checkpoint}: ${m.handoff.reasoning}`] : s.reasons, market: m, maxBidLakh: null,
         acquisitionValueLakh: Math.round(m.p50 * (1 + MANDATE_PULL * (Math.max(0, s.score) / 100) * PRIO_W[q.priority])), rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     };
     // Plan A after the league-wide clash check; the player it displaced stays on the ladder as Plan B.
