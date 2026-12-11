@@ -247,17 +247,64 @@ export function groupOf(sr: number, q: Requirement, s: Suitability) {
   return g;
 }
 
-export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced", policy: PolicyChoice = null) {
+/**
+ * Plan A–D are parallel recruitment strategies, not a price ladder. A = league clash-resolved first choices.
+ * B = an equally competitive set of different targets (none of this team's Plan A players). C = adaptive: assumes every
+ * league Plan A target is gone. D = contingency: skips every league Plan A and B target and takes the cheapest viable fit.
+ * All four come from the auction State, so each purchase, price or missed target re-plans them.
+ */
+export type PlanKey = "A" | "B" | "C" | "D";
+export const PLAN_KEYS: readonly PlanKey[] = ["A", "B", "C", "D"];
+/** Each plan's default budget split (priority share of the spendable purse). */
+export const PLAN_POLICY: Record<PlanKey, { key: PolicyKey; share?: number }> = { A: { key: "90:10" }, B: { key: "80:20" }, C: { key: "70:30" }, D: { key: "custom", share: 0.6 } };
+
+/** Credible options for an open mandate, its league clash-resolved Plan A first. */
+function aFirstLadder(st: State, q: Requirement): [number, Suitability][] {
+  const raw = rankedFor(st, q).filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
+  const a = resolvedPlanA(st).get(q.mandateId);
+  const ai = a == null ? -1 : raw.findIndex(([sr]) => sr === a);
+  return ai > 0 ? [raw[ai], ...raw.slice(0, ai), ...raw.slice(ai + 1)] : raw;
+}
+const leagueBMemo = new WeakMap<State, Set<number>>();
+/** Every open mandate's second option across the league (its Plan B player). */
+function leagueB(st: State): Set<number> {
+  let s = leagueBMemo.get(st);
+  if (!s) {
+    s = new Set();
+    for (const t of TEAMS) for (const q of ctx().reqs.get(t) ?? []) if (st.teams[t].filled[q.mandateId] == null) { const l = aFirstLadder(st, q); if (l[1]) s.add(l[1][0]); }
+    leagueBMemo.set(st, s);
+  }
+  return s;
+}
+/** Index in an A-first ladder of the player this plan targets. */
+export function planPick(plan: PlanKey, ladder: [number, Suitability][], teamA: Set<number>, leagueA: Set<number>, leagueBSet: Set<number>, priceOf: (sr: number) => number): number {
+  if (!ladder.length || plan === "A") return 0;
+  const top = ladder[0][1].score;
+  const first = (...tests: ((sr: number, score: number) => boolean)[]) => { for (const f of tests) { const i = ladder.findIndex(([sr, s]) => f(sr, s.score)); if (i >= 0) return i; } return -1; };
+  if (plan === "B") return Math.max(0, first((sr, f) => !teamA.has(sr) && f >= 50 && f >= top - PLAN_A_MARGIN, (sr) => !teamA.has(sr)));
+  if (plan === "C") return Math.max(0, first((sr, f) => !leagueA.has(sr) && f >= 50, (sr) => !leagueA.has(sr)));
+  const out = (sr: number) => !leagueA.has(sr) && !leagueBSet.has(sr);
+  let cheap = -1;
+  ladder.forEach(([sr, s], i) => { if (out(sr) && s.score >= 50 && (cheap < 0 || priceOf(sr) < priceOf(ladder[cheap][0]))) cheap = i; });
+  if (cheap >= 0) return cheap;
+  const i = first((sr) => out(sr));
+  return i >= 0 ? i : ladder.length - 1;
+}
+
+export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced", policy: PolicyChoice = null, plan: PlanKey | null = null) {
   let m = planMemo.get(st); if (!m) { m = new Map(); planMemo.set(st, m); }
-  const k = `${team}|${strategy}|${policy?.key ?? "rec"}|${policy?.share ?? ""}`;
+  policy = policy ?? (plan ? PLAN_POLICY[plan] : null);
+  const k = `${team}|${strategy}|${policy?.key ?? "rec"}|${policy?.share ?? ""}|${plan ?? ""}`;
   let r = m.get(k);
-  if (!r) { r = computePlan(team, st, strategy, policy); m.set(k, r); }
+  if (!r) { r = computePlan(team, st, strategy, policy, plan); m.set(k, r); }
   return r;
 }
-function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyChoice) {
+function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyChoice, planKey: PlanKey | null) {
   const c = ctx(), ts = st.teams[team];
   const reqs = c.reqs.get(team) ?? [];
   const open = reqs.filter((q) => ts.filled[q.mandateId] == null);
+  const leagueA = new Set(resolvedPlanA(st).values());
+  const teamA = new Set(open.map((q) => resolvedPlanA(st).get(q.mandateId)).filter((x): x is number => x != null));
   // Fallback demand: how many open mandates across the league list each player as Plan B or C.
   const fallback = new Map<number, number>();
   for (const t of TEAMS) for (const q of c.reqs.get(t) ?? []) if (st.teams[t].filled[q.mandateId] == null) for (const [sr] of rankedFor(st, q).slice(1, 3)) fallback.set(sr, (fallback.get(sr) ?? 0) + 1);
@@ -269,11 +316,11 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
       return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null,
         acquisitionValueLakh: Math.round(m.p50 * (1 + MANDATE_PULL * (Math.max(0, s.score) / 100) * PRIO_W[q.priority])), rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     };
-    const raw = ranked.filter(([sr, s]) => { const g = groupOf(sr, q, s).group; return g === "direct" || g === "conditional"; });
     // Plan A after the league-wide clash check; the player it displaced stays on the ladder as Plan B.
-    const a = ts.filled[q.mandateId] == null ? resolvedPlanA(st).get(q.mandateId) : undefined;
-    const ai = a == null ? -1 : raw.findIndex(([sr]) => sr === a);
-    const ladder = ai > 0 ? [raw[ai], ...raw.slice(0, ai), ...raw.slice(ai + 1)] : raw;
+    const aLadder = ts.filled[q.mandateId] != null ? [] : aFirstLadder(st, q);
+    // The chosen plan's target leads; the rest keep their order as fallbacks.
+    const pi = planKey ? planPick(planKey, aLadder, teamA, leagueA, leagueB(st), (sr) => marketOf(c.bySr.get(sr)!).p50) : 0;
+    const ladder = pi > 0 ? [aLadder[pi], ...aLadder.slice(0, pi), ...aLadder.slice(pi + 1)] : aLadder;
     const plans = ladder.slice(0, 5).map(toCandidate);
     // Up to three of each other group, so development picks and structural alternatives stay discoverable.
     const others = GROUP_ORDER.filter((g) => g !== "direct" && g !== "conditional").flatMap((g) => ranked.filter(([sr, s]) => groupOf(sr, q, s).group === g).slice(0, 3).map(toCandidate));
@@ -354,7 +401,7 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
   for (const m of mandates) if (m.status === "open") m.why = whyFor(m.plans, ts.purse, minTotal - (m.budget?.minimum ?? 0), mandates.filter((x) => x !== m && x.status === "open").length);
   const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);
   return {
-    team, strategy, phase: st.phase,
+    team, strategy, plan: planKey ?? "A", phase: st.phase,
     budgetPolicy: { ...policies, selected: chosen },
     setBudgets: setBudgets(mandates, c.sets, primaryCap),
     purse: {
