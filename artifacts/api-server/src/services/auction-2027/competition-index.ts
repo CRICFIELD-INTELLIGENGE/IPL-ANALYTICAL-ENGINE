@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getRegistry, registryPath } from "./registry";
 import { classificationState } from "./classification";
-import { bidderAt, buildState, ctx as planCtx, marketAt, originalPlanA, scenarioIntel, teamPlans, type AuctionEvent, type State } from "../auction-plan/plan";
+import { bidderAt, buildState, ctx as planCtx, marketAt, researchedBid, originalPlanA, scenarioIntel, teamPlans, type AuctionEvent, type State } from "../auction-plan/plan";
 import type { Requirement } from "../auction-plan/requirement";
 import { marketFor } from "../auction-nexus/market";
 
@@ -98,12 +98,15 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
       else if (groups.length && groups.every((g) => !(t.need[g] > 0))) level = "covered";
       // Sourced (non-Cricsheet) evidence is display-only and cannot produce a fit, so interest stays unknown.
       else level = ev === "profile" || p.sourced ? "unknown" : "none";
-      const reason = DEFINITIONS[level] + (c?.mandateId ? ` (${c.priority} ${c.mandateId}${c.plan ? `, Plan ${c.plan}` : ""}${c.score != null ? `, fit ${c.score}` : ""})` : "") + (b.afford && b.afford !== "blocked" ? ` Affordability: ${b.afford}${b.ceilingLakh != null ? ` (ceiling ₹${b.ceilingLakh} L)` : ""}.` : "");
-      return { team, level, reason, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo), ceilingLakh: b.ceilingLakh, afford: b.afford };
+      const research = researchedBid(st, team as Parameters<typeof bidderAt>[1], p.listSrNo);
+      const researchedReason = research.bidPct != null && b.afford !== "blocked"
+        ? `Handoff forecast: ${research.bidPct}% bid chance${research.scenarioPct != null ? " in this branch" : ""}. ` : "";
+      const reason = researchedReason + DEFINITIONS[level] + (c?.mandateId ? ` (${c.priority} ${c.mandateId}${c.plan ? `, Plan ${c.plan}` : ""}${c.score != null ? `, fit ${c.score}` : ""})` : "") + (b.afford && b.afford !== "blocked" ? ` Affordability: ${b.afford}${b.ceilingLakh != null ? ` (ceiling ₹${b.ceilingLakh} L)` : ""}.` : "");
+      return { team, level, reason, research, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo), ceilingLakh: b.ceilingLakh, afford: b.afford };
     });
     const live = byTeam.filter((x) => WEIGHT[x.level] > 0);
     return { listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserveLakh: p.reservePriceLakh,
-      p50: price.p50, price: { p10: price.p10, p50: price.p50, p90: price.p90, scenario: price.scenario ?? null }, sold: m.sold, status: st.status.get(p.listSrNo) ?? "not_presented",
+      p50: price.p50, price: { p10: price.p10, p50: price.p50, p90: price.p90, scenario: price.scenario ?? null }, handoff: price.handoff ?? null, sold: m.sold, status: st.status.get(p.listSrNo) ?? "not_presented",
       pressure: live.reduce((s, x) => s + WEIGHT[x.level], 0), rivals: live.filter((x) => WEIGHT[x.level] >= 2).length,
       // Bidders who want him AND can reach at least his low-end price in this state.
       credible: live.filter((x) => x.afford === "comfortable" || x.afford === "feasible" || x.afford === "stretch").length, byTeam };

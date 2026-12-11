@@ -40,6 +40,12 @@ export interface Config {
 }
 /** Stated assumption: a full-weight mandate fit raises a team's valuation by half. */
 export const MANDATE_PULL = 0.5;
+/** Handoff stress-test settings, not a confirmed IPL format. */
+export const HANDOFF_NOMINATION_ROUNDS = [
+  { pool: "fresh", maxRequestsPerTeam: 6 },
+  { pool: "mixed", maxRequestsPerTeam: 6 },
+  { pool: "mixed", maxRequestsPerTeam: 6 },
+] as const;
 export const DEFAULT_CONFIG: Config = { runs: 1000, seed: 2027, minSquad: 18, maxSquad: 25, maxOverseas: 8, minBid: 30, valueScale: 1, teamSigma: 0.25, accelerated: true, shuffleWithinSet: true };
 
 /** Bid ladder (lakh). shortcut: commonly reported IPL increments, unverified for 2027; update if the auction rules say otherwise. */
@@ -87,7 +93,8 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
     if (m) s.open.delete(m.id); // and fills at most one mandate
   };
   // Verified results first: the live auction prefix is fixed, the rest is simulated.
-  for (const o of observed) {
+  // Use the latest observed row for a lot that was unsold and later acquired.
+  for (const o of new Map(observed.map(row => [row.id, row])).values()) {
     const l = byId.get(o.id); if (!l) continue; done.add(o.id);
     if (o.team && o.price != null) buy(o.team, l, o.price);
     sales.push({ id: o.id, team: o.team, price: o.price, bidders: 0, position: sales.length, posInSet: 0, setSize: 0, round: "observed" });
@@ -184,8 +191,9 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (!Number.isInteger(round.maxRequestsPerTeam) || round.maxRequestsPerTeam < 0) {
         throw new Error("The round request limit must be a nonnegative integer");
       }
+      const outcomes = new Map(sales.map(sale => [sale.id, sale]));
       const pool = lots.filter((lot) => {
-        const result = sales.find((sale) => sale.id === lot.id);
+        const result = outcomes.get(lot.id);
         if (round.pool === "fresh") return lot.id > cfg.regularThrough! && remaining.has(lot.id);
         return remaining.has(lot.id) || result?.team === null;
       });

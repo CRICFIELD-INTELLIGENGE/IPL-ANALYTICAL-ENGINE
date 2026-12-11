@@ -1,3 +1,6 @@
+import { bestSide } from "../intelligence/squad-optimizer";
+import { handoffBid, handoffRoute } from "../auction-nexus/handoff";
+import { HANDOFF_NOMINATION_ROUNDS } from "../auction-nexus/engine";
 import { HANDBOOKS, HANDBOOK_VERSION, recruitmentCap, setReason, paceCombinations, recallProximity } from "./handbook";
 // Dynamic Auction Planning — the one shared auction-intelligence service (Squad HQ, Scout Lab, War Room, Squad Builder).
 // Builds on: the official registry (players, sets, reserves, cricket evidence), the Auction Nexus Monte Carlo
@@ -102,10 +105,21 @@ function mandateFloor(q: Requirement): number {
  * rule stops it: no squad or overseas slot, he is gone, or he fits none of its open roles at 50+.
  */
 const teamOpenMemo = new WeakMap<State, Map<Team, { open: Requirement[]; floor: Map<string, number> }>>();
+export function routeRequirements(st: State, team: Team, c: Ctx): Requirement[] {
+  const route = handoffRoute(team, st.teams[team].bought);
+  return (c.reqs.get(team) ?? []).filter(q => !route?.retiredMandates.includes(q.mandateId))
+    .map(q => route?.priorityMandate === q.mandateId ? { ...q, priority: "P0" } : q);
+}
+export function researchedBid(st: State, team: Team, sr: number) {
+  const p = ctx().bySr.get(sr)!;
+  const ts = st.teams[team];
+  const feasible = ts.slots > 0 && (!p.overseas || ts.overseasSlots > 0) && ts.purse >= p.reservePriceLakh;
+  return handoffBid(team, sr, ts.bought, feasible, st.status.get(sr));
+}
 function teamOpen(st: State, t: Team, c: Ctx) {
   let m = teamOpenMemo.get(st); if (!m) { m = new Map(); teamOpenMemo.set(st, m); }
   let x = m.get(t);
-  if (!x) { const open = (c.reqs.get(t) ?? []).filter((q) => st.teams[t].filled[q.mandateId] == null); x = { open, floor: new Map(open.map((q) => [q.mandateId, mandateFloor(q)])) }; m.set(t, x); }
+  if (!x) { const open = routeRequirements(st, t, c).filter(q => st.teams[t].filled[q.mandateId] == null); x = { open, floor: new Map(open.map((q) => [q.mandateId, mandateFloor(q)])) }; m.set(t, x); }
   return x;
 }
 export function bidCeiling(st: State, t: Team, sr: number, c: Ctx = ctx()): number | null {
@@ -214,7 +228,7 @@ export function presentationAt(st: State): { scenario: boolean; ms: number; vali
     const observed: Observed[] = [...readObserved(), ...scenarioOnly(st).flatMap((e): Observed[] =>
       e.type === "sold" ? [{ id: e.srNo, team: e.team as Observed["team"], price: e.priceLakh }] : e.type === "unsold" ? [{ id: e.srNo, team: null, price: null }] : [])];
     const { lots, teams } = inputsMemo.inputs;
-    const r = presentationOdds(lots.filter((l) => !gone.has(l.id)), teams, { ...DEFAULT_CONFIG, runs: SCENARIO_SIM.runs, seed: SCENARIO_SIM.seed, regularThrough: SCENARIO_SIM.regularThrough }, observed);
+    const r = presentationOdds(lots.filter((l) => !gone.has(l.id)), teams, { ...DEFAULT_CONFIG, runs: SCENARIO_SIM.runs, seed: SCENARIO_SIM.seed, regularThrough: SCENARIO_SIM.regularThrough, nominationRounds: HANDOFF_NOMINATION_ROUNDS }, observed);
     hit = { ms: Date.now() - t0, valid: r.valid, odds: new Map(r.players.map((x) => [x.srNo, x])) };
     if (presCache.size > 20) presCache.clear();
     presCache.set(key, hit);
@@ -288,7 +302,7 @@ export function buildState(scenario: AuctionEvent[] = []): State {
       if (p.overseas && t.overseasSlots < 1) throw new ScenarioError(`${at}: ${e.team} has no overseas slot left`);
       t.purse -= e.priceLakh; t.slots -= 1; if (p.overseas) t.overseasSlots -= 1;
       // The purchase fills the open mandate he suits best (one player, one requirement).
-      const open = (c.reqs.get(e.team) ?? []).filter((q) => t.filled[q.mandateId] == null);
+      const open = routeRequirements(st, e.team, c).filter(q => t.filled[q.mandateId] == null);
       let best: { id: string; score: number } | null = null;
       for (const q of open) { const s2 = c.suit.get(q.mandateId)!.get(e.srNo); if (s2 && s2.score >= 35 && (!best || s2.score * PRIO_W[q.priority] > best.score)) best = { id: q.mandateId, score: s2.score * PRIO_W[q.priority] }; }
       if (best) t.filled[best.id] = e.srNo;
@@ -330,7 +344,7 @@ function rivalsFor(st: State, srNo: number, except: Team) {
     if (t === except || st.teams[t].slots < 1) continue;
     if (c.bySr.get(srNo)!.overseas && st.teams[t].overseasSlots < 1) continue;
     let best: Candidate["rivals"][number] | null = null;
-    for (const q of c.reqs.get(t) ?? []) {
+    for (const q of routeRequirements(st, t, c)) {
       if (st.teams[t].filled[q.mandateId] != null) continue;
       const s = c.suit.get(q.mandateId)!.get(srNo);
       if (!s || s.score < 50) continue;
@@ -625,7 +639,7 @@ export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced",
 }
 function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyChoice, planKey: PlanKey | null) {
   const c = ctx(), ts = st.teams[team];
-  const reqs = c.reqs.get(team) ?? [];
+  const reqs = routeRequirements(st, team, c);
   const open = reqs.filter((q) => ts.filled[q.mandateId] == null);
   const leagueA = new Set(resolvedPlanA(st).values());
   // Fallback demand: how many open mandates across the league list each player as Plan B or C.
@@ -751,12 +765,16 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     }
     return { planned: selection.picks.get(id) != null, tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, others: r.others, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
-  for (const m of mandates) if (m.status === "open") m.why = whyFor(m.plans, ts.purse, minTotal - (m.budget?.minimum ?? 0), mandates.filter((x) => x !== m && x.status === "open").length);
+  const activeRoute = handoffRoute(team, ts.bought);
+  for (const m of mandates) if (m.status === "open") {
+    m.why = whyFor(m.plans, ts.purse, minTotal - (m.budget?.minimum ?? 0), mandates.filter(x => x !== m && x.status === "open").length);
+    if (activeRoute?.description && activeRoute.priorityMandate === m.req.mandateId) m.why.unshift(activeRoute.description);
+  }
   const flexible = flexiblePathways(mandates, leagueA, team, st);
   const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0) + (marquee?.fundLakh ?? 0); // the pot counts once
   const reconcile = reconcilePurse(ts.purse, fillerSlots * MIN_BID, mandates, marquee?.fundLakh ?? 0, selection);
   return {
-    team, strategy, plan: planKey ?? "A", phase: st.phase,
+    team, strategy, plan: planKey ?? "A", phase: st.phase, activeRoute,
     handbook: {version:HANDBOOK_VERSION,...HANDBOOKS[team]},
     setAssessments: c.sets.map(set => ({...set,reason:setReason(team,set.setNo)})),
     complementaryPace: team === "CSK" && ts.slots >= 2 ? paceCombinations(c.players.filter(p => p.setNo === 4 && available(st,p.listSrNo)).map(p => ({id:p.listSrNo,name:p.displayName,overseas:p.overseas,price:marketAt(st,p).p50,main:p.role?.jobs.main ?? [],also:p.role?.jobs.also ?? []})), Math.max(0,ts.purse - fillerSlots*MIN_BID - mandates.filter(m => m.req.bowl !== "pace").reduce((a,m)=>a+(m.budget?.minimum ?? 0),0)),ts.overseasSlots) : [],
@@ -872,7 +890,7 @@ export function demandCell(st: State, team: Team, srNo: number, plan?: ReturnTyp
   const c = ctx(), ts = st.teams[team], p = c.bySr.get(srNo)!;
   if (!available(st, srNo) || ts.slots < 1 || (p.overseas && ts.overseasSlots < 1) || ts.purse < p.reservePriceLakh) return { cell: "ineligible", mandateId: null, score: null };
   let best: { q: Requirement; s: number; rank: number } | null = null;
-  for (const q of c.reqs.get(team) ?? []) {
+  for (const q of routeRequirements(st, team, c)) {
     if (ts.filled[q.mandateId] != null) continue;
     const s = c.suit.get(q.mandateId)!.get(srNo); if (!s || s.score < 35) continue;
     const rank = rankedFor(st, q).findIndex(([sr]) => sr === srNo);
@@ -1014,6 +1032,16 @@ export function recallComparison(team: Team, st: State, plan: ReturnType<typeof 
     teams: baselineTeams,
   };
   const original = originalPlanA(preferenceBaseline);
+  const reconstructed = new Map<number, boolean>();
+  const fitsRebuiltSide = (srNo: number) => {
+    const known = reconstructed.get(srNo);
+    if (known != null) return known;
+    const squad = squadFor(st, team, c), candidate = candOf(srNo, c);
+    const side = squad && candidate && !squad.some(p => p.id === candidate.id) ? bestSide([...squad, candidate]) : null;
+    const selected = !!(side?.feasible && side.xii.some(p => p.id === candidate?.id));
+    reconstructed.set(srNo, selected);
+    return selected;
+  };
   return plan.mandates.filter(m => m.status === "open").map(m => {
     const fresh: number[] = [];
     const recalls = [];
@@ -1035,8 +1063,8 @@ export function recallComparison(team: Team, st: State, plan: ReturnType<typeof 
         originalFirstChoice: original.get(m.req.mandateId) === srNo,
         credibleExact: fit.evidence !== "profile" && fit.score >= 50 && group === "direct",
         credibleAdjacent: fit.evidence !== "profile" && fit.score >= 50 && group === "conditional",
-        // A single player's fit table cannot prove a rebuilt XI.
-        viableReconstructedXi: false,
+        viableReconstructedXi: affordable && fit.evidence !== "profile" && fit.score >= 50 &&
+          group === "structural" && fitsRebuiltSide(srNo),
         emergencyCover: fit.evidence !== "profile" && fit.score >= 40 && (group === "direct" || group === "conditional"),
         affordable, availableForSelection: true,
       });
@@ -1044,6 +1072,7 @@ export function recallComparison(team: Team, st: State, plan: ReturnType<typeof 
       recalls.push({ srNo, proximity, baseLakh: p.reservePriceLakh, expectedLakh: market.p50,
         evidence: fit.evidence, medicalAvailability: null, requestProbability: null,
         nominationProbability: null, conditionalSaleProbability: null,
+        conditionalRecallInterestPct: researchedBid(st, team, srNo).recallInterestPct,
         freshRoundEligible: false, mixedRoundEligible: true });
     }
     recalls.sort((a, b) => a.proximity.localeCompare(b.proximity) || a.expectedLakh - b.expectedLakh || a.srNo - b.srNo);
