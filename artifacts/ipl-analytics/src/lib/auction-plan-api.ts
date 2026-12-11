@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useScenarioEvents } from "@/lib/scenario-events";
 
 // Client for /api/auction-plan (api-server/src/services/auction-plan). Prices are in lakh.
 export const STRATEGIES = [
@@ -95,9 +96,12 @@ const api = `${`${import.meta.env.BASE_URL}api`.replace(/\/+$/, "")}/auction-pla
 const json = async <T,>(r: Response): Promise<T> => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `auction plan ${r.status}`); return r.json(); };
 
 export function useTeamAuctionPlan(team: string, strategy: Strategy, policy = "", plan: PlanKey | "" = "") {
+  const events = useScenarioEvents();
   return useQuery<TeamBody>({
-    queryKey: ["auction-plan", team, strategy, policy, plan],
-    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}${plan ? `&plan=${plan}` : ""}`).then((r) => json<TeamBody>(r)),
+    queryKey: ["auction-plan", team, strategy, policy, plan, events],
+    queryFn: () => events.length
+      ? fetch(`${api}/team/${team}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ events, strategy, policy: policy || undefined, plan: plan || undefined }) }).then((r) => json<TeamBody>(r))
+      : fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}${plan ? `&plan=${plan}` : ""}`).then((r) => json<TeamBody>(r)),
     staleTime: 60_000, retry: 1,
   });
 }

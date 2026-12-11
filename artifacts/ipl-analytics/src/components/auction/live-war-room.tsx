@@ -8,6 +8,7 @@ import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { TeamLogo } from "@/components/team-logo";
 import { cr, type NexusPlayer } from "@/lib/auction-nexus";
 import { apiPost } from "@/lib/discovery-api";
+import { writeScenario } from "@/lib/scenario-events";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 type Call = "Attack" | "Selective bid" | "Wait" | "Pivot" | "Opportunistic" | "Skip";
@@ -32,7 +33,7 @@ function loadEvents(): Ev[] { try { return JSON.parse(localStorage.getItem(KEY) 
 export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPlayer[]; team?: string }) {
   const ranks = useFranchiseRanks();
   const [events, setEvents] = useState<Ev[]>(loadEvents);
-  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(events)); }, [events]);
+  useEffect(() => { writeScenario(events); }, [events]);
   const done = useMemo(() => new Set(events.map((e) => e.srNo)), [events]);
   const order = useMemo(() => [...players].sort((a, b) => a.setNo - b.setNo || a.id - b.id), [players]);
   const [srNo, setSrNo] = useState<number>(() => order.find((p) => !done.has(p.id))?.id ?? order[0]?.id);

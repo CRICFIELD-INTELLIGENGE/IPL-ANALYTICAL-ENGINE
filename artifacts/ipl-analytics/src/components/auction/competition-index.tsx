@@ -6,7 +6,8 @@ import { Flame } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Segmented, Select } from "@/components/decision/module-shell";
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
-import { apiGet } from "@/lib/discovery-api";
+import { apiGet, apiPost } from "@/lib/discovery-api";
+import { useScenarioEvents } from "@/lib/scenario-events";
 import { ROLE_EMOJI, fetchNavigator, useFranchiseRanks } from "@/lib/franchise-rank";
 
 type Level = "primary" | "secondary" | "backup" | "opportunistic" | "covered" | "blocked" | "unknown" | "none";
@@ -15,7 +16,7 @@ interface Snap {
   definitions: Record<Level, string>; levels: Level[];
   roles: { role: string; demand: number; supply: number; scarcity: string; byTeam: { team: string; level: Level; mandates: string[]; budgetLakh: number }[] }[];
   players: { listSrNo: number; name: string; set: string; setNo: number; overseas: boolean; reserveLakh: number; p50: number; sold: number | null; pressure: number; rivals: number; byTeam: { team: string; level: Level; mandateId: string | null; priority: string | null; plan: string | null; fit: number | null; simShare: number }[] }[];
-  sets: { setNo: number; code: string; players: number; byTeam: { team: string; heat: number; primary: number; secondary: number; backup: number; opportunistic: number; blocked: number; targets: string[] }[] }[];
+  sets: { setNo: number; code: string; players: number; byTeam: { team: string; heat: number; primary: number; secondary: number; backup: number; opportunistic: number; blocked: number; targets: { srNo: number; name: string; level: Level; plan: string | null; fit: number | null; afford?: string | null }[] }[] }[];
 }
 async function fetchCompetition(): Promise<Snap> {
   try { return await apiGet<Snap>("/api/auction-2027/competition"); }
@@ -38,7 +39,8 @@ const ACTIVE = new Set<Level>(["primary", "secondary", "backup", "opportunistic"
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-1.5 py-2 font-semibold whitespace-nowrap";
 
 export default function CompetitionIndex({ open, team, onPosition }: { open: (id: number) => void; team: string; onPosition?: (pos: string, team: string) => void }) {
-  const q = useQuery({ queryKey: ["auction-competition"], queryFn: fetchCompetition, staleTime: 5 * 60_000 });
+  const events = useScenarioEvents();
+  const q = useQuery({ queryKey: ["auction-competition", events], queryFn: () => (events.length ? apiPost<Snap>("/api/auction-2027/competition", { events }) : fetchCompetition()), staleTime: 5 * 60_000 });
   const [view, setView] = useState<View>("roles");
   const [text, setText] = useState("");
   const [set, setSet] = useState("");
@@ -51,7 +53,7 @@ export default function CompetitionIndex({ open, team, onPosition }: { open: (id
     const byId = new Map(q.data.players.map((p) => [p.listSrNo, p]));
     const rank = (l: Level) => ["primary", "secondary", "backup", "opportunistic"].indexOf(l);
     return nav.data.positions.map((pos) => {
-      const ids = pos.candidates.filter((c) => c.fit >= 50).map((c) => c.listSrNo);
+      const ids = pos.candidates.filter((c) => (c.fit ?? 0) >= 50).map((c) => c.listSrNo);
       const byTeam = q.data!.meta.teams.map((t) => {
         const chased = ids.map((id) => byId.get(id)).filter((p) => p && ACTIVE.has(p.byTeam.find((x) => x.team === t)?.level ?? "none"))
           .map((p) => ({ name: p!.name, level: p!.byTeam.find((x) => x.team === t)!.level }));
@@ -141,7 +143,7 @@ export default function CompetitionIndex({ open, team, onPosition }: { open: (id
                   <td className="px-1.5 text-center">{s.players}</td>
                   {s.byTeam.map((c) => {
                     const l: Level = c.primary ? "primary" : c.secondary ? "secondary" : c.backup ? "backup" : c.opportunistic ? "opportunistic" : "none";
-                    return <td key={c.team} className="px-0.5 py-0.5 align-top"><div title={`${c.primary} primary · ${c.secondary} secondary · ${c.backup} backup`} className={`rounded px-1 py-0.5 text-[10px] leading-tight ${c.targets.length ? CELL[l] : "text-slate-500 text-center"}`}>{c.targets.length ? c.targets.map((nm) => <div key={nm} className="whitespace-nowrap">{nm.split(" ").slice(-1)[0]}</div>) : "·"}</div></td>;
+                    return <td key={c.team} className="px-0.5 py-0.5 align-top"><div title={`${c.primary} primary · ${c.secondary} secondary · ${c.backup} backup · ${c.opportunistic} opportunistic`} className={`rounded px-1 py-0.5 text-[10px] leading-tight ${c.targets.length ? CELL[l] : "text-slate-500 text-center"}`}>{c.targets.length ? c.targets.map((t) => <button type="button" key={t.srNo} onClick={() => open(t.srNo)} title={`${t.name} · ${t.level}${t.plan ? ` · Plan ${t.plan}` : ""}${t.fit != null ? ` · fit ${t.fit}` : ""}${t.afford ? ` · ${t.afford}` : ""}`} className="block whitespace-nowrap text-left hover:underline"><b>{SHORT[t.level]}</b> {t.name.split(" ").slice(-1)[0]}</button>) : "·"}</div></td>;
                   })}
                 </tr>
               ))}
@@ -153,7 +155,7 @@ export default function CompetitionIndex({ open, team, onPosition }: { open: (id
         {d.meta.purse.map((t) => <span key={t.team}><b>{t.team}</b> {cr(t.purseLakh)} · {t.slots} slots · {t.overseasSlots} OS</span>)}
       </div>
       <p className="mt-2 text-[10px] text-slate-500 dark:text-muted-foreground">
-        {view === "roles" ? "Rows are the Navigator positions. Each cell counts the players who fit that position (fit 50+) that the team is chasing, coloured by its strongest interest; hover for names." : view === "sets" ? "Cells count primary + secondary targets in the set; a number with b counts backups only. Hover for names." : "Cells show the Plan letter where he is in a team's Plan A–C. Sorted by competition pressure (primary 3, secondary 2, backup 1, opportunistic 0.5)."} {d.meta.note}
+        {view === "roles" ? "Rows are the Navigator positions. Each cell counts the players who fit that position (fit 50+) that the team is chasing, coloured by its strongest interest; hover for names." : view === "sets" ? "Each cell lists every active candidate in the set for that team: P primary, S secondary, B backup, O opportunistic, in that order, then the team's plan order. A dot means none. Hover a name for the full name, plan, fit and affordability; click to open him." : "Cells show the Plan letter where he is in a team's Plan A–C. Sorted by competition pressure (primary 3, secondary 2, backup 1, opportunistic 0.5)."} {d.meta.note}
       </p>
     </Card>
   );

@@ -5,9 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { getRegistry, registryPath } from "./registry";
 import { classificationState } from "./classification";
-import { buildState, ctx as planCtx, originalPlanA, teamPlans } from "../auction-plan/plan";
+import { bidderAt, buildState, ctx as planCtx, marketAt, originalPlanA, scenarioIntel, teamPlans, type AuctionEvent, type State } from "../auction-plan/plan";
 import type { Requirement } from "../auction-plan/requirement";
-import { marketFor, MIN_BID } from "../auction-nexus/market";
+import { marketFor } from "../auction-nexus/market";
 
 export type Level = "primary" | "secondary" | "backup" | "opportunistic" | "covered" | "blocked" | "unknown" | "none";
 export const LEVELS: Level[] = ["primary", "secondary", "backup", "opportunistic", "covered", "blocked", "unknown", "none"];
@@ -18,11 +18,21 @@ export const DEFINITIONS: Record<Level, string> = {
   backup: "Suits an open priority (fit 50+) but is not in the team's Plan A–C.",
   opportunistic: "No open priority he suits, yet the team buys him in 10%+ of simulated auctions.",
   covered: "The team has no open need in his role group.",
-  blocked: "The team cannot take him: no squad slot, no overseas slot, or his reserve would leave too little purse to fill the squad at base price.",
+  blocked: "The team cannot take him: he is gone, no squad slot, no overseas slot, or his reserve would leave too little purse to fill the squad at base price.",
   unknown: "He has an open-need role but no linked match record, so his fit cannot be scored.",
   none: "Open need in his role group, but he does not suit it (fit under 50).",
 };
+/** Affordability of a bidder: its bid ceiling (purse minus what its other must-have roles and empty slots need) against
+ *  this state's price range. */
+export const AFFORD = {
+  comfortable: "Ceiling covers his high-end (p90) price.",
+  feasible: "Ceiling covers his median (p50) price.",
+  stretch: "Ceiling covers only his low-end (p10) price: competitive only if he goes cheap.",
+  inaccessible: "Ceiling is below even his low-end price.",
+  blocked: "A hard rule stops the team bidding.",
+};
 const OPP_SHARE = 0.1;
+const ACTIVE: Level[] = ["primary", "secondary", "backup", "opportunistic"];
 
 type NexusTeam = { team: string; purseLakh: number; slots: number; overseasSlots: number; need: Record<string, number> };
 type NexusFile = { version: string; teams: NexusTeam[]; players: { id: number; groups?: string[] }[] };
@@ -47,11 +57,22 @@ export function competitionSnapshot() {
   if (memo?.key !== key) memo = { key, snap: build(cls, nexus) };
   return memo.snap;
 }
+const scenMemo = new Map<string, ReturnType<typeof build>>();
+/** The index for a hypothetical scenario: same rules, on the scenario state and its reconciled prices. */
+export function competitionAt(events: AuctionEvent[]) {
+  const reg = getRegistry(), cls = classificationState();
+  const fp = path.join(path.dirname(registryPath()), "nexus.json");
+  if (!reg || !cls || !fs.existsSync(fp)) return null;
+  const st = buildState(events), key = `${cls.key}|${scenarioIntel(st).version}`;
+  let hit = scenMemo.get(key);
+  if (!hit) { if (scenMemo.size > 20) scenMemo.clear(); hit = build(cls, JSON.parse(fs.readFileSync(fp, "utf8")) as NexusFile, st); scenMemo.set(key, hit); }
+  return hit;
+}
 
-function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: NexusFile) {
+function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: NexusFile, st: State = buildState()) {
   const reg = getRegistry()!, plans = teamPlans().byTeam;
   // Genuine first choices (P0/P1, before the clash fix) per team: a player five teams prefer keeps five primary bidders.
-  const first = originalPlanA(buildState()), firstBy = new Map<string, Set<number>>();
+  const intel = scenarioIntel(st), first = originalPlanA(buildState()), firstBy = new Map<string, Set<number>>();
   for (const [team, reqs] of planCtx().reqs) for (const q of reqs) { const sr = first.get(q.mandateId); if (sr != null && q.priority !== "P2" && q.priority !== "P3") (firstBy.get(team) ?? firstBy.set(team, new Set()).get(team)!).add(sr); }
   const TEAMS = (Object.keys(plans) as (keyof typeof plans)[]).sort();
   const nt = new Map(nexus.teams.map((t) => [t.team, t]));
@@ -61,13 +82,15 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
 
   // ---- player × team
   const players = reg.players.map((p) => {
-    const m = marketFor(p), cells = cls.matrix.get(p.listSrNo) ?? [], ev = cls.byId.get(p.listSrNo)!.evidence;
+    const m = marketFor(p), price = marketAt(st, p), cells = cls.matrix.get(p.listSrNo) ?? [], ev = cls.byId.get(p.listSrNo)!.evidence;
     const groups = groupsOf.get(p.listSrNo) ?? [];
     const byTeam = TEAMS.map((team) => {
       const t = nt.get(team)!, c = cells.find((x) => x.team === team);
       const share = m.buyers.find((b) => b.team === team)?.share ?? 0;
+      const b = bidderAt(st, team as Parameters<typeof bidderAt>[1], p.listSrNo);
       let level: Level;
-      if (t.slots < 1 || (p.overseas && t.overseasSlots < 1) || p.reservePriceLakh > t.purseLakh - MIN_BID * Math.max(0, t.slots - 1)) level = "blocked";
+      if (b.afford === "blocked") level = "blocked";
+      else if (c && st.teams[team as Parameters<typeof bidderAt>[1]].filled[c.mandateId] != null) level = "covered"; // scenario: that role is filled
       else if ((c?.plan === "A" && c.priority !== "P2") || firstBy.get(team)?.has(p.listSrNo)) level = "primary";
       else if (c?.plan) level = "secondary";
       else if (c) level = "backup";
@@ -75,11 +98,15 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
       else if (groups.length && groups.every((g) => !(t.need[g] > 0))) level = "covered";
       // Sourced (non-Cricsheet) evidence is display-only and cannot produce a fit, so interest stays unknown.
       else level = ev === "profile" || p.sourced ? "unknown" : "none";
-      return { team, level, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo) };
+      const reason = DEFINITIONS[level] + (c?.mandateId ? ` (${c.priority} ${c.mandateId}${c.plan ? `, Plan ${c.plan}` : ""}${c.score != null ? `, fit ${c.score}` : ""})` : "") + (b.afford && b.afford !== "blocked" ? ` Affordability: ${b.afford}${b.ceilingLakh != null ? ` (ceiling ₹${b.ceilingLakh} L)` : ""}.` : "");
+      return { team, level, reason, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo), ceilingLakh: b.ceilingLakh, afford: b.afford };
     });
     const live = byTeam.filter((x) => WEIGHT[x.level] > 0);
     return { listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserveLakh: p.reservePriceLakh,
-      p50: m.p50, sold: m.sold, pressure: live.reduce((s, x) => s + WEIGHT[x.level], 0), rivals: live.filter((x) => WEIGHT[x.level] >= 2).length, byTeam };
+      p50: price.p50, price: { p10: price.p10, p50: price.p50, p90: price.p90, scenario: price.scenario ?? null }, sold: m.sold, status: st.status.get(p.listSrNo) ?? "not_presented",
+      pressure: live.reduce((s, x) => s + WEIGHT[x.level], 0), rivals: live.filter((x) => WEIGHT[x.level] >= 2).length,
+      // Bidders who want him AND can reach at least his low-end price in this state.
+      credible: live.filter((x) => x.afford === "comfortable" || x.afford === "feasible" || x.afford === "stretch").length, byTeam };
   });
 
   // ---- tactical role × team, with scarcity (pool players who suit the role vs teams that need it)
@@ -113,7 +140,10 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
     const byTeam = TEAMS.map((team) => {
       const cells = inSet.map((p) => ({ p, c: p.byTeam.find((x) => x.team === team)! }));
       const count = (l: Level) => cells.filter((x) => x.c.level === l).length;
-      const targets = cells.filter((x) => WEIGHT[x.c.level] >= 2).sort((a, b) => WEIGHT[b.c.level] - WEIGHT[a.c.level]).map((x) => x.p.name);
+      // Every active candidate: primary, secondary, backup, opportunistic; inside a level, the team's plan order (A, B, C) then fit.
+      const PLAN = (x: string | null) => (x ? "ABC".indexOf(x) : 9);
+      const targets = cells.filter((x) => ACTIVE.includes(x.c.level)).sort((a, b) => ACTIVE.indexOf(a.c.level) - ACTIVE.indexOf(b.c.level) || PLAN(a.c.plan) - PLAN(b.c.plan) || (b.c.fit ?? 0) - (a.c.fit ?? 0) || a.p.listSrNo - b.p.listSrNo)
+        .map((x) => ({ srNo: x.p.listSrNo, name: x.p.name, level: x.c.level, plan: x.c.plan, fit: x.c.fit, afford: x.c.afford }));
       return { team, heat: cells.reduce((s, x) => s + WEIGHT[x.c.level], 0), primary: count("primary"), secondary: count("secondary"), backup: count("backup"), opportunistic: count("opportunistic"), blocked: count("blocked"), targets };
     });
     return { setNo, code, players: inSet.length, byTeam };
@@ -121,8 +151,9 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
 
   return {
     meta: { registryVersion: reg.version, nexusVersion: nexus.version, builtAt: new Date().toISOString(), teams: TEAMS,
-      purse: TEAMS.map((t) => ({ team: t, purseLakh: nt.get(t)!.purseLakh, slots: nt.get(t)!.slots, overseasSlots: nt.get(t)!.overseasSlots })),
+      intel: { version: intel.version, scenarioEvents: intel.scenarioEvents, iterations: intel.iterations, converged: intel.converged, ms: intel.ms },
+      purse: TEAMS.map((t) => { const s = st.teams[t as Parameters<typeof bidderAt>[1]]; return { team: t, purseLakh: s?.purse ?? nt.get(t)!.purseLakh, slots: s?.slots ?? nt.get(t)!.slots, overseasSlots: s?.overseasSlots ?? nt.get(t)!.overseasSlots }; }),
       note: "Demand levels are rules applied to the auction plan, role matrix and Nexus simulation. Simulated buyer shares are not validated (2026 replay: likely-buyer hit rate 14% vs 17% baseline); they only drive the 'opportunistic' level." },
-    definitions: DEFINITIONS, levels: LEVELS, roles: roleRows, players, sets,
+    definitions: DEFINITIONS, affordability: AFFORD, levels: LEVELS, roles: roleRows, players, sets,
   };
 }
