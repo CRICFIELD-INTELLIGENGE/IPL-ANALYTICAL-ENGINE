@@ -47,7 +47,7 @@ export function PrioritiesView({ data, onOpen, replacing }: { data: TeamBody; on
                 <td className="px-3 py-2 text-white/85">{m.status === "filled" ? <span className="text-emerald-300">Filled: {m.filledBy?.name}</span> : m.plans[0]?.name ?? "No eligible player"}{m.budget && m.plans[0] && m.plans[0].market.p50 > m.budget.maximum && (() => { const fit = m.plans.find((x) => x.market.p50 <= m.budget!.maximum); return <div className="text-[10px] text-amber-200/80">likely {cr(m.plans[0].market.p50)}, above this budget{fit ? `; within budget: ${fit.name}` : ""}</div>; })()}</td>
                 <td className="px-3 py-2 text-white/70">{m.status === "filled" ? "—" : m.credible > 1 ? `${m.credible - 1} more` : "none"}</td>
                 <td className="px-3 py-2 font-mono text-emerald-300">{m.budget ? cr(m.budget.recommended) : "—"}</td>
-                <td className="px-3 py-2 font-mono text-amber-300">{m.budget ? cr(m.budget.maximum) : "—"}</td>
+                <td className="px-3 py-2 font-mono text-amber-300">{m.plans[0]?.maxBidLakh != null ? cr(m.plans[0].maxBidLakh) : m.budget ? cr(m.budget.maximum) : "—"}</td>
               </tr>
             ))}
           </tbody>

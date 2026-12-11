@@ -109,11 +109,11 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
                       {m.status === "filled"
                         ? <td colSpan={5} className="strategy-filled">Filled by {m.filledBy?.name} · {cr(m.filledBy?.priceLakh ?? 0)}</td>
                         : <>
-                          <td><b>{a?.name ?? "No evidenced option"}</b></td>
+                          <td><b>{a?.name ?? "No evidenced option"}</b>{m.planned === false && <span className="strategy-muted" title="No affordable target fits this plan's budget alongside the other roles"> · left to the auction</span>}</td>
                           <td className="strategy-muted">{a?.set ?? "—"}</td>
                           <td className="strategy-muted">{m.credible}</td>
                           <td><b>{m.budget ? cr(m.budget.recommended) : "—"}</b></td>
-                          <td className="strategy-stop">{m.budget ? cr(m.budget.maximum) : "—"}</td>
+                          <td className="strategy-stop" title="His own bid ceiling; the department maximum is a separate limit">{m.plans[0]?.maxBidLakh != null ? cr(m.plans[0].maxBidLakh) : m.budget ? cr(m.budget.maximum) : "—"}</td>
                         </>}
                     </tr>
                   </Fragment>

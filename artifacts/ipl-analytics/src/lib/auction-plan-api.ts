@@ -31,6 +31,8 @@ export interface Tactics {
   fill: { filled: number; by: { id: number; name: string; set: string; share: number; priceP50: number }[] } | null;
 }
 export interface MandatePlan {
+  /** false = this plan leaves the role to the auction (no affordable target alongside the others) */
+  planned?: boolean;
   tactics?: Tactics;
   /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
   why?: string[];

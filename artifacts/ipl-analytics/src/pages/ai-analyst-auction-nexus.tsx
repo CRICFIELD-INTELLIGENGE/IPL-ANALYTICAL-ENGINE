@@ -345,7 +345,7 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
         {team && !filtered && picks.length > 0 && <div className="mt-3">
           <div className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">{team} priority picks</div>
           <div className="space-y-1.5">{picks.map(({ m, x: y }) => <div key={m.req.mandateId}>
-            <div className="px-1 text-[10px] text-slate-500">{m.req.priority} · {m.req.role}{m.budget ? ` · plan ${cr(m.budget.recommended)}, stop ${cr(m.budget.maximum)}` : ""}</div>
+            <div className="px-1 text-[10px] text-slate-500">{m.req.priority} · {m.req.role}{m.budget ? ` · plan ${cr(m.budget.recommended)}, stop ${cr(m.plans[0]?.maxBidLakh ?? m.budget.maximum)}` : ""}</div>
             <PlayerLine x={y!} onClick={() => setId(y!.id)} right={<PriceRange x={y!} />} />
           </div>)}</div>
         </div>}

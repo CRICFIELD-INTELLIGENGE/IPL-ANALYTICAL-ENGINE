@@ -264,17 +264,19 @@ test("Priority–Flexibility policies: feasibility, a recommendation for every f
 });
 
 test("Plan A clash check: a player is Plan A for more than MAX_PLAN_A teams only when the weaker claims have no close option", async () => {
-  const { teamPlans, MAX_PLAN_A, PLAN_A_MARGIN } = await import("../src/services/auction-plan/plan");
-  const plans = teamPlans().byTeam;
-  const claims = new Map<number, { team: string; m: (typeof plans)[keyof typeof plans]["mandates"][number] }[]>();
-  for (const [team, p] of Object.entries(plans)) for (const m of p.mandates) if (m.status === "open" && m.plans[0]) {
-    const l = claims.get(m.plans[0].srNo) ?? []; l.push({ team, m }); claims.set(m.plans[0].srNo, l);
+  // The clash check works on each role's first preference (resolvedPlanA); the plan targets are chosen from it (plan-optimiser.test.ts).
+  const { teamPlans, MAX_PLAN_A, PLAN_A_MARGIN, resolvedPlanA, buildState } = await import("../src/services/auction-plan/plan");
+  const plans = teamPlans().byTeam, ra = resolvedPlanA(buildState());
+  type M = (typeof plans)[keyof typeof plans]["mandates"][number];
+  const claims = new Map<number, { team: string; m: M; a: M["plans"][number] }[]>();
+  for (const [team, p] of Object.entries(plans)) for (const m of p.mandates) if (m.status === "open") {
+    const sr = ra.get(m.req.mandateId), a = m.plans.find((x) => x.srNo === sr);
+    if (!a) continue;
+    const l = claims.get(a.srNo) ?? []; l.push({ team, m, a }); claims.set(a.srNo, l);
   }
-  for (const [, list] of claims) if (list.length > MAX_PLAN_A) for (const { m } of list) {
-    const a = m.plans[0].score;
-    // Every claimant must lack an unclaimed-by-him alternative that the rule would have moved to.
-    const alt = m.plans.slice(1).filter((x) => x.score >= 50 && x.score >= a - PLAN_A_MARGIN && !list.some((o) => o.m.plans[0].srNo === x.srNo));
-    assert.ok(list.length <= MAX_PLAN_A || alt.length === 0 || list.slice(0, MAX_PLAN_A).some((o) => o.m === m), `${m.req.mandateId} keeps contested Plan A ${m.plans[0].name} despite ${alt.map((x) => x.name).join(", ")}`);
+  for (const [, list] of claims) if (list.length > MAX_PLAN_A) for (const { m, a } of list) {
+    const alt = m.plans.filter((x) => x.srNo !== a.srNo && x.score >= 50 && x.score >= a.score - PLAN_A_MARGIN && !list.some((o) => o.a.srNo === x.srNo));
+    assert.ok(alt.length === 0 || list.slice(0, MAX_PLAN_A).some((o) => o.m === m), `${m.req.mandateId} keeps contested Plan A ${a.name} despite ${alt.map((x) => x.name).join(", ")}`);
   }
   const over = [...claims.values()].filter((l) => l.length > MAX_PLAN_A).length;
   assert.ok(over <= 2, `${over} players are Plan A for more than ${MAX_PLAN_A} teams`);
