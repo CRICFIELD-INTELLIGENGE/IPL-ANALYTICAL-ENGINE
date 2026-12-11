@@ -123,6 +123,7 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     if (q.spin === "leg" && !/leg spin/.test(st)) return false;
     if (q.spin === "wrist" && !/leg spin|unorthodox/.test(st)) return false;
     if (q.spin === "off" && !/off spin/.test(st)) return false;
+    if (q.spin === "left" && !/^left arm/.test(st)) return false;
     if (q.leftArm && !/^left arm/.test(st)) return false;
     return true;
   };
@@ -199,7 +200,7 @@ export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: b
   if (!eligible(p, q)) return null;
   // The owner's collected evidence for this role: stands in for a missing record and is the prior a thin record shrinks to.
   const own = opts.owner === false ? null : ownerRoleScore(p.listSrNo, q);
-  const ownReason = own ? `Owner-collected evidence: ${own.role} showcase ${own.score.toFixed(1)} → fit ${Math.round(own.fit)} (${own.scoreStatus})${own.context ? ` · ${own.context}` : ""}` : "";
+  const ownReason = own?.label ?? "";
   const byOwner = (base: Suitability): Suitability => (own ? { score: clamp(own.fit), evidence: "owner", reasons: [ownReason, ...base.reasons] } : base);
   if (q.either && q.discipline === "ar" && playingSpecialism(p) !== "ALL-ROUNDER") {
     const s = suitability(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false }, opts);
