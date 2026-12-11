@@ -14,7 +14,7 @@ import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidat
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
 export const isTeam = (t: string): t is Team => (TEAMS as readonly string[]).includes(t);
-export const STRATEGIES = ["balanced", "premium-first", "value-first", "specialist", "youth", "overseas", "indian-core"] as const;
+export const STRATEGIES = ["balanced", "aggressive", "hybrid", "premium-first", "value-first", "specialist", "youth", "overseas", "indian-core"] as const;
 export type Strategy = (typeof STRATEGIES)[number];
 
 export type PlayerStatus = "not_presented" | "sold" | "unsold" | "withdrawn" | "deferred";
@@ -68,6 +68,60 @@ export function validation() {
   return gateCache;
 }
 export const marketOf = (p: RegistryPlayer): Market => marketFor(p);
+
+// ---- scenario demand and presentation ------------------------------------------------------------
+/** Teams that can and want to bid on him now: a slot (and overseas slot), the purse for his reserve with the rest of the
+ *  squad at the minimum, and an open role he fits at 50+. Counts teams, never purse size. */
+export function effectiveDemand(st: State, sr: number): number {
+  const c = ctx(), p = c.bySr.get(sr)!;
+  let n = 0;
+  for (const t of TEAMS) {
+    const ts = st.teams[t];
+    if (ts.slots < 1 || (p.overseas && ts.overseasSlots < 1) || p.reservePriceLakh > ts.purse - MIN_BID * (ts.slots - 1)) continue;
+    if ((c.reqs.get(t) ?? []).some((q) => ts.filled[q.mandateId] == null && (c.suit.get(q.mandateId)?.get(sr)?.score ?? 0) >= 50)) n++;
+  }
+  return n;
+}
+let baseDemand: { key: string; m: Map<number, number> } | null = null;
+/**
+ * The canonical price (marketFor) for the official state; in a hypothetical scenario, the same range moved by how
+ * effective demand changed against the official state: (demand + 1) / (official demand + 1), bounded to 0.5-1.5, applied
+ * to the part above his reserve. One pass, no feedback into the simulation, so plans and prices cannot loop.
+ * shortcut: a scaling of the simulated range, not a re-simulation; rebuild the Nexus with observed results for real events.
+ */
+export function marketAt(st: State, p: RegistryPlayer): Market & { scenario?: { demand: number; officialDemand: number; factor: number } } {
+  const m = marketOf(p);
+  if (!st.events.some((e) => e.source === "scenario")) return m;
+  const b = buildState(), key = `${ctx().version}|${b.events.length}`;
+  if (baseDemand?.key !== key) baseDemand = { key, m: new Map() };
+  const sr = p.listSrNo;
+  if (!baseDemand.m.has(sr)) baseDemand.m.set(sr, effectiveDemand(b, sr));
+  const d0 = baseDemand.m.get(sr)!, d = effectiveDemand(st, sr);
+  if (d === d0) return m;
+  const f = Math.max(0.5, Math.min(1.5, (d + 1) / (d0 + 1))), r = p.reservePriceLakh;
+  const adj = (x: number) => Math.max(r, Math.round(r + (x - r) * f));
+  return { ...m, p10: adj(m.p10), p50: adj(m.p50), p90: adj(m.p90), scenario: { demand: d, officialDemand: d0, factor: +f.toFixed(2) } };
+}
+
+export interface Presentation { srNo: number; accelerated: boolean; presented: number; notPresented: number; sold: number; presentedUnsold: number; soldIfPresented: number | null }
+let presMemo: Map<number, Presentation> | null | undefined;
+/** Simulated presentation odds (scripts/auction-2027/build-presentation.ts); null when that file is not built. */
+export function presentationOf(sr: number): Presentation | null {
+  if (presMemo === undefined) {
+    const f = path.join(path.dirname(registryPath()), "presentation.json");
+    presMemo = fs.existsSync(f) ? new Map((JSON.parse(fs.readFileSync(f, "utf8")).players as Presentation[]).map((x) => [x.srNo, x])) : null;
+  }
+  return presMemo?.get(sr) ?? null;
+}
+/** Chance he comes up at all from here: nominated or still in the regular rounds = 1; gone = 0; else the simulated odds. */
+export function presentedChance(st: State, sr: number): number {
+  const s = st.status.get(sr);
+  if (s === "sold" || s === "withdrawn") return 0;
+  if (st.nominated.has(sr)) return 1;
+  const pr = presentationOf(sr);
+  if (!pr || !pr.accelerated) return st.phase === "regular" && s === "not_presented" ? 1 : pr?.presented ?? 1; // shortcut: no file = treat as callable
+  return pr.presented;
+}
 
 type Ctx = { version: string; players: RegistryPlayer[]; bySr: Map<number, RegistryPlayer>; reqs: Map<Team, Requirement[]>; suit: Map<string, Map<number, Suitability>>; sets: { setNo: number; code: string }[] };
 let ctxCache: Ctx | null = null;
@@ -242,6 +296,18 @@ export function resolvedPlanA(st: State): Map<string, number> {
         if (next > 0) { c.i = next; moved = true; }
       }
     }
+    // One player cannot fill two of the same team's positions. He stays on the role whose remaining credible options
+    // (not already another claim's first choice) are scarcest; the other role moves to its next credible option.
+    const taken = new Set(claims.map((c) => c.ladder[c.i][0]));
+    const left = (c: Claim) => c.ladder.filter(([sr, s], k) => k > c.i && s.score >= 50 && !taken.has(sr)).length;
+    for (const t of TEAMS) {
+      const mine = claims.filter((c) => c.team === t), bySr = new Map<number, Claim[]>();
+      for (const c of mine) (bySr.get(c.ladder[c.i][0]) ?? bySr.set(c.ladder[c.i][0], []).get(c.ladder[c.i][0])!).push(c);
+      for (const list of bySr.values()) if (list.length > 1) {
+        list.sort((a, b) => left(a) - left(b) || PRIO_W[b.q.priority] - PRIO_W[a.q.priority]);
+        for (const c of list.slice(1)) { const next = c.ladder.findIndex(([sr], k) => k > c.i && !taken.has(sr)); if (next > 0) { c.i = next; taken.add(c.ladder[next][0]); moved = true; } }
+      }
+    }
     if (!moved) break;
   }
   const out = new Map(claims.map((c) => [c.q.mandateId, c.ladder[c.i][0]]));
@@ -300,6 +366,56 @@ export function planPick(plan: PlanKey, ladder: [number, Suitability][], teamA: 
   return i >= 0 ? i : ladder.length - 1;
 }
 
+/**
+ * Shared marquee fund. Aggressive: one pot for the 3 priciest P0/P1 departments, sized at the dearest Plan A's p90;
+ * hybrid: the 2 priciest, sized at p50, with the other departments keeping their own budgets. The pot is spent once:
+ * a marquee department bought above its floor takes the difference out of it, and what is left carries to the rest.
+ * Departments and pot come from the pre-auction plan, so a purchase cannot re-create a fresh pot.
+ */
+export const MARQUEE = { aggressive: { depts: 3, at: "p90" }, hybrid: { depts: 2, at: "p50" } } as const;
+const marqueeMemo = new Map<string, { fund: number; depts: string[]; floors: Map<string, number> } | null>();
+function marqueeBase(team: Team, strategy: "aggressive" | "hybrid") {
+  const k = `${ctx().version}|${team}|${strategy}`;
+  if (!marqueeMemo.has(k)) {
+    const bp = teamPlan(team, buildState(), "balanced"), cfg = MARQUEE[strategy];
+    const prem = bp.mandates.filter((m) => m.status === "open" && m.plans[0] && m.budget && (m.req.priority === "P0" || m.req.priority === "P1"))
+      .sort((a, b) => b.plans[0].market.p50 - a.plans[0].market.p50).slice(0, cfg.depts);
+    marqueeMemo.set(k, prem.length < 2 ? null : { fund: Math.max(...prem.map((m) => m.plans[0].market[cfg.at])), depts: prem.map((m) => m.req.mandateId), floors: new Map(prem.map((m) => [m.req.mandateId, m.budget!.minimum])) });
+  }
+  return marqueeMemo.get(k)!;
+}
+
+/**
+ * A player credible (50+) for two or more of a team's open roles fills only one of them. For each placement: the best
+ * other player for each remaining role, and how many credible options each role keeps once other teams' first choices
+ * are taken out. He is recommended where the options left are scarcest; skipping him is viable when every role keeps
+ * two options within 5 fit points of him. Bounded: only each role's top five.
+ */
+export interface FlexPath { srNo: number; name: string; recommended: string; skipViable: boolean; reason: string;
+  options: { mandateId: string; role: string; score: number; partners: { mandateId: string; srNo: number | null; name: string | null; score: number | null }[]; scarcestLeft: number }[] }
+export function flexiblePathways(mandates: MandatePlan[], leagueA: Set<number>): FlexPath[] {
+  const open = mandates.filter((m) => m.status === "open" && m.plans.length);
+  const on = new Map<number, MandatePlan[]>();
+  for (const m of open) for (const x of m.plans) if (x.score >= 50) (on.get(x.srNo) ?? on.set(x.srNo, []).get(x.srNo)!).push(m);
+  const credLeft = (m: MandatePlan, sr: number) => m.plans.filter((x) => x.srNo !== sr && x.score >= 50 && !leagueA.has(x.srNo)).length + (m.credible > m.plans.length ? m.credible - m.plans.length : 0);
+  const out: FlexPath[] = [];
+  for (const [sr, ms] of on) if (ms.length > 1) {
+    const name = ms[0].plans.find((x) => x.srNo === sr)!.name;
+    const options = ms.map((m) => {
+      const others = ms.filter((o) => o !== m);
+      const partners = others.map((o) => { const b = o.plans.find((x) => x.srNo !== sr && x.score >= 50); return { mandateId: o.req.mandateId, srNo: b?.srNo ?? null, name: b?.name ?? null, score: b?.score ?? null }; });
+      return { mandateId: m.req.mandateId, role: m.req.role, score: m.plans.find((x) => x.srNo === sr)!.score, partners, scarcestLeft: Math.min(...others.map((o) => credLeft(o, sr))) };
+    });
+    // Put him where the role he leaves keeps the most options, i.e. fill the scarce role with him.
+    const left = new Map(ms.map((m) => [m.req.mandateId, credLeft(m, sr)]));
+    const best = [...options].sort((a, b) => left.get(a.mandateId)! - left.get(b.mandateId)! || b.score - a.score)[0];
+    const skipViable = ms.every((m) => m.plans.filter((x) => x.srNo !== sr && !leagueA.has(x.srNo) && x.score >= m.plans.find((y) => y.srNo === sr)!.score - 5).length >= 2);
+    out.push({ srNo: sr, name, recommended: best.mandateId, skipViable, options,
+      reason: `${best.role} has ${left.get(best.mandateId)} other credible option(s) left once rivals' first choices go; ${options.filter((o) => o !== best).map((o) => `${o.role} keeps ${left.get(o.mandateId)}`).join(", ")}.${skipViable ? " Every role keeps two near-equal options, so passing on him is viable." : ""}` });
+  }
+  return out;
+}
+
 export function teamPlan(team: Team, st: State, strategy: Strategy = "balanced", policy: PolicyChoice = null, plan: PlanKey | null = null) {
   let m = planMemo.get(st); if (!m) { m = new Map(); planMemo.set(st, m); }
   policy = policy ?? (plan ? PLAN_POLICY[plan] : null);
@@ -321,7 +437,7 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
   const rows = reqs.map((q) => {
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
     const toCandidate = ([sr, s]: [number, Suitability]): Candidate => {
-      const p = c.bySr.get(sr)!, m = marketOf(p), g = groupOf(sr, q, s);
+      const p = c.bySr.get(sr)!, m = marketAt(st, p), g = groupOf(sr, q, s);
       return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null,
         acquisitionValueLakh: Math.round(m.p50 * (1 + MANDATE_PULL * (Math.max(0, s.score) / 100) * PRIO_W[q.priority])), rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     };
@@ -386,6 +502,22 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     if (top > 0) tierCap = top;
   }
 
+  // Shared marquee fund: the marquee departments take only their floor; the pot sits above them once.
+  let marquee: { fundLakh: number; spentLakh: number; departments: string[]; open: string[]; note: string } | null = null;
+  const mq = strategy === "aggressive" || strategy === "hybrid" ? marqueeBase(team, strategy) : null;
+  if (mq) {
+    const spent = mq.depts.reduce((a, id) => { const sr = ts.filled[id]; const b = sr == null ? null : ts.bought.find((x) => x.srNo === sr); return a + (b ? Math.max(0, b.priceLakh - (mq.floors.get(id) ?? 0)) : 0); }, 0);
+    const openIds = mq.depts.filter((id) => openRows.some((r) => r.q.mandateId === id && r.plans.length));
+    for (const r of openRows) if (r.plans.length) {
+      const id = r.q.mandateId;
+      if (openIds.includes(id) || strategy === "aggressive") recOf.set(id, Math.floor(floorOf(r)));
+    }
+    const committed = [...recOf.values()].reduce((a, b) => a + b, 0);
+    const fund = openIds.length ? Math.max(0, Math.min(mq.fund - spent, primaryCap - committed)) : 0;
+    marquee = { fundLakh: Math.round(fund), spentLakh: Math.round(spent), departments: mq.depts, open: openIds,
+      note: openIds.length ? `One shared ₹${(fund / 100).toFixed(2)} Cr marquee fund for ${openIds.join(", ")}: whichever is bought first takes what it needs above its floor; the rest stays for the others.` : `Marquee fund used (₹${(spent / 100).toFixed(2)} Cr above floor); remaining roles are on their own budgets.` };
+  }
+  const marqueeIds = new Set(marquee?.open ?? []);
   const mandates: MandatePlan[] = rows.map((r) => {
     const filled = ts.filled[r.q.mandateId];
     if (filled != null) {
@@ -397,7 +529,8 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     const min = floorOf(r);
     const others = minTotal - minimum.get(id)!;
     const recommended = recOf.get(id)!;
-    const maximum = Math.max(recommended, Math.min(Math.max(a.market.p90, recommended), Math.round(recommended * STRETCH[r.q.priority]), primaryCap - others));
+    const maximum = marqueeIds.has(id) ? recommended + (marquee?.fundLakh ?? 0)
+      : Math.max(recommended, Math.min(Math.max(a.market.p90, recommended), Math.round(recommended * STRETCH[r.q.priority]), primaryCap - others));
     const fallbacks = r.plans.slice(1).filter((x) => x.score >= 50).map((x) => x.market.p50);
     for (const x of r.plans) {
       // Ceiling for this player: the mandate maximum scaled by how well he fits versus Plan A, never above what he is
@@ -408,10 +541,13 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     return { tactics: tacticsFor(r.plans, r.credible, nexus().teams.get(team)?.sim?.mandateFill?.[id] ?? null), req: r.q, status: "open", filledBy: null, credible: r.credible, plans: r.plans, others: r.others, budget: { minimum: Math.round(min), recommended, comfortable: [recommended, Math.round((recommended + maximum) / 2)], maximum: Math.round(maximum), contingency: Math.round(fallbacks.length ? Math.min(...fallbacks) : min) } };
   });
   for (const m of mandates) if (m.status === "open") m.why = whyFor(m.plans, ts.purse, minTotal - (m.budget?.minimum ?? 0), mandates.filter((x) => x !== m && x.status === "open").length);
-  const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0);
+  const flexible = flexiblePathways(mandates, leagueA);
+  const allocated = mandates.reduce((a, m) => a + (m.budget?.recommended ?? 0), 0) + (marquee?.fundLakh ?? 0); // the pot counts once
   return {
     team, strategy, plan: planKey ?? "A", phase: st.phase,
     budgetPolicy: { ...policies, selected: chosen },
+    marquee,
+    flexible,
     setBudgets: setBudgets(mandates, c.sets, primaryCap),
     purse: {
       totalLakh: ts.purse, reservedForSquadFillLakh: fillerSlots * MIN_BID, spendableLakh: spendable, freeAfterMinimumsLakh: Math.max(0, spendable - minTotal),
@@ -574,6 +710,30 @@ export interface RoadItem {
   laterAlternatives: { srNo: number; name: string; set: string }[];
   targets: { srNo: number; name: string; score: number; market: { p10: number; p50: number; p90: number }; maxBidLakh: number | null; rivals: Team[] }[];
 }
+export const BUY_RANK: Record<Advice, number> = { "Must Pursue": 6, "Priority Buy": 5, "Buy at Value": 4, "Conditional Buy": 3, "Wait for Alternatives": 2, "Preserve Purse": 1, Pass: 0 };
+/**
+ * Buy Now: should this team try to buy him at this opportunity, or keep its money for someone later? Separate from his
+ * preference rank (never changes it). Later comparable options (fit within 5 of his, 50+, still available) count only by
+ * their chance of being presented, so a player in an accelerated set is neither ignored nor taken as certain.
+ */
+export function buyNow(team: Team, st: State, q: Requirement, sr: number, s: Suitability, mp: MandatePlan | undefined) {
+  const c = ctx(), p = c.bySr.get(sr)!, m = marketAt(st, p);
+  const ranked = rankedFor(st, q), idx = ranked.findIndex(([x]) => x === sr);
+  const later = ranked.filter(([x, t]) => x !== sr && c.bySr.get(x)!.setNo > p.setNo && t.score >= 50 && t.score >= s.score - 5 && available(st, x));
+  const expectedLater = later.reduce((a, [x]) => a + presentedChance(st, x), 0);
+  const waitingRisk: "High" | "Medium" | "Low" = expectedLater < 0.5 ? "High" : expectedLater < 1.5 ? "Medium" : "Low";
+  const laterBetter = later.some(([x, t]) => presentedChance(st, x) >= 0.5 && (t.score >= s.score || marketAt(st, c.bySr.get(x)!).p50 < m.p50 * 0.7));
+  const b = mp?.budget, key = q.priority === "P0" || q.priority === "P1";
+  const advice: Advice = !b || s.score < 50 ? "Pass"
+    : q.priority === "P0" && idx === 0 && waitingRisk === "High" ? "Must Pursue"
+    : m.p50 > b.maximum ? "Preserve Purse"
+    : key && s.score >= 55 && idx >= 0 && idx <= 1 ? "Priority Buy"
+    : m.p50 <= b.recommended * 0.7 ? "Buy at Value"
+    : waitingRisk === "Low" && laterBetter ? "Wait for Alternatives"
+    : "Conditional Buy";
+  return { advice, waitingRisk, expectedLater: +expectedLater.toFixed(2), later };
+}
+
 // Same ceiling rule teamPlan applies to its Plan A/B/C, for players outside the top five.
 const ceilingFor = (mp: MandatePlan, score: number, reserve: number) => {
   if (!mp.budget || !mp.plans[0]) return null;
@@ -593,21 +753,11 @@ export function roadmap(team: Team, st: State, plan = teamPlan(team, st)) {
       if (!here.length) continue;
       const [bestSr, bestS] = here[0];
       const later = ranked.filter(([sr, s]) => c.bySr.get(sr)!.setNo > setNo && s.score >= 50);
-      const waiting: RoadItem["waitingRisk"] = later.length === 0 ? "High" : later.length === 1 ? "Medium" : "Low";
-      const p = c.bySr.get(bestSr)!, m = marketOf(p);
-      const isPlanA = ranked[0]?.[0] === bestSr;
-      const laterBetter = later.some(([sr, s]) => s.score >= bestS.score || marketOf(c.bySr.get(sr)!).p50 < m.p50 * 0.7);
-      const advice: Advice =
-        mp.req.priority === "P0" && isPlanA && waiting === "High" ? "Must Pursue"
-        : m.p50 > mp.budget.maximum ? "Preserve Purse"
-        : (mp.req.priority === "P0" || mp.req.priority === "P1") && bestS.score >= 55 && ranked.findIndex(([sr]) => sr === bestSr) <= 1 ? "Priority Buy"
-        : bestS.score >= 50 && m.p50 <= mp.budget.recommended * 0.7 ? "Buy at Value"
-        : waiting === "Low" && laterBetter ? "Wait for Alternatives"
-        : bestS.score >= 50 ? "Conditional Buy" : "Pass";
+      const { advice, waitingRisk: waiting } = buyNow(team, st, mp.req, bestSr, bestS, mp);
       items.push({ mandateId: mp.req.mandateId, role: mp.req.role, priority: mp.req.priority, advice, waitingRisk: waiting, laterAlternatives: later.slice(0, 3).map(([sr]) => ({ srNo: sr, name: c.bySr.get(sr)!.displayName, set: c.bySr.get(sr)!.setCode })), targets: here.slice(0, 3).map(([sr, s]) => { const pp = c.bySr.get(sr)!, mm = marketOf(pp); return { srNo: sr, name: pp.displayName, score: s.score, market: { p10: mm.p10, p50: mm.p50, p90: mm.p90 }, maxBidLakh: mp.plans.find((x) => x.srNo === sr)?.maxBidLakh ?? ceilingFor(mp, s.score, pp.reservePriceLakh), rivals: rivalsFor(st, sr, team).map((r) => r.team) }; }), recommendedLakh: mp.budget.recommended });
     }
     if (!items.length) { out.push({ setNo, code, importance: "None", items: [] }); continue; }
-    const rank: Record<Advice, number> = { "Must Pursue": 6, "Priority Buy": 5, "Buy at Value": 4, "Conditional Buy": 3, "Wait for Alternatives": 2, "Preserve Purse": 1, Pass: 0 };
+    const rank = BUY_RANK;
     const top = Math.max(...items.map((i) => rank[i.advice]));
     out.push({ setNo, code, importance: top >= 5 ? ("High" as const) : top >= 3 ? ("Medium" as const) : ("Low" as const), items: items.sort((a, b) => rank[b.advice] - rank[a.advice]) });
   }

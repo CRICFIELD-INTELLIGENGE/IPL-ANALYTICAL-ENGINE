@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 // Client for /api/auction-plan (api-server/src/services/auction-plan). Prices are in lakh.
 export const STRATEGIES = [
   ["balanced", "Balanced"],
+  ["aggressive", "Aggressive marquee"],
+  ["hybrid", "Hybrid (one marquee)"],
   ["premium-first", "Premium first"],
   ["value-first", "Value first"],
   ["specialist", "Specialist roles"],
@@ -49,6 +51,8 @@ export interface BudgetPolicy { protectedLakh: number; protectedSlots: number; s
 export interface SetBudget { setNo: number; code: string; primary: { mandateId: string; role: string; priority: string; target: string; budgetLakh: number }[]; conditional: { mandateId: string; role: string; target: string; plan: "B" | "C"; budgetLakh: number }[]; committedLakh: number; priorityLeftLakh: number }
 export interface TeamPlan {
   team: string; strategy: Strategy; plan?: PlanKey; phase: string; budgetPolicy?: BudgetPolicy; setBudgets?: SetBudget[];
+  flexible?: { srNo: number; name: string; recommended: string; skipViable: boolean; reason: string; options: { mandateId: string; role: string; score: number; partners: { mandateId: string; srNo: number | null; name: string | null; score: number | null }[]; scarcestLeft: number }[] }[];
+  marquee?: { fundLakh: number; spentLakh: number; departments: string[]; open: string[]; note: string } | null;
   purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number; capShare: number; primaryCapLakh: number; allocatedLakh: number; alternativesReserveLakh: number; spentLakh: number };
   slots: { squad: number; overseas: number; openMandates: number };
   bought: { srNo: number; name: string; priceLakh: number }[];

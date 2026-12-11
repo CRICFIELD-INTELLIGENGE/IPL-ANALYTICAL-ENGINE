@@ -10,7 +10,7 @@ import { cr } from "@/lib/auction-nexus";
 import { ROLE_EMOJI, fetchNavigator } from "@/lib/franchise-rank";
 import { ROLE_NAV, roleTier, type RoleTier } from "@/lib/showcase";
 import { useShowcase } from "@/lib/showcase-query";
-import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
+import { BUY_RANK, ledgerBySr, useTargetLedger, type BuyNow } from "@/lib/target-ledger";
 import { TeamLists } from "./team-lists";
 
 type Tier = "Capped international" | "Uncapped domestic" | "Emerging prospect";
@@ -25,6 +25,8 @@ interface Snap {
 }
 
 
+const BUY_CLS: Record<BuyNow, string> = { "Must Pursue": "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40", "Priority Buy": "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40", "Buy at Value": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40", "Conditional Buy": "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/30", "Wait for Alternatives": "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/40", "Preserve Purse": "bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/40", Pass: "bg-slate-500/5 text-slate-500 border-slate-500/20" };
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 const ADVICE_CLS: Record<Advice, string> = { "Buy early": "bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40", "Wait for later set": "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/40", "Uncapped alternative": "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/40", Selective: "bg-slate-500/10 text-slate-500 dark:text-slate-300 border-slate-400/30" };
 const TIER_SHORT: Record<Tier, string> = { "Capped international": "Capped", "Uncapped domestic": "Uncapped", "Emerging prospect": "Prospect" };
 const OUTLOOK_CLS: Record<string, string> = { Scheduled: "text-emerald-600 dark:text-emerald-300", "Likely shortlisted": "text-sky-600 dark:text-sky-300", Possible: "text-amber-600 dark:text-amber-300", Unlikely: "text-rose-600 dark:text-rose-300" };
@@ -47,6 +49,12 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const ledgerQ = useTargetLedger();
   const lsr = useMemo(() => ledgerBySr(ledgerQ.data), [ledgerQ.data]);
   // The selected team's place for each player in its open roles at this position (ledger = the plan engine's order).
+  // The selected team's Buy Now call per player (best across its roles at this position): its own call, apart from rank.
+  const teamBuy = useMemo(() => {
+    const m = new Map<number, BuyNow>();
+    for (const r of ledgerQ.data?.roles ?? []) if (team && r.team === team && r.pos === pos) for (const e of r.list) if (e.buyNow && BUY_RANK[e.buyNow] > (m.has(e.srNo) ? BUY_RANK[m.get(e.srNo)!] : -1)) m.set(e.srNo, e.buyNow);
+    return m;
+  }, [ledgerQ.data, team, pos]);
   const teamOrder = useMemo(() => {
     const m = new Map<number, number>();
     for (const r of ledgerQ.data?.roles ?? []) if (team && r.team === team && r.pos === pos) for (const e of r.list) m.set(e.srNo, Math.min(m.get(e.srNo) ?? Infinity, e.rank));
@@ -68,10 +76,12 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const rows = useMemo(() => {
     const setNo = set ? q.data?.players[(position?.candidates ?? []).find((c) => q.data!.players[c.listSrNo]?.set === set)?.listSrNo ?? -1]?.setNo : undefined;
     const inSet = new Map((q.data?.setPreferences ?? []).filter((w) => w.setNo === setNo && w.pos === pos).flatMap((w) => w.srNos).map((sr, i) => [sr, i] as const));
-    const key = (sr: number) => [inSet.get(sr) ?? Infinity, teamOrder.get(sr) ?? Infinity];
+    // Team-priority mode answers "whom do we go for now": Buy Now first, then the team's preference order.
+    const buy = (sr: number) => (onlyTeam && teamBuy.has(sr) ? -BUY_RANK[teamBuy.get(sr)!] : 0);
+    const key = (sr: number) => [inSet.get(sr) ?? Infinity, buy(sr), teamOrder.get(sr) ?? Infinity];
     return (position?.candidates ?? []).filter(keep).map((c, i) => ({ c, i, k: key(c.listSrNo) }))
-      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.i - b.i).map((x) => x.c);
-  }, [position, keep, set, pos, q.data, teamOrder]);
+      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i).map((x) => x.c);
+  }, [position, keep, set, pos, q.data, teamOrder, teamBuy, onlyTeam]);
   // A team role opened from Auction Strategy fills this same table, in that team's list order.
   // A role opened from Auction Strategy belongs to one franchise: never show it once another team is selected.
   const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id && (!team || r.team === team)) : undefined;
@@ -177,13 +187,15 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                           <span className="ml-1 text-[10px] text-slate-500">{p.overseas ? p.country : "IND"}{p.age != null ? ` · ${p.age}` : ""}</span>
                           {p.multiRole && <span className="ml-1 rounded border border-violet-500/40 px-1 text-[9px] text-violet-500 dark:text-violet-300">multi-role</span>}
                         </td>
-                        <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p.set}<div className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? ""}`}>{p.outlook}</div></td>
+                        <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p.set}<div className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? ""}`}>{p.outlook}{lsr.get(c.listSrNo)?.presentation ? <span title={`Simulated, not calibrated: presented ${pct(lsr.get(c.listSrNo)!.presentation!.presented)} · sold if presented ${lsr.get(c.listSrNo)!.presentation!.soldIfPresented == null ? "—" : pct(lsr.get(c.listSrNo)!.presentation!.soldIfPresented!)} · not presented ${pct(lsr.get(c.listSrNo)!.presentation!.notPresented)}`}> · called {pct(lsr.get(c.listSrNo)!.presentation!.presented)}</span> : null}</div></td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{TIER_SHORT[p.tier]}</td>
                         <td className="px-2 py-1.5 font-bold">{c.radar && <span title="Recruitment Radar for this role: S marquee, A+ first choice, A premium alternative, B+ value, B depth, T development" className="mr-1 rounded border border-amber-500/40 px-1 text-[9px] font-semibold text-amber-600 dark:text-amber-300">{c.radar}</span>}{c.fit}{c.evidence !== "record" && <span className="font-normal text-[10px] text-slate-500"> {c.evidence === "owner" ? "owner evidence" : "profile"}</span>}</td>
                         <td className="px-2 py-1.5">{p.ability ?? "—"}</td>
                         <td className="px-2 py-1.5">{p.form ?? "—"}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></td>
-                        <td className="px-2 py-1.5"><span title={c.why} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${ADVICE_CLS[c.advice]}`}>{c.advice}</span></td>
+                        <td className="px-2 py-1.5">{teamBuy.has(c.listSrNo)
+                          ? <span title={`${team} buy now (its call at this opportunity; his rank is unchanged). League view: ${c.advice}`} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${BUY_CLS[teamBuy.get(c.listSrNo)!]}`}>{teamBuy.get(c.listSrNo)}</span>
+                          : <span title={c.why} className={`whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold ${ADVICE_CLS[c.advice]}`}>{c.advice}</span>}</td>
                         <td className="px-2 py-1.5"><TeamLists teams={lsr.get(c.listSrNo)?.teams ?? []} max={4} /></td>
                       </tr>
                       {isOpen && (

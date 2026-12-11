@@ -30,6 +30,10 @@ export interface Config {
   valueScale: number; teamSigma: number; accelerated: boolean; shuffleWithinSet: boolean;
   /** Nomination-order scenario: set sequence (setNo list; unlisted sets keep their place after it), and lot ids called first/last inside their set. */
   setOrder?: number[]; early?: number[]; late?: number[];
+  /** Presentation mode (off by default, so the canonical price build is unchanged): regular rounds call lot ids up to
+   *  this one; after that each franchise nominates its highest current valuations: twice its open slots (it expects
+   *  to be outbid on some), capped at nominationsPerTeam when given from the never-called and unsold, and only nominated players are presented again. */
+  regularThrough?: number; nominationsPerTeam?: number;
 }
 /** Stated assumption: a full-weight mandate fit raises a team's valuation by half. */
 export const MANDATE_PULL = 0.5;
@@ -56,7 +60,7 @@ export function settle(reserve: number, values: number[]): { winner: number; pri
   return { winner: w, price, bidders: values.filter((v) => v >= Math.max(reserve, 0.8 * price)).length };
 }
 
-export interface Sale { id: number; team: TeamCode | null; price: number | null; bidders: number; position: number; posInSet: number; setSize: number; round: "main" | "accelerated" | "observed"; /** The buyer's Squad HQ priority this purchase filled. */ mandate?: string }
+export interface Sale { id: number; team: TeamCode | null; price: number | null; bidders: number; position: number; posInSet: number; setSize: number; round: "main" | "accelerated" | "observed" | "unpresented"; /** The buyer's Squad HQ priority this purchase filled. */ mandate?: string }
 export interface RunResult { sales: Sale[]; teams: Record<TeamCode, { purse: number; squad: number; overseas: number; bought: number[] }>; violations: string[] }
 
 /** One complete auction. Agents see only the current state: no future draws, no rival values. */
@@ -161,7 +165,26 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
     const inSet = open.filter((l) => l.setNo === sn);
     const mixed = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
     const order = [...mixed.filter((l) => early.has(l.id)), ...mixed.filter((l) => !early.has(l.id) && !late.has(l.id)), ...mixed.filter((l) => late.has(l.id))];
-    order.forEach((l, i) => auctionLot(l, pos++, i, order.length, "main"));
+    const called = cfg.regularThrough == null ? order : order.filter((l) => l.id <= cfg.regularThrough!);
+    called.forEach((l, i) => auctionLot(l, pos++, i, called.length, "main"));
+  }
+  if (cfg.regularThrough != null) {
+    // Nominations: each franchise lists the players it values most right now (it has to want to bid on them).
+    const pool = lots.filter((l) => remaining.has(l.id) || sales.some((s) => s.id === l.id && s.round === "main" && s.team === null));
+    const vals = pool.map((l) => values(l, true));
+    const nominated = new Set<number>();
+    TEAMS.forEach((t, ti) => {
+      const k = Math.min(cfg.nominationsPerTeam ?? Infinity, 2 * Math.max(0, cfg.maxSquad - st[t].squad));
+      pool.map((l, i) => ({ id: l.id, v: vals[i][ti] })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, k).forEach((x) => nominated.add(x.id));
+    });
+    for (const l of pool) {
+      const prior = sales.findIndex((s) => s.id === l.id);
+      if (!nominated.has(l.id)) { if (prior < 0) { remaining.delete(l.id); sales.push({ id: l.id, team: null, price: null, bidders: 0, position: -1, posInSet: 0, setSize: 0, round: "unpresented" }); } continue; }
+      if (!TEAMS.some((t) => st[t].squad < cfg.maxSquad)) { if (prior < 0) { remaining.delete(l.id); sales.push({ id: l.id, team: null, price: null, bidders: 0, position: -1, posInSet: 0, setSize: 0, round: "unpresented" }); } continue; }
+      if (prior >= 0) sales.splice(prior, 1); // one row per player: the accelerated result replaces the main-round unsold
+      auctionLot(l, pos++, 0, 1, "accelerated");
+    }
+    return { sales, teams: Object.fromEntries(TEAMS.map((t) => [t, { purse: st[t].purse, squad: st[t].squad, overseas: st[t].overseas, bought: st[t].bought }])) as RunResult["teams"], violations: validate(lots, start, cfg, sales, st) };
   }
   // shortcut: one accelerated pass over unsold players in list order; the real list is picked by franchises.
   if (cfg.accelerated) {

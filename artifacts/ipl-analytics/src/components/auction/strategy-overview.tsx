@@ -57,6 +57,8 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
           <p className="strategy-eyebrow">Executive verdict</p>
           <h3>{verdict ?? `${teamName}: fill ${plan.slots.openMandates} roles with ${cr(plan.purse.totalLakh)}.`}</h3>
           <p>{mustHave ? `${mustHave} must-have role${mustHave === 1 ? "" : "s"} first. ` : ""}Keep {cr(sel?.flexibilityLakh ?? plan.purse.alternativesReserveLakh)} free for backups and late bargains.</p>
+          {plan.marquee && <p>{plan.marquee.note}</p>}
+          {plan.flexible?.map((f) => <p key={f.srNo}>{f.name} fits {f.options.map((o) => o.role).join(" or ")}: use him for {f.options.find((o) => o.mandateId === f.recommended)?.role}. {f.reason}</p>)}
         </div>
       </section>
 
