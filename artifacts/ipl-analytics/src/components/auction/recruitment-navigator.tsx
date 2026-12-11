@@ -7,7 +7,9 @@ import { ChevronDown, ChevronRight, Compass, PanelLeftClose, PanelLeftOpen, X } 
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
-import { ROLE_EMOJI, fetchNavigator, fetchScouting, scoutPositions } from "@/lib/franchise-rank";
+import { ROLE_EMOJI, fetchNavigator } from "@/lib/franchise-rank";
+import { ROLE_NAV, roleTier, type RoleTier } from "@/lib/showcase";
+import { useShowcase } from "@/lib/showcase-query";
 import { ledgerBySr, useTargetLedger } from "@/lib/target-ledger";
 import { TeamLists } from "./team-lists";
 
@@ -61,22 +63,22 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
     return m;
   }, [q.data]);
   // Count per position inside the current filters, so the side list matches what the table will show.
-  // Players Navigator has not rated (thin or no evidence), placed by the scouting file's role so no one is left out.
-  const scoutQ = useQuery({ queryKey: ["auction-scouting-ranks"], queryFn: fetchScouting, staleTime: Infinity });
+  // Players Navigator has not rated (thin or no evidence), placed by the owner's role showcase and in its role order;
+  // unassessed ones follow in official order as a watchlist. Display order only, never price.
+  const showQ = useShowcase();
   const unrated = useMemo(() => {
-    const by = new Map<string, { srNo: number; name: string; set: string; p50: number; overseas: boolean; score: number | null; role: string; exact: boolean }[]>();
-    if (!q.data || !scoutQ.data || !ledgerQ.data) return by;
-    for (const lp of ledgerQ.data.players) {
-      if (q.data.players[lp.srNo]) continue;
-      const sc = scoutQ.data.players[lp.srNo];
-      if (!sc) continue;
+    const by = new Map<string, { srNo: number; name: string; set: string; p50: number; score: number | null; tier: RoleTier }[]>();
+    if (!q.data || !showQ.data || !ledgerQ.data) return by;
+    const lps = new Map(ledgerQ.data.players.map((lp) => [lp.srNo, lp]));
+    for (const r of showQ.data.rankings) {
+      const id = ROLE_NAV[r.role], lp = lps.get(r.sr);
+      if (r.view !== "balanced" || !id || !lp || q.data.players[r.sr]) continue;
       if ((team && !lp.teams.some((e) => e.team === team)) || (nat && (nat === "OS") !== lp.overseas) || (maxPrice && lp.p50 > Number(maxPrice)) || (set && lp.set !== set)) continue;
-      const { ids, exact } = scoutPositions(sc.primary, sc.family);
-      for (const id of ids) by.set(id, [...(by.get(id) ?? []), { srNo: lp.srNo, name: lp.name, set: lp.set, p50: lp.p50, overseas: lp.overseas, score: sc.score, role: sc.primary, exact }]);
+      by.set(id, [...(by.get(id) ?? []), { srNo: r.sr, name: lp.name, set: lp.set, p50: lp.p50, score: r.score, tier: roleTier(r.status) }]);
     }
-    for (const list of by.values()) list.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.p50 - a.p50);
+    for (const list of by.values()) list.sort((a, b) => (a.score == null ? 1 : 0) - (b.score == null ? 1 : 0) || (b.score ?? 0) - (a.score ?? 0) || a.srNo - b.srNo);
     return by;
-  }, [q.data, scoutQ.data, ledgerQ.data, team, nat, maxPrice, set]);
+  }, [q.data, showQ.data, ledgerQ.data, team, nat, maxPrice, set]);
   // Filters Navigator rates on (experience, form, advice, depth) say nothing about unrated players, so they hide them.
   const showUnrated = !tier && !minForm && !advice;
   const counts = useMemo(() => new Map((q.data?.positions ?? []).map((p) => [p.id, p.candidates.filter(keep).length])), [q.data, keep]);
@@ -182,13 +184,13 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
           </div>
           {!focusRole && showUnrated && (unrated.get(pos)?.length ?? 0) > 0 && (
             <div className="mt-3 rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-3">
-              <p className="text-xs"><b className="text-slate-900 dark:text-white">Also in this role, not yet rated ({unrated.get(pos)!.length})</b> <span className="text-slate-500">· too little match data for a Navigator fit; placed by the scouting file's role, best scouting score first</span></p>
+              <p className="text-xs"><b className="text-slate-900 dark:text-white">Also in this role, not yet rated ({unrated.get(pos)!.length})</b> <span className="text-slate-500">· too little match data for a Navigator fit; placed and ordered by the owner's role showcase (discovery order, not fit or price), unassessed last</span></p>
               <ol className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2 xl:grid-cols-3">
                 {unrated.get(pos)!.map((u) => (
                   <li key={u.srNo}>
                     <button type="button" onClick={() => open(u.srNo)} className="flex w-full items-baseline gap-1.5 text-left hover:text-amber-500">
                       <b className="text-slate-900 dark:text-white">{u.name}</b>
-                      <span className="truncate text-[10px] text-slate-500">{u.set} · {cr(u.p50)} · {u.score != null ? `scout ${u.score.toFixed(1)}` : "no score"}{u.exact ? "" : " · phase/position not known"}</span>
+                      <span className="truncate text-[10px] text-slate-500">{u.set} · {cr(u.p50)} · {u.score != null ? `showcase ${u.score.toFixed(1)}` : "unassessed · watchlist"}{u.tier === "primary" ? "" : ` · ${u.tier} role`}</span>
                     </button>
                   </li>
                 ))}
