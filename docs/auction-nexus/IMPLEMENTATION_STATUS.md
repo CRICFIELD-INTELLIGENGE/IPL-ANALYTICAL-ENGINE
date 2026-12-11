@@ -3,3 +3,5 @@
 Audit baseline: 6eca11d7f1258ef2f8cbefc8f4d0018869caf8f1. Local checkout at 45be3e2 was older; audit used the GitHub tree at the pinned baseline. See the [requirements matrix](REQUIREMENTS_MATRIX.md).
 
 Phase 1 static audit complete. Next integrate the recovered regular-window ledger without altering market priors. Then extend the canonical reducer, route selection and timing services. Review the acceptance scenarios before wiring existing API payloads. Release acceptance is open.
+
+Phase 2 source ingestion: 87 complete regular-lot reference assessments, 1,360 team/metric observations, 31 sparse revision sequences and 24 distributions captured. Missing team cells remain null by absence. Raw source pages retain all narrative and disputed claims. No market or live state consumes these forecasts yet.
