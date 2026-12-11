@@ -161,7 +161,7 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                         </td>
                         <td className="px-2 py-1.5 text-slate-500 whitespace-nowrap">{p.set}<div className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? ""}`}>{p.outlook}</div></td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{TIER_SHORT[p.tier]}</td>
-                        <td className="px-2 py-1.5 font-bold">{c.fit}{c.evidence === "profile" && <span className="font-normal text-[10px] text-slate-500"> profile</span>}</td>
+                        <td className="px-2 py-1.5 font-bold">{c.fit}{c.evidence !== "record" && <span className="font-normal text-[10px] text-slate-500"> {c.evidence === "owner" ? "owner evidence" : "profile"}</span>}</td>
                         <td className="px-2 py-1.5">{p.ability ?? "—"}</td>
                         <td className="px-2 py-1.5">{p.form ?? "—"}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap">{cr(p.price.p50)}<span className="text-[10px] text-slate-500"> {cr(p.price.p10)}–{cr(p.price.p90)}</span></td>

@@ -34,7 +34,7 @@ const sr = (s: Split) => (100 * s.runs) / s.balls, bnd = (s: Split) => (s.fours 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export interface Classification {
-  listSrNo: number; name: string; set: string; evidence: "record" | "profile";
+  listSrNo: number; name: string; set: string; evidence: "record" | "profile" | "owner";
   batting: { innings: number; period: "window" | "career"; periodNote: string | null; slots: { slot: Slot; share: number; basis: Basis; level: "primary" | "regular" | "occasional" | "adaptation" }[]; recentShift: string | null; tactical: Tag[] };
   bowling: { balls: number; jobs: Tag[]; style: Tag[] };
   allRounder: Tag | null;
@@ -170,7 +170,7 @@ export function adaptationNote(c: Classification, p: RegistryPlayer): Record<str
   return out;
 }
 
-export interface MatrixCell { team: string; mandateId: string; role: string; priority: string; score: number; evidence: "record" | "profile"; slotFit: string | null; plan: "A" | "B" | "C" | null; ceilingLakh: number | null; alternatives: { role: string; priority: string; score: number }[]; xi: { enters: boolean; replaces: string[]; runsPerMatch: number } | null }
+export interface MatrixCell { team: string; mandateId: string; role: string; priority: string; score: number; evidence: "record" | "profile" | "owner"; slotFit: string | null; plan: "A" | "B" | "C" | null; ceilingLakh: number | null; alternatives: { role: string; priority: string; score: number }[]; xi: { enters: boolean; replaces: string[]; runsPerMatch: number } | null }
 
 let memo: { key: string; byId: Map<number, Classification>; matrix: Map<number, MatrixCell[]>; meta: { window: { from: string; to: string }; registryVersion: string } } | null = null;
 

@@ -18,7 +18,7 @@ export interface Candidate {
   /** direct | conditional | development | structural | thin: kept apart, never one mixed ranking. */
   group?: "direct" | "conditional" | "development" | "structural" | "thin"; groupLabel?: string; pathway?: string;
   srNo: number; name: string; set: string; country: string; overseas: boolean; age: number | null; reserveLakh: number;
-  score: number; evidence: "record" | "profile"; reasons: string[]; market: Market; maxBidLakh: number | null;
+  score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; market: Market; maxBidLakh: number | null;
   /** What he is worth to this franchise: price if sold lifted by fit and mandate priority. */ acquisitionValueLakh?: number;
   rivals: { team: string; priority: string }[]; orderClass: string;
 }
@@ -67,7 +67,7 @@ export interface Gates { saleChance: boolean; pricePoint: boolean; priceRange: b
 export type AltClass = "Tactical Upgrade" | "Opportunistic Buy" | "Contingency" | "Structural Alternative" | "Future Investment" | "Squad Depth" | "Redundant" | "Avoid";
 export interface AltPick {
   kind: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string;
-  score: number; evidence: "record" | "profile"; form: number | null; market: { p10: number; p50: number; p90: number; source: string }; maxBidLakh: number | null;
+  score: number; evidence: "record" | "profile" | "owner"; form: number | null; market: { p10: number; p50: number; p90: number; source: string }; maxBidLakh: number | null;
   why: string[]; xi: string; complements: string; impactPlayer: boolean; slot: string; budgetEffect: string; sacrifice: string;
 }
 export interface AltRole { id: string; category: string; label: string; adds: string; overseas: boolean; classification: AltClass; reason: string; candidates: number; picks: AltPick[] }

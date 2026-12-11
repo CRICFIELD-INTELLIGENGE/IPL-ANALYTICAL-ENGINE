@@ -28,7 +28,6 @@ const StrategyOverview = lazy(() => import("@/components/auction/strategy-overvi
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
 const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
-const PlayerShowcase = lazy(() => import("@/components/auction/player-showcase").then((m) => ({ default: m.PlayerShowcase })));
 const ShowcaseCard = lazy(() => import("@/components/auction/player-showcase").then((m) => ({ default: m.ShowcaseCard })));
 const AuctionPlayerPool = lazy(() => import("@/components/auction/auction-player-pool").then((m) => ({ default: m.AuctionPlayerPool })));
 const RecruitmentNavigator = lazy(() => import("@/components/auction/recruitment-navigator"));
@@ -92,7 +91,7 @@ export default function AuctionNexusPage() {
               <div style={{ "--team-accent": vivid(accent(team)) } as React.CSSProperties}><PlaybookTimeline team={team} teamName={CODE_NAMES[team] ?? team} /></div>
             </Suspense>}
             {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} team={team} /></Suspense>}
-            {tab === "pool" && <Suspense fallback={<Loading label="Loading player pool…" />}><div className="space-y-5"><PlayerShowcase onOpen={openPlayer} /><AuctionPlayerPool key={allTeams ? "all" : team} initialLot={Number(readParams().get("lot")) || null} initialTeam={allTeams ? undefined : team} onLot={(lot) => writeParams({ lot })} /></div></Suspense>}
+            {tab === "pool" && <Suspense fallback={<Loading label="Loading player pool…" />}><AuctionPlayerPool key={allTeams ? "all" : team} initialLot={Number(readParams().get("lot")) || null} initialTeam={allTeams ? undefined : team} onLot={(lot) => writeParams({ lot })} /></Suspense>}
             {tab === "navigator" && <Suspense fallback={<Loading label="Loading recruitment navigator…" />}><RecruitmentNavigator open={openPlayer} team={sel} focus={focus} onClearFocus={() => { setFocus(null); writeParams({ role: null }); }} /></Suspense>}
             {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} team={sel} onPosition={(pos, t) => { chooseTeam(t); setFocus({ id: "", pos }); go("navigator", { team: t }); window.scrollTo({ top: 0 }); }} /></Suspense>}
             {tab === "roles" && <Suspense fallback={<Loading label="Loading role matrix…" />}><RoleMatrix open={openPlayer} team={allTeams ? "" : team} /></Suspense>}

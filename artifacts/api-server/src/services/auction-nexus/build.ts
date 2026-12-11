@@ -155,7 +155,7 @@ export function buildInputs() {
     const mandate: NonNullable<Lot["mandate"]> = {};
     const inactive = provenInactive(p);
     for (const q of reqs) {
-      const s = suitability(p, q);
+      const s = suitability(p, q, { owner: false }); // prices ignore owner-collected evidence
       const score = s && s.score >= 50 ? s.score : s && s.evidence === "profile" && inactive ? 50 : null;
       if (score != null) (mandate[q.team as TeamCode] ??= []).push({ id: q.mandateId, w: +((score / 100) * PRIO_W[q.priority]).toFixed(3) });
     }

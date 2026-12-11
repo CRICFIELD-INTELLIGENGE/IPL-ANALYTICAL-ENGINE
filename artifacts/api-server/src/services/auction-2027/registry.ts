@@ -11,6 +11,7 @@ import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
 import { marketFor } from "../auction-nexus/market";
 import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
+import { SHOWCASE_SORTS, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
@@ -185,7 +186,7 @@ export function modelValuation(p: RegistryPlayer) {
 
 export interface RegistryQuery {
   q?: string; set?: string; role?: string; country?: string; overseas?: boolean; capped?: string; coverage?: string; identity?: string;
-  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; sort?: "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
+  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
 }
 /** The registry's filter semantics, shared by the registry list and Scout Lab. */
 export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
@@ -204,7 +205,8 @@ export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
     (!query.pressure || (p.pressure.status === "computed" && p.pressure[query.pressure].status === "qualified")) &&
     (!query.job || !!p.role?.jobs.main.includes(query.job)) &&
     (!query.bowling || bowlingGroup(p) === query.bowling) &&
-    (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected));
+    (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected) &&
+    showcaseMatch(p.listSrNo, listParam(query.roles), listParam(query.cohort)));
 }
 export function queryRegistry(query: RegistryQuery) {
   const r = getRegistry();
@@ -224,7 +226,10 @@ export function queryRegistry(query: RegistryQuery) {
     age: (a, b) => (a.age ?? 99) - (b.age ?? 99) || a.listSrNo - b.listSrNo,
     recent: (a, b) => (a.coverage.daysSinceLastMatch ?? 1e9) - (b.coverage.daysSinceLastMatch ?? 1e9) || a.listSrNo - b.listSrNo,
   };
-  rows = [...rows].sort(sorters[query.sort ?? "list"] ?? sorters.list);
+  const sort = query.sort ?? "list";
+  if (sort in SHOWCASE_SORTS) { const cmp = showcaseComparator(sort as ShowcaseSort, listParam(query.roles)); rows = [...rows].sort((a, b) => cmp(a.listSrNo, b.listSrNo)); }
+  else rows = [...rows].sort(sorters[sort] ?? sorters.list);
+  const showcaseFacets = showcaseCounts({ forRoles: filterPlayers(r.players, { ...query, roles: undefined }).map((p) => p.listSrNo), forCohorts: filterPlayers(r.players, { ...query, cohort: undefined }).map((p) => p.listSrNo) });
   const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 50)), page = Math.max(1, query.page ?? 1);
   const facet = (f: (p: RegistryPlayer) => string) => Object.entries(r.players.reduce<Record<string, number>>((m, p) => ((m[f(p)] = (m[f(p)] ?? 0) + 1), m), {})).map(([value, count]) => ({ value, count }));
   return {
@@ -232,9 +237,9 @@ export function queryRegistry(query: RegistryQuery) {
     total: rows.length, page, pageSize, pages: Math.max(1, Math.ceil(rows.length / pageSize)),
     facets: {
       sets: [...new Map(r.players.map((p) => [p.setCode, { value: p.setCode, setNo: p.setNo }])).values()],
-      roles: facet((p) => ROLE_OF[p.specialism]), countries: facet((p) => p.country), capped: facet((p) => p.cappedStatus), coverage: facet((p) => p.coverage.status), identity: facet((p) => p.identity.status),
+      showcase: showcaseFacets, roles: facet((p) => ROLE_OF[p.specialism]), countries: facet((p) => p.country), capped: facet((p) => p.cappedStatus), coverage: facet((p) => p.coverage.status), identity: facet((p) => p.identity.status),
     },
-    rows: rows.slice((page - 1) * pageSize, page * pageSize).map(compactRow),
+    rows: rows.slice((page - 1) * pageSize, page * pageSize).map((p) => ({ ...compactRow(p), showcase: showcaseRow(p.listSrNo) })),
   };
 }
 
@@ -246,5 +251,5 @@ export function dossier(srNo: number) {
   const r = getRegistry();
   const p = r?.players.find((x) => x.listSrNo === srNo);
   if (!r || !p) return null;
-  return { meta: meta(r), player: p, valuation: modelValuation(p), market: marketFor(p) };
+  return { meta: meta(r), player: p, valuation: modelValuation(p), market: marketFor(p), showcase: showcaseRow(p.listSrNo) };
 }
