@@ -160,6 +160,7 @@
 .strategy-ring b { display: block; font-size: 14px; }
 .strategy-ring span { display: block; color: var(--workspace-muted); font-size: 12px; max-width: 18ch; }
 .strategy-status { color: #3fb68b; font-size: 12px; margin-top: 14px; }
+.strategy-select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--workspace-line); border-radius: 8px; background: var(--workspace-raised); color: var(--workspace-text); font-weight: 600; }
 .strategy-seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .strategy-seg button { display: grid; justify-items: center; min-width: 92px; min-height: 44px; padding: 6px 14px; border: 1px solid var(--workspace-line); border-radius: 8px; color: var(--workspace-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .strategy-seg button small { font-size: 10px; font-weight: 500; color: var(--workspace-accent); }
@@ -223,6 +224,9 @@
 .playbook-five dt { color: var(--workspace-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .playbook-five dd { font-size: 16px; font-weight: 600; margin-top: 4px; }
 .playbook-five small { display: block; color: var(--workspace-muted); font-size: 12px; margin-top: 2px; }
+.playbook-guide ul { display: grid; gap: 10px; margin: 10px 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.playbook-guide li { padding: 10px 12px; border: 1px solid var(--workspace-line); border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.playbook-guide p { margin-top: 6px; }
 .playbook-plans { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .playbook-plans .strategy-seg button { display: flex; gap: 6px; align-items: baseline; }
 .playbook-warn { border: 1px solid #d4a24c99; background: #d4a24c1a; border-radius: 8px; padding: 12px 16px; font-size: 13px; }

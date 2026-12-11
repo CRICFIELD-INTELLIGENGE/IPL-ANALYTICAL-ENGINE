@@ -18,7 +18,7 @@ import { TeamLogo } from "@/components/team-logo";
 import { CODE_NAMES, paletteForCode } from "@/lib/team-palette";
 import { readParams, writeParams } from "@/lib/discovery-api";
 import { ROLE_LABEL, cr, fetchNexus, fetchNexusRun, pct, type Nexus, type NexusPlayer } from "@/lib/auction-nexus";
-import { useTeamAuctionPlan } from "@/lib/auction-plan-api";
+import { PLANS, useTeamAuctionPlan, type PlanKey } from "@/lib/auction-plan-api";
 import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { useFranchiseIntelligence } from "@/lib/franchise-intelligence-api";
 import { inkOn, vivid } from "@/lib/squad-hq-model";
@@ -122,8 +122,8 @@ function PlayerLine({ x, onClick, right }: { x: NexusPlayer; onClick: () => void
 }
 const PriceRange = ({ x }: { x: NexusPlayer }) => (
   <div className="text-right shrink-0">
-    <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{x.price ? cr(x.price.p50) : "—"}</div>
-    <div className="text-[10px] text-slate-500 dark:text-muted-foreground tabular-nums">{x.price ? `${cr(x.price.p10)}–${cr(x.price.p90)}` : "rarely sold"}</div>
+    <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{x.price ? cr(x.price.p50) : `${cr(x.reserve)}`}</div>
+    <div className="text-[10px] text-slate-500 dark:text-muted-foreground tabular-nums">{x.price ? `${cr(x.price.p10)}–${cr(x.price.p90)}` : "reserve · likely unsold"}</div>
   </div>
 );
 const Buyers = ({ x, n = 3 }: { x: NexusPlayer; n?: number }) => (
@@ -185,7 +185,9 @@ function Teams({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numb
   const roles = n.roles.filter((r) => r !== "bowler" && (t.need[r] ?? 0) > 0);
   const share = (id: number) => t.sim.targets.find((x) => x.id === id)?.share ?? 0;
   // Same mandates and Plan A/B/C as Squad HQ's Auction Strategy; the role view below is the fallback when that API is unreachable.
-  const ap = useTeamAuctionPlan(t.team, "balanced");
+  const [pk, setPk] = useState<PlanKey>("A");
+  const ap = useTeamAuctionPlan(t.team, "balanced", "", pk);
+  const planInfo = PLANS.find((p) => p.key === pk)!;
   const mandates = ap.data?.plan.mandates.filter((m) => m.status === "open" && m.plans.length) ?? null;
   const plans = roles.map((r) => ({ r, picks: n.players.filter((x) => x.groups[0] === r || (r !== "bowler" && x.groups.includes(r))).map((x) => ({ x, s: x.buyers.find((b) => b.team === t.team)?.share ?? 0 })).filter((y) => y.s > 0).sort((a, b) => b.s - a.s).slice(0, 4) }));
   return (
@@ -209,7 +211,13 @@ function Teams({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numb
         </Card>
         <Card className="lg:col-span-2">
           {mandates ? (<>
-          <SectionTitle icon={<Users className="w-4 h-4 text-amber-400" />} title="Auction priorities" sub={`Plan A → C as in Squad HQ · % = runs in which ${t.team} signs him`} />
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <SectionTitle icon={<Users className="w-4 h-4 text-amber-400" />} title="Auction priorities" sub={`Plan ${pk} target first, then who to go for if missed · % = runs in which ${t.team} signs him`} />
+            <select value={pk} onChange={(e) => setPk(e.target.value as PlanKey)} aria-label="Recruitment plan" className="min-h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-100">
+              {PLANS.map((p) => <option key={p.key} value={p.key}>Plan {p.key} · {p.name}</option>)}
+            </select>
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-muted-foreground">{planInfo.text} Budget split {planInfo.split}.</p>
           <div className="mt-3 grid sm:grid-cols-2 gap-4">
             {mandates.map((m) => (
               <div key={m.req.mandateId}>
@@ -217,17 +225,16 @@ function Teams({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numb
                 <div className="space-y-1.5">
                   {m.plans.slice(0, 3).map((c, i) => { const x = byId.get(c.srNo); const s = x?.buyers.find((b) => b.team === t.team)?.share ?? 0; return (
                     <button key={c.srNo} onClick={() => open(c.srNo)} className="w-full flex items-center gap-2 text-left text-xs rounded-lg bg-slate-50 dark:bg-white/5 px-2 py-1.5 hover:bg-amber-400/10">
-                      <span className="w-4 font-bold text-amber-500">{"ABC"[i]}</span>
+                      <span className={`w-4 font-bold ${i ? "text-slate-400" : "text-amber-500"}`} title={i ? "If the plan target is missed" : `Plan ${pk} target`}>{i ? "↳" : pk}</span>
                       <span className="flex-1 truncate text-slate-800 dark:text-slate-100">{c.name}</span>
                       <span className="text-slate-500 dark:text-muted-foreground">{c.set}</span>
-                      <span className="tabular-nums font-semibold text-right" title="80% range across runs">{x?.price ? `${cr(x.price.p10)}–${cr(x.price.p90)}` : "—"}</span>
+                      <span className="tabular-nums font-semibold text-right" title="80% range across runs">{x?.price ? `${cr(x.price.p10)}–${cr(x.price.p90)}` : x ? `${cr(x.reserve)} if picked` : "—"}</span>
                       <span className="tabular-nums w-9 text-right text-slate-500">{pct(s)}</span>
                     </button>); })}
                 </div>
               </div>
             ))}
           </div>
-          <Link href={`/ai-analyst/auction-war-room?tab=strategy&team=${t.team}`} className="mt-3 inline-block text-[11px] text-amber-500 hover:underline">Full plan, budgets and set roadmap in Squad HQ →</Link>
           </>) : (<>
           <SectionTitle icon={<Users className="w-4 h-4 text-amber-400" />} title="Targets by role" sub={`Plan A → D, by how often ${t.team} buys them`} />
           <div className="mt-3 grid sm:grid-cols-2 gap-4">
@@ -240,7 +247,7 @@ function Teams({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numb
                       <span className="w-4 font-bold text-amber-500">{"ABCD"[i]}</span>
                       <span className="flex-1 truncate text-slate-800 dark:text-slate-100">{x.name}</span>
                       <span className="text-slate-500 dark:text-muted-foreground">{x.set}</span>
-                      <span className="tabular-nums font-semibold w-14 text-right">{x.price ? cr(x.price.p50) : "—"}</span>
+                      <span className="tabular-nums font-semibold w-14 text-right">{x.price ? cr(x.price.p50) : cr(x.reserve)}</span>
                       <span className="tabular-nums w-9 text-right text-slate-500">{pct(s)}</span>
                     </button>
                   )) : <div className="text-xs text-slate-500 dark:text-muted-foreground">No regular target in the runs</div>}
@@ -286,7 +293,7 @@ function Sets({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numbe
                 {team && <td className="py-1.5 pr-2 whitespace-nowrap" title={ranks?.get(x.id)?.note}><b className="text-slate-900 dark:text-white">#{ranks?.get(x.id)?.rank ?? "…"}</b></td>}
                 <td className="py-1.5 pr-2"><span className="font-semibold text-slate-900 dark:text-white">{x.name}</span> <span className="text-slate-500">{x.overseas ? x.country : ""}</span></td>
                 <td>{cr(x.reserve)}</td><td>{pct(x.sold)}</td>
-                <td>{x.price ? <><b>{cr(x.price.p50)}</b> <span className="text-slate-500">{cr(x.price.p10)}–{cr(x.price.p90)}</span></> : "—"}</td>
+                <td>{x.price ? <><b>{cr(x.price.p50)}</b> <span className="text-slate-500">{cr(x.price.p10)}–{cr(x.price.p90)}</span></> : <span className="text-slate-500">{cr(x.reserve)} if picked</span>}</td>
                 <td><TeamLists teams={lsr.get(x.id)?.teams ?? []} max={4} /></td>
                 <td>{x.order.earlyPrice && x.order.latePrice ? <span className={x.orderSensitivity && Math.abs(x.orderSensitivity) >= 0.1 ? "font-bold text-amber-500" : ""}>{cr(x.order.earlyPrice)} → {cr(x.order.latePrice)}</span> : "—"}</td>
                 <td><Pill tone={TIER_TONE[x.tier] ?? "neutral"}>{x.heat}</Pill></td>
@@ -348,7 +355,7 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
             <div className="flex flex-wrap gap-2">
               <Tile label="Reserve" value={cr(x.reserve)} />
               <Tile label="Sold in" value={pct(x.sold)} sub="of runs" />
-              <Tile label="Median price" value={x.price ? cr(x.price.p50) : "—"} />
+              <Tile label="Median price" value={x.price ? cr(x.price.p50) : `${cr(x.reserve)} if picked`} />
               <Tile label="Bidders at the end" value={x.bidders ? x.bidders.toFixed(1) : "—"} />
               <Tile label="Bidding wars" value={pct(x.war)} sub="3+ teams" />
             </div>

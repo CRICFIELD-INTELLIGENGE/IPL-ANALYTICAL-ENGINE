@@ -1,8 +1,8 @@
 // Auction Strategy overview: one verdict, two headline cards, one priority board, two alerts. Detail lives in the playbook.
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
-import { cr, useTeamAuctionPlan, type MandatePlan, type Strategy } from "@/lib/auction-plan-api";
+import { PLANS, cr, useTeamAuctionPlan, type MandatePlan, type PlanKey, type Strategy } from "@/lib/auction-plan-api";
 import { useAssuranceSummary } from "./recruitment-assurance";
 
 /** The Navigator position closest to a team role, so its table opens on the same kind of player. */
@@ -35,9 +35,9 @@ function Ring({ pct, label, sub, tone }: { pct: number | null; label: string; su
 
 export default function StrategyOverview({ team, teamName, verdict, onPlaybook, onRole }: { team: string; teamName: string; verdict?: string; onPlaybook: () => void; onRole: (id: string, pos?: string) => void }) {
   const strategy: Strategy = "balanced";
-  const [policy, setPolicy] = useState("");
-  useEffect(() => { setPolicy(""); }, [team]);
-  const { data, error } = useTeamAuctionPlan(team, strategy, policy);
+  const [pk, setPk] = useState<PlanKey>("A");
+  const { data, error } = useTeamAuctionPlan(team, strategy, "", pk);
+  const planInfo = PLANS.find((p) => p.key === pk)!;
   const assurance = useAssuranceSummary(team);
 
   if (!data) return <section className="strategy-card"><p className="strategy-muted">{error ? "Auction strategy is unavailable right now." : `Loading ${team} auction strategy…`}</p></section>;
@@ -75,21 +75,18 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
         </section>
 
         {bp && sel && (
-          <section className="strategy-card" aria-label="Budget split">
-            <h3>Budget split</h3>
-            <div className="strategy-seg" role="group" aria-label="Budget split">
-              {bp.policies.map((p) => (
-                <button key={p.key} type="button" aria-pressed={p.key === sel.key} disabled={!p.feasible} onClick={() => setPolicy(p.key === bp.recommended.key ? "" : p.key)}>
-                  {p.key.replace(":", " : ")}{p.key === bp.recommended.key && <small>Recommended</small>}
-                </button>
-              ))}
-            </div>
+          <section className="strategy-card" aria-label="Recruitment plan">
+            <h3>Recruitment plan</h3>
+            <select className="strategy-select" value={pk} onChange={(e) => setPk(e.target.value as PlanKey)} aria-label="Recruitment plan">
+              {PLANS.map((p) => <option key={p.key} value={p.key}>Plan {p.key} · {p.name} ({p.split})</option>)}
+            </select>
+            <p className="strategy-muted">{planInfo.text}</p>
             <div className="strategy-bar" aria-hidden="true">
               <span style={{ flex: sel.share }}>{Math.round(sel.share * 100)}%</span>
               <span style={{ flex: 1 - sel.share }}>{Math.round((1 - sel.share) * 100)}%</span>
             </div>
             <p className="strategy-legend"><span>Needed roles <b>{cr(sel.priorityLakh)}</b></span><span>Kept free <b>{cr(sel.flexibilityLakh)}</b></span></p>
-            <p className="strategy-muted">{sel.key === bp.recommended.key ? bp.reason : sel.note}</p>
+            <p className="strategy-muted">{sel.feasible ? sel.note : `Hard to fund: ${sel.note}`}</p>
           </section>
         )}
       </div>
@@ -98,7 +95,7 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
         <div className="strategy-head"><h3>Priority board</h3><span className="strategy-muted">Click a role to see everyone who can fill it, in list order</span></div>
         <div className="strategy-table">
           <table>
-            <thead><tr><th>Priority</th><th>Role</th><th>First choice</th><th>Set</th><th>Options</th><th>Plan to pay</th><th>Stop at</th></tr></thead>
+            <thead><tr><th>Priority</th><th>Role</th><th>Plan {pk} target</th><th>Set</th><th>Options</th><th>Plan to pay</th><th>Stop at</th></tr></thead>
             <tbody>
               {plan.mandates.map((m) => {
                 const id = m.req.mandateId, a = m.plans[0], go = () => onRole(id, navPosition(m.req));

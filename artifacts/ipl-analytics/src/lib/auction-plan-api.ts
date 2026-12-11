@@ -34,13 +34,21 @@ export interface MandatePlan {
   req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean; discipline?: string; bowl?: string | null; spin?: string | null; leftArm?: boolean; phase?: string | null; bat?: string | null; wkCapable?: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
 }
+export type PlanKey = "A" | "B" | "C" | "D";
+/** Plan A–D: parallel recruitment strategies (how a franchise fills its P0–P3 needs), each with its own budget split. */
+export const PLANS: { key: PlanKey; name: string; split: string; text: string }[] = [
+  { key: "A", name: "Preferred Strategy", split: "90 : 10", text: "Secure first-choice targets and achieve the franchise's ideal squad composition." },
+  { key: "B", name: "Strategic Alternative", split: "80 : 20", text: "Pursue equally competitive player combinations through different targets, budget allocations or overseas combinations." },
+  { key: "C", name: "Adaptive Strategy", split: "70 : 30", text: "Restructure recruitment priorities when preferred targets become unavailable or unaffordable, while preserving essential squad balance." },
+  { key: "D", name: "Contingency Strategy", split: "60 : 40", text: "Fulfil critical requirements through remaining viable players, limited resources and alternative tactical combinations." },
+];
 export const POLICIES = [["", "Recommended"], ["90:10", "90% priorities · 10% free"], ["80:20", "80% priorities · 20% free"], ["70:30", "70% priorities · 30% free"]] as const;
 export type PolicyKey = "90:10" | "80:20" | "70:30" | "custom";
 export interface PolicyEval { key: PolicyKey; share: number; priorityLakh: number; flexibilityLakh: number; feasible: boolean; coversWanted: boolean; shortfallLakh: number; note: string }
 export interface BudgetPolicy { protectedLakh: number; protectedSlots: number; spendableLakh: number; essentialLakh: number; wantedLakh: number; policies: PolicyEval[]; recommended: PolicyEval; reason: string; selected: PolicyEval }
 export interface SetBudget { setNo: number; code: string; primary: { mandateId: string; role: string; priority: string; target: string; budgetLakh: number }[]; conditional: { mandateId: string; role: string; target: string; plan: "B" | "C"; budgetLakh: number }[]; committedLakh: number; priorityLeftLakh: number }
 export interface TeamPlan {
-  team: string; strategy: Strategy; phase: string; budgetPolicy?: BudgetPolicy; setBudgets?: SetBudget[];
+  team: string; strategy: Strategy; plan?: PlanKey; phase: string; budgetPolicy?: BudgetPolicy; setBudgets?: SetBudget[];
   purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number; capShare: number; primaryCapLakh: number; allocatedLakh: number; alternativesReserveLakh: number; spentLakh: number };
   slots: { squad: number; overseas: number; openMandates: number };
   bought: { srNo: number; name: string; priceLakh: number }[];
@@ -82,10 +90,10 @@ export type ScenarioEvent = { type: "sold"; srNo: number; team: string; priceLak
 const api = `${`${import.meta.env.BASE_URL}api`.replace(/\/+$/, "")}/auction-plan`;
 const json = async <T,>(r: Response): Promise<T> => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `auction plan ${r.status}`); return r.json(); };
 
-export function useTeamAuctionPlan(team: string, strategy: Strategy, policy = "") {
+export function useTeamAuctionPlan(team: string, strategy: Strategy, policy = "", plan: PlanKey | "" = "") {
   return useQuery<TeamBody>({
-    queryKey: ["auction-plan", team, strategy, policy],
-    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}`).then((r) => json<TeamBody>(r)),
+    queryKey: ["auction-plan", team, strategy, policy, plan],
+    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}${plan ? `&plan=${plan}` : ""}`).then((r) => json<TeamBody>(r)),
     staleTime: 60_000, retry: 1,
   });
 }
