@@ -3,7 +3,19 @@
 // Projected roles are never used as evidence of a role.
 import fs from "node:fs";
 import path from "node:path";
+import officialList from "../../../data/auction-2027/official-list.json";
 import { getProjectRoot } from "../decision/db";
+
+interface ScoutingLot { auction_serial: number; player: string; set_code: string }
+interface RoleRanking extends ScoutingLot { role: string; filter_cohort: string; view: string; role_status: string; ordering_score: number | null }
+const officialLots = new Map(officialList.players.map(player => [player.listSrNo, player]));
+
+export function matchesScoutingLot(row: ScoutingLot): boolean {
+  const official = officialLots.get(row.auction_serial);
+  const foldApostrophe = (name: string) => name.normalize("NFC").replace(/[‘’]/g, "'");
+  return !!official && row.set_code === official.setCode &&
+    foldApostrophe(row.player) === foldApostrophe(official.displayName);
+}
 
 const FILE = ["data", "auction-2027", "external", "role-showcase", "CricField_282_Role_Showcase.json"];
 export interface OwnerRole { role: string; score: number; status: string }
@@ -21,12 +33,12 @@ export function ownerEvidence(): Map<number, OwnerEvidence> {
   cache = new Map();
   if (!fp) return cache;
   const f = JSON.parse(fs.readFileSync(fp, "utf8")) as {
-    players: { auction_serial: number; scouting_context: string | null; score_status: string; showcase_score: number | null }[];
-    role_rankings: { role: string; filter_cohort: string; view: string; auction_serial: number; role_status: string; ordering_score: number | null }[];
+    players: (ScoutingLot & { scouting_context: string | null; score_status: string; showcase_score: number | null })[];
+    role_rankings: RoleRanking[];
   };
-  for (const p of f.players) cache.set(p.auction_serial, { roles: [], context: p.scouting_context, scoreStatus: p.score_status, unassessed: p.showcase_score == null });
+  for (const p of f.players.filter(matchesScoutingLot)) cache.set(p.auction_serial, { roles: [], context: p.scouting_context, scoreStatus: p.score_status, unassessed: p.showcase_score == null });
   for (const r of f.role_rankings) {
-    if (r.filter_cohort !== "All" || r.view !== "balanced" || r.ordering_score == null || isProjected(r.role_status)) continue;
+    if (r.filter_cohort !== "All" || r.view !== "balanced" || r.ordering_score == null || isProjected(r.role_status) || !matchesScoutingLot(r)) continue;
     cache.get(r.auction_serial)?.roles.push({ role: r.role, score: r.ordering_score, status: r.role_status });
   }
   return cache;
@@ -47,8 +59,8 @@ function showcaseRows() {
   const fp = [path.join(getProjectRoot(), "artifacts", "api-server", ...FILE), path.join(process.cwd(), ...FILE)].find((f) => fs.existsSync(f));
   rows = { by: new Map(), roleScore: new Map() };
   if (!fp) return rows;
-  const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: Record<string, unknown>[]; role_rankings: { role: string; filter_cohort: string; view: string; auction_serial: number; ordering_score: number | null }[] };
-  for (const p of f.players) {
+  const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: (ScoutingLot & Record<string, unknown>)[]; role_rankings: RoleRanking[] };
+  for (const p of f.players.filter(matchesScoutingLot)) {
     const n = (k: string) => (p[k] as number | null) ?? null;
     rows.by.set(p.auction_serial as number, {
       cohort: p.cohort as string, unassessed: p.showcase_score == null, status: p.score_status as string, context: (p.scouting_context as string) ?? null,
@@ -58,7 +70,7 @@ function showcaseRows() {
       sources: (p.source_urls as string[]) ?? [],
     });
   }
-  for (const r of f.role_rankings) if (r.filter_cohort === "All") rows.roleScore.set(`${r.view}|${r.role}|${r.auction_serial}`, r.ordering_score);
+  for (const r of f.role_rankings) if (r.filter_cohort === "All" && rows.by.has(r.auction_serial) && matchesScoutingLot(r)) rows.roleScore.set(`${r.view}|${r.role}|${r.auction_serial}`, r.ordering_score);
   return rows;
 }
 export const showcaseRow = (srNo: number) => showcaseRows().by.get(srNo) ?? null;
@@ -122,8 +134,8 @@ export interface Scouting {
 
 // ---- Owner resolutions (external/manual-scouting/owner-resolutions.json): decisions on flagged players.
 const RES_FILE = ["data", "auction-2027", "external", "manual-scouting", "owner-resolutions.json"];
-export interface Resolution {
-  auction_serial: number; player: string; set_code: string; identity?: string; identity_note?: string; activate_scouting?: boolean;
+export interface Resolution extends ScoutingLot {
+  identity?: string; identity_note?: string; activate_scouting?: boolean;
   register_bowling_style?: string; tactical_bowling_style?: string; style_note?: string; alias?: { name: string; status: string }; sources: string[];
 }
 let resCache: Map<number, Resolution> | null = null;
@@ -131,7 +143,7 @@ export function resolutions(): Map<number, Resolution> {
   if (resCache) return resCache;
   const fp = [path.join(getProjectRoot(), "artifacts", "api-server", ...RES_FILE), path.join(process.cwd(), ...RES_FILE)].find((f) => fs.existsSync(f));
   resCache = new Map();
-  if (fp) for (const r of (JSON.parse(fs.readFileSync(fp, "utf8")) as { players: Resolution[] }).players) resCache.set(r.auction_serial, r);
+  if (fp) for (const r of (JSON.parse(fs.readFileSync(fp, "utf8")) as { players: Resolution[] }).players.filter(matchesScoutingLot)) resCache.set(r.auction_serial, r);
   return resCache;
 }
 let scoutCache: Map<number, Scouting> | null = null;
@@ -140,8 +152,8 @@ export function scouting(): Map<number, Scouting> {
   const fp = [path.join(getProjectRoot(), "artifacts", "api-server", ...SCOUT_FILE), path.join(process.cwd(), ...SCOUT_FILE)].find((f) => fs.existsSync(f));
   scoutCache = new Map();
   if (!fp) return scoutCache;
-  const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: { auction_serial: number; role_ratings: Record<string, number>; best_role_rating: number; ipl_readiness: number | null; development_potential: number | null; evidence_confidence: string; recommended_visibility: string; scouting_reason: string; role_or_identity_conflict_note: string | null }[] };
-  for (const p of f.players) {
+  const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: (ScoutingLot & { role_ratings: Record<string, number>; best_role_rating: number; ipl_readiness: number | null; development_potential: number | null; evidence_confidence: string; recommended_visibility: string; scouting_reason: string; role_or_identity_conflict_note: string | null })[] };
+  for (const p of f.players.filter(matchesScoutingLot)) {
     // The file asks to hold an identity it flags (namesake risk) until the owner confirms it; "activate_scouting" uses the
     // ratings even off the watchlist. Bowling-style conflicts are settled by the official list or an owner style resolution.
     const res = resolutions().get(p.auction_serial);

@@ -1,0 +1,2351 @@
+Let's actually play the auction. This will help us understand how a franchise thinks under pressure rather than endlessly developing theoretical formulas.
+
+I'll simulate **10 independent franchise decision-makers and one neutral auctioneer**, each operating with different requirements, preferences, budgets and bidding behaviour. These will be simulated agents within our conversation.
+
+You will be the strategic supervisor. Before the auction starts, we'll approve each franchise's recruitment approach individually.
+
+# **Mock Auction — CricField IPL 2027**
+
+
+# **39**
+
+Franchises
+
+# **10**
+
+CSK
+
+**₹28.05 Cr**
+
+6 slots · 2 overseas
+
+0 acquired
+
+DC
+
+**₹39.50 Cr**
+
+9 slots · 4 overseas
+
+0 acquired
+
+GT
+
+**₹9.05 Cr**
+
+3 slots · 1 overseas
+
+0 acquired
+
+KKR
+
+**₹41.65 Cr**
+
+8 slots · 3 overseas
+
+0 acquired
+
+LSG
+
+**₹47.45 Cr**
+
+7 slots · 3 overseas
+
+0 acquired
+
+MI
+
+**₹30.25 Cr**
+
+9 slots · 2 overseas
+
+0 acquired
+
+PBKS
+
+**₹18.30 Cr**
+
+7 slots · 3 overseas
+
+0 acquired
+
+RCB
+
+**₹14.15 Cr**
+
+5 slots · 1 overseas
+
+0 acquired
+
+RR
+
+**₹27.05 Cr**
+
+6 slots · 3 overseas
+
+0 acquired
+
+SRH
+
+**₹40.15 Cr**
+
+7 slots · 3 overseas
+
+0 acquired
+
+**Auction status**
+
+Pre-auction planning
+
+I've retrieved your existing franchise intelligence from GitHub. For this mock auction, I'm using its updated GT and PBKS trade-adjusted figures. Your Competition Index snapshot still contains different purse figures, so that's another inconsistency to resolve.
+
+## **How we will conduct the auction**
+
+| Stage                 | Simulation approach                                               |
+| --------------------- | ----------------------------------------------------------------- |
+| Regular rounds        | Official set sequence, random player presentation within each set |
+| First strategic cycle | Sets 1–10                                                         |
+| Transition            | Sets 11–12                                                        |
+| Accelerated rounds    | Mixed player nominations based on remaining franchise demand      |
+| Recall rounds         | Previously unsold players shortlisted again                       |
+| Bidding               | Franchise-specific private bidding ceilings                       |
+| Purchases             | Update purse, slots, squad composition and future targets         |
+| Unsuccessful bids     | Activate alternative recruitment pathways                         |
+
+We'll use player 87 as the working regular-round cutoff, with accelerated-round nomination rules simulated rather than assumed to be guaranteed.
+
+The agents won't know each other's private bidding ceilings. Teams can miss targets, overestimate future opportunities, enter bidding wars and change strategies.
+
+Most importantly, **I will not force players to be sold at CricField's existing predicted prices.** Those prices are reference points, not predetermined auction outcomes.
+
+# **Franchise 1/10 — CSK**
+
+[Chennai super kings logo | Premium Vector](https://images.openai.com/static-rsc-4/3_ACAqGBYgwAOuGki7ViLImQSrYLrsI6C1n-GtLetIVIPuG1VRoZBzmTZA1AFj_nFvWz7aIzHO3uxZ25L81cKieoNBtFjuPGFtCM_AyQiu0JzS3f55-L1jIoEweLTCIJ00nnMLX-1Vm-aTfgVZnrUWbBqaNnu1mNRtGf72CfYQg?purpose=inline)
+
+# **Chennai Super Kings**
+
+₹28.05 Cr · 6 slots · 2 overseas
+
+Proposed strategy: Hybrid recruitment
+
+### **My approach as the CSK agent**
+
+Protect the young Indian batting core, strengthen bowling through complementary powerplay and death specialists, and secure a reliable Indian spin all-rounder at No. 7.
+
+| Requirement                | Priority | Initial allocation |
+| -------------------------- | -------- | ------------------ |
+| Indian spin all-rounder    | P0       | ₹5 Cr              |
+| Indian powerplay pacer     | P0       | ₹5 Cr              |
+| Overseas death pacer       | P0       | ₹8 Cr              |
+| Indian finisher            | P1       | ₹3 Cr              |
+| Indian pace all-rounder    | P1       | ₹1.5 Cr            |
+| Overseas pace AR backup    | P2       | ₹1.5 Cr            |
+| Shared premium flexibility | —        | ₹4.05 Cr           |
+| **Total**                  |          | **₹28.05 Cr**      |
+
+These are initial allocations for negotiation, not fixed player prices.
+
+### **My priority sets**
+
+**Set 2**
+
+AL1
+
+**Opportunistic**
+
+Ben Stokes, Dian Forrester, Duan Jansen, Nathan Smith.
+
+Only buy if it doesn't compromise the three P0 requirements.
+
+**Set 4**
+
+FA1
+
+**Highest priority**
+
+Chahar, Pathirana, Boult, Avesh, Tushar, Nortje, Unadkat, Akash Deep.
+
+Attempt to secure two complementary fast bowlers. Evaluate both Indian–overseas role permutations.
+
+**Set 6**
+
+UBA1
+
+**High priority**
+
+Lomror, Shahrukh Khan, Himmat Singh.
+
+Recruit an appropriate finisher if available within value.
+
+**Set 7**
+
+UAL1
+
+**Highest priority**
+
+Prashant Veer, Khilan Patel, Manvanth Kumar, Sukhdeep Singh Bajwa.
+
+Evaluate spin and pace all-rounder requirements separately.
+
+**Set 11**
+
+AL2
+
+**Conditional**
+
+Will Sutherland and other overseas pace AR alternatives.
+
+**Set 12+**
+
+**Outcome dependent**
+
+Activate alternative pacers, all-rounders and accelerated shortlists according to unfulfilled requirements.
+
+## **Decision 1 — CSK's spending philosophy**
+
+**Balanced**
+
+Secure strong players across all three P0 departments without concentrating too much purse on one.
+
+**Aggressive**
+
+Secure at least one premium acquisition, potentially spending ₹12–15 Cr on an exceptional target, then restructure the remaining recruitment.
+
+**Hybrid — My proposed approach**
+
+Protect the three essential departments while maintaining a common premium fund to exploit the best auction opportunity.
+
+**Custom CSK strategy**
+
+Your corrections to requirements, targets or budget
+
+it evolves as the auction transists and who are coming early in auction and what positions of players may still go high based on other team holes
+
+Approve CSK strategy
+
+We'll establish all ten franchise strategies first, **then begin Set 1 with Bevon Jacobs, Daryl Mitchell, Jake Fraser-McGurk, Karun Nair, Pathum Nissanka, Shimron Hetmyer and Sineth Jayawardena in randomised presentation order.**
+
+Every auction decision we make will become practical intelligence for improving CricField's engine.\
+CSK strategy: hybrid. it evolves as the auction transists and who are coming early in auction and what positions of players may still go high based on other team holes
+
+**CSK — Hybrid strategy approved.** The spending allocation will evolve based on actual presentation order, successful acquisitions, rival franchise vacancies and the expected competition for upcoming players.
+
+For example, if MI and RR secure their Indian powerplay pacers early, CSK may benefit from reduced competition for Tushar Deshpande. Conversely, if both miss their targets, CSK may need to increase its urgency.
+
+I'll apply this dynamic decision-making principle to all ten agents.
+
+## **Franchise 2/10 — Delhi Capitals**
+
+# **DC**
+
+# **Delhi Capitals**
+
+**₹39.50 Cr · 9 slots · 4 overseas**
+
+Proposed approach: Balanced with aggressive flexibility
+
+DC has more structural vacancies than CSK. Spending heavily on one player could compromise several departments.
+
+### **Initial budget allocation**
+
+| Requirement                 | Priority | Budget        |
+| --------------------------- | -------- | ------------- |
+| Indian aggressive opener    | P0       | ₹5 Cr         |
+| Indian death pacer          | P0       | ₹7 Cr         |
+| Overseas death pacer        | P0       | ₹8 Cr         |
+| Overseas opener             | P1       | ₹5 Cr         |
+| Overseas all-phase pacer    | P1       | ₹4 Cr         |
+| Overseas specialist spinner | P1       | ₹3 Cr         |
+| Indian specialist spinner   | P2       | ₹1 Cr         |
+| Indian spin AR              | P2       | ₹1 Cr         |
+| Indian middle-order batter  | P2       | ₹1 Cr         |
+| Shared flexibility          | —        | ₹4.5 Cr       |
+| **Total**                   |          | **₹39.50 Cr** |
+
+### **Priority sets and initial interests**
+
+| Set        | Targets to evaluate                                 | Urgency                       |
+| ---------- | --------------------------------------------------- | ----------------------------- |
+| 1 — BA1    | Nissanka, Fraser-McGurk                             | High                          |
+| 2 — AL1    | Rachin Ravindra, Hasaranga                          | Structural opportunity        |
+| 3 — WK1    | Hope, Mendis                                        | High if opener remains vacant |
+| 4 — FA1    | Avesh, Pathirana, Nortje, Boult, Tushar             | Critical                      |
+| 5 — SP1    | Theekshana, other eligible spinners                 | High                          |
+| 6 — UBA1   | Sahil Parakh, Uday Saharan, Yash Dhull, Nitish Rana | High                          |
+| 7–10       | Indian all-rounders, pacers and spinners            | Conditional                   |
+| 11 onwards | Unfulfilled departments                             | Outcome dependent             |
+
+### **My thinking as the DC agent**
+
+I would avoid committing too much money to an overseas opener in Set 1 because Hope and Mendis provide subsequent opportunities.
+
+However, if Nissanka becomes available cheaply, I would consider securing him immediately and transferring the savings towards fast bowling.
+
+DC's biggest challenge will be competition with CSK, KKR, LSG and RR for premium pacers.
+
+**Approve DC's recruitment philosophy**
+
+Balanced with aggressive flexibility
+
+Aggressive — secure premium bowling first
+
+Batting first — secure opening combination
+
+Custom strategy
+
+may look to be more focused on getting bowling combination right after starc and kuldeep went away , and openers and batting phase they might plan to get uncapped indian batting and mix of overseas middle order...or recall any overseas openers if they missed at start...
+
+Approve DC strategy
+
+Franchise preparation: 1 of 10 approved. No auction purchases have been made. All allocations are proposed simulation budgets.
+
+DC strategy: custom. may look to be more focused on getting bowling combination right after starc and kuldeep went away , and openers and batting phase they might plan to get uncapped indian batting and mix of overseas middle order...or recall any overseas openers if they missed at start...
+
+**DC — Bowling-first hybrid strategy approved.**
+
+Following the departures of Starc and Kuldeep in our auction scenario, DC will prioritise rebuilding its bowling attack before committing substantial money to batting.
+
+| Department                  | Revised allocation |
+| --------------------------- | ------------------ |
+| Indian death pacer          | ₹8 Cr              |
+| Overseas death pacer        | ₹9 Cr              |
+| Overseas all-phase pacer    | ₹5 Cr              |
+| Overseas specialist spinner | ₹4 Cr              |
+| Indian spin depth           | ₹2 Cr              |
+| Indian batting recruitment  | ₹4 Cr              |
+| Flexible overseas batter    | ₹4 Cr              |
+| Uncommitted flexibility     | ₹3.5 Cr            |
+| **Total**                   | **₹39.50 Cr**      |
+
+**DC agent behaviour:** Selective bidding in Sets 1–3, aggressive bowling recruitment in Sets 4–5, Indian batting opportunities in Sets 6–8, and overseas batter recalls if earlier targets are missed. The fourth overseas slot remains flexible between batting and bowling combinations.
+
+## **Franchise 3/10 — Gujarat Titans**
+
+# **GT**
+
+# **Gujarat Titans**
+
+**₹9.05 Cr · 3 vacancies · 1 overseas slot**
+
+Proposed strategy: Concentrated investment
+
+GT already has a relatively settled core. Unlike DC, it can concentrate most of its purse on one significant upgrade.
+
+| Requirement                   | Priority | Initial budget |
+| ----------------------------- | -------- | -------------- |
+| Overseas pace AR / finisher   | P0       | ₹5.5 Cr        |
+| Indian finisher               | P1       | ₹2 Cr          |
+| Young Indian top-order batter | P2       | ₹1 Cr          |
+| Flexibility                   | —        | ₹55 L          |
+| **Total**                     |          | **₹9.05 Cr**   |
+
+### **Priority sets**
+
+| Set       | Targets to evaluate                          | Approach                        |
+| --------- | -------------------------------------------- | ------------------------------- |
+| 1 — BA1   | Hetmyer, Bevon Jacobs, Daryl Mitchell        | Structural batting alternative  |
+| 2 — AL1   | Stokes, Forrester, Duan Jansen, Nathan Smith | Critical overseas opportunity   |
+| 6 — UBA1  | Lomror, Shahrukh, Himmat, Dhull, Parakh      | Important Indian recruitment    |
+| 8 — UWK1  | Porel, Siddharth Joon                        | Conditional batting depth       |
+| 11 — AL2  | Sutherland, Tom Curran, Mulder               | Critical if Set 2 fails         |
+| 13 — UBA2 | Abhinav Manohar, Himateja, Vihaan            | Accelerated alternatives        |
+| 20 — UBA3 | Paul Walter                                  | Conditional overseas nomination |
+
+### **My thinking as the GT agent**
+
+GT should not spend its only overseas slot casually in Set 1. However, if Hetmyer becomes available at exceptional value, it should evaluate whether a specialist finisher alongside its existing all-rounders offers a better combination than another pace all-rounder.
+
+Competition with CSK, RR, MI, LSG and PBKS for overseas all-rounders could force GT to act early or pivot towards Sutherland and Walter.
+
+**GT recruitment philosophy**
+
+Concentrated — ₹5–6 Cr for a premium overseas all-rounder
+
+Aggressive — up to ₹7–8 Cr for one major acquisition
+
+Balanced — distribute investment across all three vacancies
+
+Custom strategy
+
+see buttler,rashid,holder or rabada in the case if they got one marquee finisher or allrounder as philips always there...they would definitely try but not be much playing as mostly they are settled , and look harder to get indian finisher uncapped i think soo as sharukh or lomror already tried before... or get solid indian middle order
+
+Approve GT strategy
+
+Preparation: 2/10 franchises approved · CSK: Hybrid · DC: Bowling-first hybrid · No purchases yet. GT's purse and slot figures use the trade-adjusted franchise dataset; all budget allocations are proposed simulation decisions.
+
+GT strategy: concentrated. see buttler,rashid,holder or rabada in the case if they got one marquee finisher or allrounder as philips always there...they would definitely try but not be much playing as mostly they are settled , and look harder to get indian finisher uncapped i think soo as sharukh or lomror already tried before... or get solid indian middle order
+
+**GT — Concentrated, value-sensitive strategy approved.**
+
+With Buttler, Rashid, Holder, Rabada and Phillips already available, GT doesn't need to desperately pursue an overseas marquee player. It should bid aggressively only if that player genuinely upgrades the existing XI.
+
+Indian middle-order and finishing recruitment will receive greater priority, particularly fresh uncapped talent rather than automatically returning to Shahrukh Khan or Lomror.
+
+| Department                     | Revised allocation |
+| ------------------------------ | ------------------ |
+| Overseas marquee opportunity   | ₹4 Cr              |
+| Indian finisher / middle order | ₹3 Cr              |
+| Young Indian batter            | ₹1 Cr              |
+| Flexible reserve               | ₹1.05 Cr           |
+| **Total**                      | **₹9.05 Cr**       |
+
+These allocations can shift substantially if GT misses its overseas targets.
+
+## **Franchise 4/10 — Kolkata Knight Riders**
+
+# **KKR**
+
+# **Kolkata Knight Riders**
+
+**₹41.65 Cr · 8 slots · 3 overseas**
+
+Proposed strategy: Aggressive bowling-first
+
+With Green, Narine, Rinku, Raghuvanshi, Ramandeep and the existing overseas opening options, I would prioritise strengthening the pace attack.
+
+### **Initial budget strategy**
+
+| Department                     | Priority | Allocation    |
+| ------------------------------ | -------- | ------------- |
+| Overseas specialist pacer      | P0       | ₹10 Cr        |
+| Indian aggressive opener / WK  | P0       | ₹5 Cr         |
+| Overseas multi-phase pacer     | P1       | ₹6 Cr         |
+| Indian death / all-phase pacer | P1       | ₹7 Cr         |
+| Indian finishing pace AR       | P1       | ₹3 Cr         |
+| Overseas all-rounder           | P1       | ₹3 Cr         |
+| Indian middle order            | P2       | ₹2 Cr         |
+| Indian spinner                 | P2       | ₹1 Cr         |
+| Shared flexibility             | —        | ₹4.65 Cr      |
+| **Total**                      |          | **₹41.65 Cr** |
+
+### **Priority sets**
+
+| Set   | Players to evaluate                                                      | Approach                       |
+| ----- | ------------------------------------------------------------------------ | ------------------------------ |
+| 1     | Nissanka, Hetmyer, Fraser-McGurk                                         | Selective                      |
+| 2     | Stokes, Forrester, Hasaranga, Jansen                                     | Conditional                    |
+| 3     | Hope, Mendis                                                             | Structural batting alternative |
+| **4** | **Boult, Avesh, Pathirana, Nortje, Tushar, Unadkat, Akash Deep, Chahar** | **Critical**                   |
+| 6     | Rana, Parakh, Dhull, Saharan                                             | Important                      |
+| 7     | Indian all-rounders                                                      | High                           |
+| 8     | Porel, Azharuddeen                                                       | Important                      |
+| 12    | Spencer Johnson, Meredith, Shamar Joseph and other pacers                | High if Set 4 fails            |
+
+### **My thinking as the KKR agent**
+
+I would be prepared to spend ₹20–25 crore on the pace-bowling department collectively, particularly exploring Boult and Avesh as a complementary combination.
+
+KKR's financial advantage allows it to challenge CSK, DC and RR for premium pacers, but securing one early could substantially reduce its urgency for the others.
+
+**KKR recruitment philosophy**
+
+Aggressive — rebuild the pace attack
+
+Hybrid — one marquee pacer and balanced recruitment
+
+Balanced — distribute investment across eight vacancies
+
+Custom strategy
+
+allen or seifert , narine , green max fix soo 4th slot would be max overseas pace bowler they would be more keen..and rest all as some backups...as more they would not be looking to keen to get overseas...as also captain they might look and indian middle order they would be so much demand i guess as ramandeep or anukul upgradations for getting rinku combination...as finn,narine.raghuvanshi,green,rinku (top 5) \_\_\_ , anukul , ramandeep , chakravarthy , h.rana,k.tyagi,s.arora or overseas powerplay bowler or death bowler
+
+Approve KKR strategy
+
+Preparation: 3/10 franchises approved. Allocations are provisional simulation budgets.
+
+| Franchise | Approved strategy                                       |
+| --------- | ------------------------------------------------------- |
+| CSK       | Dynamic hybrid                                          |
+| DC        | Bowling-first hybrid                                    |
+| GT        | Selective overseas investment + Indian batting priority |
+| KKR       | Awaiting approval                                       |
+
+KKR strategy: custom. allen or seifert , narine , green max fix soo 4th slot would be max overseas pace bowler they would be more keen..and rest all as some backups...as more they would not be looking to keen to get overseas...as also captain they might look and indian middle order they would be so much demand i guess as ramandeep or anukul upgradations for getting rinku combination...as finn,narine.raghuvanshi,green,rinku (top 5) ___ , anukul , ramandeep , chakravarthy , h.rana,k.tyagi,s.arora or overseas powerplay bowler or death bowler
+
+**KKR — Indian-core rebuilding with one premium overseas pacer approved.**
+
+Allen/Seifert, Narine and Green occupy three preferred overseas positions. The fourth should primarily belong to a specialist fast bowler. Additional overseas purchases are mostly for backup and rotation.
+
+The major change is that KKR will be a serious competitor for quality Indian middle-order players, particularly someone who can complement Rinku, strengthen No. 6 and potentially offer leadership.
+
+### **Revised KKR budget**
+
+| Department                      | Priority | Allocation    |
+| ------------------------------- | -------- | ------------- |
+| First-choice overseas pacer     | P0       | ₹12 Cr        |
+| Indian middle-order starter     | P0       | ₹8 Cr         |
+| Indian multi-phase pacer        | P1       | ₹6 Cr         |
+| Indian finishing all-rounder    | P1       | ₹4 Cr         |
+| Indian opener / WK backup       | P1       | ₹3 Cr         |
+| Indian spin AR / Anukul upgrade | P1       | ₹3 Cr         |
+| Overseas backups — 2 slots      | P2       | ₹2 Cr         |
+| Shared flexibility              | —        | ₹3.65 Cr      |
+| **Total**                       |          | **₹41.65 Cr** |
+
+**Agent behaviour:** Aggressive for Boult, Pathirana or another premium overseas pacer in Set 4, followed by strong interest in Rana and other suitable Indian middle-order players. Willing to spend premium money on domestic talent rather than unnecessarily accumulating overseas stars.
+
+The captaincy requirement will be an additional preference factor, not a compulsory separate recruitment slot.
+
+## **Franchise 5/10 — Lucknow Super Giants**
+
+# **LSG**
+
+# **Lucknow Super Giants**
+
+**₹47.45 Cr · 7 slots · 3 overseas**
+
+Proposed strategy: Premium recruitment with structural flexibility
+
+LSG has the biggest purse in our mock auction. Its bidding behaviour could significantly influence the entire market.
+
+### **Initial budget strategy**
+
+| Department                   | Priority | Allocation    |
+| ---------------------------- | -------- | ------------- |
+| Indian middle-order starter  | P0       | ₹10 Cr        |
+| Overseas all-phase pacer     | P0       | ₹10 Cr        |
+| Indian opening batter        | P1       | ₹5 Cr         |
+| Indian pace AR               | P1       | ₹4 Cr         |
+| Overseas pace AR             | P1       | ₹5 Cr         |
+| Overseas middle-order batter | P1       | ₹5 Cr         |
+| Indian spin AR               | P2       | ₹3 Cr         |
+| Shared flexibility           | —        | ₹5.45 Cr      |
+| **Total**                    |          | **₹47.45 Cr** |
+
+### **Priority sets**
+
+| Set | Players to evaluate                       | Priority                    |
+| --- | ----------------------------------------- | --------------------------- |
+| 1   | Hetmyer, Mitchell, Jacobs                 | High                        |
+| 2   | Stokes, Forrester, Jansen, Smith          | High                        |
+| 3   | Hope, Mendis                              | Structural alternatives     |
+| 4   | Nortje, Boult, Pathirana and other pacers | High                        |
+| 6   | Rana, Shahrukh, Parakh, Dhull             | Critical                    |
+| 7   | Wadhera, Veer, Manvanth                   | Critical                    |
+| 8   | Porel, Ravi Singh, Tejasvi Dahiya         | High                        |
+| 11  | Sutherland, Mulder, Bracewell             | Conditional                 |
+| 12  | Spencer Johnson, Meredith, Sonny Baker    | High if pace remains vacant |
+| 19  | Muzarabani, Baartman, Farooqi             | Accelerated alternatives    |
+
+### **My thinking as the LSG agent**
+
+LSG can afford two premium acquisitions. However, with several existing Indian fast bowlers whose availability and fitness need consideration, it should ideally prioritise a reliable overseas pacer and a genuine Indian middle-order starter.
+
+LSG could also become a major **price-driving franchise**, particularly in Sets 4, 6 and 7, through genuine competitive bidding until its requirements are satisfied.
+
+**LSG recruitment philosophy**
+
+Hybrid — two premium acquisitions, flexible remaining recruitment
+
+Batting-first — strengthen the Indian batting core
+
+Bowling-first — invest heavily in reliable pace
+
+Aggressive — exploit the largest available purse
+
+Custom strategy
+
+lsg need solid middle order and gun top order , backups for bowling as they are setup mostly core batting foreigners and indian bowling with marsh,pooran and inglis or markram ,curran filling max 4 overseas slots.. and overseas too mostly look for backups...and shuffle , get an pacer too additional venue driven&#x20;
+
+Approve LSG strategy
+
+Preparation: 4/10 franchises approved. KKR's revised priorities reflect your instructions. LSG's allocations and target interests are provisional simulation proposals, not confirmed franchise plans.
+
+LSG strategy: custom. lsg need solid middle order and gun top order , backups for bowling as they are setup mostly core batting foreigners and indian bowling with marsh,pooran and inglis or markram ,curran filling max 4 overseas slots.. and overseas too mostly look for backups...and shuffle , get an pacer too additional venue driven
+
+**LSG — Indian batting reinforcement with overseas rotation approved.**
+
+With Marsh, Pooran, Inglis/Markram and Curran occupying the preferred overseas positions, LSG should not automatically spend heavily on overseas starters. The bigger requirement is strengthening its Indian batting core around Badoni.
+
+### **Revised LSG budget**
+
+| Department                         | Priority | Allocation    |
+| ---------------------------------- | -------- | ------------- |
+| Indian middle-order starter        | P0       | ₹12 Cr        |
+| Aggressive Indian top-order batter | P0       | ₹8 Cr         |
+| Indian pace all-rounder            | P1       | ₹5 Cr         |
+| Overseas specialist pacer          | P1       | ₹7 Cr         |
+| Overseas middle-order backup       | P2       | ₹4 Cr         |
+| Overseas pace AR backup            | P2       | ₹3 Cr         |
+| Indian spin all-rounder            | P2       | ₹3 Cr         |
+| Shared flexibility                 | —        | ₹5.45 Cr      |
+| **Total**                          |          | **₹47.45 Cr** |
+
+**Agent behaviour:** Aggressive in Sets 6–8 for Indian batting talent. Selective overseas bidding in earlier sets, with additional pace recruitment based on venue suitability, injury protection and alternative XI combinations.
+
+LSG and KKR could become major bidding rivals for Indian middle-order players.
+
+## **Franchise 6/10 — Mumbai Indians**
+
+# **MI**
+
+# **Mumbai Indians**
+
+**₹30.25 Cr · 9 slots · 2 overseas**
+
+Proposed strategy: Tactical all-rounder replacement
+
+With Bumrah, Arshdeep, Santner, Rohit, SKY and Tilak forming the core, MI's main challenge is replacing Hardik's combined batting and bowling contribution.
+
+### **Two possible squad structures**
+
+| Department         | Structure A                | Structure B                 |
+| ------------------ | -------------------------- | --------------------------- |
+| No. 7              | Overseas finishing pace AR | Indian pace AR              |
+| Additional spinner | Indian leg-spinner         | Overseas specialist spinner |
+| Indian pace depth  | Backup recruitment         | Backup recruitment          |
+
+### **Initial budget strategy**
+
+| Department                     | Priority | Allocation    |
+| ------------------------------ | -------- | ------------- |
+| Overseas finishing all-rounder | P0       | ₹9 Cr         |
+| Indian wrist-spinner           | P0       | ₹5 Cr         |
+| Indian powerplay pacer         | P1       | ₹3 Cr         |
+| Overseas powerplay pacer       | P1       | ₹3 Cr         |
+| Indian pace all-rounder        | P1       | ₹3 Cr         |
+| Indian death pacer             | P1       | ₹2 Cr         |
+| Indian middle-order WK         | P1       | ₹1.5 Cr       |
+| Indian off-spinner             | P2       | ₹50 L         |
+| Indian backup opener           | P2       | ₹50 L         |
+| Shared flexibility             | —        | ₹2.75 Cr      |
+| **Total**                      |          | **₹30.25 Cr** |
+
+### **Priority sets**
+
+| Set | Targets to evaluate                     | Urgency                |
+| --- | --------------------------------------- | ---------------------- |
+| 1   | Hetmyer, Jacobs — batting restructuring | Conditional            |
+| 2   | Stokes, Forrester, Jansen, Hasaranga    | Critical               |
+| 4   | Boult, Chahar, Avesh, Unadkat, Tushar   | High                   |
+| 5   | Overseas specialist spin options        | Structural alternative |
+| 7   | Indian pace all-rounders                | High                   |
+| 8   | Indian wicketkeepers                    | Medium                 |
+| 10  | Indian specialist spinners              | Critical               |
+| 11  | Sutherland, Mulder                      | High if Set 2 fails    |
+
+**My thinking:** MI should keep both tactical structures alive until the first major acquisition. If it secures an overseas finishing all-rounder early, Indian wrist-spin recruitment becomes critical. If it secures an overseas spinner instead, Indian all-rounder recruitment becomes more urgent.
+
+**MI recruitment philosophy**
+
+Adaptive — keep both tactical structures active
+
+Aggressive — premium overseas finishing all-rounder
+
+Spin-first — specialist overseas spinner and Indian all-rounder
+
+Custom strategy
+
+Approve MI strategy
+
+Preparation: 5/10 franchises approved. All allocations remain provisional; no purchases have occurred.
+
+| Franchise | Approved strategy                                      |
+| --------- | ------------------------------------------------------ |
+| CSK       | Dynamic hybrid                                         |
+| DC        | Bowling-first hybrid                                   |
+| GT        | Selective marquee investment, Indian batting priority  |
+| KKR       | Premium overseas pacer, Indian middle-order rebuilding |
+| LSG       | Indian batting reinforcement, overseas rotation        |
+| MI        | Awaiting approval                                      |
+
+MI strategy: hybrid.
+
+**MI — Hybrid strategy approved.**
+
+MI will keep both tactical structures open until its first significant acquisition:
+
+- Overseas finishing all-rounder + Indian wrist-spinner.
+- Indian pace all-rounder + overseas specialist spinner.
+
+The agent will evaluate early opportunities in Sets 2, 4 and 5 before committing to either structure. No rigid nationality-role allocation until the preferred combination becomes clearer.
+
+## **Franchise 7/10 — Punjab Kings**
+
+# **PBKS**
+
+# **Punjab Kings**
+
+**₹18.30 Cr · 7 slots · 3 overseas**
+
+Proposed strategy: Bowling-first, value-driven recruitment
+
+With Prabhsimran, Priyansh Arya, Shreyas, Shashank, Hardik and Stoinis/Connolly, the batting core is relatively settled. I would focus on bowling reliability and complementary all-rounders.
+
+### **Initial budget strategy**
+
+| Department                     | Priority | Allocation    |
+| ------------------------------ | -------- | ------------- |
+| Overseas bowling-first pace AR | P0       | ₹4.5 Cr       |
+| Indian death pacer             | P0       | ₹4.5 Cr       |
+| Overseas spin all-rounder      | P1       | ₹2.5 Cr       |
+| Overseas specialist bowler     | P1       | ₹3 Cr         |
+| Indian finisher                | P1       | ₹1.5 Cr       |
+| Indian backup opener           | P2       | ₹50 L         |
+| Indian specialist spinner      | P2       | ₹50 L         |
+| Shared flexibility             | —        | ₹1.30 Cr      |
+| **Total**                      |          | **₹18.30 Cr** |
+
+### **Priority sets**
+
+| Set   | Players to evaluate                          | Urgency             |
+| ----- | -------------------------------------------- | ------------------- |
+| 2     | Jansen, Nathan Smith, Forrester, Hasaranga   | Critical            |
+| 4     | Avesh, Tushar, Pathirana, Nortje, Akash Deep | Critical            |
+| 5     | Overseas specialist spinners                 | Conditional         |
+| 6     | Lomror, Shahrukh, Himmat, Parakh             | Medium              |
+| 7     | Indian all-rounders                          | Medium              |
+| 10    | Indian specialist spinners                   | Medium              |
+| 11    | Sutherland, Mulder, Bracewell                | High                |
+| 12    | Overseas pace alternatives                   | High if Set 4 fails |
+| 13–39 | Domestic depth and remaining requirements    | Outcome dependent   |
+
+### **My thinking as the PBKS agent**
+
+PBKS cannot comfortably compete with KKR, DC or LSG in multiple premium bidding wars.
+
+I would try to secure one reliable bowling acquisition early, then exploit opportunities created when richer franchises fill their requirements and withdraw from subsequent bidding.
+
+Hasaranga could also create a structural alternative if PBKS decides to strengthen spin rather than invest heavily in another overseas pacer.
+
+**PBKS recruitment philosophy**
+
+Bowling-first — value-driven recruitment
+
+Aggressive — one premium specialist bowler
+
+Balanced — strengthen all seven vacancies
+
+Custom strategy
+
+Approve PBKS strategy
+
+Pre-auction preparation
+
+**6/10 approved**
+
+CSK ✓ · DC ✓ · GT ✓ · KKR ✓ · LSG ✓ · MI ✓ · PBKS pending · RCB · RR · SRH
+
+All allocations are provisional simulation budgets. No purchases have been made yet.
+
+PBKS strategy: aggressive.
+
+**PBKS — Aggressive strategy approved.**
+
+Despite the relatively limited ₹18.30 Cr purse, PBKS will aggressively pursue one premium bowling acquisition, then complete the remaining requirements through value recruitment.
+
+| Department                              | Revised allocation |
+| --------------------------------------- | ------------------ |
+| Premium bowler / bowling AR shared fund | ₹8 Cr              |
+| Complementary pace bowler               | ₹3 Cr              |
+| Overseas spin AR                        | ₹2 Cr              |
+| Additional overseas bowling depth       | ₹1.5 Cr            |
+| Indian finisher                         | ₹1.5 Cr            |
+| Indian backup opener                    | ₹50 L              |
+| Indian spinner                          | ₹50 L              |
+| Flexibility                             | ₹1.30 Cr           |
+| **Total**                               | **₹18.30 Cr**      |
+
+**Agent behaviour:** Aggressive in Sets 2 and 4. If a premium target is secured, immediately reduce bidding intensity for similar players and exploit later value opportunities.
+
+## **Franchise 8/10 — Royal Challengers Bengaluru**
+
+# **RCB**
+
+# **Royal Challengers Bengaluru**
+
+**₹14.15 Cr · 5 slots · 1 overseas**
+
+Proposed strategy: Core protection and selective upgrades
+
+RCB already has a settled playing XI. Its auction should primarily focus on injury protection, tactical flexibility and strengthening Indian bowling depth.
+
+### **Initial budget allocation**
+
+| Department                       | Priority | Budget        |
+| -------------------------------- | -------- | ------------- |
+| Indian spin all-rounder          | P1       | ₹3 Cr         |
+| Overseas middle-order batting AR | P1       | ₹3 Cr         |
+| Indian left-arm pacer            | P1       | ₹3 Cr         |
+| Indian wrist-spinner             | P1       | ₹2.5 Cr       |
+| Indian No. 3/4 batter            | P2       | ₹1.5 Cr       |
+| Flexibility                      | —        | ₹1.15 Cr      |
+| **Total**                        |          | **₹14.15 Cr** |
+
+### **Priority sets**
+
+| Set   | Potential targets                              | Urgency                          |
+| ----- | ---------------------------------------------- | -------------------------------- |
+| 1     | Hetmyer, Mitchell, Jacobs                      | Opportunistic                    |
+| 2     | Stokes, Rachin Ravindra                        | Structural alternative           |
+| 4     | Unadkat, Chahar, Tushar                        | Conditional pace recruitment     |
+| 6     | Rana, Dhull, Saharan, Parakh                   | High                             |
+| 7     | Prashant Veer, Khilan Patel, Wadhera           | High                             |
+| 10    | Indian specialist spinners                     | High                             |
+| 16    | Chetan Sakariya                                | Conditional left-arm pace target |
+| 28–38 | Kadam, Kotian, Hegde and other spin AR options | Accelerated alternatives         |
+
+### **My thinking as the RCB agent**
+
+RCB doesn't need to chase expensive marquee players just because it has money available. With Salt, Kohli, Patidar, Tim David, Jitesh, Krunal, Hazlewood and Bhuvneshwar forming the core, I would prioritise reliable Indian backups.
+
+However, if an exceptional overseas middle-order player becomes available cheaply in Set 1 or 2, RCB can act early and focus entirely on Indian recruitment thereafter.
+
+**RCB recruitment philosophy**
+
+Selective — strengthen domestic depth
+
+Aggressive — one premium Indian acquisition
+
+Overseas-first — secure a versatile marquee backup
+
+Hybrid — exploit early value and redistribute purse
+
+Custom strategy
+
+Approve RCB strategy
+
+Pre-auction preparation
+
+**7/10 approved**
+
+CSK ✓ · DC ✓ · GT ✓ · KKR ✓ · LSG ✓ · MI ✓ · PBKS ✓ · RCB pending · RR · SRH
+
+All proposed allocations remain flexible. No purchases have been made yet.
+
+RCB strategy: selective.
+
+**RCB — Selective recruitment strategy approved.**
+
+RCB will prioritise Indian squad depth, avoid unnecessary bidding wars and consider an overseas marquee backup only at an attractive price. Any savings from overseas recruitment can be redirected towards Indian spin and pace bowling.
+
+## **Franchise 9/10 — Rajasthan Royals**
+
+# **RR**
+
+# **Rajasthan Royals**
+
+**₹27.05 Cr · 6 slots · 3 overseas**
+
+Proposed strategy: Aggressive overseas recruitment
+
+With Jaiswal, Sooryavanshi, Jurel, Parag, Jadeja, Bishnoi and Archer forming the core, RR's biggest opportunity is strengthening the overseas middle order and finishing combination.
+
+### **Initial budget allocation**
+
+| Department                         | Priority | Budget        |
+| ---------------------------------- | -------- | ------------- |
+| Overseas middle-order power hitter | P0       | ₹8 Cr         |
+| Overseas finishing pace AR         | P0       | ₹7 Cr         |
+| Overseas specialist pacer          | P1       | ₹4 Cr         |
+| Indian powerplay pacer             | P1       | ₹3 Cr         |
+| Indian spin AR / Jadeja backup     | P1       | ₹1.5 Cr       |
+| Indian middle-order WK             | P1       | ₹1.5 Cr       |
+| Shared flexibility                 | —        | ₹2.05 Cr      |
+| **Total**                          |          | **₹27.05 Cr** |
+
+### **Priority sets**
+
+| Set      | Potential targets                                      | Urgency                              |
+| -------- | ------------------------------------------------------ | ------------------------------------ |
+| 1 — BA1  | Hetmyer, Mitchell, Jacobs                              | Critical                             |
+| 2 — AL1  | Stokes, Forrester, Jansen, Smith                       | Critical                             |
+| 4 — FA1  | Chahar, Pathirana, Nortje, Tushar, Unadkat, Akash Deep | High                                 |
+| 7 — UAL1 | Indian spin and pace AR options                        | Medium                               |
+| 8 — UWK1 | Porel, Ravi Singh, Dahiya, Azharuddeen                 | High                                 |
+| 11 — AL2 | Sutherland, Mulder, Bracewell                          | High if earlier AR recruitment fails |
+| 12 — FA2 | Spencer Johnson, Meredith, Shamar Joseph               | Conditional                          |
+
+### **My thinking as the RR agent**
+
+RR should be willing to spend approximately ₹15–18 Cr on two quality overseas acquisitions.
+
+If Hetmyer becomes too expensive in Set 1, RR could redirect that budget towards a premium all-rounder in Set 2 and restructure its middle order.
+
+With Archer and Burger already available, another overseas pacer should primarily offer rotation, injury protection or a better tactical combination rather than automatically becoming an expensive starter.
+
+**RR recruitment philosophy**
+
+Hybrid — two strong overseas acquisitions, value-based domestic recruitment
+
+Aggressive — one marquee overseas signing at ₹12–15 Cr
+
+Balanced — distribute investment across six vacancies
+
+Indian-first — strengthen domestic depth and overseas rotation
+
+Custom strategy
+
+they would try to get one strong overseas allrounder and get good indian bowling backups...and most teams are juggling for middle order and overseas bowlers..na from set 4 onwards..so they may use this too grab within set 1-3 marquee player
+
+Approve RR strategy
+
+Pre-auction preparation
+
+**8/10 approved**
+
+CSK ✓ · DC ✓ · GT ✓ · KKR ✓ · LSG ✓ · MI ✓ · PBKS ✓ · RCB ✓ · RR pending · SRH
+
+All RR allocations are provisional and will evolve based on presentation order, rival acquisitions and actual bidding prices. No purchases have been made yet.
+
+RR strategy: hybrid. they would try to get one strong overseas allrounder and get good indian bowling backups...and most teams are juggling for middle order and overseas bowlers..na from set 4 onwards..so they may use this too grab within set 1-3 marquee player
+
+**RR — Early marquee recruitment with domestic bowling depth approved.**
+
+RR will exploit the opening three sets while other franchises are protecting their purses for premium bowling and Indian batting recruitment.
+
+### **Revised RR budget**
+
+| Department                   | Allocation    |
+| ---------------------------- | ------------- |
+| Premium overseas all-rounder | ₹10 Cr        |
+| Overseas middle-order batter | ₹6 Cr         |
+| Overseas backup pacer        | ₹2 Cr         |
+| Indian powerplay pacer       | ₹4 Cr         |
+| Indian spin AR               | ₹2 Cr         |
+| Indian middle-order WK       | ₹1.5 Cr       |
+| Flexibility                  | ₹1.55 Cr      |
+| **Total**                    | **₹27.05 Cr** |
+
+**Agent behaviour:** Strong early bidding in Sets 1–3, particularly if rival franchises hesitate. If RR secures a marquee player cheaply, redirect savings towards Indian bowling backups. Avoid unnecessary premium overseas pace purchases in Set 4.
+
+## **Franchise 10/10 — Sunrisers Hyderabad**
+
+# **SRH**
+
+# **Sunrisers Hyderabad**
+
+**₹40.15 Cr · 7 slots · 3 overseas**
+
+Proposed strategy: Batting-first aggressive hybrid
+
+With Abhishek, Ishan, Klaasen, Nitish Kumar Reddy, Cummins and Ellis/Malinga, SRH's biggest challenge is replacing Head's opening contribution and strengthening the Indian lower middle order.
+
+### **Initial budget strategy**
+
+| Department                   | Priority | Allocation    |
+| ---------------------------- | -------- | ------------- |
+| Overseas aggressive opener   | P0       | ₹10 Cr        |
+| Indian finisher / pace AR    | P0       | ₹10 Cr        |
+| Indian spin AR               | P1       | ₹4 Cr         |
+| Overseas finishing pace AR   | P1       | ₹5 Cr         |
+| Indian aggressive opener     | P1       | ₹4 Cr         |
+| Indian middle-order batter   | P2       | ₹2 Cr         |
+| Overseas middle-order backup | P2       | ₹2 Cr         |
+| Flexibility                  | —        | ₹3.15 Cr      |
+| **Total**                    |          | **₹40.15 Cr** |
+
+### **Priority sets**
+
+| Set      | Players to evaluate                      | Urgency                                 |
+| -------- | ---------------------------------------- | --------------------------------------- |
+| 1 — BA1  | Nissanka, Fraser-McGurk, Hetmyer, Jacobs | Critical                                |
+| 2 — AL1  | Rachin, Stokes, Forrester                | High                                    |
+| 3 — WK1  | Hope, Mendis                             | Critical if opening slot remains vacant |
+| 4 — FA1  | Specialist pacers                        | Opportunistic                           |
+| 6 — UBA1 | Rana, Shahrukh, Lomror, Parakh, Dhull    | Critical                                |
+| 7 — UAL1 | Wadhera, Veer, Manvanth                  | High                                    |
+| 8 — UWK1 | Porel, Ravi Singh, Dahiya                | High                                    |
+| 11 — AL2 | Sutherland, Bracewell, Mulder            | Conditional                             |
+| 13–39    | Indian batting and all-rounder depth     | Outcome dependent                       |
+
+### **My thinking as the SRH agent**
+
+SRH should maintain two possible overseas combinations:
+
+- Overseas opener + Klaasen + Cummins + Ellis/Malinga.
+- Indian opener + Klaasen + overseas finishing AR + Cummins or specialist overseas pacer.
+
+If SRH misses Nissanka and other overseas openers, it should not automatically overpay for Hope or Mendis. An Indian opening acquisition could unlock an entirely different overseas combination.
+
+SRH could become a major competitor against DC in Sets 1–3 and against KKR and LSG in Sets 6–8.
+
+**SRH recruitment philosophy**
+
+Hybrid — flexible Indian and overseas batting combinations
+
+Aggressive — premium opener and Indian finisher
+
+Indian-first — invest heavily in domestic batting talent
+
+Custom strategy
+
+within set 1-3 how they pick is key.. and based on other teams drive i feel getting strong overseas opener fits the bill here, and also cummins is not there u think soo they may go someone like stokes who can fit in any team position how team uses..and bowling is very good just backups enough
+
+Approve SRH and prepare auction
+
+Pre-auction preparation
+
+**9/10 approved**
+
+## **Finalised franchise mindsets**
+
+| Team | Bidding philosophy                              |
+| ---- | ----------------------------------------------- |
+| CSK  | Dynamic hybrid                                  |
+| DC   | Bowling-first reconstruction                    |
+| GT   | Selective marquee, Indian batting focus         |
+| KKR  | Premium pacer, Indian middle-order upgrades     |
+| LSG  | Aggressive Indian batting, overseas rotation    |
+| MI   | Adaptive tactical combinations                  |
+| PBKS | One premium bowling acquisition                 |
+| RCB  | Selective domestic depth                        |
+| RR   | Early marquee acquisition, Indian bowling depth |
+| SRH  | Awaiting approval                               |
+
+Once SRH is approved, we'll begin the actual simulated auction with **Set 1 — BA1**, randomise the player presentation order, and conduct bidding one player at a time.
+
+All budgets remain provisional. No purchases have been made.
+
+SRH strategy: aggressive. within set 1-3 how they pick is key.. and based on other teams drive i feel getting strong overseas opener fits the bill here, and also cummins is not there u think soo they may go someone like stokes who can fit in any team position how team uses..and bowling is very good just backups enough
+
+**SRH — Aggressive early recruitment approved.**
+
+SRH will actively pursue a strong overseas opener and a versatile marquee all-rounder across Sets 1–3. Stokes is particularly interesting because of his potential batting flexibility, leadership and seam-bowling contribution, subject to fitness and availability.
+
+Your current franchise dataset lists Cummins/Carse in the preferred XI. For our simulation, I'll consider a combination without Cummins in the starting XI, without changing the registered squad count or purse.
+
+| Department                       | Allocation    |
+| -------------------------------- | ------------- |
+| Premium overseas opener          | ₹12 Cr        |
+| Overseas marquee all-rounder     | ₹10 Cr        |
+| Indian finisher                  | ₹8 Cr         |
+| Indian spin AR                   | ₹3 Cr         |
+| Indian batting depth — 2 players | ₹3 Cr         |
+| Overseas bowling backup          | ₹2 Cr         |
+| Flexibility                      | ₹2.15 Cr      |
+| **Total**                        | **₹40.15 Cr** |
+
+# **IPL 2027 Mock Auction — Begins**
+
+Auction started
+
+Set 1 of 39 · BA1
+
+Total purse
+
+# **₹285.80 Cr**
+
+Vacancies
+
+# **67**
+
+Players sold
+
+# **0**
+
+CSK
+
+₹28.05 Cr
+
+6 / 2 OS
+
+DC
+
+₹39.50 Cr
+
+9 / 4 OS
+
+GT
+
+₹9.05 Cr
+
+3 / 1 OS
+
+KKR
+
+₹41.65 Cr
+
+8 / 3 OS
+
+LSG
+
+₹47.45 Cr
+
+7 / 3 OS
+
+MI
+
+₹30.25 Cr
+
+9 / 2 OS
+
+PBKS
+
+₹18.30 Cr
+
+7 / 3 OS
+
+RCB
+
+₹14.15 Cr
+
+5 / 1 OS
+
+RR
+
+₹27.05 Cr
+
+6 / 3 OS
+
+SRH
+
+₹40.15 Cr
+
+7 / 3 OS
+
+## **Set 1 — Randomised presentation order**
+
+I've shuffled the seven players using a seeded random draw.
+
+| Lot   | Player             | Reserve   |
+| ----- | ------------------ | --------- |
+| **1** | **Daryl Mitchell** | **₹2 Cr** |
+| 2     | Pathum Nissanka    | ₹75 L     |
+| 3     | Karun Nair         | ₹75 L     |
+| 4     | Shimron Hetmyer    | ₹2 Cr     |
+| 5     | Sineth Jayawardena | ₹75 L     |
+| 6     | Bevon Jacobs       | ₹2 Cr     |
+| 7     | Jake Fraser-McGurk | ₹2 Cr     |
+
+The agents must not assume they know the upcoming presentation order while bidding.
+
+# **Lot 1 — Daryl Mitchell**
+
+[Mitchell hopes NZ can ride wave of support as India's 'second favourite team' - The Tribune](https://images.openai.com/static-rsc-4/NY3dP8ax09kunO2T10ngzKFME6uEgVdH5YaH3PIMu0EZ9B_xqD_lKjL4WpkzHNqCZc-7CHIBk-bYstfyjpQN6SQxnGD1g83Xf4T5wlvqgnt7SfFj83lHSoE5Oqer5FjuRwKe-8uLG1bXveftV5o-c0xiqz62kBvLt5XpKpFB61Y?purpose=inline)
+
+# **Daryl Mitchell**
+
+New Zealand · Overseas · BA1
+
+**Middle-order batting all-rounder**
+
+Official serial #2
+
+# **₹2.00 Cr**
+
+Opening price
+
+CricField baseline market estimate
+
+## **₹5 Cr median**
+
+Model range: ₹2–19.60 Cr — substantial uncertainty
+
+## **Franchise agents — Initial deliberation**
+
+| Team | Approach            | Reasoning                                                  |
+| ---- | ------------------- | ---------------------------------------------------------- |
+| CSK  | Pass                | Overseas slots needed for bowling combinations             |
+| DC   | Conditional         | Could strengthen batting, but bowling takes priority       |
+| GT   | Value only          | Settled overseas core; limited upgrade potential           |
+| KKR  | Pass                | Preserve overseas slot for specialist pace                 |
+| LSG  | Conditional         | Overseas middle-order backup rather than essential starter |
+| MI   | Pass                | Requires a more suitable finishing all-rounder             |
+| PBKS | Pass                | Protect bowling budget                                     |
+| RCB  | Interested at value | Versatile overseas batting backup                          |
+| RR   | Strong interest     | Opportunity to secure early marquee batting recruitment    |
+| SRH  | Conditional         | Prefer opener or more versatile marquee pace AR            |
+
+## **Auctioneer**
+
+Opening bid
+
+# **₹2 Cr — Rajasthan Royals**
+
+**Bidding opened**
+
+Lot 1
+
+Conduct biddingReview agents' approach first
+
+We'll maintain a cumulative auction ledger from this point. Every purchase will influence the subsequent agents' decisions. No predetermined winners, no forced market prices and no guaranteed Plan A acquisitions.
+
+All bids and results in this mock auction are hypothetical.
+
+u just summarize my idealogy how team's may approach based on their venue conditions,coach,team dna and also requirments and problems and options available in demand vs supply at each set bracket...like tell how within sets which teams may juggle soo what would be compacted idealogy tell in table.... soo it drives auction bids
+
+Your ideology is essentially **franchise-specific, market-responsive auction decision-making**.
+
+A franchise doesn't enter the auction simply looking for the best players. It enters looking for the best achievable combination of players, influenced by its home venue, coaching philosophy, retained core, tactical weaknesses, purse, opposition demand and the availability of alternatives.
+
+The important distinction is that **player quality determines preference, but auction circumstances determine bidding behaviour.**
+
+# **1. Compact franchise auction ideology**
+
+These are the ten simulated franchise philosophies we've established, incorporating venue tendencies and historical team DNA. Coaching preferences are treated as strategic tendencies, not confirmed private instructions from current coaches.
+
+| Team     | Venue & team DNA                                                   | Primary recruitment objective                                         | Auction behaviour                                                                          |
+| -------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **CSK**  | Chepauk; spin, experience, defined roles                           | Spin AR, complementary powerplay and death pace, finishing depth      | Hybrid; secure important specialists early, redirect savings towards scarce departments    |
+| **DC**   | Delhi; batting-friendly conditions, bowling pressure               | Rebuild pace and spin combinations after losing key bowlers           | Bowling-first; selective early overseas batting bids, domestic batting opportunities later |
+| **GT**   | Ahmedabad; structured batting, disciplined bowling                 | Indian middle order and finishing upgrades                            | Selective; pursue overseas marquee talent only if it materially improves the settled core  |
+| **KKR**  | Eden Gardens; aggressive batting, spin control, wicket-taking pace | Indian No. 5–7 upgrade, leadership potential, premium overseas pacer  | Aggressive in domestic middle-order and specialist pace markets; overseas backups at value |
+| **LSG**  | Ekana; surface-dependent batting and bowling combinations          | Strong Indian middle order and aggressive top-order batter            | Premium domestic recruitment; overseas rotation and reliable pace backups                  |
+| **MI**   | Wankhede; power hitting, seam bowling, strong Indian core          | Replace Hardik's combined contribution and reinforce spin             | Adaptive between overseas finishing AR + Indian spinner and Indian AR + overseas spinner   |
+| **PBKS** | Mullanpur; pace-friendly tendencies, aggressive cricket            | Premium bowling acquisition and complementary bowling depth           | Concentrate purse on one major bowler, then exploit reduced competition for alternatives   |
+| **RCB**  | Chinnaswamy; high-scoring conditions, specialist bowling needs     | Indian spin, left-arm pace and flexible batting depth                 | Selective; avoid overpaying for backups, exploit exceptional value                         |
+| **RR**   | Jaipur; adaptable batting, spin and pace combinations              | Premium overseas AR, middle-order reinforcement, Indian bowling depth | Exploit Sets 1–3 before rival franchises commit heavily to bowling and domestic batting    |
+| **SRH**  | Hyderabad; aggressive batting and high-scoring potential           | Overseas opener, versatile marquee AR, Indian finisher                | Aggressive in Sets 1–3; adapt overseas combination according to early acquisitions         |
+
+# **2. Set-wise demand, supply and bidding dynamics**
+
+This is where the franchise philosophies start interacting. Each acquisition changes not just the winning team's strategy, but also the market conditions for subsequent players.
+
+| Set           | Supply | Major interested teams      | Expected bidding dynamics                                                                                                                       |
+| ------------- | ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1 — BA1**   | 7      | SRH, RR, DC, LSG, GT        | SRH pursues openers; RR exploits early middle-order opportunities. Others remain selective while protecting later budgets.                      |
+| **2 — AL1**   | 8      | RR, SRH, MI, GT, PBKS, CSK  | All-rounders attract competition across multiple tactical structures. A Stokes acquisition could completely change a team's later requirements. |
+| **3 — WK1**   | 4      | SRH, DC, LSG, RR            | Teams missing early overseas batting targets could increase demand for Hope and Mendis.                                                         |
+| **4 — FA1**   | 8      | CSK, KKR, DC, PBKS, MI, RR  | Major pace-bowling competition. Teams may switch between Indian–overseas powerplay and death combinations.                                      |
+| **5 — SP1**   | 4      | DC, MI, PBKS                | Limited specialist spin supply; demand depends heavily on all-rounder purchases in Set 2.                                                       |
+| **6 — UBA1**  | 8      | KKR, LSG, DC, GT, SRH, CSK  | Strong domestic batting competition. Flexible players may attract teams looking for different batting positions.                                |
+| **7 — UAL1**  | 8      | CSK, MI, SRH, KKR, LSG, RCB | Scarcity of quality Indian all-rounders could trigger premium bidding.                                                                          |
+| **8 — UWK1**  | 8      | KKR, LSG, RR, DC, MI, GT    | Wicketkeepers who also solve batting requirements could attract wider demand than specialist backups.                                           |
+| **9 — UFA1**  | 8      | CSK, MI, PBKS, DC, RR, RCB  | Domestic pace demand depends on which franchises missed their Set 4 targets.                                                                    |
+| **10 — USP1** | 8      | MI, DC, RCB, PBKS           | Specialist spin scarcity, especially if earlier structural alternatives fail.                                                                   |
+| **11 — AL2**  | 8      | GT, RR, CSK, MI, PBKS, LSG  | Remaining overseas AR requirements could create concentrated bidding for fewer credible options.                                                |
+| **12 — FA2**  | 8      | DC, KKR, CSK, PBKS, RR, LSG | Potential second major pace-recruitment window for teams unsuccessful in Set 4.                                                                 |
+| **13–39**     | 195    | Remaining active franchises | Shortlist-driven demand, accelerated nominations, squad completion and missed-target recovery.                                                  |
+
+These are potential bidder groups based on our agreed strategies, not fixed bidder assignments. The total number of players in a set is also not necessarily the number of credible alternatives for a particular requirement.
+
+# **3. How one set influences another**
+
+## **Inter-set recruitment dependencies**
+
+Sets 1–3
+
+**Sets 4–5**
+
+Overseas batting and AR purchases influence available overseas bowling slots.
+
+Set 4
+
+**Sets 9, 12, 16, 19**
+
+Unsuccessful pace recruitment creates additional competition for subsequent fast bowlers.
+
+Sets 2 & 5
+
+**Sets 7 & 10**
+
+Overseas all-rounder and spinner purchases reshape Indian all-rounder and spin requirements.
+
+Sets 6–7
+
+**Sets 8 & 13+**
+
+Missed domestic batting targets increase demand for wicketkeeper-batters and accelerated alternatives.
+
+Sets 1–12
+
+**Sets 13–39 & recalls**
+
+Remaining purse, vacancies and unfulfilled requirements determine nomination demand.
+
+# **4. Factors that should drive every auction bid**
+
+| Intelligence factor          | Effect on bidding                                                          |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| Venue suitability            | Rewards skills particularly valuable at home grounds                       |
+| Coach's tactical philosophy  | Influences preferred deployment and squad balance                          |
+| Franchise DNA                | Determines appetite for youth, experience, aggression and specialist roles |
+| Starting XI requirement      | Increases urgency for immediate starters                                   |
+| Retained squad strength      | Reduces unnecessary spending on already-covered departments                |
+| Player versatility           | Increases potential squad combinations                                     |
+| Genuine franchise preference | Determines willingness to compromise or pay a premium                      |
+| Supply scarcity              | Increases urgency when comparable alternatives are limited                 |
+| Rival franchise vacancies    | Determines effective competition                                           |
+| Rival purse availability     | Determines ability to sustain bidding wars                                 |
+| Presentation order           | Creates early-value opportunities or pressure to wait                      |
+| Previous acquisitions        | Changes demand, budgets and tactical requirements                          |
+| Future alternatives          | Determines the opportunity cost of buying now                              |
+| Accelerated nomination risk  | Penalises overdependence on uncertain later opportunities                  |
+| Leadership and experience    | Adds strategic value beyond statistical performance                        |
+| Fitness and availability     | Adjusts acquisition risk and backup requirements                           |
+
+# **5. How franchises should respond to changing market conditions**
+
+| Auction circumstance                                 | Franchise response                                                   |
+| ---------------------------------------------------- | -------------------------------------------------------------------- |
+| Third-choice player appears first at a bargain price | Consider buying if savings outweigh the tactical compromise          |
+| First-choice player faces multiple wealthy bidders   | Reassess the ceiling and activate alternative combinations           |
+| Rival completes a similar requirement                | Reduce projected competition for subsequent players                  |
+| Rival misses its preferred target                    | Increase projected demand for shared alternatives                    |
+| Multiple teams miss early targets                    | Expect greater bidding intensity in later relevant sets              |
+| Premium acquisition is completed cheaply             | Redirect savings towards another meaningful upgrade                  |
+| Premium acquisition consumes excessive purse         | Restructure remaining departments towards value                      |
+| Essential department remains vacant near cutoff      | Increase execution urgency without violating affordability           |
+| Multiple later candidates are available              | Wait only if their nomination and acquisition prospects are credible |
+| Squad is largely complete                            | Bid only for genuine upgrades or useful backups                      |
+
+## **6. The fundamental auction decision model**
+
+**Franchise identity**
+
+Venue + Coach + Team DNA + Retained squad
+
+**Recruitment preference**
+
+Requirements + Player quality + Tactical combinations
+
+**Dynamic market intelligence**
+
+Demand + Supply + Rival vacancies + Purse + Presentation order
+
+**Opportunity-cost evaluation**
+
+Buy now versus wait versus restructure
+
+Pursue
+
+Premium justified
+
+**Value buy**
+
+Price opportunity
+
+**Pass**
+
+Better pathway
+
+**Auction outcome → Recalculate all ten franchise strategies**
+
+# **7. Your ideology condensed for Claude**
+
+Build the auction engine around franchise-specific, market-responsive recruitment behaviour rather than static player rankings or fixed Plan A–D shopping lists.
+
+Each franchise must operate according to its home venue, coaching philosophy, historical team DNA, retained core, tactical problems, recruitment priorities, financial capacity and achievable playing-XI combinations.
+
+For every auction set, evaluate the relevant demand versus credible player supply. Determine which franchises are genuinely competing, which are protecting their purses for subsequent sets, which can exploit early opportunities and which may restructure their recruitment depending on player availability.
+
+A player's bidding value must evolve according to presentation order, competing franchise vacancies, previous acquisitions, remaining purse, positional scarcity, tactical flexibility and the risk of waiting for later alternatives.
+
+Allow franchises to acquire lower-preference players at attractive prices when doing so improves their overall squad construction. Equally, allow them to reject highly preferred players when the opportunity cost becomes excessive.
+
+Every auction result must influence subsequent bidding behaviour across all ten franchises.
+
+Plan A–D should represent adaptable recruitment pathways. Set-wise execution should determine the best action at each auction opportunity. Market prices must emerge from the interaction of franchise demand, financial capacity, strategic urgency and player supply, rather than being predetermined.
+
+The objective is to simulate how real franchise decision-makers think, not simply predict which team buys which player.
+
+**This is the differentiating intelligence of CricField:** predicting not only who wants a player, but why they want him, when they should buy him, how much they should pay and how that decision changes the rest of the auction.
+
+The franchise philosophies and bidder groups above are our agreed mock-auction assumptions. Actual coaching intentions, bidding ceilings and accelerated-round nominations remain uncertain.
+
+tell like in my website how i can understand this structure...tell exact what tabs are there , what data is being represented what all needed to upgraded...without any ui/ux changes [https://www.cricfield.in/ai-analyst/auction-war-room](https://www.cricfield.in/ai-analyst/auction-war-room)  how for each player position i can rank...as see in my website already all are there...but what recommendations it is doing is not at all right
+
+I've reviewed the latest code behind your [Auction War Room](https://www.cricfield.in/ai-analyst/auction-war-room?utm_source=chatgpt.com), including its navigation, player ranking engine, recruitment planner, Navigator, Playbook and auction simulation.
+
+**You already have almost every component required to build the intelligence we discussed during our mock auction. You don't need another module. You need to correct the relationship between the existing modules.**
+
+Currently, some modules rank players based on cricketing ability, some use recruitment requirements, some use simulation results, and some use generic suitability thresholds. These don't always produce the same strategic conclusions.
+
+# **1. Your existing website structure**
+
+Your Auction Nexus currently contains exactly **11 tabs across four navigation groups**.
+
+1 · Start here
+
+Player pool
+
+Auction Strategy
+
+Playbook
+
+2 · Prices & timing
+
+Market
+
+Sets
+
+Price lab
+
+3 · Rivals & roles
+
+Competition
+
+Franchises
+
+Navigator
+
+Role matrix
+
+4 · Auction day
+
+Live room
+
+Verified from your existing [`auction-guide.tsx`](https://github.com/CRICFIELD-INTELLIGENGE/IPL-ANALYTICAL-ENGINE/blob/main/artifacts/ipl-analytics/src/components/auction/auction-guide.tsx?utm_source=chatgpt.com).
+
+Keep this entire navigation structure unchanged.
+
+## **2. What each tab represents and what needs upgrading**
+
+| Existing tab         | Currently represents                                                  | Required intelligence upgrade                                                                    |
+| -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Player pool**      | All 282 players, profile, form, roles, valuations and franchise ranks | Accurate player capabilities, evidence quality and consistent franchise assessments              |
+| **Auction Strategy** | Requirements, budget policies, Plan A–D and priority board            | Complete recruitment combinations based on franchise DNA, venue, coach, squad gaps and finances  |
+| **Playbook**         | Preferred targets in auction order, limited fallback options          | All priority sets, within-set alternatives, conditional buying decisions and subsequent pathways |
+| **Market**           | Demand, likely sales, hot players, value opportunities                | Dynamic role scarcity and price changes based on remaining franchise requirements                |
+| **Sets**             | Auction groups, players, prices and demand                            | Franchise-wise set importance, credible supply and competing demand                              |
+| **Price lab**        | Individual player valuation, likely buyers and price range            | Separate market price, franchise acquisition value, bargain threshold and strategic bid ceiling  |
+| **Competition**      | Role × franchise, player × franchise and set × franchise              | Direct and structural recruitment interest, active bidders and scenario-dependent competition    |
+| **Franchises**       | Purse, requirements, target lists and simulated purchases             | Individual franchise behaviour models based on our ten approved strategies                       |
+| **Navigator**        | Position-wise rankings, categories, form, prices and recommendations  | Correct universal, category-wise, franchise-specific and within-set preference orders            |
+| **Role matrix**      | Tactical player roles and mandate suitability                         | Genuine deployment alternatives, multi-role flexibility and complementary squad combinations     |
+| **Live room**        | Current auction player and bidding recommendation                     | Real-time buy, wait or skip decisions using current bid and updated recruitment pathways         |
+
+The priority should be correcting the Navigator, followed by Auction Strategy, Playbook and finally the simulation.
+
+# **3. How your player-position ranking currently works**
+
+Your latest Navigator snapshot now contains **all 282 player identities**. The earlier missing-player coverage issue has been addressed at the identity level.
+
+These are the existing 14 positional categories and their current data coverage.
+
+### **Navigator — Role coverage**
+
+Actual repository snapshot
+
+Credible fit
+
+Depth
+
+Unscored
+
+Opener
+
+31/51
+
+No. 3 / Top order
+
+34/61
+
+Middle order (4–5)
+
+40/79
+
+Finisher (6–7)
+
+39/86
+
+Wicketkeeper-batter
+
+15/28
+
+Powerplay pace
+
+54/80
+
+Middle-overs pace
+
+27/67
+
+Death pace
+
+32/71
+
+Left-arm pace
+
+9/24
+
+Wrist spin
+
+10/31
+
+Off-spin
+
+11/25
+
+Left-arm spin
+
+13/25
+
+Pace all-rounder
+
+7/48
+
+Spin all-rounder
+
+16/48
+
+Players can appear in multiple categories. Credible means the existing model gives a fit of at least 50; it is not independently validated cricketing quality.
+
+Source: [Current Navigator dataset](https://github.com/CRICFIELD-INTELLIGENGE/IPL-ANALYTICAL-ENGINE/blob/main/artifacts/ipl-analytics/public/data/auction-navigator.json?utm_source=chatgpt.com).
+
+Notice pace all-rounders: 48 candidates, but only seven credible scored fits and 34 unscored candidates. This is one area where your collected scouting intelligence needs to be more effectively integrated.
+
+# **4. How each position should actually be ranked**
+
+Do not apply the same performance formula to all 14 positions.
+
+| Position           | Primary ranking parameters                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| Opener             | Powerplay strike rate, boundary percentage, dismissal rate, new-ball pace handling             |
+| No. 3              | Innings construction, early-collapse recovery, acceleration, spin and pace handling            |
+| No. 4–5            | Middle-over scoring, spin dominance, strike rotation, pressure performance                     |
+| No. 6–7            | Death-over hitting, boundary frequency, immediate acceleration, high required-rate performance |
+| Wicketkeeper       | Batting-position quality, keeping reliability, tactical flexibility                            |
+| Powerplay pacer    | New-ball wickets, economy relative to venue, swing, dot-ball percentage                        |
+| Middle-overs pacer | Wicket-taking ability, run suppression, matchup flexibility                                    |
+| Death pacer        | Death economy, wickets, boundary prevention, performance under pressure                        |
+| Left-arm pacer     | Phase-specific ability, left-arm angle, matchup effectiveness                                  |
+| Wrist spinner      | Middle-over wickets, economy, control, boundary prevention                                     |
+| Off-spinner        | Left-handed batter matchups, control, powerplay flexibility                                    |
+| Left-arm spinner   | Right-handed batter matchups, economy, wicket-taking, batting contribution where relevant      |
+| Pace AR            | Batting deployment, bowling phase reliability, combined contribution                           |
+| Spin AR            | Batting quality, spin effectiveness, matchup coverage, genuine XI balance                      |
+
+Each ranking should additionally consider recent form, competition strength, historical performance, experience, evidence reliability, age, development potential and fitness where verified.
+
+For emerging players, U19, domestic and other-format achievements can inform potential and readiness without being misrepresented as proven T20 performance.
+
+## **Proposed role-quality weighting**
+
+These are suggested initial weights, not statistically calibrated coefficients.
+
+Role-specific performance
+
+**35%**
+
+Recent form
+
+**20%**
+
+Competition-adjusted career quality
+
+**15%**
+
+Pressure and matchup performance
+
+**10%**
+
+Experience and readiness
+
+**10%**
+
+Potential and scouting intelligence
+
+**10%**
+
+Evidence confidence should adjust how strongly a score is trusted, rather than automatically treating a missing statistic as poor performance.
+
+Your existing `suitability()` and curated scouting system should be corrected and extended to support this. Don't build another disconnected ranking engine.
+
+# **5. You actually need six distinct ranking dimensions**
+
+This is perhaps the most important correction.
+
+| Ranking              | Question answered                                                             | Changes during auction?               |
+| -------------------- | ----------------------------------------------------------------------------- | ------------------------------------- |
+| Universal role rank  | Who is the strongest player for this position?                                | No                                    |
+| Category rank        | Who is strongest among Indian capped, uncapped, overseas or emerging players? | No                                    |
+| Franchise preference | Who best suits this team's venue, DNA and squad structure?                    | Original preference remains preserved |
+| Within-set rank      | Who is preferred among the relevant players in this set?                      | Contextually                          |
+| Acquisition priority | Whom should the team buy at the current price?                                | Yes                                   |
+| Nomination priority  | Whom should the team request in accelerated rounds?                           | Yes                                   |
+
+Currently, some of these rankings are being combined into a single preference order.
+
+That is why the recommendations can feel wrong even when the individual statistics are correct.
+
+### **Example: CSK — Set 4**
+
+Based on our mock-auction philosophy:
+
+| Player     | Tactical role              | Original preference    | Possible acquisition decision                        |
+| ---------- | -------------------------- | ---------------------- | ---------------------------------------------------- |
+| Chahar     | Indian powerplay pace      | High                   | Pursue within strategic cap                          |
+| Pathirana  | Overseas death pace        | High                   | Premium opportunity                                  |
+| Boult      | Overseas powerplay pace    | Structural alternative | Higher priority if an Indian death bowler is secured |
+| Avesh      | Indian death pace          | Structural alternative | Consider if it enables the Boult combination         |
+| Tushar     | Indian multi-phase pace    | Credible alternative   | Buy at value                                         |
+| Unadkat    | Indian left-arm pace       | Credible alternative   | Consider when price savings are substantial          |
+| Akash Deep | Indian powerplay pace      | Secondary              | Early-value opportunity                              |
+| Nortje     | Overseas death/middle pace | Alternative            | Could unlock premium spending elsewhere              |
+
+This table doesn't say that Boult or Avesh is necessarily worse than Chahar or Pathirana. They may simply represent a different squad construction pathway.
+
+# **6. Actual problems I found in your current source**
+
+## **A. Franchise ranking can contradict franchise requirements**
+
+In [`franchise-rank.ts`](https://github.com/CRICFIELD-INTELLIGENGE/IPL-ANALYTICAL-ENGINE/blob/main/artifacts/ipl-analytics/src/lib/franchise-rank.ts?utm_source=chatgpt.com), the current calculation approximately works as:
+
+\\[ \text{Franchise score}=\text{Fit}\times\text{Priority weight} \\]
+
+Players outside the team's recruitment lists can receive their best generic role fit multiplied by 0.75.
+
+Consider:
+
+| Player                                        | Calculation | Score |
+| --------------------------------------------- | ----------- | ----- |
+| Genuine P0 recruitment candidate              | 58 × 1.00   | 58    |
+| Star player with no relevant team requirement | 85 × 0.75   | 63.75 |
+
+The second player can outrank the first despite not solving that franchise's requirement.
+
+There is also a price-based descending tiebreaker, which can favour the more expensive player when scores are equal.
+
+**Correction:** Preserve a separate general quality rank, but determine actual franchise recruitment preference from tactical value to that franchise.
+
+## **B. The combination optimiser isn't yet a complete squad-strength optimiser**
+
+Your new [`combo.ts`](https://github.com/CRICFIELD-INTELLIGENGE/IPL-ANALYTICAL-ENGINE/blob/main/artifacts/api-server/src/services/auction-plan/combo.ts?utm_source=chatgpt.com) already performs bounded beam search, accounts for budgets, respects overseas slots and prevents duplicate purchases.
+
+That's useful progress.
+
+However, its current objective is primarily a sum of individual candidate values:
+
+\\[ V=\sum(\text{Priority weight}\times \text{Fit}\times\text{Reach}\times\text{Penalty}) \\]
+
+It doesn't directly measure all the interactions within the resulting playing XI.
+
+For example, Boult and Avesh should be evaluated as a complementary pairing, not just as two independently scored players.
+
+## **C. Playbook still behaves like a shopping list**
+
+Your `playbook-timeline.tsx` primarily takes:
+
+```
+const c = m.plans[0];
+const next = m.plans[1];
+```
+
+This represents a target and its backup, but doesn't fully represent the decision-making intelligence available for the entire set.
+
+It should consume the complete roadmap, not reconstruct a limited roadmap from one player per mandate.
+
+## **D. Plan A–D terminology remains inconsistent**
+
+Your existing glossary defines A–D as preference tiers within a department.
+
+But your newer planning logic is attempting to make A–D complete recruitment strategies.
+
+Correct this terminology throughout the existing application. Individual player preference and overall recruitment strategy are different concepts.
+
+## **E. The simulation and planner aren't fully using the same intelligence**
+
+Your [`engine.ts`](https://github.com/CRICFIELD-INTELLIGENGE/IPL-ANALYTICAL-ENGINE/blob/main/artifacts/api-server/src/services/auction-nexus/engine.ts?utm_source=chatgpt.com) already supports ten rule-based agents, shuffled presentation order, budget constraints and nominations.
+
+However, some of its bidding logic still works with broad player groups and predetermined valuation multipliers.
+
+The richer franchise philosophies we discussed during the mock auction need to influence these actual agents, not just appear as descriptive text in Auction Strategy.
+
+# **7. How I would interconnect the entire existing architecture**
+
+**Player intelligence**
+
+Player Pool · Showcase · Role Matrix
+
+Quality, form, role evidence, scouting
+
+**Franchise intelligence**
+
+Squad HQ · Franchises
+
+Venue, coach, DNA, squad gaps, purse
+
+**Recruitment Navigator**
+
+Universal + category + franchise + within-set rankings
+
+**Auction Strategy**
+
+Feasible squad combinations and spending pathways
+
+**Competition**
+
+Effective demand versus credible supply
+
+**Market / Price lab**
+
+Expected price and strategic bid ceiling
+
+**Sets**
+
+Timing, availability and nomination risk
+
+## **Playbook**
+
+**Franchise execution intelligence**
+
+Priority sets · Candidate order · Conditional purchases
+
+**Live room / Auction simulation**
+
+Current lot + price → Bid, wait or pass
+
+Update all ten franchise states and recompute affected decisions
+
+This represents data and decision flow, not a proposed UI redesign. Demand, pricing and squad optimisation should reconcile iteratively rather than operate as a strictly one-way pipeline.
+
+# **8. The exact prompt to give Claude**
+
+# CricField Auction Nexus — Recommendation Intelligence Correction
+
+Audit and upgrade the existing Auction Nexus at `/ai-analyst/auction-war-room`.
+
+Do not create new tabs, redesign the interface, change typography, modify navigation or introduce another independent recommendation system.
+
+The website already contains the required player intelligence, franchise requirements, recruitment preferences, market valuations, auction sets, simulation architecture and planning services.
+
+The problem is the quality, consistency and contextual relevance of the recommendations.
+
+## 1. Preserve all existing tabs
+
+Retain the exact current navigation:
+
+Start here:
+
+- Player pool
+- Auction Strategy
+- Playbook
+
+Prices & timing:
+
+- Market
+- Sets
+- Price lab
+
+Rivals & roles:
+
+- Competition
+- Franchises
+- Navigator
+- Role matrix
+
+Auction day:
+
+- Live room
+
+Upgrade the intelligence represented within these existing components.
+
+## 2. Establish franchise-specific decision profiles
+
+Use the existing franchise-intelligence dataset, retained squad, venue analysis, tactical DNA, coaching philosophy, requirements and the following
+
+see u draw map of relationship..dont draw metric formula u only think like brain and write all individual preferences soo it would be accurate...like for every situation detailing
+
+Yes. Let's approach this differently. I don't want to give Claude another mathematical formula that ranks players based on arbitrary weights.
+
+We need to give it a **cricketing decision handbook** — essentially how ten different franchise analysts would think, what their preferences are, what they compromise on, and how their decisions change depending on what happens at the auction.
+
+The existing data and algorithms should support that thinking, not dictate it.
+
+# **1. CricField — Auction intelligence relationship map**
+
+## **The franchise decision-making brain**
+
+**Franchise identity**
+
+Home venueCoach's tactical philosophyHistorical team DNAPreferred squad structure
+
+**Player identity**
+
+Actual cricketing abilityPrimary and alternative rolesForm, experience and potentialFitness and availability
+
+**What combinations does this franchise genuinely want?**
+
+Retained XI · Recruitment preferences · Alternative structures
+
+**Own situation**
+
+Purse, slots, purchases, remaining gaps
+
+**Rival situation**
+
+Other teams' gaps, budgets and preferences
+
+**Auction situation**
+
+Current set, lot order, supply, future availability
+
+## **Strategic deliberation**
+
+If we buy this player now, what squad can we build afterwards? If we skip him, what opportunities and risks remain?
+
+Pursue
+
+Important acquisition
+
+**Conditional buy**
+
+Attractive opportunity
+
+**Wait / Pass**
+
+Protect better pathways
+
+**Auction outcome**
+
+Sold · Unsold · Outbid · Not nominated
+
+**Reassess all ten franchises**
+
+Every existing CricField tab should represent a different part of this same decision-making process.
+
+# **2. Individual franchise thinking handbook**
+
+These are the franchise-specific preferences established through our mock-auction discussion. They are strategic assumptions for CricField's agents, not confirmed private intentions of the real franchises.
+
+## **CSK — Hybrid and combination-oriented**
+
+| Situation         | How CSK should think                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| Primary objective | Restore bowling balance and strengthen No. 7 without disturbing the batting core                          |
+| Venue preference  | Spin control, powerplay wickets, reliable death bowling and batting depth at Chepauk                      |
+| Player preference | Experienced specialists, clearly defined roles and dependable all-rounders                                |
+| Set 2             | Consider an overseas AR only if the acquisition doesn't compromise bowling recruitment                    |
+| Set 4             | Explore Chahar–Pathirana, Boult–Avesh, Tushar–Nortje and other complementary combinations                 |
+| Set 6             | Evaluate Lomror, Shahrukh and other Indian finishing options                                              |
+| Set 7             | Consider securing a spin AR early instead of depending entirely on Kadam, Kotian or Hegde appearing later |
+| Early bargain     | Transfer savings towards another essential department                                                     |
+| Bidding war       | Secure one premium specialist and restructure the complementary role                                      |
+| Late auction      | Prioritise remaining structural gaps rather than collecting unnecessary backups                           |
+
+## **DC — Bowling-first reconstruction**
+
+| Situation                     | How DC should think                                                                            |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| Primary objective             | Rebuild bowling following the departures of Starc and Kuldeep in our scenario                  |
+| Venue preference              | Wicket-taking bowlers capable of handling batting-friendly conditions                          |
+| Set 1                         | Consider Nissanka or Fraser-McGurk at attractive prices, without sacrificing bowling resources |
+| Set 2                         | Evaluate Hasaranga as a possible bowling and batting-depth solution                            |
+| Set 3                         | Hope or Mendis if overseas batting remains an important opportunity                            |
+| Set 4                         | Aggressively pursue suitable Indian and overseas pace combinations                             |
+| Set 5                         | Strong interest in quality specialist spin if still vacant                                     |
+| Sets 6–8                      | Target Indian uncapped batting talent                                                          |
+| If overseas batting is missed | Consider an Indian opener and overseas middle-order alternative                                |
+| Late auction                  | Recall affordable overseas batters and complete bowling depth                                  |
+
+## **GT — Settled core, selective upgrades**
+
+| Situation                            | How GT should think                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| Primary objective                    | Upgrade Indian middle-order batting and finishing                                   |
+| Venue preference                     | Adaptability to Ahmedabad's different surfaces and disciplined batting combinations |
+| Overseas situation                   | Buttler, Rashid, Holder, Rabada and Phillips already provide several options        |
+| Set 1                                | Hetmyer, Jacobs or Mitchell only if they offer a meaningful upgrade                 |
+| Set 2                                | Assess Stokes, Forrester and other ARs without entering unjustified bidding wars    |
+| Set 6                                | Strong interest in fresh Indian batting talent                                      |
+| Previous players                     | Reconsider Shahrukh and Lomror on merit, not merely familiarity                     |
+| If overseas players become expensive | Preserve money for domestic batting                                                 |
+| Set 11 onwards                       | Seek value AR alternatives and young Indian batting depth                           |
+| Budget preference                    | Concentrated investment only where it materially improves the XI                    |
+
+## **KKR — Indian middle-order rebuilding and premium pace**
+
+| Situation                              | How KKR should think                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Primary objective                      | Strengthen No. 6, upgrade domestic depth and secure a premium overseas pacer                      |
+| Overseas structure                     | Allen/Seifert, Narine and Green are preferred; fourth overseas position largely reserved for pace |
+| Venue preference                       | Power hitting, wicket-taking bowling and complementary spin at Eden Gardens                       |
+| Sets 1–3                               | Selective overseas recruitment, with limited appetite for unnecessary starters                    |
+| Set 4                                  | Strong interest in Boult, Pathirana and other specialist overseas pace options                    |
+| Indian pace                            | Consider Avesh, Tushar and other upgrades if the retained attack benefits                         |
+| Sets 6–8                               | Aggressive competition for Indian middle-order batters and flexible all-rounders                  |
+| Leadership                             | Give additional preference to suitable leadership candidates                                      |
+| If a premium pacer is acquired cheaply | Redirect significant money towards Indian batting                                                 |
+| Remaining overseas slots               | Primarily backups and rotation options                                                            |
+
+## **LSG — Premium Indian batting and overseas rotation**
+
+| Situation                        | How LSG should think                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| Primary objective                | Strong Indian middle-order starter and aggressive Indian top-order batter            |
+| Overseas structure               | Marsh, Pooran, Inglis/Markram and Curran form the preferred combination              |
+| Venue preference                 | Adaptability to Ekana's varying surfaces, spin handling and reliable bowling         |
+| Sets 1–3                         | Overseas batting and AR opportunities primarily for rotation or exceptional upgrades |
+| Set 4                            | Consider reliable overseas pace without neglecting Indian batting requirements       |
+| Sets 6–8                         | One of the strongest bidders for quality Indian batting talent                       |
+| If middle-order target is missed | Evaluate wicketkeeper-batters or flexible top-order combinations                     |
+| Bowling recruitment              | Fitness protection, venue-specific alternatives and reliable backups                 |
+| Budget behaviour                 | Willing to pay a premium for genuine Indian starters, selective for overseas backups |
+
+## **MI — Tactical structure switching**
+
+| Situation                           | How MI should think                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| Primary objective                   | Replace Hardik's combined contribution and strengthen spin                                |
+| Venue preference                    | Power hitting, seam bowling and adaptability to Wankhede                                  |
+| Structure 1                         | Overseas finishing AR + Indian wrist-spinner                                              |
+| Structure 2                         | Indian pace AR + overseas specialist spinner                                              |
+| Set 2                               | Evaluate Stokes, Forrester, Hasaranga and other structurally useful ARs                   |
+| Set 4                               | Consider Boult, Chahar, Avesh, Tushar and other pace options according to available slots |
+| Set 5                               | Overseas spin becomes important if Structure 2 is attractive                              |
+| Sets 7–10                           | Indian AR and specialist spin recruitment according to earlier acquisitions               |
+| If overseas finishing AR is secured | Raise Indian wrist-spin recruitment priority                                              |
+| If overseas spinner is secured      | Raise Indian pace AR recruitment priority                                                 |
+
+## **PBKS — Aggressive single marquee investment**
+
+| Situation                        | How PBKS should think                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Primary objective                | Upgrade bowling around the established batting core                                             |
+| Venue preference                 | Pace, wicket-taking options and all-rounders suited to Mullanpur and other venues               |
+| Set 2                            | Pursue bowling-first pace or spin ARs                                                           |
+| Set 4                            | Aggressively target one premium specialist bowler if Set 2 doesn't satisfy the main requirement |
+| Set 5                            | Evaluate specialist spin depending on earlier recruitment                                       |
+| After marquee acquisition        | Stop competing unnecessarily for similar premium players                                        |
+| If richer teams dominate bidding | Redirect funds towards complementary alternatives in later sets                                 |
+| Domestic recruitment             | Value finisher, backup opener and spin depth                                                    |
+| Budget preference                | One major investment, followed by disciplined recruitment                                       |
+
+## **RCB — Selective core protection**
+
+| Situation                         | How RCB should think                                                     |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| Primary objective                 | Strengthen Indian bowling depth and protect the established XI           |
+| Venue preference                  | Boundary prevention, wicket-taking spin and reliable pace at Chinnaswamy |
+| Sets 1–2                          | Exceptional overseas batting or AR opportunities only                    |
+| Set 4                             | Evaluate Indian pacers if they offer an appropriate tactical upgrade     |
+| Set 6                             | Flexible Indian No. 3/4 options at value                                 |
+| Sets 7–10                         | Stronger interest in Indian spin ARs and specialist spinners             |
+| Later sets                        | Left-arm pace and domestic backup recruitment                            |
+| If prices inflate                 | Withdraw rather than overpay for nonessential players                    |
+| If core backup is secured cheaply | Redirect savings towards another important department                    |
+
+## **RR — Early-market opportunism**
+
+| Situation                             | How RR should think                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| Primary objective                     | Strong overseas AR, overseas batting reinforcement and Indian bowling backups |
+| Venue preference                      | Flexible batting, spin control and pace variations suited to Jaipur           |
+| Set 1                                 | Exploit early opportunities for Hetmyer, Mitchell or Jacobs                   |
+| Set 2                                 | Strong interest in Stokes and other high-impact all-rounders                  |
+| Set 3                                 | Consider batting flexibility through suitable wicketkeeper-batters            |
+| Strategic advantage                   | Other franchises may be protecting purse for Sets 4, 6 and 7                  |
+| Set 4                                 | Selective pace recruitment; avoid unnecessary premium overseas purchases      |
+| Sets 7–10                             | Indian AR, wicketkeeper and bowling depth                                     |
+| If early marquee recruitment succeeds | Shift spending towards domestic bowling                                       |
+| If early targets are missed           | Preserve flexibility rather than force an expensive replacement               |
+
+## **SRH — Aggressive early batting investment**
+
+| Situation                         | How SRH should think                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| Primary objective                 | Replace Head's opening contribution and secure a versatile marquee player                   |
+| Venue preference                  | High-impact powerplay batting, boundary hitting and aggressive scoring at Hyderabad         |
+| Set 1                             | Strong interest in Nissanka and other overseas opening possibilities                        |
+| Set 2                             | Strong interest in Stokes or other flexible ARs who could support alternative XI structures |
+| Set 3                             | Hope or Mendis if the opening requirement remains vacant                                    |
+| Alternative structure             | Indian opener + overseas AR instead of forcing an expensive overseas opener                 |
+| Set 4                             | Selective bowling backup recruitment                                                        |
+| Sets 6–8                          | Aggressive Indian finishing and batting-depth recruitment                                   |
+| Overseas combinations             | Evaluate structures with and without Cummins in the starting XI                             |
+| If early recruitment is completed | Preserve funds for Indian batting instead of competing for unnecessary overseas bowlers     |
+
+# **3. How the ten franchises influence one another**
+
+This is the relationship map that should actually drive bidding wars.
+
+**Overseas opening batter**
+
+SRH
+
+DC
+
+Conditional competition: KKR, LSG
+
+If SRH acquires its opener, demand for Hope, Mendis and later openers may fall.
+
+**Overseas marquee AR**
+
+RR
+
+SRH
+
+MI
+
+PBKS
+
+Conditional competition: GT, CSK, LSG
+
+An acquisition can change both batting and bowling requirements.
+
+**Overseas specialist pace**
+
+CSK
+
+DC
+
+KKR
+
+PBKS
+
+Conditional competition: RR, MI, LSG
+
+Early winners withdraw or redirect attention towards complementary bowlers.
+
+**Indian pace**
+
+CSK
+
+DC
+
+KKR
+
+PBKS
+
+Conditional competition: MI, RR, RCB, LSG
+
+Missing Set 4 targets increases competition for domestic pace later.
+
+**Indian middle order**
+
+KKR
+
+LSG
+
+GT
+
+Conditional competition: DC, SRH, RCB
+
+Flexible No. 3–6 batters attract demand from multiple departments.
+
+**Indian finishing**
+
+SRH
+
+GT
+
+CSK
+
+Conditional competition: PBKS, KKR, LSG
+
+The same batter may solve different problems at different franchises.
+
+**Indian spin AR**
+
+CSK
+
+RCB
+
+RR
+
+Conditional competition: MI, SRH, LSG, DC, KKR
+
+Scarcity and nomination risk could make an early acquisition preferable.
+
+**Specialist spin**
+
+MI
+
+DC
+
+PBKS
+
+RCB
+
+Conditional competition: KKR, SRH
+
+Earlier all-rounder recruitment can eliminate or increase demand.
+
+Initial potential rivalry groups. Actual competition evolves with auction outcomes.
+
+# **4. Set-wise thinking: the entire auction journey**
+
+| Window        | What the auction brain should consider                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Set 1 — BA1   | Who wants an immediate starter, who wants a marquee opportunity, and who is protecting purse for later departments?       |
+| Set 2 — AL1   | Which all-rounders can alter entire squad structures? Which teams are competing for batting versus bowling contributions? |
+| Set 3 — WK1   | Which franchises missed overseas batting targets? Does a wicketkeeper-batter provide better structural value?             |
+| Set 4 — FA1   | Evaluate complementary pace combinations rather than independent Indian and overseas mandates.                            |
+| Set 5 — SP1   | Reassess spin demand following overseas AR and pace acquisitions.                                                         |
+| Set 6 — UBA1  | Evaluate Indian batters across multiple batting positions; competition can overlap considerably.                          |
+| Set 7 — UAL1  | Consider early assurance for scarce Indian AR requirements instead of assuming later candidates will appear.              |
+| Set 8 — UWK1  | Evaluate batting quality, wicketkeeping and the ability to solve several possible squad structures.                       |
+| Set 9 — UFA1  | Identify franchises that missed earlier pace opportunities.                                                               |
+| Set 10 — USP1 | Reassess specialist spin requirements and whether remaining alternatives are trustworthy.                                 |
+| Set 11 — AL2  | Examine remaining overseas slots, missed AR targets and reduced competition.                                              |
+| Set 12 — FA2  | Last regular pace opportunity under our working cutoff assumption.                                                        |
+| Sets 13–39    | Rank nominations based on genuine remaining requirements, affordability and achievable alternatives.                      |
+| Recall rounds | Reconsider unsold players whose value has improved because other options have disappeared.                                |
+
+A set's priority should never be permanently assigned before the auction.
+
+For example, Set 11 might initially be a low-priority set for GT. But if GT misses every suitable overseas AR in Set 2, it becomes a critical opportunity.
+
+# **5. Individual player preferences — how to think, not how to score**
+
+Rather than inventing a universal formula, establish a cricketing assessment for every position.
+
+| Position            | Individual preference logic                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Opener              | Is he a genuine powerplay aggressor, a reliable anchor, or an adaptable opener? Which type complements the existing partner? |
+| No. 3               | Can he enter after an early wicket and also accelerate when the opening partnership succeeds?                                |
+| Middle order        | Can he handle spin, maintain tempo and provide the missing batting style alongside retained players?                         |
+| Finisher            | Can he score immediately against quality death bowling, or does he require time to settle?                                   |
+| Wicketkeeper-batter | Does his batting justify selection? Is keeping a genuine additional requirement or unnecessary duplication?                  |
+| Powerplay pace      | Does he provide new-ball wickets, control, swing or a different bowling angle?                                               |
+| Middle-overs pace   | Is he a wicket-taker, enforcer or run-suppressing bowler?                                                                    |
+| Death pace          | Can he defend difficult totals, execute variations and withstand pressure?                                                   |
+| Left-arm pace       | Does his angle create a genuine tactical advantage, and which phases can he actually bowl?                                   |
+| Wrist spin          | Does he offer attacking wickets or mainly economical control?                                                                |
+| Off-spin            | Does he address matchup weaknesses against left-handers and provide phase flexibility?                                       |
+| Left-arm spin       | Does he complement the existing spin attack or duplicate its capabilities?                                                   |
+| Pace AR             | Is he batting-first, bowling-first or genuinely balanced? Can both skills be used in the same XI?                            |
+| Spin AR             | Does he provide meaningful batting depth and a credible bowling option, rather than merely carrying an AR label?             |
+
+Every player must have his own cricketing profile. A No. 3 specialist may still be a viable No. 4 option, but the engine should understand the difference between demonstrated performance and projected adaptation.
+
+Preserve the existing manual scouting assessments, role corrections and within-set preferences rather than replacing them with another generic ranking.
+
+# **6. Situational decision handbook**
+
+This is what Claude needs to implement as the actual reasoning behind recommendations.
+
+**Situation A — An alternative appears before the preferred target**
+
+Akash Deep appears before Chahar, and CSK has an opportunity to acquire him cheaply.
+
+The franchise should consider:
+
+- Is Akash Deep capable of filling the actual requirement?
+- Would the savings enable a stronger death bowler and spin AR?
+- How many teams are still likely to challenge CSK for Chahar?
+- If Akash Deep is skipped and Chahar is lost, are the remaining alternatives dependable?
+
+**Decision:** Buy early if the resulting overall combination is sufficiently strong. Otherwise, wait.
+
+**Situation B — A player doesn't fit the original mandate but fits another structure**
+
+Avesh appears in Set 4. CSK originally wanted an Indian powerplay pacer and overseas death pacer.
+
+Rather than rejecting Avesh, evaluate:
+
+Original combination
+
+**Chahar + Pathirana**
+
+Alternative combination
+
+**Avesh + Boult**
+
+Validate whether the alternative provides appropriate phase coverage, overseas usage and complementary bowling quality.
+
+**Decision:** Consider the structural alternative before labelling Avesh as no fit.
+
+**Situation C — Several teams compete for the same player for different reasons**
+
+Take Nitish Rana as an example.
+
+| Team | Potential interest                                   |
+| ---- | ---------------------------------------------------- |
+| KKR  | Middle-order reinforcement and leadership experience |
+| LSG  | Indian batting stability and positional flexibility  |
+| DC   | Flexible domestic batting solution                   |
+| RCB  | No. 3/4 depth                                        |
+| SRH  | Indian middle-order restructuring                    |
+
+These teams shouldn't receive identical bidding ceilings because their intended deployments, urgency and opportunity costs differ.
+
+**Decision:** Evaluate his individual value to each franchise's possible XI.
+
+**Situation D — A marquee all-rounder changes several departments**
+
+Suppose MI secures Stokes, and his fitness and bowling availability support the intended deployment.
+
+MI may now prioritise Indian wrist-spin instead of an overseas specialist spinner. That could reduce overseas spin demand and increase competition for Indian spin later.
+
+**Decision:** Reassess the entire preferred structure, not just mark one requirement as filled.
+
+**Situation E — Rival franchises exhaust their budgets**
+
+Suppose KKR and DC spend heavily on premium pacers in Set 4.
+
+CSK, RR and PBKS should evaluate whether the remaining alternatives can now be acquired under reduced competition.
+
+**Decision:** Reassess genuine remaining bidders rather than continuing to use pre-auction demand.
+
+**Situation F — Waiting for a theoretically better late player**
+
+Suppose CSK prefers Yash Kadam or Shubhang Hegde, but Prashant Veer appears in Set 7.
+
+The decision should consider whether the later players will be nominated, how much competition remains and whether leaving the essential spin AR position unfilled is acceptable.
+
+**Decision:** Do not automatically wait for the highest-ranked player.
+
+**Situation G — An unsold player becomes attractive later**
+
+Suppose Fraser-McGurk goes unsold in Set 1, and DC or SRH subsequently misses its preferred overseas opening targets.
+
+His original cricketing quality hasn't changed, but his recruitment relevance has.
+
+**Decision:** Upgrade his recall priority if he is still tactically appropriate and affordable.
+
+**Situation H — A team has significant remaining money but limited slots**
+
+Suppose GT has one slot remaining and ₹5 Cr available.
+
+It shouldn't automatically spend ₹5 Cr on the next suitable player. It should evaluate whether that player improves the retained squad or whether a cheaper developmental option is sufficient.
+
+**Decision:** Optimise squad value, not purse exhaustion.
+
+# **7. How this intelligence should be represented in your existing tabs**
+
+Player pool
+
+One complete player identity and cricketing profile.
+
+Role matrix
+
+Every demonstrated, conditional and developmental role.
+
+Navigator
+
+Original positional preferences, category rankings and contextual franchise preferences.
+
+Franchises
+
+Individual team philosophies and preferred tactical combinations.
+
+Auction Strategy
+
+Preferred recruitment structures, budget protection and alternative pathways.
+
+Competition
+
+Which teams genuinely want each player and why.
+
+Market
+
+How demand and supply evolve after each acquisition.
+
+Price lab
+
+Expected market price, attractive buy price and franchise-specific stop price.
+
+Sets
+
+Which auction windows matter to which franchise.
+
+Playbook
+
+Conditional execution plans for every relevant player and set.
+
+Live room
+
+The final bidding decision based on the actual auction situation.
+
+No new tabs. No new navigation. No visual redesign. Just correct the intelligence flowing into the existing sections.
+
+# **8. Final instructions for Claude**
+
+# CricField — Franchise Auction Decision Handbook Integration
+
+Treat the franchise philosophies, individual positional preferences, set-wise rivalries and situational decisions described above as the qualitative strategic specification for the existing Auction Nexus.
+
+Do not introduce another arbitrary weighted scoring formula.
+
+The objective is to make each franchise behave like a knowledgeable cricket recruitment analyst rather than a generic statistical ranking system.
+
+Preserve the existing 282-player registry, 39 auction sets, 14 positional categories, 11 tabs, scouting evidence, market services, simulation engine and planning architecture.
+
+## Franchise intelligence
+
+Encode the ten franchise-specific philosophies as configurable recruitment preferences.
+
+Each franchise must have its own preferred squad structures, tactical requirements, venue considerations, leadership preferences, recruitment urgency, acceptable compromises, premium-investment opportunities and departments where it is unwilling to overpay.
+
+Distinguish verified squad information from our strategic assumptions.
+
+## Player intelligence
+
+For every player, preserve his individual cricketing profile, primary role, demonstrated alternative roles, projected roles, recent form, experience, potential and evidence confidence.
+
+Do not eliminate players from recruitment consideration solely because they fall outside one rigid positional requirement.
+
+Evaluate structural alternatives when legitimate complementary combinations exist.
+
+Preserve genuine original player preferences independently from acquisition urgency.
+
+## Set-wise decision intelligence
+
+For each franchise and every auction set, identify all relevant candidates and determine:
+
+- Which players the franchise ideally prefers.
+- Which players are credible alternatives.
+- Which players enable a different squad structure.
+- Which players become attractive only at a bargain price.
+- Which players the franchise should avoid.
+- Which rival franchises are protecting their purse for other sets.
+- Which subsequent players could become more expensive if current opportunities are missed.
+
+Evaluate random presentation order within regular sets. Do not allow the agents to know future presentation order.
+
+Support shortlist-driven accelerated rounds and subsequent unsold-player recalls.
+
+## Situational reasoning
+
+Before making a recommendation, compare the squad that could be achieved by acquiring the current player against the squad that could be achieved by waiting.
+
+Consider the entire subsequent recruitment pathway, not merely the quality of one player.
+
+A cheaper alternative should be recommended when its acquisition enables a stronger overall combination.
+
+A more expensive player should be recommended when his unique contribution justifies the opportunity cost.
+
+Do not spend money merely because it is available.
+
+Every successful or unsuccessful acquisition must change the relevant franchise requirements, alternative pathways, effective demand and subsequent bidding behaviour.
+
+## Plans and preferences
+
+Plan A–D represent alternative complete recruitment strategies.
+
+They are not individual first-, second-, third- and fourth-choice player rankings.
+
+The same player can legitimately belong to multiple plans.
+
+The current preferred pathway may change during the auction while the original player preference remains recorded.
+
+## Integration
+
+Use the existing suitability, combination optimiser, market, target ledger, roadmap, buy-now, nomination and scenario services.
+
+Correct their decision logic using the franchise handbook rather than creating competing services.
+
+Make all existing tabs consume a consistent assessment for the selected franchise, plan, spending philosophy and auction state.
+
+Use the current tables, cards, filters, expandable details and player links to showcase the corrected recommendations.
+
+Do not redesign the website.
+
+## Validation
+
+Use the CSK Set 4 examples as the first regression cases, including all eight players.
+
+Then test the corresponding recruitment decisions for all ten franchises across every set.
+
+For every recommendation, ensure the system can explain in cricketing language:
+
+Why this player?\
+Why this franchise?\
+Why this role?\
+Why this set?\
+Why buy now instead of waiting?\
+Why this bidding ceiling?\
+What changes if the player is acquired or missed?
+
+If these questions cannot be answered coherently, reconsider the recommendation rather than displaying an unjustified numerical rank.
+
+# **9. What should be the immediate priority?**
+
+Given the time remaining before the auction, I would work in this order:
+
+| Phase | Task                                                                           |
+| ----- | ------------------------------------------------------------------------------ |
+| 1     | Encode the ten franchise-specific decision handbooks                           |
+| 2     | Review all 14 positional preference lists using existing scouting intelligence |
+| 3     | Connect player preferences with alternative franchise squad structures         |
+| 4     | Generate all 390 franchise-set assessments                                     |
+| 5     | Correct player-specific bidding decisions and ceilings                         |
+| 6     | Run mock auctions with random presentation order                               |
+| 7     | Identify unrealistic decisions and correct the underlying reasoning            |
+
+We haven't manually approved every individual player preference for all ten franchises yet. Those should be validated through the existing scouting records and mock-auction decisions rather than fabricated.
+
+**The real test of CricField is not whether it predicts Pathirana's exact auction price. It's whether it understands when CSK should pursue Pathirana, when it should settle for Nortje, and when it should abandon that structure entirely and pursue Avesh–Boult instead.**

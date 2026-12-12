@@ -1,0 +1,162 @@
+{
+  "version": "2026-12-12-transcripts",
+  "classification": "provisional-research",
+  "sources": [
+    {
+      "id": 1,
+      "name": "Pasted text(20261212-085407).txt",
+      "libraryFileId": "libfile_81790b0793a08191bc2891c4cd1c199c",
+      "sourceLines": 2351
+    },
+    {
+      "id": 2,
+      "name": "Pasted text (2)(1).txt",
+      "libraryFileId": "libfile_66b83f9b5874819188c6d23152f91def",
+      "sourceLines": 6351
+    },
+    {
+      "id": 3,
+      "name": "Pasted text (3).txt",
+      "libraryFileId": "libfile_58c6c8c4eccc8191b5f53dccb6ee58b5",
+      "sourceLines": 8025
+    },
+    {
+      "id": 4,
+      "name": "Pasted text (4).txt",
+      "libraryFileId": "libfile_aa9e7b37c5b48191b2c32e89dca3453f",
+      "sourceLines": 9881
+    },
+    {
+      "id": 5,
+      "name": "Pasted text (5).txt",
+      "libraryFileId": "libfile_7a96573b3d98819182d1e88dffbc038f",
+      "sourceLines": 12015
+    },
+    {
+      "id": 6,
+      "name": "Pasted text (6).txt",
+      "libraryFileId": "libfile_253c47cbcfe0819191416eb98f7769db",
+      "sourceLines": 17126
+    }
+  ],
+  "conflicts": [
+    {
+      "source": 1,
+      "line": 1113,
+      "id": 1,
+      "heading": "Daryl Mitchell",
+      "official": "Bevon Jacobs"
+    },
+    {
+      "source": 6,
+      "line": 12008,
+      "id": 241,
+      "heading": "Sangaraju Sooraj Varma",
+      "official": "S Sooraj Varma"
+    },
+    {
+      "source": 6,
+      "line": 12659,
+      "id": 245,
+      "heading": "Aman Hakim Khan",
+      "official": "Aman Khan"
+    },
+    {
+      "source": 6,
+      "line": 12791,
+      "id": 247,
+      "heading": "Chiragvir Singh Dhindsa",
+      "official": "Chiragvir Dhindsa"
+    }
+  ],
+  "coverage": {
+    "lotRecords": 282,
+    "sets": 39,
+    "identityLinked": 279,
+    "identityHold": 3
+  },
+  "baseline": {
+    "totals": {
+      "slots": 66,
+      "overseasSlots": 25,
+      "purseLakh": 29560
+    },
+    "sourceUrl": "https://www.iplt20.com/auction/2027",
+    "checkedOn": "2026-12-12",
+    "teams": [
+      {
+        "team": "CSK",
+        "purseLakh": 2805,
+        "slots": 6,
+        "overseasSlots": 2
+      },
+      {
+        "team": "DC",
+        "purseLakh": 3950,
+        "slots": 9,
+        "overseasSlots": 4
+      },
+      {
+        "team": "GT",
+        "purseLakh": 875,
+        "slots": 3,
+        "overseasSlots": 2
+      },
+      {
+        "team": "KKR",
+        "purseLakh": 4165,
+        "slots": 8,
+        "overseasSlots": 3
+      },
+      {
+        "team": "LSG",
+        "purseLakh": 4745,
+        "slots": 7,
+        "overseasSlots": 3
+      },
+      {
+        "team": "MI",
+        "purseLakh": 3025,
+        "slots": 9,
+        "overseasSlots": 2
+      },
+      {
+        "team": "PBKS",
+        "purseLakh": 1860,
+        "slots": 6,
+        "overseasSlots": 2
+      },
+      {
+        "team": "RCB",
+        "purseLakh": 1415,
+        "slots": 5,
+        "overseasSlots": 1
+      },
+      {
+        "team": "RR",
+        "purseLakh": 2705,
+        "slots": 6,
+        "overseasSlots": 3
+      },
+      {
+        "team": "SRH",
+        "purseLakh": 4015,
+        "slots": 7,
+        "overseasSlots": 3
+      }
+    ],
+    "superseded": {
+      "miRetentionPurseLakh": 3260
+    },
+    "historical2026": {
+      "reportedInitialShortlist": 350,
+      "source": "https://www.iplt20.com/news/article/tata-ipl-2026-player-auction-list-announced",
+      "confirmedSold": 77,
+      "compiledSold": 77,
+      "compiledUnsold": 79,
+      "notPresented": null,
+      "exactFinalPool": null,
+      "provenance": "Official published initial pool and sale count. The repo compilation omits uncalled lots and is not a complete presentation log."
+    }
+  }
+}

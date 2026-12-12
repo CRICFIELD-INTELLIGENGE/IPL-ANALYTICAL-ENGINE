@@ -1,0 +1,1625 @@
+# CRICFIELD — MASTER AUCTION INTELLIGENCE IMPLEMENTATION
+
+## IPL 2027 | Complete 39-Set Research Integration, Adaptive Franchise Intelligence and Auction Nexus Upgrade
+
+### 1. Primary objective
+
+Upgrade the existing CricField IPL Analytical Engine into a fully interconnected, explainable, multi-franchise auction recruitment intelligence platform.
+
+Repository: `CRICFIELD-INTELLIGENGE/IPL-ANALYTICAL-ENGINE`
+
+Website: `https://www.cricfield.in`
+
+The objective is NOT to build another generic auction predictor, player-ranking algorithm, statistical dashboard or isolated mock auction simulator.
+
+The objective is to model how ten independent IPL franchise think tanks assess players, construct squads, allocate budgets, compete for resources, react to auction outcomes, nominate fresh candidates, recall unsold players and continuously reconstruct their recruitment strategies.
+
+The completed research covers:
+
+- 282 auction players.
+- 39 auction sets.
+- 10 franchise think tanks.
+- 14 core tactical recruitment categories and detailed sub-brackets.
+- 2,820 potential player–franchise relationships.
+- 390 franchise–set assessments.
+- 87 regular-window players under our working assumption.
+- 195 initial accelerated-window candidates.
+- Conditional fresh nomination and unsold-player recall intelligence.
+- Alternative squad constructions and recruitment portfolios.
+- Dynamic elimination and probability evolution.
+- Collective market optimisation.
+
+Treat the six attached research transcripts as the primary qualitative strategic and functional specification.
+
+Do not reduce the research to generic player scores, brief summaries or static target lists.
+
+---
+
+# NON-NEGOTIABLE IMPLEMENTATION RULES
+
+## 2. Preserve the existing UI/UX completely
+
+Do not redesign the website.
+
+Preserve all existing:
+
+- Page layouts and navigation.
+- Typography and font families.
+- Font sizes and visual hierarchy.
+- Franchise themes and colours.
+- Player photographs and team logos.
+- Card styling, spacing and border radius.
+- Tables, filters and sorting controls.
+- Desktop and mobile layouts.
+- Existing responsive behaviour.
+- URL routes and deep links.
+- Component architecture.
+- Existing visual identity.
+
+Preserve the current eleven Auction Nexus tabs:
+
+**Start here**
+- Player Pool
+- Auction Strategy
+- Playbook
+
+**Prices & timing**
+- Market
+- Sets
+- Price Lab
+
+**Rivals & roles**
+- Competition
+- Franchises
+- Navigator
+- Role Matrix
+
+**Auction day**
+- Live Room
+
+Do not introduce new navigation tabs.
+
+Integrate additional intelligence through existing cards, expandable sections, tables, tooltips, player drawers, filters, charts and established visual components.
+
+Where a new visualisation is necessary, implement it within the existing section using the established design system. Do not restructure surrounding layouts.
+
+Projected Squads intelligence should remain within Franchises, Auction Strategy and Playbook.
+
+Methodology should remain accessible through existing glossary, explanations and expandable information sections.
+
+The task is an intelligence upgrade, not a frontend redesign.
+
+Capture baseline screenshots before implementation and perform visual regression checks afterwards.
+
+---
+
+# PHASE 0 — COMPLETE REPOSITORY AND RESEARCH AUDIT
+
+## 3. Read all research before changing code
+
+Read the following six transcripts completely:
+
+1. `Pasted text(20261212-085411).txt`
+2. `Pasted text (2)(6).txt`
+3. `Pasted text (3)(1).txt`
+4. `Pasted text (4)(1).txt`
+5. `Pasted text (5).txt`
+6. `Pasted text (6).txt`
+
+These documents collectively describe franchise philosophies, Sets 1–39, tactical corrections, market behaviour, alternative squad structures and the final collective nomination framework.
+
+Do not read only the initial portions or concluding summaries.
+
+Extract every meaningful user correction and strategic deliberation, including instances where later discussions supersede earlier assumptions.
+
+Distinguish:
+
+- User-approved strategic reasoning.
+- Provisional assistant assessments.
+- Verified cricket evidence.
+- Unverified statistical claims.
+- Hypothetical auction outcomes.
+- Superseded assumptions.
+- Final revised strategic principles.
+- Outstanding evidence and classification tasks.
+
+Referenced scouting workbooks, evidence audits and previous handoff documents should also be examined wherever accessible.
+
+If a referenced source is unavailable, record it as an outstanding dependency rather than fabricating its contents.
+
+## 4. Audit the existing repository
+
+Inspect the current implementation of:
+
+- Auction Nexus.
+- Auction Strategy.
+- Strategy Playbook.
+- Recruitment Navigator.
+- Role Matrix.
+- Competition Index.
+- Price Lab.
+- Player Pool.
+- Market and Sets.
+- Franchise Intelligence.
+- Squad HQ.
+- Scout Lab.
+- Live War Room.
+- Auction Arena.
+- Auction Valuation.
+- Existing auction simulation engine.
+- Target ledger.
+- Buy-now recommendations.
+- Combination optimiser.
+- Nomination services.
+- Scenario event handling.
+- Recruitment assurance.
+- Player registry.
+- Static data snapshots.
+- API routes.
+- Vercel production deployment.
+
+Specifically inspect the existing structures under:
+
+- `artifacts/ipl-analytics`
+- `artifacts/api-server`
+- `lib/arcade-rules`
+- `lib/cricket-data`
+- `scripts`
+- `docs`
+
+Trace the complete data flow from warehouse to intelligence services, API responses, static snapshots and rendered UI.
+
+Create an implementation audit classifying each requirement as:
+
+- Implemented and functioning.
+- Implemented but disconnected.
+- Partially implemented.
+- Incorrectly implemented.
+- Missing.
+- Unverified.
+
+For every requirement, identify the relevant files, services, API contracts, data dependencies and existing UI destination.
+
+Reuse existing services wherever possible.
+
+Do not create a competing intelligence architecture alongside the existing one.
+
+---
+
+# PHASE 1 — RESEARCH CONSOLIDATION AND CANONICAL DATA
+
+## 5. Build the complete research intelligence repository
+
+Convert all six transcripts into structured, machine-readable, versioned intelligence.
+
+Maintain a source-to-implementation traceability ledger.
+
+Every extracted conclusion must retain:
+
+- Source document.
+- Source location or line reference.
+- Player identifier.
+- Franchise identifier where applicable.
+- Relevant auction set.
+- Original assessment.
+- Subsequent correction.
+- Final applicable interpretation.
+- Evidence confidence.
+- Implementation status.
+
+Build or extend logical datasets for:
+
+1. Canonical player registry.
+2. Individual player deliberations.
+3. Cricket evidence ledger.
+4. Tactical role classifications.
+5. Franchise recruitment handbooks.
+6. Franchise department mandates.
+7. Strategic route definitions.
+8. Player–franchise relationships.
+9. Franchise–set assessments.
+10. Alternative player combinations.
+11. Conditional dependency rules.
+12. Original preference rankings.
+13. Probability evolution ledger.
+14. Historical auction behaviour.
+15. Scenario states.
+16. Auction events.
+17. Nomination intelligence.
+18. Recall intelligence.
+19. Recruitment portfolios.
+20. Simulation outputs.
+21. Visualisation graph data.
+
+These are logical datasets, not instructions to unnecessarily create twenty-one physical database tables.
+
+Reuse current schemas and data infrastructure where appropriate.
+
+## 6. Reconcile baseline inconsistencies
+
+Before simulations, establish one authoritative starting auction state.
+
+Verify:
+
+- Official 282-player registry.
+- Official lot and set identifiers.
+- Retained and traded squads.
+- Franchise purses.
+- Current squad sizes.
+- Available squad vacancies.
+- Available overseas vacancies.
+- Player nationality and capped status.
+- Reserve prices.
+- Auction eligibility.
+
+Resolve inconsistencies between the research transcripts, existing frontend snapshots and backend records.
+
+Pay particular attention to:
+
+- The 66 versus 67 total vacancy discrepancy.
+- GT's inconsistent overseas vacancy figures.
+- Trade-adjusted GT and PBKS purse values.
+- Older superseded franchise budget snapshots.
+- Previously identified player identity and role conflicts.
+- The 134 outstanding verification tasks recorded in the final transcript.
+
+Do not silently resolve disputed evidence.
+
+Record unresolved discrepancies and explain their potential downstream impact.
+
+All eleven Auction Nexus tabs must consume the same canonical starting state.
+
+---
+
+# PHASE 2 — COMPLETE PLAYER SCOUTING INTELLIGENCE
+
+## 7. Consolidate all 282 player dossiers
+
+For every player, preserve the complete cricketing assessment established during our deliberations.
+
+Include:
+
+- Official identity and auction information.
+- Age, nationality and experience.
+- Primary and secondary roles.
+- Batting handedness and bowling style.
+- Career performance.
+- Recent form.
+- Last-ten-match evidence where available.
+- Competition strength.
+- Tactical skills.
+- Senior cricket readiness.
+- IPL readiness.
+- Development potential.
+- Market hype.
+- Previous franchise connections.
+- Previous auction behaviour.
+- Injury and availability considerations.
+- Demonstrated and projected deployments.
+- Individual strengths and limitations.
+- Evidence quality.
+- Corrected research conclusions.
+
+Use evidence beyond senior T20 statistics wherever relevant.
+
+Include first-class, List A, international, India A, U19, state leagues and developmental cricket when these establish genuine talent or tactical potential.
+
+Do not directly equate performance across competitions of different standards.
+
+Do not invent match records, statistics, roles or ratings for players with insufficient evidence.
+
+Missing evidence is not evidence of low ability.
+
+Separate:
+
+- Cricketing ability.
+- Recent form.
+- Potential.
+- Experience.
+- IPL readiness.
+- Market reputation.
+- Recruitment demand.
+
+Do not collapse these dimensions into one arbitrary weighted score.
+
+Any numerical scouting judgments from the transcripts must be labelled as subjective or provisional unless they are derived from a documented statistical method.
+
+---
+
+# PHASE 3 — TACTICAL ROLE CLASSIFICATION AND SUB-BRACKETS
+
+## 8. Complete the existing 14-role architecture
+
+Preserve the existing recruitment categories:
+
+- Opener.
+- No. 3.
+- Middle-order batter.
+- Finisher.
+- Wicketkeeper-batter.
+- Powerplay pacer.
+- Middle-overs pacer.
+- Death-overs pacer.
+- Left-arm pacer.
+- Leg-spinner.
+- Off-spinner.
+- Left-arm spinner.
+- Pace all-rounder.
+- Spin all-rounder.
+
+Players may belong to multiple categories when supported by genuine evidence.
+
+Do not force mutually exclusive classifications.
+
+## 9. Implement detailed batting brackets
+
+Support the final research framework:
+
+- B1 — Powerplay aggression.
+- B2 — Opening and No. 3 construction.
+- B3 — Middle-over spin hitting.
+- B4 — Recovery batting.
+- B5 — Middle-to-death acceleration.
+- B6 — Specialist finishing.
+- B7 — Short-innings lower-order hitting.
+- B8 — Lower-order batting insurance.
+- B9 — Tail-end batting.
+
+Include batting handedness, entry position, pace-hitting, spin-hitting, boundary ability, matchup suitability and chasing characteristics wherever evidence exists.
+
+## 10. Implement detailed bowling brackets
+
+Distinguish:
+
+**Pace**
+
+- Powerplay swing and seam.
+- Powerplay and middle-over strike bowling.
+- Middle-over pace and variations.
+- Specialist death bowling.
+- Multi-phase pace.
+
+**Spin**
+
+- Powerplay matchup spin.
+- Middle-over control.
+- Attacking wicket-taking spin.
+- Defensive matchup spin.
+- Multi-phase spin.
+
+Separately identify bowling style, handedness, wrist-spin versus orthodox spin, role reliability and phase-specific workload.
+
+Use distinct namespaces for tactical bowling classifications and P0–P3 recruitment priorities.
+
+## 11. Implement detailed all-rounder intelligence
+
+Distinguish:
+
+- Specialist batter with supplementary bowling.
+- Batting-first all-rounder.
+- Genuine two-skill all-rounder.
+- Bowling-first all-rounder.
+- Specialist bowler with batting insurance.
+
+Classify all-rounders using:
+
+- Batting position.
+- Batting handedness.
+- Bowling style.
+- Bowling phases.
+- Primary skill.
+- Secondary skill reliability.
+- Demonstrated workload.
+- Starting-XII readiness.
+- Development potential.
+
+Do not automatically consider an occasional bowler a reliable four-over option.
+
+Do not consider a bowling-first all-rounder a proven finisher without evidence.
+
+Integrate these classifications into the existing Navigator filters, Role Matrix and player dossiers.
+
+---
+
+# PHASE 4 — TEN FRANCHISE DECISION HANDBOOKS
+
+## 12. Build independent franchise recruitment philosophies
+
+Encode the complete franchise-specific reasoning from the first transcript and every subsequent correction.
+
+Each franchise must have its own:
+
+- Retained squad DNA.
+- Preferred playing XII.
+- Alternative playing XII permutations.
+- Starter requirements.
+- Essential backup requirements.
+- Developmental requirements.
+- Preferred player profiles.
+- Venue and matchup considerations.
+- Recruitment priorities.
+- Spending philosophy.
+- Premium investment opportunities.
+- Acceptable compromises.
+- Historical recruitment behaviour.
+- Waiting tolerance.
+- Risk tolerance.
+- Conditional overseas combinations.
+
+Initial strategic orientations include:
+
+| Franchise | Recruitment philosophy |
+|---|---|
+| CSK | Hybrid recruitment, complementary pace and Indian core protection |
+| DC | Bowling reconstruction with flexible Indian and overseas batting |
+| GT | Precise, role-specific recruitment within limited vacancies |
+| KKR | Frontline pace, complementary phases and structural flexibility |
+| LSG | Indian batting and all-rounder balance with overseas pace |
+| MI | Hardik contingency, Indian keeping options, spin and bowling depth |
+| PBKS | Retained-core protection, bowling and all-rounder reinforcement |
+| RCB | Targeted contingency recruitment rather than unnecessary restructuring |
+| RR | Complementary overseas talent, Jadeja succession and bowling support |
+| SRH | Aggressive batting supported by bowling control and reliability |
+
+These are research-defined strategic assumptions, not claims about confidential franchise plans.
+
+Extract the detailed individual requirements from the transcripts rather than relying solely on this summary.
+
+## 13. Separate priorities, plans and rankings
+
+Maintain independent concepts for:
+
+**Department priority**
+
+- P0: Critical structural requirement.
+- P1: Important recruitment requirement.
+- P2: Backup or tactical flexibility.
+- P3: Developmental or opportunistic recruitment.
+
+**Player preference**
+
+First choice, strong alternative, acceptable compromise and emergency option.
+
+**Strategic routes**
+
+Plan A, B, C and D represent alternative complete recruitment strategies.
+
+They are NOT synonymous with first-, second-, third- and fourth-choice players.
+
+The same player may belong to multiple strategic routes.
+
+A franchise's original preference must remain recorded even if its current recruitment urgency changes.
+
+## 14. Implement adaptive spending policies
+
+Support:
+
+- Balanced.
+- Aggressive.
+- Hybrid.
+- Selective.
+- Experience-led.
+- Youth-led.
+- Customised franchise policies.
+- 70/30, 80/20 and 90/10 priority-budget allocations.
+
+Balanced recruitment must be customised to the franchise and current auction state.
+
+Do not use one universal budget split for every team.
+
+Maintain shared premium funds and flexible departmental allocations.
+
+A franchise must be capable of concentrating investment in one transformational acquisition or distributing investment across complementary players.
+
+---
+
+# PHASE 5 — SQUAD CONSTRUCTION AND PORTFOLIO OPTIMISATION
+
+## 15. Build complete feasible playing XII permutations
+
+Evaluate acquisitions as parts of complete squad constructions rather than individual player purchases.
+
+Support:
+
+- Starting playing XII.
+- Impact Player configurations.
+- Overseas playing combinations.
+- Alternative batting orders.
+- Bowling-phase coverage.
+- Wicketkeeping requirements.
+- Handedness balance.
+- All-rounder combinations.
+- Venue-specific alternatives.
+- Injury replacements.
+- Backup coverage.
+
+Validate all applicable squad and auction constraints.
+
+Distinguish an immediate starter from a developmental player.
+
+Purchasing a young prospect must not automatically close an essential starting-XII requirement.
+
+## 16. Build complementary recruitment portfolios
+
+Use the Set 4 FA1 deliberation as the initial regression case.
+
+For CSK, preserve combinations including:
+
+- Chahar + Pathirana.
+- Avesh + Boult.
+- Akash Deep + Pathirana.
+- Tushar + Nortje.
+- One premium specialist with a cheaper subsequent acquisition.
+- Failed premium recruitment followed by alternative recovery.
+
+Extend the same portfolio reasoning to all ten franchises across all relevant departments and sets.
+
+Support:
+
+- Single premium acquisitions.
+- Complementary double acquisitions.
+- Distributed value recruitment.
+- Indian–overseas role permutations.
+- Cross-department restructuring.
+- Earlier-versus-later recruitment combinations.
+- Fresh-versus-recall combinations.
+
+Every candidate must be evaluated based on the strongest remaining feasible portfolio after purchasing him.
+
+## 17. Implement conditional maximum bids
+
+Calculate walk-away prices from:
+
+- Available purse.
+- Player contribution.
+- Department urgency.
+- Complementary recruitment cost.
+- Remaining essential requirements.
+- Available alternatives.
+- Overseas constraints.
+- Market competition.
+- Future availability risk.
+
+A team's entire remaining purse is not its bidding ceiling.
+
+Protect adequate funds and vacancies for the rest of its recruitment strategy.
+
+Implement the configurable recruitment assurance targets:
+
+- Aim to cover at least 60% of essential departments.
+- Aim to satisfy at least 50% of covered essential departments through genuine first-choice targets.
+
+Treat these as strategic targets rather than hard constraints that justify irrational overpayment.
+
+---
+
+# PHASE 6 — COMPLETE PLAYER–FRANCHISE RELATIONSHIP GRAPH
+
+## 18. Build all 2,820 base relationships
+
+For every player and every franchise, retain:
+
+- Original preference.
+- Primary tactical fit.
+- Alternative tactical fit.
+- Starter or backup purpose.
+- Developmental relevance.
+- Department priority.
+- Strategic route memberships.
+- Initial recruitment interest.
+- Current recruitment interest.
+- Conditions activating interest.
+- Conditions reducing interest.
+- Conditions eliminating interest.
+- Complementary candidates.
+- Substitute candidates.
+- Cross-department dependencies.
+- Attractive acquisition price.
+- Conditional maximum bid.
+- Fresh nomination priority.
+- External nomination interest.
+- Recall priority.
+- Evidence confidence.
+- Explainable cricketing reasoning.
+
+Explicitly record why a franchise is not interested where applicable.
+
+Do not treat all 2,820 relationships as genuine bidders.
+
+Store the conditional relationship graph independently of individual simulated auction outcomes.
+
+## 19. Maintain independent rankings
+
+For every relevant tactical department, preserve:
+
+1. Universal scouting ranking.
+2. Franchise-specific original preference ranking.
+3. Fresh nomination ranking.
+4. Conditional recall ranking.
+5. Live feasible recruitment ranking.
+
+Additionally derive global market priority from effective demand across all ten franchises.
+
+A player's scouting ability, original franchise preference and immediate acquisition priority must remain separate.
+
+---
+
+# PHASE 7 — COMPLETE REGULAR-WINDOW INTELLIGENCE
+
+## 20. Reconstruct Sets 1–12
+
+Integrate all 87 individual regular-window deliberations.
+
+Build all relevant conditional branches, including:
+
+- Expected bidders.
+- Conditional bidders.
+- Surprise bidders.
+- Price-sensitive interest.
+- Deliberate non-bidding.
+- Unsold possibilities.
+- Early versus late presentation.
+- Within-set dependencies.
+- Cross-set dependencies.
+- Alternative strategic routes.
+- Reallocation after failed recruitment.
+- Subsequent recall relevance.
+
+Randomise player presentation within eligible regular sets.
+
+Do not allow franchise agents to know future presentation order, future winners or future hammer prices.
+
+Preserve official canonical list order separately from simulated presentation order.
+
+Use Lot 87 as a configurable working cutoff, not an unquestioned official auction rule.
+
+Allow the regular-to-accelerated transition to be configured if official procedures establish a different cutoff.
+
+---
+
+# PHASE 8 — HISTORICAL AUCTION BEHAVIOUR AND DYNAMIC ELIMINATION
+
+## 21. Incorporate historical auction intelligence
+
+Use the historical examples discussed in the transcripts, particularly:
+
+- Kartik Sharma.
+- Tejasvi Dahiya.
+- Mukul.
+- Salil Arora.
+- Ravi Singh.
+- Mohammed Azharuddeen.
+- Previous uncapped batting and all-rounder sets.
+- Earlier premium bidding wars.
+- Subsequent unsold alternatives.
+
+Verify historical results against available source data.
+
+Study:
+
+- Actual nomination sequence.
+- Franchise purchasing power.
+- Department completion.
+- Bid concentration.
+- Previous target rejection.
+- Market saturation.
+- Price deflation.
+- Deliberate waiting.
+- Recall-driven sales.
+
+Do not simply compare historical hammer prices.
+
+## 22. Implement the strict elimination method
+
+Before considering a franchise a genuine bidder, evaluate:
+
+1. Structural requirement.
+2. Tactical profile preference.
+3. Recruitment conviction.
+4. Feasible squad construction.
+5. Remaining budget.
+6. Available slots.
+7. Overseas capacity.
+8. Earlier purchases.
+9. Subsequent alternatives.
+10. Current presentation opportunity.
+11. Waiting and nomination risk.
+12. Actual willingness to bid.
+
+Distinguish:
+
+- Theoretical fit.
+- Shortlisted player.
+- Active target.
+- Opportunistic target.
+- Actual opening bidder.
+- Competitive bidder.
+
+Zero genuine bidders must allow an unsold outcome.
+
+One bidder must allow a base-price outcome.
+
+Multiple bidders may produce competition and price escalation.
+
+Do not inflate sale probabilities simply because multiple teams have theoretical tactical fit.
+
+Elimination must be conditional and reversible where appropriate.
+
+A player sold in one hypothetical scenario must remain available in other independent scenarios.
+
+---
+
+# PHASE 9 — POST-REGULAR-WINDOW RECONSTRUCTION
+
+## 23. Generate multiple coherent post-Lot-87 market states
+
+Preserve our ₹180 Cr balanced reference scenario as one illustrative branch.
+
+It contains:
+
+- 33 hypothetical acquisitions.
+- 54 regular-window unsold players.
+- 33 remaining maximum vacancies.
+- 12 remaining overseas vacancies in the recorded branch, subject to reconciliation.
+
+Do not treat that scenario as the only possible outcome.
+
+Generate alternative coherent states representing:
+
+- Balanced recruitment.
+- Batting-heavy recruitment.
+- Bowling-heavy recruitment.
+- Overseas all-rounder-heavy recruitment.
+- Premium player concentration.
+- Youth-led recruitment.
+- Experience-led recruitment.
+- Unexpected bargains.
+- Inflated early prices.
+- Deliberate waiting.
+- Failed recruitment.
+
+Franchises must have independent strategies within the same market scenario.
+
+For every post-regular state, recalculate:
+
+- Remaining purse.
+- Remaining vacancies.
+- Overseas capacity.
+- Reconstructed playing XII.
+- Unresolved starter departments.
+- Unresolved backup requirements.
+- Remaining recruitment budgets.
+- Feasible player combinations.
+- Active strategic routes.
+- Available fresh candidates.
+- Eligible recall candidates.
+
+---
+
+# PHASE 10 — ACCELERATED NOMINATION AND RECALL INTELLIGENCE
+
+## 24. Consolidate Sets 13–39 collectively
+
+Integrate all 195 fresh accelerated-player assessments.
+
+Do not independently finalise each set's nomination shortlist.
+
+All fresh candidates must compete against:
+
+- Players from every other accelerated set.
+- Eligible earlier unsold players.
+- Subsequently eligible unpresented players.
+- Cross-department structural alternatives.
+
+Study in canonical set order, but simulate mixed eligible accelerated presentation sequences.
+
+## 25. Build capacity-constrained nomination optimisation
+
+For every franchise and auction state, identify:
+
+- Which departments remain unresolved.
+- Which complete remaining recruitment portfolios are feasible.
+- Which fresh players should be directly requested.
+- Which players other franchises may request.
+- Which players can be pursued opportunistically.
+- Which earlier players should be recalled.
+- Which players should be deferred.
+- Which players should be eliminated.
+
+Maintain three separately identifiable opportunity pools:
+
+**Own nomination requests**
+
+Players the franchise deliberately wants called.
+
+**External nomination opportunities**
+
+Players likely to be requested by competing franchises.
+
+**Recall opportunities**
+
+Earlier unsold or otherwise eligible players who may return.
+
+The six-request allowance is a configurable simulation assumption, not an official rule.
+
+Optimise nomination allocations at the department and complete-portfolio levels.
+
+Do not merely select the six highest-rated players.
+
+Consider:
+
+- Nomination scarcity.
+- Shared demand.
+- Duplicate requests.
+- Nomination insurance.
+- Risk of relying on another franchise.
+- Critical department protection.
+- Existing substitute supply.
+- Available purse.
+- Maximum squad capacity.
+- Overseas capacity.
+- Round-specific eligibility.
+
+Model rival requests probabilistically. Do not provide a franchise with perfect knowledge of other franchises' private shortlists.
+
+## 26. Implement fresh-versus-recall proximity
+
+Rank fresh and recall candidates jointly within their relevant tactical brackets.
+
+Include:
+
+- Earlier regular-window unsold players.
+- Earlier accelerated unsold players.
+- Eligible unpresented players.
+- Current fresh nomination candidates.
+
+Respect round eligibility.
+
+A player who cannot be recalled in the current round may still influence the decision to wait.
+
+Reassess the entire nomination portfolio after every relevant acquisition or failed bid.
+
+---
+
+# PHASE 11 — COLLECTIVE MULTI-FRANCHISE MARKET OPTIMISATION
+
+## 27. Build one globally consistent auction simulation engine
+
+Reuse and improve the existing auction simulator.
+
+Each of the ten franchise agents must independently evaluate its own requirements and private decision ceilings.
+
+The neutral auctioneer must manage eligible player presentation and auction progression.
+
+Every event must update the common market state while preserving each agent's information constraints.
+
+Implement:
+
+- Constraint optimisation.
+- Portfolio optimisation.
+- Monte Carlo auction trajectories.
+- Beam search where appropriate.
+- Scenario clustering.
+- Matching and competition analysis.
+- Sensitivity analysis.
+- Dynamic elimination.
+- Mixed accelerated presentation sequences.
+- Nomination and recall allocation.
+
+Do not brute-force every mathematical permutation.
+
+Preserve meaningful strategically diverse branches.
+
+Prevent data leakage from future auction outcomes into agent decisions.
+
+After every sale, unsold outcome, lost bid, nomination or relevant eligibility change:
+
+1. Update player availability.
+2. Update all affected squads.
+3. Update purse and slots.
+4. Recalculate department requirements.
+5. Reconstruct feasible portfolios.
+6. Activate or eliminate strategic routes.
+7. Recalculate market competition.
+8. Recalculate candidate demand.
+9. Recalculate bidding ceilings.
+10. Update nomination and recall priorities.
+11. Recalculate subsequent price expectations.
+
+Use reproducible simulation seeds.
+
+Run the existing 10,000-simulation framework with the corrected intelligence, increasing or adjusting run counts where needed to establish stability.
+
+Do not publish unsupported precision.
+
+Report convergence, assumptions and limitations.
+
+---
+
+# PHASE 12 — PROBABILITY EVOLUTION AND PRICE LAB
+
+## 28. Separate all probability measurements
+
+Maintain distinct measurements for:
+
+- Initial franchise interest.
+- Current franchise interest.
+- Request probability.
+- Presentation probability.
+- Bidding probability conditional on presentation.
+- Sale probability conditional on presentation.
+- Overall sale probability.
+- Franchise-specific acquisition probability.
+- Eventual sale probability across eligible rounds.
+- Unsold probability.
+- Never-presented probability.
+
+Do not confuse being unsold with never being called.
+
+For each opportunity:
+
+`P(sale) = P(presented) × P(sale | presented)`
+
+Account for multiple eligible presentation and recall opportunities without double-counting.
+
+## 29. Build the probability evolution ledger
+
+For each meaningful revision, retain:
+
+- Original probability or qualitative interest.
+- Revised probability or interest.
+- Triggering event.
+- Auction checkpoint.
+- Scenario identifier.
+- Reason for change.
+- Affected departments.
+- Affected alternatives.
+
+The original assessments in the research transcripts are provisional inputs.
+
+Recalculate final forecast distributions after collective optimisation.
+
+Do not silently overwrite historical assessments.
+
+## 30. Separate player valuation measurements
+
+For every player, distinguish:
+
+- Official base price.
+- Cricketing valuation.
+- Attractive acquisition price.
+- Expected hammer price.
+- Franchise-specific strategic valuation.
+- Franchise-specific walk-away ceiling.
+- Lower, median and upper conditional sale-price estimates.
+
+Model market inflation and deflation caused by actual competition.
+
+A player with exceptional talent may remain unsold.
+
+An average player may attract a premium because a specific department is scarce.
+
+Do not let historical reputation or previous auction price dominate valuation.
+
+Clearly distinguish modelled forecasts, historical validation, subjective judgments and uncalibrated estimates.
+
+---
+
+# PHASE 13 — COMPLETE EXISTING UI INTEGRATION
+
+## 31. Player Pool
+
+Populate the existing player tables and dossiers with:
+
+- All 282 consolidated assessments.
+- Tactical brackets.
+- Individual talent and readiness dimensions.
+- Recent form evidence.
+- Historical auction behaviour.
+- Primary and alternative roles.
+- Original franchise preferences.
+- Current recruitment opportunities.
+- Conditional auction outlook.
+- Evidence confidence.
+
+Preserve the current player filters, form strips, cards and dossier layout.
+
+## 32. Auction Strategy
+
+Populate the existing executive dashboard with:
+
+- Franchise-specific verdict.
+- Starting XII and backup requirements.
+- Alternative complete recruitment strategies.
+- Priority board.
+- Department budgets.
+- Shared premium funds.
+- Recruitment assurance.
+- Current strategic route.
+- Market alerts.
+- Remaining feasible portfolios.
+
+Use existing strategy cards and budget components.
+
+## 33. Playbook
+
+Convert the existing timeline into conditional execution intelligence.
+
+Show:
+
+- Priority auction windows.
+- Preferred targets.
+- Alternative targets.
+- Complementary player combinations.
+- Buy-now reasoning.
+- Deliberate waiting.
+- Lost-target recovery.
+- Post-regular reconstruction.
+- Fresh nomination strategy.
+- Shared nomination opportunities.
+- Recall options.
+- Conditional maximum bids.
+
+Preserve the existing timeline UI.
+
+## 34. Market
+
+Populate existing market sections with:
+
+- Effective demand.
+- Tactical role scarcity.
+- Remaining supply.
+- Genuine bidders.
+- Market saturation.
+- Inflation and deflation.
+- Unsold gems.
+- Fresh and recall supply.
+- Expected sales and spending.
+- Changes across auction checkpoints.
+
+## 35. Sets
+
+Expose the complete intelligence from all 39 sets.
+
+Show:
+
+- Individual player outlook.
+- Franchise-specific set importance.
+- Conditional bidders.
+- Unsold possibilities.
+- Within-set dependencies.
+- Cross-set dependencies.
+- Earlier purchase effects.
+- Estimated presentation probabilities.
+- Sale and price forecasts.
+- Accelerated-round eligibility.
+
+Preserve canonical set order for browsing.
+
+Clearly distinguish research order from actual simulated presentation order.
+
+## 36. Price Lab
+
+Integrate:
+
+- Conditional selling-price distributions.
+- Franchise-specific walk-away prices.
+- Base versus cricketing versus market value.
+- Probability evolution.
+- Price sensitivity.
+- Competitor effects.
+- Opportunity costs.
+- Fresh and recall probability.
+- Explainable reasons for valuation changes.
+
+## 37. Competition Index
+
+Retain the existing three heatmaps:
+
+- Role × Franchise.
+- Player × Franchise.
+- Set × Franchise.
+
+Populate them with dynamic effective demand rather than theoretical suitability alone.
+
+Show original interest, current interest, actual bidding intent, financial feasibility and elimination reasoning.
+
+Allow users to trace competition changes across auction checkpoints using existing interaction patterns.
+
+## 38. Franchises
+
+Integrate:
+
+- Current squad.
+- Franchise decision handbook.
+- Purse.
+- Vacancies.
+- Overseas balance.
+- Starter and backup gaps.
+- Preferred tactical combinations.
+- Alternative playing XII portfolios.
+- Historical recruitment behaviour.
+- Nomination requests.
+- Recall strategy.
+- Remaining feasible projected squads.
+
+Do not present one predetermined final squad as inevitable.
+
+## 39. Recruitment Navigator
+
+Integrate all tactical brackets and independent rankings.
+
+Support:
+
+- Role-specific discovery.
+- Franchise-specific preferences.
+- Original versus current rankings.
+- Indian and overseas alternatives.
+- Capped and uncapped prospects.
+- Detailed all-rounder orientations.
+- Buy-now versus wait.
+- Fresh nomination opportunities.
+- External nomination opportunities.
+- Recall alternatives.
+- Evidence confidence.
+
+Clicking a department in Auction Strategy should open Navigator with the correct franchise, tactical role and applicable scenario context.
+
+## 40. Role Matrix
+
+Integrate:
+
+- Demonstrated batting positions.
+- Projected batting adaptations.
+- Bowling phases.
+- Bowling style.
+- Handedness.
+- Primary and secondary skills.
+- All-rounder workload reliability.
+- Tactical sub-brackets.
+- Franchise-specific deployment.
+- Evidence confidence.
+
+Distinguish verified deployment from speculative adaptation.
+
+## 41. Live Room — CricField Copilot
+
+Upgrade the existing Live Room into an explainable live decision assistant.
+
+For the currently presented player, produce all ten franchise recommendations:
+
+- Bid.
+- Wait.
+- Pass.
+- Stop bidding.
+- Opportunistic acquisition.
+- Pivot strategy.
+- Nominate.
+- Recall.
+
+For every recommendation, explain:
+
+- Why this player?
+- Why this franchise?
+- Why this role?
+- Why at this checkpoint?
+- Why this bidding ceiling?
+- Why buy now instead of waiting?
+- What happens if the player is purchased?
+- What happens if the player is missed?
+- What remaining portfolio becomes feasible?
+
+Every recorded outcome must update all relevant intelligence views.
+
+---
+
+# PHASE 14 — INTELLIGENCE VISUALISATION
+
+## 42. Make database intelligence visible and explainable
+
+Do not leave the newly built intelligence hidden inside JSON files, spreadsheets, services or API responses.
+
+Use existing visual components to expose meaningful insights.
+
+Integrate appropriate:
+
+- Recruitment coverage bars.
+- Department priority indicators.
+- Budget allocation charts.
+- Playing XII permutation comparisons.
+- Batting handedness balance.
+- Bowling-phase strength profiles.
+- Player–franchise heatmaps.
+- Nomination overlap matrices.
+- Fresh-versus-recall supply comparisons.
+- Price distributions.
+- Probability evolution charts.
+- Purse evolution.
+- Strategic branching timelines.
+- Buy-now-versus-wait comparisons.
+- Conditional opportunity-cost explanations.
+
+Do not overload every page with every visualisation.
+
+Each existing page should answer its specific user question.
+
+## 43. Implement filtered Sankey intelligence
+
+Build a reusable, data-driven visualisation graph covering the 2,820 potential relationships.
+
+Support contextual Sankey views:
+
+1. Franchise → Department → Player → Decision.
+2. Player → Interested franchises → Recruitment purpose.
+3. Purse → Department → Acquisition.
+4. Retained core → Strategic route → Projected playing XII.
+5. Franchise → Department → Own nomination / External nomination / Recall.
+6. Original interest → Auction event → Revised interest.
+7. Purchase → Remaining resources → Activated and eliminated alternatives.
+
+Integrate these inside relevant existing analytical sections without creating new navigation or redesigning the website.
+
+Use existing visual styling.
+
+Support filtering by franchise, player, department, scenario and auction checkpoint.
+
+Clicking a node or ribbon should expose the underlying players, reasons, evidence and conditional relationships.
+
+Clearly define whether flow width represents:
+
+- Candidate count.
+- Recruitment relationships.
+- Financial allocation.
+- Nomination requests.
+- Modelled probability.
+
+Never mix incompatible units within the same flow.
+
+Derive visualisation data from the canonical intelligence graph rather than maintaining inconsistent independent datasets.
+
+---
+
+# PHASE 15 — SHARED STATE AND CROSS-PAGE CONNECTIVITY
+
+## 44. Maintain one shared intelligence context
+
+Preserve or extend the existing shared state infrastructure.
+
+All applicable pages should understand:
+
+- Selected franchise.
+- Selected player.
+- Selected tactical department.
+- Selected spending policy.
+- Selected strategic route.
+- Selected auction checkpoint.
+- Selected scenario.
+- Current auction phase.
+- Current state revision.
+
+Preserve existing deep links and filter behaviour.
+
+Ensure users can navigate between connected insights without losing their context.
+
+## 45. Propagate every auction event
+
+A hypothetical purchase must update all relevant views consistently.
+
+Example:
+
+CSK purchases Pathirana for ₹15 Cr.
+
+Automatically:
+
+- Update CSK's purse and vacancies.
+- Recalculate overseas balance.
+- Reconstruct feasible playing XIIs.
+- Reassess Indian complementary pace requirements.
+- Reduce redundant overseas death-bowling demand.
+- Update Navigator recommendations.
+- Update Competition Index.
+- Update Price Lab forecasts.
+- Update later set intelligence.
+- Update Market scarcity.
+- Update nomination and recall requirements.
+- Update the Live Room's next recommendation.
+
+If one page treats a department as fulfilled while another treats it as critically unresolved, consider the implementation failed.
+
+Use shared state revisions and consistent query invalidation.
+
+Prevent stale snapshots from silently overriding newer scenario intelligence.
+
+---
+
+# PHASE 16 — AUCTION ARENA AND LIVE ENGINE INTEGRATION
+
+## 46. Use one intelligence engine across all products
+
+Auction Nexus should explain and visualise the intelligence.
+
+Live Room should recommend decisions.
+
+Auction Arena should execute decisions against intelligent franchise agents.
+
+Do not maintain separate conflicting cricket reasoning for these products.
+
+The mock auction AI should use the same:
+
+- Franchise handbooks.
+- Tactical classifications.
+- Recruitment priorities.
+- Portfolio optimiser.
+- Bid ceilings.
+- Dynamic elimination.
+- Nomination strategy.
+- Recall intelligence.
+- Waiting logic.
+
+Maintain independent state namespaces for:
+
+- Official auction state.
+- Published forecast baseline.
+- User-created hypothetical scenarios.
+- Simulation trajectories.
+- Individual Auction Arena sessions.
+
+A mock-auction purchase must never modify official data or another user's scenario.
+
+Allow reset, replay and undo where consistent with existing functionality.
+
+---
+
+# PHASE 17 — PERFORMANCE AND PRODUCTION COMPATIBILITY
+
+## 47. Preserve production functionality
+
+Audit current Vercel configuration and API deployment rather than relying on outdated documentation.
+
+Ensure all new intelligence works in the actual production environment.
+
+Reuse existing:
+
+- Serverless routing.
+- API contracts.
+- Query infrastructure.
+- Static snapshot fallbacks.
+- Data caching.
+- Lazy-loaded components.
+
+Do not require a locally running Express server or inaccessible local database for production functionality.
+
+Precompute expensive global simulations and baseline intelligence where appropriate.
+
+Use incremental recalculation for interactive scenario changes.
+
+Avoid recomputing all auction trajectories on every player click.
+
+Keep frontend payloads manageable through:
+
+- Indexed datasets.
+- Pagination.
+- Selective queries.
+- Lazy-loaded details.
+- Cached immutable research.
+- State-specific derived intelligence.
+
+Preserve existing page-loading performance.
+
+Do not introduce broken loading states, excessive API calls or inconsistent fallback data.
+
+---
+
+# PHASE 18 — VALIDATION AND REGRESSION TESTING
+
+## 48. Validate every requirement
+
+Run comprehensive tests covering:
+
+**Data completeness**
+
+- Exactly 282 canonical auction players.
+- Exactly 39 auction sets.
+- Exactly ten franchises.
+- All 2,820 base player–franchise relationships.
+- All 390 franchise–set assessments.
+- No duplicate player identities.
+- No unsupported role assignments.
+- No silently fabricated evidence.
+
+**Financial and squad invariants**
+
+- No negative purse.
+- No invalid acquisitions.
+- No duplicate player purchases within a scenario.
+- No exceeded squad capacity.
+- No exceeded overseas capacity.
+- No invalid nomination or recall eligibility.
+- Correct purse and slot changes after every acquisition.
+
+**Strategic regression cases**
+
+- CSK Set 4 complementary bowling combinations.
+- Alternative single-premium versus double-acquisition decisions.
+- DC batting-versus-bowling dependencies.
+- SRH early-versus-late opening decisions.
+- Deliberate non-bidding in Sets 6–8.
+- Historical market concentration and unsold behaviour.
+- Indian wicketkeeper acquisitions unlocking overseas flexibility.
+- All-rounder secondary-skill reliability.
+- Post-regular scenario reconstruction.
+- Fresh-versus-recall competition.
+- Nomination overlap and request insurance.
+- Dynamic elimination and reactivation.
+- Different accelerated presentation sequences.
+
+**Probability invariants**
+
+- Valid probability ranges.
+- Correct conditional probability relationships.
+- Buyer probabilities consistent with overall sale probability.
+- Unsold and never-presented outcomes distinguished.
+- No double-counting across recalls.
+- Reproducible seeded simulations.
+- Forecast stability and documented uncertainty.
+
+**Integration tests**
+
+- Every Auction Nexus tab reflects the same auction state.
+- Scenario updates propagate across connected services.
+- Official and hypothetical states remain independent.
+- Auction Arena uses the shared intelligence.
+- API and static fallback contracts remain consistent.
+- Production build succeeds.
+- Desktop and mobile visual regression tests pass.
+
+Run tests against actual research scenarios, not only artificial examples.
+
+---
+
+# PHASE 19 — PERSISTENT DOCUMENTATION AND IMPLEMENTATION TRACKER
+
+## 49. Maintain durable project documentation
+
+Create or update a dedicated implementation documentation directory within the existing repository structure.
+
+Maintain:
+
+- Master implementation specification.
+- Research source index.
+- Source-to-feature traceability matrix.
+- Player deliberation ledger.
+- Franchise decision handbooks.
+- Tactical classification methodology.
+- Strategic route and dependency documentation.
+- Probability evolution methodology.
+- Scenario state specification.
+- Nomination and recall methodology.
+- Simulation methodology.
+- API and data contracts.
+- UI integration matrix.
+- Verification backlog.
+- Regression test cases.
+- Implementation progress tracker.
+- Known limitations.
+- Changelog.
+- Continuation handoff.
+
+Every implementation requirement must have a status and a traceable source.
+
+Do not mark a requirement complete merely because a file or function exists.
+
+Completion requires working behaviour, correct data and visible integration where applicable.
+
+---
+
+# MANDATORY EXECUTION ORDER
+
+Implement the work sequentially:
+
+| Phase | Deliverable |
+|---|---|
+| 0 | Full repository and transcript audit |
+| 1 | Canonical research database and baseline reconciliation |
+| 2 | All 282 consolidated player dossiers |
+| 3 | Tactical categories and detailed sub-brackets |
+| 4 | Ten franchise decision handbooks |
+| 5 | Squad construction and portfolio optimisation |
+| 6 | Complete player–franchise relationship graph |
+| 7 | Sets 1–12 branching intelligence |
+| 8 | Historical auction behaviour and elimination |
+| 9 | Multiple post-regular market states |
+| 10 | Sets 13–39 nomination and recall optimisation |
+| 11 | Collective multi-franchise simulations |
+| 12 | Probability evolution and realistic price forecasting |
+| 13 | Integration into all eleven existing Auction Nexus tabs |
+| 14 | Explainable intelligence visualisations |
+| 15 | Shared state and cross-page connectivity |
+| 16 | Live Room and Auction Arena integration |
+| 17 | Performance and production compatibility |
+| 18 | Validation and regression testing |
+| 19 | Final documentation and handoff |
+
+Do not jump directly to frontend modifications.
+
+Do not rerun the old simulator before correcting its research inputs, franchise behaviour and conditional recruitment logic.
+
+Do not lock nomination shortlists before evaluating the complete market across all 39 sets.
+
+At the end of every phase:
+
+1. Validate the deliverables.
+2. Update the persistent implementation tracker.
+3. Record changed files and services.
+4. Record data coverage.
+5. Record test results.
+6. Record unresolved issues.
+7. Preserve a meaningful Git checkpoint.
+8. Continue to the next feasible phase.
+
+Do not repeatedly seek approval for routine implementation decisions already covered by this specification.
+
+If a missing source prevents verification, continue independent work and explicitly mark the affected requirement as unresolved.
+
+Do not overwrite unrelated changes or remove existing functionality.
+
+Do not push, merge or deploy to production without explicit authorisation.
+
+---
+
+# FINAL ACCEPTANCE CRITERIA
+
+The implementation is complete only when CricField can coherently explain, for every relevant player and franchise:
+
+- How good is the player?
+- What tactical jobs can he perform?
+- What evidence supports that assessment?
+- Which franchises genuinely value him?
+- Which recruitment department does he satisfy?
+- Which alternative squad constructions does he enable?
+- Who else can fulfil that requirement?
+- Which franchises might compete for him?
+- How does presentation order influence demand?
+- Should the franchise buy now or wait?
+- What is its financially sensible bidding ceiling?
+- What happens if it purchases him?
+- What happens if it misses him?
+- Should he be directly nominated?
+- Could another franchise nominate him?
+- Is a recall alternative preferable?
+- How does his acquisition change the entire market?
+- What remaining recruitment portfolio becomes feasible?
+
+All answers must remain consistent across Auction Nexus, Squad HQ, Scout Lab, Live Room, Auction Arena and connected services where applicable.
+
+## Final implementation report
+
+At completion, provide:
+
+- What existed before implementation.
+- What was reused.
+- What was corrected.
+- What was newly implemented.
+- Player and franchise intelligence coverage.
+- Data reconciliation results.
+- Simulation results and validation.
+- Page-by-page feature integration.
+- Screenshot comparisons.
+- Build and test results.
+- Remaining verification gaps.
+- Known limitations.
+- Deployment readiness.
+
+Do not claim 100% completion if any required intelligence, source reconciliation, simulation, visualisation or integration remains unfinished.
+
+## Governing principle
+
+We are not building a universal ranking of 282 players.
+
+We are building a system that understands how ten competing IPL franchise think tanks make different but rational recruitment decisions under changing auction circumstances.
+
+The website must explain, visualise and operationalise the complete database intelligence established through our six research conversations.
+
+**Preserve the existing UI/UX. Reconstruct the intelligence underneath it. Connect every feature. Preserve every meaningful deliberation. Execute the implementation in sequence without skipping dependencies.**
+
+Begin with Phase 0 and proceed through the complete implementation rather than stopping after writing an audit or proposing another implementation plan.

@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { getRegistry, registryPath } from "./registry";
 import { classificationState } from "./classification";
-import { bidderAt, buildState, ctx as planCtx, marketAt, researchedBid, originalPlanA, scenarioIntel, teamPlans, type AuctionEvent, type State } from "../auction-plan/plan";
+import { bidderAt, buildState, ctx as planCtx, marketAt, researchedBid, routeRequirements, originalPlanA, scenarioIntel, teamPlans, type AuctionEvent, type State } from "../auction-plan/plan";
+import { historicalAuction } from "./research";
 import type { Requirement } from "../auction-plan/requirement";
 import { marketFor } from "../auction-nexus/market";
 
@@ -33,6 +34,9 @@ export const AFFORD = {
 };
 const OPP_SHARE = 0.1;
 const ACTIVE: Level[] = ["primary", "secondary", "backup", "opportunistic"];
+const marketCandidate = (candidate: { level: Level; recruitmentStatus: string }) =>
+  ACTIVE.includes(candidate.level) &&
+  (candidate.recruitmentStatus === "active" || candidate.recruitmentStatus === "conditional");
 
 type NexusTeam = { team: string; purseLakh: number; slots: number; overseasSlots: number; need: Record<string, number> };
 type NexusFile = { version: string; teams: NexusTeam[]; players: { id: number; groups?: string[] }[] };
@@ -75,6 +79,8 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
   const intel = scenarioIntel(st), first = originalPlanA(buildState()), firstBy = new Map<string, Set<number>>();
   for (const [team, reqs] of planCtx().reqs) for (const q of reqs) { const sr = first.get(q.mandateId); if (sr != null && q.priority !== "P2" && q.priority !== "P3") (firstBy.get(team) ?? firstBy.set(team, new Set()).get(team)!).add(sr); }
   const TEAMS = (Object.keys(plans) as (keyof typeof plans)[]).sort();
+  const activeMandates = new Map(TEAMS.map(team =>
+    [team, new Set(routeRequirements(st, team, planCtx()).map(q => q.mandateId))]));
   const nt = new Map(nexus.teams.map((t) => [t.team, t]));
   const groupsOf = new Map(nexus.players.map((p) => [p.id, p.groups ?? []]));
   const mandateRole = new Map<string, string>();
@@ -84,13 +90,18 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
   const players = reg.players.map((p) => {
     const m = marketFor(p), price = marketAt(st, p), cells = cls.matrix.get(p.listSrNo) ?? [], ev = cls.byId.get(p.listSrNo)!.evidence;
     const groups = groupsOf.get(p.listSrNo) ?? [];
+    const history = historicalAuction(p.displayName, p.country);
+    const status = st.status.get(p.listSrNo) ?? "not_presented";
     const byTeam = TEAMS.map((team) => {
       const t = nt.get(team)!, c = cells.find((x) => x.team === team);
       const share = m.buyers.find((b) => b.team === team)?.share ?? 0;
-      const b = bidderAt(st, team as Parameters<typeof bidderAt>[1], p.listSrNo);
+      const teamId = team as Parameters<typeof bidderAt>[1];
+      const teamState = st.teams[teamId];
+      const b = bidderAt(st, teamId, p.listSrNo);
+      const superseded = c && !activeMandates.get(teamId)?.has(c.mandateId);
       let level: Level;
       if (b.afford === "blocked") level = "blocked";
-      else if (c && st.teams[team as Parameters<typeof bidderAt>[1]].filled[c.mandateId] != null) level = "covered"; // scenario: that role is filled
+      else if (superseded || (c && teamState.filled[c.mandateId] != null)) level = "covered";
       else if ((c?.plan === "A" && c.priority !== "P2") || firstBy.get(team)?.has(p.listSrNo)) level = "primary";
       else if (c?.plan) level = "secondary";
       else if (c) level = "backup";
@@ -102,11 +113,21 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
       const researchedReason = research.bidPct != null && b.afford !== "blocked"
         ? `Handoff forecast: ${research.bidPct}% bid chance${research.scenarioPct != null ? " in this branch" : ""}. ` : "";
       const reason = researchedReason + DEFINITIONS[level] + (c?.mandateId ? ` (${c.priority} ${c.mandateId}${c.plan ? `, Plan ${c.plan}` : ""}${c.score != null ? `, fit ${c.score}` : ""})` : "") + (b.afford && b.afford !== "blocked" ? ` Affordability: ${b.afford}${b.ceilingLakh != null ? ` (ceiling ₹${b.ceilingLakh} L)` : ""}.` : "");
-      return { team, level, reason, research, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo), ceilingLakh: b.ceilingLakh, afford: b.afford };
+      const recruitmentStatus = status === "sold"
+        ? teamState.bought.some(buy => buy.srNo === p.listSrNo) ? "saturated" : "sold elsewhere"
+        : status === "withdrawn" || teamState.slots <= 0 || (p.overseas && teamState.overseasSlots <= 0) ? "ineligible"
+        : teamState.purse < p.reservePriceLakh || b.afford === "inaccessible" ? "unaffordable"
+        : level === "covered" ? "saturated"
+        : status === "unsold" || status === "deferred" ? "deferred"
+        : level === "unknown" ? "evidence hold"
+        : level === "primary" ? "active"
+        : "conditional";
+      const historyNote = history?.outcome === "unsold" ? " Recorded unsold in the compiled 2026 results." : "";
+      return { team, level, recruitmentStatus, reason: reason + historyNote, research, mandateId: c?.mandateId ?? null, priority: c?.priority ?? null, plan: c?.plan ?? null, fit: c?.score ?? null, simShare: Math.round(share * 100) / 100, firstChoice: !!firstBy.get(team)?.has(p.listSrNo), ceilingLakh: b.ceilingLakh, afford: b.afford };
     });
-    const live = byTeam.filter((x) => WEIGHT[x.level] > 0);
+    const live = byTeam.filter(marketCandidate);
     return { listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, setNo: p.setNo, overseas: p.overseas, reserveLakh: p.reservePriceLakh,
-      p50: price.p50, price: { p10: price.p10, p50: price.p50, p90: price.p90, scenario: price.scenario ?? null }, handoff: price.handoff ?? null, sold: m.sold, status: st.status.get(p.listSrNo) ?? "not_presented",
+      p50: price.p50, price: { p10: price.p10, p50: price.p50, p90: price.p90, scenario: price.scenario ?? null }, handoff: price.handoff ?? null, sold: m.sold, status, historicalAuction: history,
       pressure: live.reduce((s, x) => s + WEIGHT[x.level], 0), rivals: live.filter((x) => WEIGHT[x.level] >= 2).length,
       // Bidders who want him AND can reach at least his low-end price in this state.
       credible: live.filter((x) => x.afford === "comfortable" || x.afford === "feasible" || x.afford === "stretch").length, byTeam };
@@ -121,7 +142,7 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
   }
   const roleRows = roles.map((role) => {
     const byTeam = TEAMS.map((team) => {
-      const t = nt.get(team)!, ms = plans[team].mandates.filter((m) => roleKey(m.req) === role);
+      const t = st.teams[team], ms = plans[team].mandates.filter((m) => roleKey(m.req) === role);
       const open = ms.filter((m) => m.status === "open").sort((a, b) => a.req.priority.localeCompare(b.req.priority));
       const best = open[0];
       let level: Level;
@@ -145,9 +166,9 @@ function build(cls: NonNullable<ReturnType<typeof classificationState>>, nexus: 
       const count = (l: Level) => cells.filter((x) => x.c.level === l).length;
       // Every active candidate: primary, secondary, backup, opportunistic; inside a level, the team's plan order (A, B, C) then fit.
       const PLAN = (x: string | null) => (x ? "ABC".indexOf(x) : 9);
-      const targets = cells.filter((x) => ACTIVE.includes(x.c.level)).sort((a, b) => ACTIVE.indexOf(a.c.level) - ACTIVE.indexOf(b.c.level) || PLAN(a.c.plan) - PLAN(b.c.plan) || (b.c.fit ?? 0) - (a.c.fit ?? 0) || a.p.listSrNo - b.p.listSrNo)
+      const targets = cells.filter((x) => marketCandidate(x.c)).sort((a, b) => ACTIVE.indexOf(a.c.level) - ACTIVE.indexOf(b.c.level) || PLAN(a.c.plan) - PLAN(b.c.plan) || (b.c.fit ?? 0) - (a.c.fit ?? 0) || a.p.listSrNo - b.p.listSrNo)
         .map((x) => ({ srNo: x.p.listSrNo, name: x.p.name, level: x.c.level, plan: x.c.plan, fit: x.c.fit, afford: x.c.afford }));
-      return { team, heat: cells.reduce((s, x) => s + WEIGHT[x.c.level], 0), primary: count("primary"), secondary: count("secondary"), backup: count("backup"), opportunistic: count("opportunistic"), blocked: count("blocked"), targets };
+      return { team, heat: cells.reduce((s, x) => s + (marketCandidate(x.c) ? WEIGHT[x.c.level] : 0), 0), primary: count("primary"), secondary: count("secondary"), backup: count("backup"), opportunistic: count("opportunistic"), blocked: count("blocked"), targets };
     });
     return { setNo, code, players: inSet.length, byTeam };
   });

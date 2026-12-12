@@ -1,4 +1,5 @@
 import { recruitmentCap } from "../auction-plan/handbook";
+import { handoffRoute } from "./handoff";
 // Auction Nexus — multi-agent Monte Carlo auction simulator. Pure: no I/O, so tests can build small markets.
 // Ten rule-based franchise agents bid in an English auction on the official set sequence.
 // Policy parameters are stated assumptions (no bid logs exist to fit them); see METHOD in build script.
@@ -37,6 +38,8 @@ export interface Config {
   regularThrough?: number; nominationsPerTeam?: number;
   /** Optional research scenario. Each entry is a separate round with a league-wide per-team request limit. */
   nominationRounds?: readonly { pool: "fresh" | "mixed"; maxRequestsPerTeam: number }[];
+  /** Require an open recruitment need or an evidenced XII upgrade in research scenarios. */
+  recruitmentSaturation?: boolean;
 }
 /** Stated assumption: a full-weight mandate fit raises a team's valuation by half. */
 export const MANDATE_PULL = 0.5;
@@ -46,6 +49,7 @@ export const HANDOFF_NOMINATION_ROUNDS = [
   { pool: "mixed", maxRequestsPerTeam: 6 },
   { pool: "mixed", maxRequestsPerTeam: 6 },
 ] as const;
+export const HANDOFF_RECRUITMENT = { nominationRounds: HANDOFF_NOMINATION_ROUNDS, recruitmentSaturation: true } as const;
 export const DEFAULT_CONFIG: Config = { runs: 1000, seed: 2027, minSquad: 18, maxSquad: 25, maxOverseas: 8, minBid: 30, valueScale: 1, teamSigma: 0.25, accelerated: true, shuffleWithinSet: true };
 
 /** Bid ladder (lakh). shortcut: commonly reported IPL increments, unverified for 2027; update if the auction rules say otherwise. */
@@ -74,23 +78,46 @@ export interface NominationRoundResult {
   pool: "fresh" | "mixed";
   requests: Partial<Record<TeamCode, number[]>>;
   eligibleLots: number[];
-  calls: Sale[];
+  calls: (Sale & { callType: "fresh" | "recall" })[];
 }
 export interface RunResult { nominationRounds?: NominationRoundResult[]; /** Presentation mode: who each franchise nominated. */ nominated?: Partial<Record<TeamCode, number[]>>; sales: Sale[]; teams: Record<TeamCode, { purse: number; squad: number; overseas: number; bought: number[] }>; violations: string[] }
 
 /** One complete auction. Agents see only the current state: no future draws, no rival values. */
 export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => number, observed: Observed[] = []): RunResult {
   const st = Object.fromEntries(start.map((t) => [t.team, { purse: t.purse, squad: t.squad, overseas: t.overseas, need: { ...t.need }, open: new Set(t.mandates ?? []), bought: [] as number[], prio: t.priorityLakh ?? null, flex: t.flexLakh ?? null }])) as Record<TeamCode, { purse: number; squad: number; overseas: number; need: Record<string, number>; open: Set<string>; bought: number[]; prio: number | null; flex: number | null }>;
-  const mandateFit = (t: TeamCode, l: Lot) => { let b: { id: string; w: number } | null = null; for (const m of l.mandate?.[t] ?? []) if (st[t].open.has(m.id) && (!b || m.w > b.w)) b = m; return b; };
+  const claims = new Map<TeamCode, { srNo: number; mandateId: string | null }[]>();
+  const routePriority = new Map<TeamCode, string>();
+  const mandateFit = (t: TeamCode, l: Lot) => {
+    let best: { id: string; w: number } | null = null;
+    const priority = routePriority.get(t);
+    for (const mandate of l.mandate?.[t] ?? []) {
+      if (!st[t].open.has(mandate.id)) continue;
+      if (mandate.id === priority) return mandate;
+      if (!best || mandate.w > best.w) best = mandate;
+    }
+    return best;
+  };
   const sales: Sale[] = [];
   const done = new Set<number>();
   const byId = new Map(lots.map((l) => [l.id, l]));
+  const curatedTeams = new Set(start.filter(t => t.mandates?.length).map(t => t.team));
+  const genericNeed = (t: TeamCode, l: Lot) =>
+    curatedTeams.has(t) ? null : l.groups.find(g => (st[t].need[g] ?? 0) > 0) ?? null;
   const buy = (t: TeamCode, l: Lot, price: number) => {
     const s = st[t]; s.purse -= price; s.squad++; if (l.overseas) s.overseas++; s.bought.push(l.id);
     for (const g of l.groups) if (s.need[g] > 0) { s.need[g]--; break; } // one player covers one role, not every role he could play
     const m = mandateFit(t, l);
     if (s.prio != null && s.flex != null) { const fromPrio = m ? Math.min(price, Math.max(0, s.prio)) : 0; s.prio -= fromPrio; s.flex -= price - fromPrio; }
     if (m) s.open.delete(m.id); // and fills at most one mandate
+    if (cfg.recruitmentSaturation) {
+      const bought = claims.get(t) ?? [];
+      bought.push({ srNo: l.id, mandateId: m?.id ?? null });
+      claims.set(t, bought);
+      const route = handoffRoute(t, bought);
+      for (const id of route?.retiredMandates ?? []) s.open.delete(id);
+      if (route?.priorityMandate) routePriority.set(t, route.priorityMandate);
+      else routePriority.delete(t);
+    }
   };
   // Verified results first: the live auction prefix is fixed, the rest is simulated.
   // Use the latest observed row for a lot that was unsold and later acquired.
@@ -130,6 +157,9 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (maxBid < l.reserve) return 0;
       const fit = l.fit[t];
       const roleNeed = l.groups.some((g) => (s.need[g] ?? 0) > 0);
+      // The initial XII fit can be stale once a competing target has already covered the player's role.
+      if (cfg.recruitmentSaturation && !md && !genericNeed(t, l) &&
+          (!fit?.enters || (l.mandate?.[t]?.length ?? 0) > 0)) return 0;
       // Squad HQ priorities drive tendencies: slots held for open mandates go only to mandate fits while candidates
       // remain. Anyone else is bid on only with a slot no priority is holding (PR #24 let role gaps take held slots,
       // which sent CSK after Shai Hope and Ben Stokes, neither a fit for any CSK priority).
@@ -205,31 +235,65 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
           .sort((a, b) => b.ceilings[teamIndex] - a.ceilings[teamIndex]);
         const selected = new Set<number>();
         const covered = new Set<string>();
-        // Give distinct open departments a request before taking insurance for the same role.
-        for (const { lot } of ranked) {
-          if (selected.size >= round.maxRequestsPerTeam) break;
-          const mandate = mandateFit(team, lot);
-          if (!mandate || covered.has(mandate.id)) continue;
-          selected.add(lot.id);
-          covered.add(mandate.id);
-        }
-        // Only add insurance for credible bids; an unused allowance is valid.
-        for (const { lot } of ranked) {
-          if (selected.size >= round.maxRequestsPerTeam) break;
-          if (mandateFit(team, lot) || lot.groups.some((group) => (st[team].need[group] ?? 0) > 0)) selected.add(lot.id);
+        if (cfg.recruitmentSaturation) {
+          const state = st[team];
+          let purse = state.purse, slots = cfg.maxSquad - state.squad, overseas = cfg.maxOverseas - state.overseas;
+          const targetRole = (lot: Lot) => mandateFit(team, lot)?.id ?? genericNeed(team, lot) ?? (lot.fit[team]?.enters ? "xii-upgrade" : null);
+          const primary = new Map<string, { lot: Lot; expected: number }>();
+          for (const { lot, ceilings } of ranked) {
+            if (selected.size >= round.maxRequestsPerTeam || slots === 0) break;
+            const role = targetRole(lot);
+            if (!role || covered.has(role) || (lot.overseas && !overseas)) continue;
+            const expected = Math.max(lot.reserve, Math.min(lot.prior.median, ceilings[teamIndex]));
+            const reserve = cfg.minBid * Math.max(0, cfg.minSquad - (cfg.maxSquad - slots) - 1);
+            if (expected + reserve > purse) continue;
+            selected.add(lot.id);
+            covered.add(role);
+            primary.set(role, { lot, expected });
+            purse -= expected;
+            slots--;
+            if (lot.overseas) overseas--;
+          }
+          // Insurance can replace a selected player for the same department. It is not another vacancy.
+          const insured = new Set<string>();
+          for (const { lot, ceilings } of ranked) {
+            if (selected.size >= round.maxRequestsPerTeam) break;
+            const role = targetRole(lot);
+            const replaced = role ? primary.get(role) : undefined;
+            if (!role || role === "xii-upgrade" || !replaced || insured.has(role) || selected.has(lot.id)) continue;
+            const expected = Math.max(lot.reserve, Math.min(lot.prior.median, ceilings[teamIndex]));
+            const reserve = cfg.minBid * Math.max(0, cfg.minSquad - (cfg.maxSquad - slots));
+            if (expected + reserve > purse + replaced.expected ||
+                (lot.overseas && overseas + Number(replaced.lot.overseas) < 1)) continue;
+            selected.add(lot.id);
+            insured.add(role);
+          }
+        } else {
+          // Give distinct open departments a request before taking insurance for the same role.
+          for (const { lot } of ranked) {
+            if (selected.size >= round.maxRequestsPerTeam) break;
+            const mandate = mandateFit(team, lot);
+            if (!mandate || covered.has(mandate.id)) continue;
+            selected.add(lot.id);
+            covered.add(mandate.id);
+          }
+          for (const { lot } of ranked) {
+            if (selected.size >= round.maxRequestsPerTeam) break;
+            if (mandateFit(team, lot) || lot.groups.some((group) => (st[team].need[group] ?? 0) > 0)) selected.add(lot.id);
+          }
         }
         if (!selected.size) return;
         requests[team] = [...selected];
         nominated[team] = [...new Set([...(nominated[team] ?? []), ...selected])];
         for (const id of selected) accepted.add(id);
       });
-      const calls: Sale[] = [];
+      const calls: NominationRoundResult["calls"] = [];
       for (const lot of shuffle(pool.filter((candidate) => accepted.has(candidate.id)), r)) {
         if (!TEAMS.some((team) => st[team].squad < cfg.maxSquad)) break;
         const prior = sales.findIndex((sale) => sale.id === lot.id);
         if (prior >= 0) sales.splice(prior, 1);
         auctionLot(lot, pos++, 0, 1, "accelerated");
-        calls.push(sales[sales.length - 1]);
+        calls.push({ ...sales[sales.length - 1], callType: prior >= 0 ? "recall" : "fresh" });
       }
       nominationRounds.push({ pool: round.pool, requests, eligibleLots: pool.map((lot) => lot.id), calls });
     }
@@ -322,11 +386,19 @@ export function validate(lots: Lot[], start: TeamStart[], cfg: Config, sales: Sa
 /** Presentation odds per player from presentation-mode runs. The three outcomes (sold, presented unsold, not presented)
  *  add to 1; recalled = presented in the nomination rounds; nominationIntent = share of runs each franchise nominated him.
  *  Model frequencies from simulated events, not calibrated probabilities. */
-export interface PresentationOdds { srNo: number; accelerated: boolean; presented: number; notPresented: number; sold: number; presentedUnsold: number; soldIfPresented: number | null; recalled: number; nominationIntent: Partial<Record<TeamCode, number>> }
+export interface PresentationOdds {
+  srNo: number; accelerated: boolean; presented: number; notPresented: number; sold: number;
+  presentedUnsold: number; soldIfPresented: number | null; recalled: number;
+  nominationIntent: Partial<Record<TeamCode, number>>;
+  nominationRoundOdds?: { round: number; freshCalled: number; recallCalled: number;
+    soldInRound: number; soldIfCalled: number | null }[];
+}
 export function presentationOdds(lots: Lot[], start: TeamStart[], cfg: Config, observed: Observed[] = []): { valid: number; players: PresentationOdds[] } {
   if (cfg.regularThrough == null) throw new Error("presentationOdds needs presentation mode (regularThrough)");
   const r = rng(cfg.seed);
-  const acc = new Map(lots.map((l) => [l.id, { sold: 0, unsold: 0, unpresented: 0, recalled: 0, intent: {} as Partial<Record<TeamCode, number>> }]));
+  const acc = new Map(lots.map((l) => [l.id, { sold: 0, unsold: 0, unpresented: 0, recalled: 0,
+    intent: {} as Partial<Record<TeamCode, number>>,
+    rounds: cfg.nominationRounds?.map(() => ({ fresh: 0, recall: 0, sold: 0 })) }]));
   let valid = 0;
   for (let i = 0; i < cfg.runs; i++) {
     const res = runOnce(lots, start, cfg, r, observed);
@@ -335,8 +407,19 @@ export function presentationOdds(lots: Lot[], start: TeamStart[], cfg: Config, o
     for (const x of res.sales) {
       const a = acc.get(x.id); if (!a) continue;
       if (x.round === "unpresented") a.unpresented++; else if (x.team) a.sold++; else a.unsold++;
-      if (x.round === "accelerated") a.recalled++;
+      if (!res.nominationRounds && x.round === "accelerated") a.recalled++;
     }
+    const recalled = new Set<number>();
+    res.nominationRounds?.forEach((round, i) => {
+      for (const call of round.calls) {
+        const count = acc.get(call.id)?.rounds?.[i];
+        if (!count) continue;
+        count[call.callType]++;
+        if (call.team) count.sold++;
+        if (call.callType === "recall") recalled.add(call.id);
+      }
+    });
+    for (const id of recalled) acc.get(id)!.recalled++;
     for (const [t, ids] of Object.entries(res.nominated ?? {})) for (const id of ids ?? []) { const a = acc.get(id); if (a) a.intent[t as TeamCode] = (a.intent[t as TeamCode] ?? 0) + 1; }
   }
   const q = (n: number) => Math.round((n / Math.max(1, valid)) * 1000) / 1000;
@@ -344,7 +427,11 @@ export function presentationOdds(lots: Lot[], start: TeamStart[], cfg: Config, o
     const a = acc.get(l.id)!, presented = valid - a.unpresented;
     return { srNo: l.id, accelerated: l.id > cfg.regularThrough!, presented: q(presented), notPresented: q(a.unpresented), sold: q(a.sold), presentedUnsold: q(a.unsold),
       soldIfPresented: presented ? Math.round((a.sold / presented) * 1000) / 1000 : null, recalled: q(a.recalled),
-      nominationIntent: Object.fromEntries(Object.entries(a.intent).map(([t, n]) => [t, q(n ?? 0)])) as Partial<Record<TeamCode, number>> };
+      nominationIntent: Object.fromEntries(Object.entries(a.intent).map(([t, n]) => [t, q(n ?? 0)])) as Partial<Record<TeamCode, number>>,
+      nominationRoundOdds: a.rounds?.map(({ fresh, recall, sold }, i) => ({
+        round: i + 1, freshCalled: q(fresh), recallCalled: q(recall), soldInRound: q(sold),
+        soldIfCalled: fresh + recall > 0 ? sold / (fresh + recall) : null,
+      })) };
   });
   for (const p of players) if (valid && Math.abs(p.sold + p.presentedUnsold + p.notPresented - 1) > 0.002) throw new Error(`presentation outcomes do not add up for #${p.srNo}`);
   return { valid, players };

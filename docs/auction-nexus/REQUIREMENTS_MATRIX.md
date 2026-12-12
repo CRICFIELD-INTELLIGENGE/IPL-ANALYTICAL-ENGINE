@@ -25,6 +25,14 @@ Paths below are relative to the API server unless identified otherwise. Implemen
 
 Duplication risks: War Room baseline ceilings coexist with the scenario ceiling. Simulator uses its own bid calculation and may differ from the planner. Static snapshots can age independently from scenario data. Team and role ledgers should share identifiers and state while retaining each calculation's purpose. Existing fit/valuation scores are inputs; do not add an overall weights formula. Verify broad fit thresholds and hard budget floors before promoting depth to essential coverage.
 
+## December 12 baseline acceptance
+
+| ID | Verified on the development branch | Outstanding |
+| --- | --- | --- |
+| REG-01 | All 282 runtime lots match the parsed official register in order, set, identity, country, cap status and reserve across 39 sets. Exactly the first 87 resolve to the 12.9 subjective forecast. | Audit the contents and revisions of the 87 forecasts in task 4. |
+| BASE-01 | All ten verified opening rooms match the December 12 IPL overview. The league opens with 66 vacancies, 25 overseas vacancies and ₹295.60 crore. | Evaluate the hypothetical post-regular baselines separately in scenario tests. |
+| EVD-01 | The public dossiers exclude all three unresolved alias segments and the conflicting Lot 1 excerpt. | Resolve the evidence backlog in task 2. |
+
 ## Development branch changes after the audit
 
 | ID | Branch status | Remaining acceptance |

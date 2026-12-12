@@ -1,6 +1,6 @@
 import { bestSide } from "../intelligence/squad-optimizer";
 import { handoffBid, handoffRoute } from "../auction-nexus/handoff";
-import { HANDOFF_NOMINATION_ROUNDS } from "../auction-nexus/engine";
+import { HANDOFF_RECRUITMENT } from "../auction-nexus/engine";
 import { HANDBOOKS, HANDBOOK_VERSION, recruitmentCap, setReason, paceCombinations, recallProximity } from "./handbook";
 // Dynamic Auction Planning — the one shared auction-intelligence service (Squad HQ, Scout Lab, War Room, Squad Builder).
 // Builds on: the official registry (players, sets, reserves, cricket evidence), the Auction Nexus Monte Carlo
@@ -235,7 +235,7 @@ export function presentationAt(st: State): { scenario: boolean; ms: number; vali
     const observed: Observed[] = [...readObserved(), ...scenarioOnly(st).flatMap((e): Observed[] =>
       e.type === "sold" ? [{ id: e.srNo, team: e.team as Observed["team"], price: e.priceLakh }] : e.type === "unsold" ? [{ id: e.srNo, team: null, price: null }] : [])];
     const { lots, teams } = inputsMemo.inputs;
-    const r = presentationOdds(lots.filter((l) => !gone.has(l.id)), teams, { ...DEFAULT_CONFIG, runs: SCENARIO_SIM.runs, seed: SCENARIO_SIM.seed, regularThrough: SCENARIO_SIM.regularThrough, nominationRounds: HANDOFF_NOMINATION_ROUNDS }, observed);
+    const r = presentationOdds(lots.filter((l) => !gone.has(l.id)), teams, { ...DEFAULT_CONFIG, ...HANDOFF_RECRUITMENT, runs: SCENARIO_SIM.runs, seed: SCENARIO_SIM.seed, regularThrough: SCENARIO_SIM.regularThrough }, observed);
     hit = { ms: Date.now() - t0, valid: r.valid, odds: new Map(r.players.map((x) => [x.srNo, x])) };
     if (presCache.size > 20) presCache.clear();
     presCache.set(key, hit);
