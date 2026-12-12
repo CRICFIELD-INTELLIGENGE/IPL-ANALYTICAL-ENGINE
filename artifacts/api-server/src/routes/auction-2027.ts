@@ -12,6 +12,7 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../lib/admin-auth";
 import { dossier, getRegistry, queryRegistry, registryBySrNo } from "../services/auction-2027/registry";
+import { historicalAuction, lotResearch } from "../services/auction-2027/research";
 import { normName } from "../services/intelligence/identity";
 import * as scoutLab from "../services/scout-lab/service";
 import { targetsBySr } from "../services/auction-plan/plan";
@@ -273,7 +274,11 @@ router.get("/auction-2027/registry/:listSrNo", (req, res) => {
   const n = Number(req.params.listSrNo);
   const d = Number.isInteger(n) ? dossier(n) : null;
   if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), targets: targetsBySr().get(n) ?? [], auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
+  res.set("cache-control", "public, max-age=60").json({
+    ...d, pricing: valuationFor(d.player), targets: targetsBySr().get(n) ?? [],
+    auction: lotStatuses().get(n) ?? { status: "shortlisted" },
+    research: lotResearch(d.player), historicalAuction: historicalAuction(d.player.displayName, d.player.country),
+  });
 });
 
 // ── Scout Lab 3.0 (recruitment intelligence over the same registry) ──

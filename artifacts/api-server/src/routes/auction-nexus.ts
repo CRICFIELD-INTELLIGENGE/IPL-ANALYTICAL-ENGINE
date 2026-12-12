@@ -1,3 +1,4 @@
+import { handoffForecast } from "../services/auction-nexus/handoff";
 import fs from "node:fs";
 import path from "node:path";
 import { Router, type IRouter } from "express";
@@ -19,7 +20,14 @@ router.get("/auction-nexus", (_req, res) => {
   const mtime = fs.statSync(fp).mtimeMs;
   if (!cached || cached.mtime !== mtime) {
     // Role gaps come from the curated P0-P2 mandates (same as Auction Strategy), not the frozen league-norm counts.
-    const body = JSON.parse(fs.readFileSync(fp, "utf8")) as { teams: { team: string; need: Record<string, number> }[] };
+    const body = JSON.parse(fs.readFileSync(fp, "utf8")) as { teams: { team: string; need: Record<string, number> }[]; players: { id: number; setNo: number; name: string; reserve: number; price: { p10: number; p50: number; p90: number } | null; handoff?: ReturnType<typeof handoffForecast> }[] };
+    for (const player of body.players) {
+      const forecast = handoffForecast({ listSrNo: player.id, setNo: player.setNo, displayName: player.name, reservePriceLakh: player.reserve });
+      if (!forecast) continue;
+      player.handoff = forecast;
+      const median = forecast.centralIfSoldLakh;
+      if (player.price) player.price = { ...player.price, p10: Math.min(player.price.p10 ?? player.reserve, median), p50: median, p90: Math.max(player.price.p90 ?? median, median) };
+    }
     try { const g = openGaps(); for (const t of body.teams) if (g[t.team as keyof typeof g]) t.need = g[t.team as keyof typeof g]; } catch { /* plan unavailable: keep the snapshot */ }
     cached = { mtime, body: JSON.stringify(body) };
   }

@@ -1,5 +1,5 @@
 // Detailed classification of the 282 official auction candidates, and the player × franchise role matrix.
-// Every tag carries its basis: "record" (his own match data, 36-month window), "list" (official auction list),
+// Tags distinguish match data, listed profiles and adaptations.
 // "adaptation" (a position or job he has not done but his phase record supports — never counted as demonstrated).
 // Raw batting evidence comes from data/auction-2027/player-evidence.json (scripts/auction-2027/build-player-evidence.ts).
 import fs from "node:fs";
@@ -10,7 +10,7 @@ import { teamPlans } from "../auction-plan/plan";
 import { provenInactive } from "../auction-nexus/build";
 
 export type Basis = "record" | "list" | "adaptation";
-export interface Tag { tag: string; basis: Basis; note?: string }
+export interface Tag { tag: string; basis: Basis; source?: "owner"; note?: string }
 type Split = { balls: number; runs: number; dots: number; fours: number; sixes: number };
 interface Evidence { listSrNo: number; key: number | null; pos?: Record<string, number>; careerPos?: Record<string, number>; careerLast?: string | null; recentPos?: number[]; bat?: Record<string, Split>; comps?: { window: Record<string, number>; career: Record<string, number> } }
 interface EvidenceFile { registryVersion: string; window: { from: string; to: string }; league: Record<string, Split>; players: Evidence[] }
@@ -20,7 +20,7 @@ export const DEFINITIONS = {
   slots: "Opener = positions 1-2, then No. 3 … No. 6, No. 7 and lower. Demonstrated when ≥25% of his innings (≥3) are there and he has ≥5 innings; occasional at ≥10% (≥2).",
   adaptation: "A slot next to his demonstrated range, suggested only when the matching phase record is ≥10% above league strike rate on enough balls (overs 1-6 ≥60 balls for opener, overs 7-15 ≥120 for No. 3-4, overs 16-20 ≥60 for No. 6-7). Not demonstrated; never counted as his role.",
   tactical: "Needs ≥150 balls. Aggressor: SR ≥115% and boundary rate ≥120% of league. Anchor: ≥20 balls an innings and SR <110% of league. Accumulator: dot rate ≤90% and boundary rate ≤105% of league. Spin basher / pace hitter: SR ≥120% of league against that type on ≥100 balls where the bowler type is known (about 30% of league balls). Finisher: overs 16-20 SR ≥110% of league on ≥60 balls and ≥40% of innings at No. 5-8. Floating: ≥10 innings, no slot over 45%, three slots at ≥15%.",
-  bowling: "Phase jobs from balls bowled (≥60): powerplay ≥35%, middle overs ≥35%, death ≥30%, all-phase when each phase is ≥20%. Bowling style comes from the official list. Swing, seam and express pace are not classified: they need ball-tracking data the warehouse does not have.",
+  bowling: "Phase jobs from balls bowled (≥60): powerplay ≥35%, middle overs ≥35%, death ≥30%, all-phase when each phase is ≥20%. Bowling style uses the official list or an owner-reviewed correction. Swing, seam and express pace are not classified: they need ball-tracking data the warehouse does not have.",
   experience: "International proven: ≥20 T20I caps or ≥40 Test+ODI caps. International emerging: 1-19 international caps, age ≤27. IPL proven: ≥30 IPL caps. IPL emerging: 1-29 IPL caps, age ≤27. Domestic experienced: uncapped, age ≥25, ≥25 career T20s in the warehouse. Domestic raw talent: uncapped, age ≤24, <25 career T20s. Age ≤22 prospect: by age only (U19/U23 selections are not in the data). Cross-format prospect: ≥10 Test+ODI caps, <20 T20I and <20 IPL caps, <15 T20s in the window. Comeback: last match ≥365 days ago after ≥20 IPL or T20I caps.",
   evidence: "record: any match data (a linked Cricsheet record or the owner-verified audit's scorecards). profile: no match data at all; list data only. Small samples are not a separate label: each fit score shrinks them on its own.",
   matrix: "Deployment = the open P0-P2 mandate he suits best (suitability ≥50, same engine as Auction Strategy). Other suitable mandates are alternatives and are not counted. Ceiling = that mandate's walk-away budget (a model estimate). XI entry and incumbents come from the squad optimiser on IPL record only.",
@@ -123,6 +123,12 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   else if (/off spin/.test(st)) style.push({ tag: "Off-spin", basis: "list" });
   else if (/orthodox/.test(st)) style.push({ tag: "Left-arm orthodox", basis: "list" });
   else if (/fast|medium/.test(st)) style.push({ tag: `${/^left/.test(st) ? "Left-arm" : "Right-arm"} ${/fast medium/.test(st) ? "fast-medium" : /medium fast/.test(st) ? "medium-fast" : "fast"}`, basis: "list" });
+  if (p.bowlingStyleRegister && p.bowlingStyleRegister !== p.bowlingStyle) {
+    for (const tag of style) {
+      tag.source = "owner";
+      tag.note = `Reviewed tactical style; auction register: ${p.bowlingStyleRegister}`;
+    }
+  }
 
   // All-rounder type: from what he actually does, not only the list category.
   const fr = functionalRole(p);
@@ -152,7 +158,7 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   const evidence: Classification["evidence"] = innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 || !!p.external?.form || !!p.sourced?.hasNumbers ? "record" : "profile";
   return {
     listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, evidence,
-    batting: { innings, period: useCareer ? "career" : "window", periodNote: useCareer ? `No innings in the window: career positions to ${ev?.careerLast ?? "?"}` : null, slots, recentShift, tactical },
+    batting: { innings, period: useCareer ? "career" : "window", periodNote: useCareer ? `${winInnings} innings in the window; career positions through ${ev?.careerLast ?? "unknown date"}` : null, slots, recentShift, tactical },
     bowling: { balls: bowlBalls, jobs, style },
     allRounder, recruitment, experience: exp,
     availability: { lastMatchDaysAgo: days, note: days == null ? "No logged match" : days > 180 ? `No T20 for ${days} days: fitness and availability not verified` : "Played in the last six months; no injury data" },
@@ -183,7 +189,7 @@ function evidenceFile(): EvidenceFile | null {
 
 export function classificationState() {
   const reg = getRegistry(), ev = evidenceFile();
-  if (!reg || !ev) return null;
+  if (!reg || !ev || ev.registryVersion !== reg.version || ev.window.to !== reg.cutoff) return null;
   const plans = teamPlans();
   const key = `${reg.version}|${plans.key}`;
   if (memo?.key === key) return memo;

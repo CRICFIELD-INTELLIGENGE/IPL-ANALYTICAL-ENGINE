@@ -13,3 +13,6 @@
 | D09 | Next research | Set 13 starts at lot 88. Add evidence and role/market deltas in list order without replacing prior checkpoints. |
 | D10 | Conflict | The ten department allocations on handoff p.28 sum to 51 requests. The narrative says 52 and 8 unused. Preserve both figures and flag the discrepancy. |
 | D11 | Provisional | Recall comparison is emitted by the existing team API. Only evidence-backed exact, adjacent and emergency fits are ranked automatically. R4 needs a feasible reconstructed XII from the optimiser. |
+| D12 | Adopted | Use the December 12 verified opening room totals for baseline acceptance. Preserve older purse figures and hypothetical vacancy counts in their original source context. |
+| D13 | In review | A matching player profile can corroborate an alias without validating the transcript's scouting claims. Record the identity evidence independently and review the excerpt before clearing its publication hold. |
+| D14 | Adopted | Keep all 134 retrospective match-level verification holds. Join editorial assessments and owner corrections by official lot, name and set, accepting typographic apostrophe variants. |

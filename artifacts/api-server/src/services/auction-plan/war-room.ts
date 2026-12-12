@@ -8,7 +8,7 @@ import { registryPath } from "../auction-2027/registry";
 import { valuationFor } from "../auction-2027/valuation";
 import { PRIO_W } from "./requirement";
 import { outlookOf, RELIABLE, FORMAT } from "./timing";
-import { bidCeiling, marketAt, available, buildState, ctx, marketOf, officialEvents, teamPlan, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
+import { bidCeiling, marketAt, routeRequirements, available, buildState, ctx, marketOf, officialEvents, teamPlan, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
 
 export type Call = "Attack" | "Selective bid" | "Wait" | "Pivot" | "Opportunistic" | "Skip";
 interface BaseMandate { budget: { recommended: number; maximum: number } | null; topScore: number | null; plans: { srNo: number; plan: "A" | "B" | "C"; maxBidLakh: number | null }[] }
@@ -63,8 +63,8 @@ export function liveCalls(scenario: AuctionEvent[], srNo: number, bidLakh: numbe
 
   const calls: TeamCall[] = TEAMS.map((team) => {
     const t = st.teams[team];
-    const open = (c.reqs.get(team) ?? []).filter((q) => t.filled[q.mandateId] == null && q.overseas === p.overseas);
-    const state = { purse: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, openMandates: (c.reqs.get(team) ?? []).filter((q) => t.filled[q.mandateId] == null).length };
+    const open = routeRequirements(st, team, c).filter((q) => t.filled[q.mandateId] == null && q.overseas === p.overseas);
+    const state = { purse: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, openMandates: routeRequirements(st, team, c).filter((q) => t.filled[q.mandateId] == null).length };
     const afford = t.purse - MIN_RESERVE * Math.max(0, t.slots - 1); // keep the minimum reserve for every other slot
     const skip = (reason: string): TeamCall => ({ team, call: "Skip", maxBidLakh: null, reason, mandate: null, alternatives: [], ifWin: "—", ifLose: "No change to the plan.", competitors: [], state });
     if (t.slots < 1) return skip("No squad slot left.");

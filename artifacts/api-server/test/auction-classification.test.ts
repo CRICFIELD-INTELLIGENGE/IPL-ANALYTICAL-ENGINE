@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classificationState, DEFINITIONS } from "../src/services/auction-2027/classification";
-import { getRegistry } from "../src/services/auction-2027/registry";
+import fs from "node:fs";
+import path from "node:path";
+import { classificationSnapshot, classificationState, DEFINITIONS } from "../src/services/auction-2027/classification";
+import { getRegistry, registryPath } from "../src/services/auction-2027/registry";
 import { targetsBySr } from "../src/services/auction-plan/plan";
 
 const s = classificationState();
@@ -58,4 +60,33 @@ test("known cases: Hetmyer is a No. 4 who also bats at 3, Stokes is a comeback w
   assert.ok(st.experience.some((t) => t.tag === "Comeback") && !st.experience.some((t) => t.tag === "Cross-format prospect"));
   assert.match(byName("Wadhera").allRounder?.tag ?? "", /plays as: batter/);
   assert.ok(DEFINITIONS.bowling.includes("not classified"));
+});
+
+test("the existing classification snapshot preserves reviewed style and unknown phase coverage", () => {
+  const snapshot = classificationSnapshot();
+  assert.ok(snapshot);
+  assert.deepEqual(snapshot.players.map(player => player.listSrNo), reg.players.map(player => player.listSrNo));
+  const mandal = snapshot.players.find(player => player.listSrNo === 142);
+  assert.deepEqual(mandal?.bowling.style, [{
+    tag: "Left-arm orthodox", basis: "list", source: "owner", note: "Reviewed tactical style; auction register: LEFT ARM Unorthodox",
+  }]);
+  const mavi = snapshot.players.find(player => player.listSrNo === 84);
+  assert.ok(mavi && mavi.bowling.balls < 60);
+  assert.deepEqual(mavi.bowling.jobs, []);
+});
+
+test("the classification snapshot declines stale batting evidence after a registry refresh", (t) => {
+  const evidencePath = path.join(path.dirname(registryPath()), "player-evidence.json");
+  const originalRead = fs.readFileSync;
+  const evidence = JSON.parse(originalRead(evidencePath, "utf8"));
+  const read = t.mock.method(fs, "readFileSync", (file: Parameters<typeof originalRead>[0], options?: Parameters<typeof originalRead>[1]) =>
+    file === evidencePath ? JSON.stringify(evidence) : originalRead(file, options));
+
+  evidence.registryVersion = "previous-registry";
+  assert.equal(classificationSnapshot(), null);
+  evidence.registryVersion = reg.version;
+  evidence.window.to = "2026-12-01";
+  assert.equal(classificationSnapshot(), null);
+  read.mock.restore();
+  assert.ok(classificationSnapshot());
 });

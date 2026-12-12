@@ -1,0 +1,625 @@
+also see some players why even after hyped or good stats get unsold learn from previous auctions data as it sharpens your analytical thinking , alsoo see dont think as in franchise too get all positions filled after set 12.... as even though u have good players in set 13 - 39 u must be smart with choices as only max each team fills 7-8
+Worked for 53s
+ChatGPT said:
+This is the biggest weakness in our current nomination estimates: we've been identifying too many potentially good recruits without sufficiently accounting for how few players can actually be purchased.
+
+A player can have excellent statistics, strong scouting buzz, international experience and a reasonable base price — and still go unsold.
+
+We need to introduce two permanent layers into CricField:
+
+Historical Auction Behaviour Intelligence and Recruitment Saturation & Elimination Intelligence.
+
+1. Learn from the IPL 2026 mini-auction
+The previous auction, held on December 16, 2025, provides a valuable reference.
+
+Shortlisted players
+359
+Players purchased
+77
+Players not presented
+213
+Overall sale rate
+21.4%
+Sold
+
+77
+
+21.4%
+Presented but ultimately unsold
+
+69
+
+19.2%
+Not presented
+
+213
+
+59.3%
+The IPL's official auction records confirm 77 purchases, while Wisden reports that 213 shortlisted players were not presented. The remaining 69 is derived from these figures. 
+
+TATA IPL Auction
++1
+
+Nearly six out of ten players did not even receive a call. This is the kind of elimination rate our engine must learn from, rather than extrapolating every player's scouting grade into a high nomination probability.
+
+2. Why good players went unsold — historical case studies
+Player
+
+IPL 2026 auction outcome
+
+Lesson for CricField
+
+Tushar Raheja
+
+Unsold at ₹30L
+
+Even exceptional regional T20 form cannot guarantee demand
+
+Salman Nizar
+
+Unsold after accelerated presentation
+
+Finishing ability must correspond to an actual franchise vacancy
+
+Riley Meredith
+
+Unsold at ₹1.5Cr
+
+Overseas pace and reputation are insufficient
+
+Jamie Smith
+
+Unsold despite multiple presentations
+
+Overseas keeper-batters face intense slot competition
+
+Yash Dhull
+
+Unsold at ₹30L
+
+Youth pedigree and technical quality do not guarantee T20 recruitment
+
+Atharva Taide
+
+Unsold at ₹30L
+
+Affordable Indian openers can still face market saturation
+
+Karan Lal
+
+Unsold in accelerated rounds
+
+Nomination does not guarantee purchase
+
+Rahul Chahar
+
+Initially unsold; later purchased for ₹5.2Cr
+
+Demand can change dramatically during the auction
+
+Josh Inglis
+
+Initially unsold; later purchased for ₹8.6Cr
+
+Unresolved vacancies can trigger aggressive recall bidding
+
+Adam Milne
+
+Initially unsold; later purchased for ₹2.4Cr
+
+Later availability and alternative recruitment decisions matter
+
+
+Cricket News Today
++2
+These are documented outcomes. The exact internal reasons behind individual franchise decisions are generally private, so our explanations must remain evidence-based hypotheses.
+
+Raheja is the perfect example
+TNPL 2025 runs
+488
+Strike rate
+185.55
+Batting average
+61
+Despite those performances and pre-auction scouting attention, he went unsold at ₹30 lakh. 
+
+cricbuzz.com
++1
+
+Therefore, our earlier 70% nomination estimate for Raheja in Set 22 needs to be reconsidered against actual keeper and opening demand. Another successful domestic season strengthens his case, but it does not automatically solve the market-demand problem.
+
+3. The real recruitment capacity of IPL 2027
+BCCI officially confirmed 282 shortlisted players competing for a maximum of 66 squad positions, including 25 overseas positions. 
+
+iplt20.com
+
+Maximum possible sales
+66
+Minimum players without contracts
+216
+23.4% maximum sold
+76.6% minimum not sold
+Even if every available vacancy is filled, more than three-quarters of the pool cannot receive contracts.
+
+Franchise-specific limits
+Franchise
+
+Existing squad
+
+Maximum purchases
+
+Maximum OS purchases
+
+CSK
+
+19
+
+6
+
+2
+
+DC
+
+16
+
+9
+
+4
+
+GT
+
+22
+
+3
+
+2
+
+KKR
+
+17
+
+8
+
+3
+
+LSG
+
+18
+
+7
+
+3
+
+MI
+
+16
+
+9
+
+2
+
+PBKS
+
+19
+
+6
+
+2
+
+RCB
+
+20
+
+5
+
+1
+
+RR
+
+19
+
+6
+
+3
+
+SRH
+
+18
+
+7
+
+3
+
+Total
+
+184
+
+66
+
+25
+
+
+iplt20.com
+Your seven-to-eight-player observation is broadly right for many teams. DC and MI can technically acquire nine, while GT can acquire only three.
+
+The engine must use the individual franchise limits rather than impose a common eight-player target.
+
+4. Departments are not the same as vacancies
+This is another major correction.
+
+Suppose GT identifies six possible requirements but has only three squad vacancies.
+
+GT — Six requirements, three available positions
+
+All-rounder-led strategy
+
+Specialist bowling strategy
+
+Batting-led strategy
+Overseas bowling AR
+
+Selected
+Indian finisher
+
+Selected
+Indian top order
+
+Selected
+Overseas specialist pace
+
+Not pursued
+Indian spin AR
+
+Not pursued
+Overseas middle order
+
+Not pursued
+Squad positions allocated
+3 / 3
+Illustrative recruitment portfolios, not final GT recommendations. Each combination requires budget and playing-XII validation.
+GT should not try to solve all six requirements through six separate purchases.
+
+Instead, it must choose the three acquisitions that collectively provide the greatest improvement to its squad.
+
+This also means that an unresolved department might be:
+
+Solved internally through a different playing XII.
+
+Solved through a multi-role acquisition.
+
+Deliberately left without an additional backup.
+
+Abandoned in favour of a more important requirement.
+
+Not every weakness needs an auction purchase.
+
+5. Don't force recruitment during Sets 1–12
+Our 60% essential department coverage target must not become a compulsory early-purchase quota.
+
+Consider three hypothetical regular-window outcomes.
+
+Regular vs accelerated recruitment capacity
+Players purchased in Sets 1–12
+33
+20334566
+Earlier purchases
+33
+Maximum remaining purchases
+33
+Earlier unsold players
+54
+Fresh candidates
+195
+Maximum sale rate across the remaining fresh and earlier-unsold pool
+13.3%
+Uses our 87-player regular-window assumption and the official 66-position maximum. Assumes all 87 are presented and does not apply nationality or financial constraints.
+Our reference branch had 33 purchases in Sets 1–12. Under that scenario, only 33 further purchases are possible from 195 fresh candidates and 54 earlier unsold players.
+
+But another realistic branch could have only 20–25 earlier purchases because franchises are deliberately waiting for better opportunities.
+
+A successful balanced strategy should be measured by the final squad, not by how quickly a team spends its money.
+
+6. Recruitment saturation and elimination engine
+Every acquisition should trigger a reassessment of the entire remaining pool.
+
+Franchise purchases a player
+Example: Indian attacking keeper-opener
+Demand reduced
+
+Other keeper-openers and overlapping top-order prospects
+New routes activated
+
+Overseas specialist bowling through Indian keeping
+Budget constraints updated
+
+Expensive secondary targets may become unaffordable
+Rival demand changes
+
+Unsuccessful bidders search for new alternatives
+Recalculate all affected franchise-player relationships
+
+The following statuses should be retained in our decision ledger.
+
+Status
+
+Meaning
+
+Active
+
+Strong current recruitment requirement
+
+Conditional
+
+Relevant only under particular squad combinations
+
+Saturated
+
+Adequate players already acquired for the department
+
+Displaced
+
+A stronger feasible alternative exists
+
+Deferred
+
+Preferred recall or later opportunity
+
+Unaffordable
+
+Purchase would compromise essential recruitment
+
+Ineligible
+
+Nationality or squad capacity exhausted
+
+Sold elsewhere
+
+Removed from available supply
+
+Evidence hold
+
+Insufficient information to recommend confidently
+
+A player classified as displaced can return to active consideration if the preferred alternative is purchased elsewhere.
+
+7. Historical rejection intelligence
+We should give every player a separate Auction Rejection Risk assessment.
+
+Historical signal
+
+Interpretation
+
+Repeatedly unsold at the same price
+
+Investigate persistent demand or suitability concerns
+
+Unsold despite exceptional state-league form
+
+Check competition transferability and role saturation
+
+Nominated repeatedly but never purchased
+
+Scouting attention exists, but acquisition conviction may be weak
+
+Previously not presented
+
+Historically limited auction demand
+
+Previously purchased after recall
+
+Potential value in later-round availability
+
+Previously released
+
+Investigate performance, tactical fit and changing franchise requirements
+
+Previous franchise trials
+
+Familiarity signal, not necessarily positive feedback
+
+Significant improvement since rejection
+
+Reassess rather than permanently penalise
+
+Importantly, past rejection is not a permanent negative.
+
+Shardul Thakur went unsold at the IPL 2025 auction but subsequently joined LSG as a replacement and took six wickets in his first two matches. 
+
+reuters.com
+
+A player can be rejected by the auction market without being an inferior cricketer.
+
+8. Reconsider our previous nomination estimates
+This exposes a numerical problem in our earlier set-by-set analysis.
+
+Fresh candidates assessed through Set 27
+112
+Remaining fresh candidates
+83
+Summed preliminary nomination priors
+~41
+Earlier illustrative unique AR1 nominations
+~31
+We have already accumulated approximately 41 expected nominations from our preliminary assessments, despite still having 83 fresh candidates left to evaluate.
+
+Under our earlier illustrative model of 52 franchise requests and 40% duplication, only about 31 unique players would be nominated.
+
+That means our independent estimates are collectively too optimistic for that particular scenario. The request limit and duplication assumptions are configurable, but the inconsistency still needs addressing.
+
+We should not simply reduce every player's probability equally. We should retain the players that genuinely solve scarce requirements and eliminate overlapping candidates.
+
+9. Revised positioning of some earlier prospects
+Player
+
+Revised analytical treatment
+
+Raheja
+
+Strong talent, but conditional opening and keeper demand
+
+Salman Nizar
+
+Valuable left-handed hitting; previous rejection must inform the market estimate
+
+Karan Lal
+
+Strong statistical case, but competing Indian off-spin ARs could displace him
+
+Mohit Ulva
+
+High ceiling, not necessarily worth a scarce slot for a team needing immediate results
+
+Danish Malewar
+
+Excellent development prospect; No.3 demand may be limited
+
+Yajas Sharma
+
+Competes within a crowded opening department
+
+Parth Choudhary
+
+Strong form, but not automatically a nominee over established senior openers
+
+Jishan Adil
+
+Could be eliminated by stronger available wrist-spinners
+
+Meredith
+
+Historical rejection and current suitability require greater scrutiny
+
+Baker and Beardman
+
+Breakthrough signals warrant upgrades, but neither is guaranteed a purchase
+
+Williams and Chameera
+
+Experience-led alternatives, not mandatory nominations
+
+I would retain their cricketing assessments while recalculating their market probabilities.
+
+10. How CricField should learn from previous auctions
+We should backtest against IPL 2023, 2024, 2025 and 2026, giving greater relevance to mini-auctions when forecasting IPL 2027.
+
+For each historical auction, reconstruct the information available before that auction, not information learned from subsequent IPL seasons.
+
+Historical analysis
+
+What the engine learns
+
+Opening squad and weaknesses
+
+Actual recruitment necessity
+
+Available slots and purse
+
+Acquisition capacity
+
+Auction set and presentation order
+
+Timing advantage and waiting behaviour
+
+Pre-auction player form
+
+Statistical attractiveness
+
+Coaching staff and recruitment history
+
+Franchise preference
+
+Actual nominated players
+
+Shortlist behaviour
+
+Presented but unsold
+
+Failure to convert interest
+
+Recalled and purchased
+
+Adaptive recruitment
+
+Final hammer prices
+
+Competition and scarcity premiums
+
+Departments left unresolved
+
+Willingness to compromise
+
+The model should distinguish five predictions:
+
+Will the player receive a call?
+
+Will at least one franchise bid?
+
+Will multiple franchises compete?
+
+At what price does demand disappear?
+
+If initially unsold, what circumstances could trigger a recall?
+
+11. Revised framework from Set 28 onwards
+Every player's assessment will now follow this decision process.
+
+1
+
+Cricketing capability
+Form, experience, talent and cross-format evidence
+
+2
+
+IPL transferability
+Performance suitability for Indian conditions
+
+3
+
+Historical auction behaviour
+Previous rejection, acquisition, recall and price history
+
+4
+
+Franchise requirement
+Actual unresolved role after earlier outcomes
+
+5
+
+Comparative advantage
+Why this player over stronger fresh or recall alternatives?
+
+6
+
+Recruitment capacity
+Does the franchise have a position worth allocating?
+
+7
+
+Collective elimination
+Account for rival purchases, common requests and departmental saturation
+
+8
+
+Final market positioning
+Nominate, monitor, defer, recall or eliminate
+
+Final correction to our strategy
+We are not building a system to recommend as many good players as possible.
+
+We are building a system that helps ten franchises make approximately six or seven intelligent acquisitions each, within their individual limits, from a pool containing hundreds of credible alternatives.
+
+A genuinely intelligent auction assistant must be as good at rejecting players as it is at discovering them.
+
+From Set 28 onward, I'll be stricter about this. Some entire sets might produce no worthwhile fresh nominations under particular auction scenarios.
+
+Two additional data-quality issues to retain in our audit: historical reporting gives inconsistent totals for the 2026 unsold count, so the exact presentation ledger needs reconciliation; and the official November 18, 2026 retention announcement lists MI's opening purse as ₹32.60Cr rather than the ₹30.25Cr in our earlier working branch. That discrepancy needs resolving against subsequent transactions.
+
+The historical backtesting and complete probability recalibration have not yet been performed, and no repository changes have been made in this turn.
+
+
+
+
+
+High
+3
+Ask

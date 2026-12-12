@@ -1,3 +1,4 @@
+import { handoffForecast } from "./handoff";
 // The one market estimate for an official-list player. Auction Nexus, Squad HQ / Auction Strategy, Scout Lab,
 // the registry dossier, Player Intelligence and Auction Valuation all read it here, so a player shows the same
 // price range and sale chance on every page. The range is calibrated once, when nexus.json is built (calibrate()),
@@ -32,6 +33,7 @@ export interface Market {
   /** Overseas only: what he is paid if the hammer passes the cap (reported rule). */
   salaryCapLakh: number | null;
   editorial: Editorial | null;
+  handoff?: NonNullable<ReturnType<typeof handoffForecast>>;
 }
 
 /**
@@ -120,6 +122,11 @@ export function marketFor(p: { listSrNo: number; displayName: string; reservePri
     // No value prior and never or almost never sold in the simulation: the reserve, labelled as such, not a forecast.
     ? { ...base, p10: p.reservePriceLakh, p50: p.reservePriceLakh, p90: p.reservePriceLakh * 2, early: null, late: null, source: "reserve", basis: "reserve", upsideLakh: n?.upsideLakh ?? p.reservePriceLakh * 2 }
     : { ...base, p10: pr.p10 ?? p.reservePriceLakh, p50: pr.p50, p90: pr.p90 ?? pr.p50 * 2, early: n?.order?.earlyPrice ?? null, late: n?.order?.latePrice ?? null, source: "forecast", basis, upsideLakh: n?.upsideLakh ?? pr.p90 ?? pr.p50 * 2 };
-  c.out.set(p.listSrNo, m);
-  return m;
+  const handoff = handoffForecast(p);
+  // The archived normal band is from another checkpoint. Keep the model bounds unless they exclude the researched center.
+  const p50 = handoff?.centralIfSoldLakh ?? m.p50;
+  const forecast: Market = handoff ? { ...m, handoff, p50, p10: Math.min(m.p10, p50),
+    p90: Math.max(m.p90, p50), source: "forecast", basis: "editorial", upsideLakh: Math.max(m.upsideLakh, p50) } : m;
+  c.out.set(p.listSrNo, forecast);
+  return forecast;
 }
