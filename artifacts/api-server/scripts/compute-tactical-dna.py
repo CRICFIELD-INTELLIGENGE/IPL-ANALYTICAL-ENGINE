@@ -24,10 +24,15 @@ TEAM_ID_MAP = {
     15: "RCB",
 }
 FRANCHISES = ["CSK", "MI", "RCB", "KKR", "SRH", "RR", "DC", "GT", "LSG", "PBKS"]
+# One window per Tactical Intelligence season preset (season-scope.tsx); custom ranges use the nearest one.
 WINDOWS = {
     "2008_2026": None,
+    "2022_2026": ("2022", "2023", "2024", "2025", "2026"),
+    "2024_2026": ("2024", "2025", "2026"),
     "2025_2026": ("2025", "2026"),
     "2026": ("2026",),
+    "2025": ("2025",),
+    "2024": ("2024",),
 }
 
 
@@ -486,8 +491,9 @@ def main() -> None:
                 bp["overs"] += 1
 
         w_scores = windows_out.get(w, {})
-        min_pair_balls = 18 if w == "2026" else 30
-        min_bowl_balls = 24 if w == "2026" else 36
+        single = len(WINDOWS[w] or ()) == 1  # one-season windows get the smaller sample minimums
+        min_pair_balls = 18 if single else 30
+        min_bowl_balls = 24 if single else 36
         for f in FRANCHISES:
             top_partners = []
             for (p1, p2), d in pair_bat[w][f].items():

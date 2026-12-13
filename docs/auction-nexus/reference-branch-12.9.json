@@ -1,0 +1,531 @@
+{
+  "classification": "hypothetical-reference",
+  "checkpoint": "12.9",
+  "sourcePages": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    23,
+    28,
+    29
+  ],
+  "franchises": [
+    {
+      "team": "CSK",
+      "opening": {
+        "purseLakh": 2805,
+        "slots": 6,
+        "overseasSlots": 2
+      },
+      "post10PurseLakh": 980,
+      "post12": {
+        "purseLakh": 980,
+        "slots": 3,
+        "overseasSlots": 1
+      }
+    },
+    {
+      "team": "DC",
+      "opening": {
+        "purseLakh": 3950,
+        "slots": 9,
+        "overseasSlots": 4
+      },
+      "post10PurseLakh": 2590,
+      "post12": {
+        "purseLakh": 2390,
+        "slots": 5,
+        "overseasSlots": 3
+      }
+    },
+    {
+      "team": "GT",
+      "opening": {
+        "purseLakh": 875,
+        "slots": 3,
+        "overseasSlots": 2
+      },
+      "post10PurseLakh": 725,
+      "post12": {
+        "purseLakh": 725,
+        "slots": 2,
+        "overseasSlots": 2
+      }
+    },
+    {
+      "team": "KKR",
+      "opening": {
+        "purseLakh": 4165,
+        "slots": 8,
+        "overseasSlots": 3
+      },
+      "post10PurseLakh": 2515,
+      "post12": {
+        "purseLakh": 2440,
+        "slots": 4,
+        "overseasSlots": 2
+      }
+    },
+    {
+      "team": "LSG",
+      "opening": {
+        "purseLakh": 4745,
+        "slots": 7,
+        "overseasSlots": 3
+      },
+      "post10PurseLakh": 3770,
+      "post12": {
+        "purseLakh": 3520,
+        "slots": 3,
+        "overseasSlots": 1
+      }
+    },
+    {
+      "team": "MI",
+      "opening": {
+        "purseLakh": 3025,
+        "slots": 9,
+        "overseasSlots": 2
+      },
+      "post10PurseLakh": 1900,
+      "post12": {
+        "purseLakh": 1600,
+        "slots": 5,
+        "overseasSlots": 0
+      }
+    },
+    {
+      "team": "PBKS",
+      "opening": {
+        "purseLakh": 1860,
+        "slots": 6,
+        "overseasSlots": 2
+      },
+      "post10PurseLakh": 1210,
+      "post12": {
+        "purseLakh": 1210,
+        "slots": 4,
+        "overseasSlots": 1
+      }
+    },
+    {
+      "team": "RCB",
+      "opening": {
+        "purseLakh": 1415,
+        "slots": 5,
+        "overseasSlots": 1
+      },
+      "post10PurseLakh": 715,
+      "post12": {
+        "purseLakh": 565,
+        "slots": 1,
+        "overseasSlots": 0
+      }
+    },
+    {
+      "team": "RR",
+      "opening": {
+        "purseLakh": 2705,
+        "slots": 6,
+        "overseasSlots": 3
+      },
+      "post10PurseLakh": 1930,
+      "post12": {
+        "purseLakh": 1805,
+        "slots": 2,
+        "overseasSlots": 1
+      }
+    },
+    {
+      "team": "SRH",
+      "opening": {
+        "purseLakh": 4015,
+        "slots": 7,
+        "overseasSlots": 3
+      },
+      "post10PurseLakh": 2765,
+      "post12": {
+        "purseLakh": 2765,
+        "slots": 4,
+        "overseasSlots": 1
+      }
+    }
+  ],
+  "strategicRoutes": [
+    {
+      "team": "CSK",
+      "objective": "Hybrid complementary construction",
+      "routes": {
+        "A": "Chahar + Pathirana and batting-capable Indian spin AR (Veer/Khilan). Protect ₹15–16 Cr for the pair under the normal aggressive scenario. About ₹12 Cr for one is conditional.",
+        "B": "Boult + Avesh; switch nationality of PP/death.",
+        "C": "Tushar + Nortje; or one premium and value domestic complement.",
+        "D": "If premium misses/overspend, preserve XI, Indian pace and AR recovery; reduce depth, not essential coverage."
+      },
+      "sourcePage": 6
+    },
+    {
+      "team": "DC",
+      "objective": "Bowling-first rebuilding",
+      "routes": {
+        "A": "Indian opener + premium Indian/OS complementary bowling; protect Miller/Stubbs/Ngidi.",
+        "B": "If domestic opener missed, overseas Hope/Nissanka/Mendis + Indian bowling; adjust XII.",
+        "C": "Indian pace and OS attacking spin; distribute role coverage.",
+        "D": "Value-based reconstruction through later death specialists/recall; preserve essential bowling funds."
+      },
+      "sourcePage": 6
+    },
+    {
+      "team": "GT",
+      "objective": "Selective core protection",
+      "routes": {
+        "A": "Retain core, upgrade finishing / bowling AR if genuine improvement.",
+        "B": "Indian finishing + overseas bowling AR.",
+        "C": "Young Indian top-order and flexible batting; preserve Holder.",
+        "D": "Fill only essential vacancies; never spend simply because funds remain."
+      },
+      "sourcePage": 7
+    },
+    {
+      "team": "KKR",
+      "objective": "Indian MO and premium complementary pace",
+      "routes": {
+        "A": "Premium death specialist + Indian MO; Boult/Avesh early bids conditional, death ahead of redundant PP.",
+        "B": "OS death and domestic pace; preserve Green/Narine/keeper opener.",
+        "C": "Complementary multiple specialists (Tushar + overseas strike) and flexible batting.",
+        "D": "Domestic pace and batting; preserve retained core, avoid generic OS AR."
+      },
+      "sourcePage": 7
+    },
+    {
+      "team": "LSG",
+      "objective": "Indian batting first, high optionality",
+      "routes": {
+        "A": "Two Indian batting starters + reliable OS pace; Indian AR complement.",
+        "B": "One premium Indian batter and flexible overseas batting.",
+        "C": "Concentrate spend on selected starting roles; adjust AR nationality.",
+        "D": "Value-based batting/pace reconstruction; retain purse if preferred targets fail."
+      },
+      "sourcePage": 8
+    },
+    {
+      "team": "MI",
+      "objective": "Replace combined Hardik contribution",
+      "routes": {
+        "A": "Distributed Hardik replacement: OS finishing AR + Indian attacking spinner.",
+        "B": "Indian pace AR (Manvanth etc.) + OS specialist spin.",
+        "C": "Indian WK-opener unlocks overseas flexibility; switch nationality of bowling/AR.",
+        "D": "Bumrah–Arshdeep core, Bawa/Bosch and value complementary domestic recruitment."
+      },
+      "sourcePage": 8
+    },
+    {
+      "team": "PBKS",
+      "objective": "One major bowling investment",
+      "routes": {
+        "A": "One premium bowling upgrade + complementary AR.",
+        "B": "Distribute Indian/OS seam; avoid duplicate marquee purchase.",
+        "C": "Strengthen spin or bowling AR instead of premium pace.",
+        "D": "Preserve retained batting and affordable Indian depth."
+      },
+      "sourcePage": 9
+    },
+    {
+      "team": "RCB",
+      "objective": "Selective, exact-fit recruitment",
+      "routes": {
+        "A": "Protect established core + Indian bowling depth.",
+        "B": "Affordable spin and left-arm pace; OS batting AR only genuine fit.",
+        "C": "Developmental replacements; maintain retained XI.",
+        "D": "Minimal exact-fit recruitment, preserve purse."
+      },
+      "sourcePage": 9
+    },
+    {
+      "team": "RR",
+      "objective": "Early overseas opportunity, targeted depth",
+      "routes": {
+        "A": "OS finishing power + Indian PP pace.",
+        "B": "Indian pace AR + OS MO batter.",
+        "C": "Affordable specialists; adjust Shanaka/Ferreira/Archer rotation.",
+        "D": "Protect young batting core and essential backups."
+      },
+      "sourcePage": 10
+    },
+    {
+      "team": "SRH",
+      "objective": "Early batting or deliberate late premium recovery",
+      "routes": {
+        "A": "OS opener + Indian finishing resource; OS pace balance.",
+        "B": "Indian opener + OS finishing AR.",
+        "C": "OS opener + OS finishing AR, sacrifice Ellis/Malinga for Indian seam. Ishan opening alternate.",
+        "D": "Concentrated batting investment and affordable complementary bowling."
+      },
+      "sourcePage": 10
+    }
+  ],
+  "knownLateHammers": [
+    {
+      "srNo": 76,
+      "team": "RCB",
+      "lakh": 150
+    },
+    {
+      "srNo": 77,
+      "team": "LSG",
+      "lakh": 250
+    },
+    {
+      "srNo": 79,
+      "team": "RR",
+      "lakh": 125
+    },
+    {
+      "srNo": 80,
+      "team": "KKR",
+      "lakh": 75
+    },
+    {
+      "srNo": 82,
+      "team": "DC",
+      "lakh": 200
+    },
+    {
+      "srNo": 86,
+      "team": "MI",
+      "lakh": 300
+    }
+  ],
+  "earlierIndividualHammers": null,
+  "acquisitions": [
+    {
+      "team": "CSK",
+      "srNo": 23,
+      "hammerLakh": null
+    },
+    {
+      "team": "CSK",
+      "srNo": 25,
+      "hammerLakh": null
+    },
+    {
+      "team": "CSK",
+      "srNo": 40,
+      "hammerLakh": null
+    },
+    {
+      "team": "DC",
+      "srNo": 22,
+      "hammerLakh": null
+    },
+    {
+      "team": "DC",
+      "srNo": 48,
+      "hammerLakh": null
+    },
+    {
+      "team": "DC",
+      "srNo": 65,
+      "hammerLakh": null
+    },
+    {
+      "team": "DC",
+      "srNo": 82,
+      "hammerLakh": 200
+    },
+    {
+      "team": "GT",
+      "srNo": 33,
+      "hammerLakh": null
+    },
+    {
+      "team": "KKR",
+      "srNo": 26,
+      "hammerLakh": null
+    },
+    {
+      "team": "KKR",
+      "srNo": 27,
+      "hammerLakh": null
+    },
+    {
+      "team": "KKR",
+      "srNo": 54,
+      "hammerLakh": null
+    },
+    {
+      "team": "KKR",
+      "srNo": 80,
+      "hammerLakh": 75
+    },
+    {
+      "team": "LSG",
+      "srNo": 39,
+      "hammerLakh": null
+    },
+    {
+      "team": "LSG",
+      "srNo": 34,
+      "hammerLakh": null
+    },
+    {
+      "team": "LSG",
+      "srNo": 21,
+      "hammerLakh": null
+    },
+    {
+      "team": "LSG",
+      "srNo": 77,
+      "hammerLakh": 250
+    },
+    {
+      "team": "MI",
+      "srNo": 8,
+      "hammerLakh": null
+    },
+    {
+      "team": "MI",
+      "srNo": 67,
+      "hammerLakh": null
+    },
+    {
+      "team": "MI",
+      "srNo": 63,
+      "hammerLakh": null
+    },
+    {
+      "team": "MI",
+      "srNo": 86,
+      "hammerLakh": 300
+    },
+    {
+      "team": "PBKS",
+      "srNo": 15,
+      "hammerLakh": null
+    },
+    {
+      "team": "PBKS",
+      "srNo": 20,
+      "hammerLakh": null
+    },
+    {
+      "team": "RCB",
+      "srNo": 59,
+      "hammerLakh": null
+    },
+    {
+      "team": "RCB",
+      "srNo": 45,
+      "hammerLakh": null
+    },
+    {
+      "team": "RCB",
+      "srNo": 69,
+      "hammerLakh": null
+    },
+    {
+      "team": "RCB",
+      "srNo": 76,
+      "hammerLakh": 150
+    },
+    {
+      "team": "RR",
+      "srNo": 6,
+      "hammerLakh": null
+    },
+    {
+      "team": "RR",
+      "srNo": 62,
+      "hammerLakh": null
+    },
+    {
+      "team": "RR",
+      "srNo": 52,
+      "hammerLakh": null
+    },
+    {
+      "team": "RR",
+      "srNo": 79,
+      "hammerLakh": 125
+    },
+    {
+      "team": "SRH",
+      "srNo": 19,
+      "hammerLakh": null
+    },
+    {
+      "team": "SRH",
+      "srNo": 14,
+      "hammerLakh": null
+    },
+    {
+      "team": "SRH",
+      "srNo": 51,
+      "hammerLakh": null
+    }
+  ],
+  "nominationDepartmentAllocations": {
+    "CSK": {
+      "Indian spin AR": 2,
+      "Domestic pace": 2,
+      "Flexible AR": 1
+    },
+    "DC": {
+      "Overseas pace": 2,
+      "Indian pace": 2,
+      "Spin AR": 1,
+      "Top order": 1
+    },
+    "GT": {
+      "Overseas AR": 2,
+      "Indian batting": 2
+    },
+    "KKR": {
+      "Overseas pace": 2,
+      "Indian pace": 1,
+      "Middle order": 1,
+      "Utility AR": 1
+    },
+    "LSG": {
+      "Indian pace AR": 2,
+      "Spin AR": 2,
+      "Overseas pace": 2
+    },
+    "MI": {
+      "Pace AR": 2,
+      "Wicketkeeper": 1,
+      "Off-spin AR": 1,
+      "Wrist-spin": 1,
+      "Specialist pace": 1
+    },
+    "PBKS": {
+      "Overseas bowling": 2,
+      "Finisher": 1,
+      "Opener": 1,
+      "Bowling or AR": 1
+    },
+    "RCB": {
+      "Indian No. 3/4": 2,
+      "Flexible batting": 1
+    },
+    "RR": {
+      "Overseas pace": 2,
+      "Spin AR": 2,
+      "Indian depth": 1
+    },
+    "SRH": {
+      "Indian pace AR": 2,
+      "Batting": 2,
+      "Spin AR": 1,
+      "Flexible": 1
+    }
+  },
+  "nominationRequestReconciliation": {
+    "reportedRequests": 52,
+    "computedRequests": 51,
+    "stressTestCapacity": 60,
+    "status": "conflict-unresolved"
+  }
+}

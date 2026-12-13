@@ -2,9 +2,10 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, BarChart3, Check, Star, X } from "lucide-react";
+import { FranchiseConnections } from "@/components/auction/franchise-connections";
 import { crore, fetchScoutDossier, ID_LABEL, TEAMS, type ScoutDossier, type Team } from "@/lib/scout-lab-3";
 
-const TABS = ["Overview", "Form", "Role DNA", "Pressure", "Matchups", "Franchise Fit", "Value", "Alternatives"] as const;
+const TABS = ["Overview", "Form", "Role DNA", "Pressure", "Matchups", "Franchise Fit", "Connections", "Value", "Alternatives"] as const;
 const WIN_ORDER = ["last5", "last10", "last20", "days30", "days90", "days180", "season1", "season3", "career"] as const;
 const WIN_SHORT: Record<string, string> = { last5: "Last 5", last10: "Last 10", last20: "Last 20", days30: "30 days", days90: "90 days", days180: "180 days", season1: "12 months", season3: "36 months", career: "Career" };
 const LABEL_TONE: Record<string, string> = { "Priority target": "bg-emerald-400/15 text-emerald-300 border-emerald-400/40", Shortlist: "bg-cyan-400/15 text-cyan-300 border-cyan-400/40", "Depth option": "bg-slate-400/10 text-slate-200 border-white/20", "Low fit": "bg-slate-500/10 text-slate-400 border-white/10", "Not feasible": "bg-rose-400/10 text-rose-300 border-rose-400/40", "Insufficient evidence": "bg-amber-400/10 text-amber-300 border-amber-400/40" };
@@ -71,6 +72,8 @@ const ID_TONE: Record<string, string> = { verified: "border-emerald-400/60 bg-em
 function body(tab: (typeof TABS)[number], d: ScoutDossier, team: Team, onPick: (sr: number) => void, accent: string, wide: boolean) {
   const p = d.player;
   switch (tab) {
+    case "Connections":
+      return <FranchiseConnections sr={p.listSrNo} highlight={team} dark />;
     case "Overview": {
       const profile: [string, string][] = [["Batting hand", p.battingHand ?? "not listed"], ["Bowling", p.bowlingStyle ?? "not listed"], ["Age", p.age != null ? String(p.age) : "not listed"], ["Nationality", p.country], ["Set", `${p.setCode} (set ${p.setNo})`], ["Reserve price", crore(p.reservePriceLakh)]];
       const ok = p.coverage.status === "current";

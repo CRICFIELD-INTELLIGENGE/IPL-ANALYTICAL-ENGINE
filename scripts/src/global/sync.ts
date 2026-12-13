@@ -17,6 +17,8 @@ import { normalize, type CompetitionIngestSummary } from "./normalize";
 import { runIdentity } from "./identity";
 import { aggregate } from "./aggregate";
 import { runValidation } from "./validate";
+import { applyScoutSchema } from "../scout/build";
+import { buildCompetitionRoles } from "../scout/roles";
 
 async function main(): Promise<void> {
   const { only, flags } = parseArgs(process.argv.slice(2));
@@ -46,7 +48,15 @@ async function main(): Promise<void> {
   log("4/6 Aggregate");
   const toAggregate = firstBuild || flags.has("force") ? null : changed;
   if (toAggregate && toAggregate.size === 0) log("  no competition changed — aggregates kept");
-  else for (const s of aggregate(db, toAggregate)) log(`  ${s.code.padEnd(6)} ${s.balls} balls (${s.ms} ms)`);
+  else {
+    for (const s of aggregate(db, toAggregate)) log(`  ${s.code.padEnd(6)} ${s.balls} balls (${s.ms} ms)`);
+    // Batting positions and phase usage (scout_* tables) feed the auction evidence; they went stale when only scout:build rebuilt them.
+    // Roles only: scout:build's enrichment step would also wipe player_attributes.
+    applyScoutSchema(db);
+    for (const c of all<{ competition_id: number; code: string }>(db, "SELECT competition_id, code FROM competitions"))
+      if (!toAggregate || toAggregate.has(c.code)) log(`  scout ${c.code.padEnd(6)} ${buildCompetitionRoles(db, c.competition_id).battingInnings} batting innings`);
+    setMeta(db, "scout_roles_built_at", new Date().toISOString());
+  }
 
   log("5/6 Validate");
   const v = runValidation(db);

@@ -175,7 +175,8 @@ export const qs = (params: Record<string, string | number | undefined | null>) =
   return s ? `?${s}` : "";
 };
 
-export const apiGet = <T>(url: string) => fetch(url).then((r) => json<T>(r));
+// Bound analytics reads, including response-body parsing, so stalled requests reach error UI.
+export const apiGet = <T>(url: string) => fetch(url, { signal: AbortSignal.timeout(30_000) }).then((r) => json<T>(r));
 export const apiPost = <T>(url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<T>(r));
 

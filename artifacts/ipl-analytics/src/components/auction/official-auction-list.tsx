@@ -37,7 +37,7 @@ export function OfficialAuctionList({ needs, defaultNeed, title = "Official IPL 
 }) {
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
-  const [filters, setFilters] = useState<RegistryFilters>({ sort: scoutMode ? "recent" : "list", need: defaultNeed });
+  const [filters, setFilters] = useState<RegistryFilters>({ sort: "showcase", need: defaultNeed });
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
   useEffect(() => { const t = setTimeout(() => setQ(search.trim()), 250); return () => clearTimeout(t); }, [search]);
@@ -97,7 +97,7 @@ export function OfficialAuctionList({ needs, defaultNeed, title = "Official IPL 
           </>
         )}
         <select aria-label="Sort" className={select} value={filters.sort ?? "list"} onChange={(e) => set("sort", e.target.value as RegistryFilters["sort"])}>
-          <option value="list">Official order</option><option value="reserve">Reserve price</option><option value="runs">Runs, last 10</option><option value="wickets">Wickets, last 10</option><option value="recent">Most recent match</option>
+          <option value="showcase">Balanced (owner showcase)</option><option value="showcaseForm">Current form</option><option value="youngTalent">Young talent</option><option value="stalwarts">Stalwarts</option><option value="list">Official order</option><option value="reserve">Reserve price</option><option value="runs">Runs, last 10</option><option value="wickets">Wickets, last 10</option><option value="recent">Most recent match</option>
           {filters.pressure && <option value="pressure">Pressure value</option>}
         </select>
       </div>

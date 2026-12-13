@@ -1,0 +1,8630 @@
+{
+ "summary": {
+  "label": "before",
+  "builtAt": "2026-12-11T15:51:01.515Z",
+  "registryVersion": "auction27.283d0fd948",
+  "versions": {
+   "classification": "auction27.283d0fd948",
+   "navigator": "auction27.283d0fd948/nexus27.62f58bfa2a",
+   "competition": "auction27.283d0fd948/nexus27.62f58bfa2a",
+   "nexus": "auction27.283d0fd948/nexus27.62f58bfa2a"
+  },
+  "counts": {
+   "registry": 282,
+   "uniqueSerials": 282,
+   "sets": 39,
+   "showcase": 282,
+   "classification": 282,
+   "navigatorIdentity": 229,
+   "navigatorInAnyRole": 229,
+   "navigatorCredible": 162,
+   "competition": 282,
+   "playerTeamAssessments": 2820,
+   "setTeamCells": 390,
+   "setTeamCellsHidingActivePlayers": 259,
+   "ledger": 282,
+   "ledgerWithoutFranchiseAssessment": 32,
+   "market": 282,
+   "marketModelPrice": 264,
+   "withActiveInterest": 170,
+   "onlyBackupOrOpportunistic": 112,
+   "withMappingIssues": 53
+  },
+  "missing": {
+   "navigatorIdentity": [
+    7,
+    47,
+    55,
+    60,
+    88,
+    98,
+    111,
+    120,
+    124,
+    146,
+    150,
+    151,
+    152,
+    153,
+    155,
+    159,
+    169,
+    170,
+    173,
+    175,
+    176,
+    178,
+    180,
+    181,
+    201,
+    205,
+    208,
+    210,
+    211,
+    215,
+    221,
+    224,
+    227,
+    229,
+    231,
+    235,
+    236,
+    238,
+    240,
+    241,
+    243,
+    247,
+    253,
+    255,
+    256,
+    258,
+    265,
+    268,
+    275,
+    276,
+    280,
+    281,
+    282
+   ],
+   "navigatorRoleDespiteShowcaseRank": [
+    7,
+    47,
+    55,
+    60,
+    88,
+    98,
+    111,
+    120,
+    124,
+    146,
+    150,
+    151,
+    152,
+    153,
+    155,
+    159,
+    169,
+    170,
+    173,
+    175,
+    176,
+    178,
+    180,
+    181,
+    201,
+    205,
+    208,
+    210,
+    211,
+    215,
+    221,
+    224,
+    227,
+    229,
+    231,
+    235,
+    236,
+    238,
+    240,
+    241,
+    243,
+    247,
+    253,
+    255,
+    256,
+    258,
+    265,
+    268,
+    275,
+    276,
+    280,
+    281,
+    282
+   ],
+   "ledgerFranchiseAssessment": [
+    55,
+    60,
+    88,
+    98,
+    150,
+    152,
+    153,
+    155,
+    159,
+    169,
+    170,
+    175,
+    176,
+    178,
+    180,
+    181,
+    205,
+    210,
+    211,
+    215,
+    221,
+    224,
+    227,
+    231,
+    235,
+    236,
+    238,
+    241,
+    253,
+    268,
+    280,
+    281
+   ],
+   "setConflicts": []
+  }
+ },
+ "rows": [
+  {
+   "srNo": 1,
+   "name": "Bevon Jacobs",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "GT:backup",
+    "KKR:opportunistic",
+    "LSG:secondary",
+    "RR:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 2,
+   "name": "Daryl Mitchell",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:backup",
+    "KKR:opportunistic",
+    "LSG:secondary",
+    "RR:secondary",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 3,
+   "name": "Jake Fraser-McGurk",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "LSG:backup",
+    "RR:backup",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 4,
+   "name": "Karun Nair",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 5,
+   "name": "Pathum Nissanka",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:primary",
+    "KKR:opportunistic",
+    "MI:opportunistic",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 6,
+   "name": "Shimron Hetmyer",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "GT:backup",
+    "LSG:primary",
+    "RR:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 7,
+   "name": "Sineth Jayawardena",
+   "set": "BA1",
+   "setNo": 1,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic",
+    "MI:opportunistic"
+   ],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": []
+  },
+  {
+   "srNo": 8,
+   "name": "Ben Stokes",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "KKR:secondary",
+    "LSG:primary",
+    "PBKS:primary",
+    "RCB:primary",
+    "RR:backup",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 9,
+   "name": "Deepak Hooda",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 10,
+   "name": "Dian Forrester",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:backup",
+    "GT:primary",
+    "KKR:backup",
+    "LSG:secondary",
+    "MI:primary",
+    "PBKS:secondary",
+    "RR:primary",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 11,
+   "name": "Duan Jansen",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 6,
+    "navigatorCredible": 5,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 12,
+   "name": "Nathan Smith",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 13,
+   "name": "Rachin Ravindra",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 15,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:secondary",
+    "PBKS:secondary",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 14,
+   "name": "Shamar Springer",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 15,
+   "name": "Wanindu Hasaranga",
+   "set": "AL1",
+   "setNo": 2,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "PBKS:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 16,
+   "name": "Connor Esterhuizen",
+   "set": "WK1",
+   "setNo": 3,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 16,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 17,
+   "name": "Kusal Mendis",
+   "set": "WK1",
+   "setNo": 3,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 18,
+   "name": "Rahul Tripathi",
+   "set": "WK1",
+   "setNo": 3,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic",
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 19,
+   "name": "Shai Hope",
+   "set": "WK1",
+   "setNo": 3,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 20,
+   "name": "Akash Deep",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 21,
+   "name": "Anrich Nortje",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:secondary",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "RR:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 22,
+   "name": "Avesh Khan",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:primary",
+    "KKR:primary",
+    "MI:primary",
+    "PBKS:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 23,
+   "name": "Deepak Chahar",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:primary",
+    "DC:backup",
+    "KKR:backup",
+    "MI:primary",
+    "PBKS:backup",
+    "RR:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 24,
+   "name": "Jaydev Unadkat",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:backup",
+    "KKR:backup",
+    "MI:secondary",
+    "PBKS:backup",
+    "RCB:secondary",
+    "RR:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 25,
+   "name": "Matheesha Pathirana",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:primary",
+    "DC:primary",
+    "KKR:secondary",
+    "LSG:backup",
+    "PBKS:primary",
+    "RR:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 26,
+   "name": "Trent Boult",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:secondary",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 27,
+   "name": "Tushar Deshpande",
+   "set": "FA1",
+   "setNo": 4,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 28,
+   "name": "Allah Mohammad Ghazanfar",
+   "set": "SP1",
+   "setNo": 5,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 29,
+   "name": "Arab Gul",
+   "set": "SP1",
+   "setNo": 5,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 30,
+   "name": "Maheesh Theekshana",
+   "set": "SP1",
+   "setNo": 5,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 31,
+   "name": "Mujeeb Ur Rahman",
+   "set": "SP1",
+   "setNo": 5,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 32,
+   "name": "Himmat Singh",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "GT:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 33,
+   "name": "Mahipal Lomror",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:primary",
+    "DC:backup",
+    "GT:primary",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:primary",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 34,
+   "name": "Nitish Rana",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:secondary",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 35,
+   "name": "Pukhraj Mann",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 36,
+   "name": "Sahil Parakh",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:secondary",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 37,
+   "name": "Shahrukh Khan",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:backup",
+    "GT:secondary",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:secondary",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 38,
+   "name": "Uday Saharan",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 39,
+   "name": "Yash Dhull",
+   "set": "UBA1",
+   "setNo": 6,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:secondary",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:secondary",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 40,
+   "name": "Khilan Patel",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 41,
+   "name": "Krish Bhagat",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:opportunistic",
+    "PBKS:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 42,
+   "name": "M Hemanth Reddy",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 43,
+   "name": "Manvanth Kumar",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 44,
+   "name": "Nehal Wadhera",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:secondary",
+    "GT:backup",
+    "KKR:secondary",
+    "LSG:primary",
+    "PBKS:backup",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 45,
+   "name": "Prashant Veer",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:backup",
+    "LSG:backup",
+    "RCB:secondary",
+    "RR:secondary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 46,
+   "name": "Sukhdeep Singh Bajwa",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 47,
+   "name": "Vikalp Tiwari",
+   "set": "UAL1",
+   "setNo": 7,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 48,
+   "name": "Abishek Porel",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 16,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:primary",
+    "GT:secondary",
+    "KKR:primary",
+    "LSG:primary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:backup",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 49,
+   "name": "Bipin Saurabh",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 50,
+   "name": "Mohammed Azharuddeen",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 10,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:secondary",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 51,
+   "name": "Ravi Singh",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "KKR:secondary",
+    "LSG:secondary",
+    "MI:secondary",
+    "RR:secondary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 52,
+   "name": "SDNV Prasad",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "GT:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 53,
+   "name": "Siddharth Joon",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 5,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 54,
+   "name": "Tejasvi Dahiya",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:secondary",
+    "GT:backup",
+    "KKR:secondary",
+    "LSG:secondary",
+    "MI:primary",
+    "PBKS:backup",
+    "RR:primary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 55,
+   "name": "Yash Dalal",
+   "set": "UWK1",
+   "setNo": 8,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 56,
+   "name": "Abhilash Shetty",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RCB:secondary",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 57,
+   "name": "Mohammed Izhar",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 58,
+   "name": "Money Grewal",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 59,
+   "name": "Naman Tiwari",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 60,
+   "name": "Onkar Tarmale",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 61,
+   "name": "Pratyush Kumar",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 62,
+   "name": "Raj Limbani",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 63,
+   "name": "Satyanarayana Raju",
+   "set": "UFA1",
+   "setNo": 9,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 64,
+   "name": "Badal Rawat",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "PBKS:backup",
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 65,
+   "name": "Bailapudi Yeswanth",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "MI:primary",
+    "PBKS:secondary",
+    "RCB:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 66,
+   "name": "Gurdeep Singh Sodhi",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 67,
+   "name": "Kartik Chadha",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 68,
+   "name": "Kumar Kartikeya",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 69,
+   "name": "Mayank Markande",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 70,
+   "name": "Satvik Deswal",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 71,
+   "name": "Shivam Shukla",
+   "set": "USP1",
+   "setNo": 10,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 72,
+   "name": "Dan Lawrence",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 73,
+   "name": "James Coles",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 74,
+   "name": "Keemo Paul",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 75,
+   "name": "Michael Bracewell",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "LSG:backup",
+    "PBKS:backup",
+    "RCB:primary",
+    "RR:backup",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 76,
+   "name": "Nikhil Chaudhary",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 15,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "LSG:backup",
+    "RCB:secondary",
+    "RR:backup",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 77,
+   "name": "Tom Curran",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "GT:backup",
+    "MI:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 78,
+   "name": "Wiaan Mulder",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 15,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "LSG:backup",
+    "MI:secondary",
+    "RR:backup",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 79,
+   "name": "Will Sutherland",
+   "set": "AL2",
+   "setNo": 11,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 6,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:backup",
+    "GT:primary",
+    "KKR:backup",
+    "LSG:secondary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:backup",
+    "RR:secondary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 80,
+   "name": "Kuldeep Sen",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 81,
+   "name": "Mahli Beardman",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 82,
+   "name": "Riley Meredith",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 83,
+   "name": "Shamar Joseph",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 84,
+   "name": "Shivam Mavi",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 85,
+   "name": "Sonny Baker",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 86,
+   "name": "Spencer Johnson",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 87,
+   "name": "Umran Malik",
+   "set": "FA2",
+   "setNo": 12,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 88,
+   "name": "Aaryavir Sehwag",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 89,
+   "name": "Abhinav Manohar",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "GT:primary",
+    "PBKS:primary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 90,
+   "name": "Ashwin Hebbar",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 91,
+   "name": "Atharva Taide",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "LSG:primary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:secondary",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 92,
+   "name": "Balasubramaniam Sachin",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 93,
+   "name": "Kodimela Himateja",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 94,
+   "name": "Shikhar Mohan",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 95,
+   "name": "Vihaan Malhotra",
+   "set": "UBA2",
+   "setNo": 13,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 96,
+   "name": "Emanjot Singh Chahal",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 97,
+   "name": "Karan Lal",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:opportunistic",
+    "KKR:secondary",
+    "LSG:opportunistic",
+    "SRH:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 98,
+   "name": "Mangesh Yadav",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 99,
+   "name": "Md Kounain Quraishi",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 100,
+   "name": "Nachiket Bhute",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "LSG:opportunistic",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 101,
+   "name": "Samant Jakhar",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 102,
+   "name": "Sanvir Singh",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 103,
+   "name": "Yudhvir Singh",
+   "set": "UAL2",
+   "setNo": 14,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 104,
+   "name": "Andries Gous",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "LSG:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 105,
+   "name": "Aryan Juyal",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 106,
+   "name": "Harvansh Pangalia",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 107,
+   "name": "Harvik Desai",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)"
+   ]
+  },
+  {
+   "srNo": 108,
+   "name": "Kunal Chandela",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 109,
+   "name": "Kunal Singh Rathore",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:secondary",
+    "RCB:backup",
+    "RR:secondary",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 110,
+   "name": "Robin Minz",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 111,
+   "name": "Ruchit Ahir",
+   "set": "UWK2",
+   "setNo": 15,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 112,
+   "name": "Chetan Sakariya",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:secondary",
+    "KKR:secondary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:primary",
+    "RR:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 113,
+   "name": "Harsh Raj",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 114,
+   "name": "Ishant Sharma",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 115,
+   "name": "M Nidheesh",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 116,
+   "name": "Rishabh Rajput",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 117,
+   "name": "Safvan Patel",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 118,
+   "name": "Simarjeet Singh",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 119,
+   "name": "Vivek Shelar",
+   "set": "UFA2",
+   "setNo": 16,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 120,
+   "name": "Amit Kumar",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 121,
+   "name": "Jhathavedh Subramanyan",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 122,
+   "name": "Karthik B Nair",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 123,
+   "name": "Mohit Rathee",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 124,
+   "name": "Rahul Bhutra",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 125,
+   "name": "Rohan Bhutra",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RCB:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 126,
+   "name": "Vignesh Puthur",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "PBKS:backup",
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 127,
+   "name": "Vishal Nishad",
+   "set": "USP2",
+   "setNo": 17,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RCB:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 128,
+   "name": "Daniel Sams",
+   "set": "AL3",
+   "setNo": 18,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "GT:backup",
+    "MI:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 129,
+   "name": "David Wiese",
+   "set": "AL3",
+   "setNo": 18,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "GT:backup",
+    "MI:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 130,
+   "name": "Matthew Forde",
+   "set": "AL3",
+   "setNo": 18,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 131,
+   "name": "Mohammad Nabi",
+   "set": "AL3",
+   "setNo": 18,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:primary",
+    "LSG:backup",
+    "PBKS:primary",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 132,
+   "name": "Nqobani Mokoena",
+   "set": "AL3",
+   "setNo": 18,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 133,
+   "name": "Roston Chase",
+   "set": "AL3",
+   "setNo": 18,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 134,
+   "name": "Adam Milne",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 135,
+   "name": "Blessing Muzarabani",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:primary",
+    "KKR:primary",
+    "LSG:primary",
+    "MI:primary",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 136,
+   "name": "Dilshan Madushanka",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 137,
+   "name": "Fazalhaq Farooqi",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:primary",
+    "LSG:backup",
+    "MI:primary",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 138,
+   "name": "Gerald Coetzee",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 139,
+   "name": "Ottneil Baartman",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:secondary",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 140,
+   "name": "Umesh Yadav",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 141,
+   "name": "Will O'Rourke",
+   "set": "FA3",
+   "setNo": 19,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 142,
+   "name": "Ajay Mandal",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 143,
+   "name": "Aman Mokhade",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 144,
+   "name": "Ankit Kumar",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 145,
+   "name": "Anmolpreet Singh",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 146,
+   "name": "Jay Jain",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 147,
+   "name": "Manan Vohra",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 148,
+   "name": "Paul Walter",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "GT:secondary",
+    "LSG:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 149,
+   "name": "Rahul Kumar",
+   "set": "UBA3",
+   "setNo": 20,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 150,
+   "name": "Arjun Rajput",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 151,
+   "name": "Ayush Vartak",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 152,
+   "name": "Deepesh Devendran",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 153,
+   "name": "Kartik Yadav",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 154,
+   "name": "Mohit Ulva",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 155,
+   "name": "R S Ambrish",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 156,
+   "name": "Tripuresh Singh",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 157,
+   "name": "Varun Bisht",
+   "set": "UAL3",
+   "setNo": 21,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 158,
+   "name": "Abhishek Pathak",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 5,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 159,
+   "name": "Aditya Raval",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 160,
+   "name": "Ashish Siwach",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 161,
+   "name": "Athish SR",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 162,
+   "name": "Dinesh Bana",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 163,
+   "name": "Hardik Tamore",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 164,
+   "name": "Rituraj Sharma",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 165,
+   "name": "Tushar Raheja",
+   "set": "UWK3",
+   "setNo": 22,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:secondary",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 166,
+   "name": "Jakeem Pollard",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 167,
+   "name": "KM Asif",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 168,
+   "name": "Kuldip Yadav",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RCB:opportunistic",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 169,
+   "name": "Navpreet Singh",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 170,
+   "name": "Pranav Ragavendra",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 171,
+   "name": "Sahil Bhaskar",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 172,
+   "name": "Sayan Ghosh",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:secondary",
+    "KKR:primary",
+    "MI:backup",
+    "PBKS:secondary",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 173,
+   "name": "Tom Balkin",
+   "set": "UFA3",
+   "setNo": 23,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 174,
+   "name": "Aniket Rahal",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 175,
+   "name": "Jassinder Singh",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 176,
+   "name": "Jikku Bright",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 177,
+   "name": "Jishan Adil",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 178,
+   "name": "Khairullah Nikmal",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 179,
+   "name": "Mayur Patel",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 180,
+   "name": "Ramesh Kumar",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 181,
+   "name": "Tejpreet Singh",
+   "set": "USP3",
+   "setNo": 24,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 182,
+   "name": "Chris Green",
+   "set": "AL4",
+   "setNo": 25,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 183,
+   "name": "Dunith Wellalage",
+   "set": "AL4",
+   "setNo": 25,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 184,
+   "name": "Eathan Bosch",
+   "set": "AL4",
+   "setNo": 25,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 185,
+   "name": "Jason Smith",
+   "set": "AL4",
+   "setNo": 25,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 186,
+   "name": "Zak Foulkes",
+   "set": "AL4",
+   "setNo": 25,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:opportunistic",
+    "GT:backup",
+    "LSG:opportunistic",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 187,
+   "name": "Billy Stanlake",
+   "set": "FA4",
+   "setNo": 26,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 188,
+   "name": "Dushmantha Chameera",
+   "set": "FA4",
+   "setNo": 26,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:secondary",
+    "KKR:secondary",
+    "LSG:secondary",
+    "MI:backup",
+    "PBKS:primary",
+    "RR:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 189,
+   "name": "Kwena Maphaka",
+   "set": "FA4",
+   "setNo": 26,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 8,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 190,
+   "name": "Lizaad Williams",
+   "set": "FA4",
+   "setNo": 26,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 191,
+   "name": "Matthew Fisher",
+   "set": "FA4",
+   "setNo": 26,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 192,
+   "name": "Aarya Desai",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 193,
+   "name": "Adarsh Singh",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 194,
+   "name": "Danish Malewar",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 195,
+   "name": "Parth Choudhary",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 196,
+   "name": "Rohan Kunnummal",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:secondary",
+    "LSG:secondary",
+    "MI:secondary",
+    "PBKS:secondary",
+    "RCB:backup",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 197,
+   "name": "Sachin Yadav",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 198,
+   "name": "Salman Nizar",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 199,
+   "name": "Yajas Sharma",
+   "set": "UBA4",
+   "setNo": 27,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 200,
+   "name": "Aman Bhadoriya",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:secondary",
+    "KKR:backup",
+    "LSG:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 201,
+   "name": "Arjun Azad",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 202,
+   "name": "Aryaman Singh",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RCB:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 203,
+   "name": "Maxwell Swaminathan",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic",
+    "RCB:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 204,
+   "name": "Pugazhendi Akash",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 205,
+   "name": "Ritik Tada",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 206,
+   "name": "Sunny Sandhu",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 207,
+   "name": "Yash Kadam",
+   "set": "UAL4",
+   "setNo": 28,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:primary",
+    "DC:secondary",
+    "KKR:secondary",
+    "LSG:secondary",
+    "RCB:primary",
+    "RR:primary",
+    "SRH:primary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 208,
+   "name": "Anshuman Hooda",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 209,
+   "name": "Arbind Rai",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 210,
+   "name": "Atif Mushtaq",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 211,
+   "name": "Ishant Bhardwaj",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 212,
+   "name": "JJ Basson",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 213,
+   "name": "Rakshan Readdi",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 214,
+   "name": "Vidwath Kaverappa",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 215,
+   "name": "Vijay Kumar",
+   "set": "UFA4",
+   "setNo": 29,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 216,
+   "name": "Blair Tickner",
+   "set": "FA5",
+   "setNo": 30,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 217,
+   "name": "Jayden Seales",
+   "set": "FA5",
+   "setNo": 30,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "MI:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 218,
+   "name": "Matthew Potts",
+   "set": "FA5",
+   "setNo": 30,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 3,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 219,
+   "name": "Reece Topley",
+   "set": "FA5",
+   "setNo": 30,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 220,
+   "name": "Richard Gleeson",
+   "set": "FA5",
+   "setNo": 30,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:secondary",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 221,
+   "name": "Anirudh Singh",
+   "set": "UBA5",
+   "setNo": 31,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 222,
+   "name": "Anmol Sharma",
+   "set": "UBA5",
+   "setNo": 31,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 223,
+   "name": "Matthew de Villiers",
+   "set": "UBA5",
+   "setNo": 31,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 224,
+   "name": "Musaif Ajaz",
+   "set": "UBA5",
+   "setNo": 31,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 225,
+   "name": "Rahul Raj Namala",
+   "set": "UBA5",
+   "setNo": 31,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 226,
+   "name": "Atharva Ankolekar",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "LSG:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 227,
+   "name": "Daksh Kamra",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic"
+   ],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": []
+  },
+  {
+   "srNo": 228,
+   "name": "Dev Lakra",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 229,
+   "name": "Eden Apple Tom",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic"
+   ],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": []
+  },
+  {
+   "srNo": 230,
+   "name": "Jordan Thompson",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 231,
+   "name": "Madhav Singh Pathania",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic"
+   ],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": []
+  },
+  {
+   "srNo": 232,
+   "name": "Sairaj Patil",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "KKR:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 233,
+   "name": "Swapnil Singh",
+   "set": "UAL5",
+   "setNo": 32,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 234,
+   "name": "Divansh Rawat",
+   "set": "UFA5",
+   "setNo": 33,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 235,
+   "name": "Ganesh Suthar",
+   "set": "UFA5",
+   "setNo": 33,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 236,
+   "name": "Jitender Rana",
+   "set": "UFA5",
+   "setNo": 33,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 237,
+   "name": "Lalit Yadav",
+   "set": "UFA5",
+   "setNo": 33,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 238,
+   "name": "Manit Jasrotia",
+   "set": "UFA5",
+   "setNo": 33,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 239,
+   "name": "Parush Mandal",
+   "set": "UFA5",
+   "setNo": 33,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "MI:backup",
+    "PBKS:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 240,
+   "name": "Dheeraj Kumar",
+   "set": "UBA6",
+   "setNo": 34,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 241,
+   "name": "S Sooraj Varma",
+   "set": "UBA6",
+   "setNo": 34,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 242,
+   "name": "Shubham Khajuria",
+   "set": "UBA6",
+   "setNo": 34,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "LSG:backup",
+    "MI:backup",
+    "PBKS:backup",
+    "RCB:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 243,
+   "name": "Sumeir Zaveri",
+   "set": "UBA6",
+   "setNo": 34,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 2,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 244,
+   "name": "Yash Bhatia",
+   "set": "UBA6",
+   "setNo": 34,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "GT:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "PBKS:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 245,
+   "name": "Aman Khan",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 12,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 5,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 246,
+   "name": "Atit Sheth",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "MI:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 247,
+   "name": "Chiragvir Dhindsa",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 248,
+   "name": "Hrithik Shokeen",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 249,
+   "name": "Mayank Rawat",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 250,
+   "name": "Praveen Dubey",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 9,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 251,
+   "name": "Tanush Kotian",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:backup",
+    "DC:backup",
+    "KKR:secondary",
+    "LSG:secondary",
+    "RCB:backup",
+    "RR:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 252,
+   "name": "Yuvraj Chaudhary",
+   "set": "UAL6",
+   "setNo": 35,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 253,
+   "name": "Ajay Yadav",
+   "set": "UFA6",
+   "setNo": 36,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 254,
+   "name": "Gideon Peters",
+   "set": "UFA6",
+   "setNo": 36,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 255,
+   "name": "Harsh Tanna",
+   "set": "UFA6",
+   "setNo": 36,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 256,
+   "name": "Irfan Umair",
+   "set": "UFA6",
+   "setNo": 36,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": false,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "market: reserve basis (rarely sold in simulation)",
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 257,
+   "name": "Sayed Irfan Aftab",
+   "set": "UFA6",
+   "setNo": 36,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 3,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 258,
+   "name": "Sunil Kumar",
+   "set": "UFA6",
+   "setNo": 36,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 1,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 259,
+   "name": "Divyansh Joshi",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 260,
+   "name": "Kartik Siddhu",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 261,
+   "name": "R Rajkumar",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 3,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 262,
+   "name": "Rajandeep Singh",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 263,
+   "name": "Sammar Gajjar",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 264,
+   "name": "Shubhang Hegde",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 2,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:secondary",
+    "DC:secondary",
+    "LSG:secondary",
+    "RCB:primary",
+    "RR:primary",
+    "SRH:secondary"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 265,
+   "name": "Vanshaj Sharma",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 266,
+   "name": "Yash Dabas",
+   "set": "UAL7",
+   "setNo": 37,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 267,
+   "name": "Amshi de Silva",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 268,
+   "name": "Aryan Pandey",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 269,
+   "name": "Ashwanth Valthapa",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 270,
+   "name": "Harsh Tyagi",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 2,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 6,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 271,
+   "name": "Luckyraj Vaghela",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 1,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 272,
+   "name": "Mopada Ravikiran",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 6,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 10,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "RCB:opportunistic"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 273,
+   "name": "Rohit Kumar",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 4,
+    "navigatorCredible": 4,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 8,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "CSK:primary",
+    "KKR:primary",
+    "LSG:primary",
+    "MI:primary",
+    "PBKS:backup",
+    "RR:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 274,
+   "name": "Yash Rathod",
+   "set": "UAL8",
+   "setNo": 38,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 4,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 275,
+   "name": "Ankit Dabas",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 9,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 276,
+   "name": "Irfan ul-Haq",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 277,
+   "name": "Jitender Pal",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 278,
+   "name": "Jonty Sidhu",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 1,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [
+    "DC:backup",
+    "KKR:backup",
+    "LSG:backup",
+    "SRH:backup"
+   ],
+   "issues": [],
+   "notApplicable": []
+  },
+  {
+   "srNo": 279,
+   "name": "Pavan Shankar",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 4,
+    "classification": true,
+    "navigatorIdentity": true,
+    "navigatorRoles": 1,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 7,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 280,
+   "name": "Rohan Rana",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 281,
+   "name": "Siddhant Bansal",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 3,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 0,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him",
+    "ledger: no franchise assessment"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  },
+  {
+   "srNo": 282,
+   "name": "Sumit Sharma",
+   "set": "UAL9",
+   "setNo": 39,
+   "present": {
+    "registry": true,
+    "showcase": true,
+    "showcaseRanks": 2,
+    "classification": true,
+    "navigatorIdentity": false,
+    "navigatorRoles": 0,
+    "navigatorCredible": 0,
+    "competition": true,
+    "competitionTeams": 10,
+    "ledger": true,
+    "ledgerTeams": 5,
+    "market": true,
+    "marketModel": true,
+    "dossier": true
+   },
+   "activeInterest": [],
+   "issues": [
+    "navigator: no identity record",
+    "navigator: in no role list though the showcase ranks him"
+   ],
+   "notApplicable": [
+    "no franchise has an active interest level"
+   ]
+  }
+ ]
+}

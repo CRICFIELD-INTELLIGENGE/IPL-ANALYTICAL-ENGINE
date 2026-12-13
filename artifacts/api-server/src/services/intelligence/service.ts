@@ -414,7 +414,7 @@ function pick(name: string): Resolved {
 /* ─── 2027 squad strength (Squad HQ builder) ─────────────────────────────── */
 
 /** A side's official 2027 retained squad as optimizer candidates; players with no rating are counted, not guessed. */
-function retained2027(team: string): { squad: SquadCandidate[]; unrated: number } {
+export function retained2027(team: string): { squad: SquadCandidate[]; unrated: number } {
   const sq = squad2027(franchiseOrThrow(team).teamIds);
   const squad: SquadCandidate[] = [];
   let unrated = sq?.unrated.length ?? 0;

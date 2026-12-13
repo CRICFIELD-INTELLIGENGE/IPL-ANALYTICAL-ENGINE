@@ -9,6 +9,7 @@ import type { TabProps } from "@/pages/squad-hq";
 import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
 import { strategyHref } from "@/lib/squad-hq-model";
 
+
 function scoreTone(score: number) {
   if (score >= 70) return { text: "text-emerald-300", bar: "bg-emerald-400" };
   if (score >= 45) return { text: "text-amber-300", bar: "bg-amber-400" };

@@ -1,8 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useScenarioEvents } from "@/lib/scenario-events";
 
 // Client for /api/auction-plan (api-server/src/services/auction-plan). Prices are in lakh.
 export const STRATEGIES = [
   ["balanced", "Balanced"],
+  ["aggressive", "Aggressive marquee"],
+  ["hybrid", "Hybrid (one marquee)"],
   ["premium-first", "Premium first"],
   ["value-first", "Value first"],
   ["specialist", "Specialist roles"],
@@ -18,7 +21,7 @@ export interface Candidate {
   /** direct | conditional | development | structural | thin: kept apart, never one mixed ranking. */
   group?: "direct" | "conditional" | "development" | "structural" | "thin"; groupLabel?: string; pathway?: string;
   srNo: number; name: string; set: string; country: string; overseas: boolean; age: number | null; reserveLakh: number;
-  score: number; evidence: "record" | "profile"; reasons: string[]; market: Market; maxBidLakh: number | null;
+  score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; market: Market; maxBidLakh: number | null;
   /** What he is worth to this franchise: price if sold lifted by fit and mandate priority. */ acquisitionValueLakh?: number;
   rivals: { team: string; priority: string }[]; orderClass: string;
 }
@@ -28,19 +31,31 @@ export interface Tactics {
   fill: { filled: number; by: { id: number; name: string; set: string; share: number; priceP50: number }[] } | null;
 }
 export interface MandatePlan {
+  /** false = this plan leaves the role to the auction (no affordable target alongside the others) */
+  planned?: boolean;
   tactics?: Tactics;
   /** Why Plan A ahead of B and C: record figures, fit, median price, set order, rivals and purse. */
   why?: string[];
-  req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean };
+  req: { mandateId: string; priority: string; role: string; deployment: string; gapType: string; overseas: boolean; discipline?: string; bowl?: string | null; spin?: string | null; leftArm?: boolean; phase?: string | null; bat?: string | null; wkCapable?: boolean };
   status: "open" | "filled"; filledBy: { name: string; priceLakh: number } | null; credible: number; plans: Candidate[]; others?: Candidate[]; budget: Budget | null;
 }
-export const POLICIES = [["", "Recommended"], ["90:10", "90:10"], ["80:20", "80:20"], ["70:30", "70:30"]] as const;
+export type PlanKey = "A" | "B" | "C" | "D";
+/** Plan A–D: parallel recruitment strategies (how a franchise fills its P0–P3 needs), each with its own budget split. */
+export const PLANS: { key: PlanKey; name: string; split: string; text: string }[] = [
+  { key: "A", name: "Preferred Strategy", split: "90 : 10", text: "Secure first-choice targets and achieve the franchise's ideal squad composition." },
+  { key: "B", name: "Strategic Alternative", split: "80 : 20", text: "Pursue equally competitive player combinations through different targets, budget allocations or overseas combinations." },
+  { key: "C", name: "Adaptive Strategy", split: "70 : 30", text: "Restructure recruitment priorities when preferred targets become unavailable or unaffordable, while preserving essential squad balance." },
+  { key: "D", name: "Contingency Strategy", split: "60 : 40", text: "Fulfil critical requirements through remaining viable players, limited resources and alternative tactical combinations." },
+];
+export const POLICIES = [["", "Recommended"], ["90:10", "90% priorities · 10% free"], ["80:20", "80% priorities · 20% free"], ["70:30", "70% priorities · 30% free"]] as const;
 export type PolicyKey = "90:10" | "80:20" | "70:30" | "custom";
 export interface PolicyEval { key: PolicyKey; share: number; priorityLakh: number; flexibilityLakh: number; feasible: boolean; coversWanted: boolean; shortfallLakh: number; note: string }
 export interface BudgetPolicy { protectedLakh: number; protectedSlots: number; spendableLakh: number; essentialLakh: number; wantedLakh: number; policies: PolicyEval[]; recommended: PolicyEval; reason: string; selected: PolicyEval }
 export interface SetBudget { setNo: number; code: string; primary: { mandateId: string; role: string; priority: string; target: string; budgetLakh: number }[]; conditional: { mandateId: string; role: string; target: string; plan: "B" | "C"; budgetLakh: number }[]; committedLakh: number; priorityLeftLakh: number }
 export interface TeamPlan {
-  team: string; strategy: Strategy; phase: string; budgetPolicy?: BudgetPolicy; setBudgets?: SetBudget[];
+  team: string; strategy: Strategy; plan?: PlanKey; phase: string; budgetPolicy?: BudgetPolicy; setBudgets?: SetBudget[];
+  flexible?: { srNo: number; name: string; recommended: string; skipViable: boolean; reason: string; options: { mandateId: string; role: string; score: number; partners: { mandateId: string; srNo: number | null; name: string | null; score: number | null }[]; scarcestLeft: number }[] }[];
+  marquee?: { fundLakh: number; spentLakh: number; departments: string[]; open: string[]; note: string } | null;
   purse: { totalLakh: number; reservedForSquadFillLakh: number; spendableLakh: number; freeAfterMinimumsLakh: number; capShare: number; primaryCapLakh: number; allocatedLakh: number; alternativesReserveLakh: number; spentLakh: number };
   slots: { squad: number; overseas: number; openMandates: number };
   bought: { srNo: number; name: string; priceLakh: number }[];
@@ -59,7 +74,7 @@ export interface Gates { saleChance: boolean; pricePoint: boolean; priceRange: b
 export type AltClass = "Tactical Upgrade" | "Opportunistic Buy" | "Contingency" | "Structural Alternative" | "Future Investment" | "Squad Depth" | "Redundant" | "Avoid";
 export interface AltPick {
   kind: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; capped: string;
-  score: number; evidence: "record" | "profile"; form: number | null; market: { p10: number; p50: number; p90: number; source: string }; maxBidLakh: number | null;
+  score: number; evidence: "record" | "profile" | "owner"; form: number | null; market: { p10: number; p50: number; p90: number; source: string }; maxBidLakh: number | null;
   why: string[]; xi: string; complements: string; impactPlayer: boolean; slot: string; budgetEffect: string; sacrifice: string;
 }
 export interface AltRole { id: string; category: string; label: string; adds: string; overseas: boolean; classification: AltClass; reason: string; candidates: number; picks: AltPick[] }
@@ -149,10 +164,13 @@ export interface WithdrawalResult {
 const api = `${`${import.meta.env.BASE_URL}api`.replace(/\/+$/, "")}/auction-plan`;
 const json = async <T,>(r: Response): Promise<T> => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `auction plan ${r.status}`); return r.json(); };
 
-export function useTeamAuctionPlan(team: string, strategy: Strategy, policy = "") {
+export function useTeamAuctionPlan(team: string, strategy: Strategy, policy = "", plan: PlanKey | "" = "") {
+  const events = useScenarioEvents();
   return useQuery<TeamBody>({
-    queryKey: ["auction-plan", team, strategy, policy],
-    queryFn: () => fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}`).then((r) => json<TeamBody>(r)),
+    queryKey: ["auction-plan", team, strategy, policy, plan, events],
+    queryFn: () => events.length
+      ? fetch(`${api}/team/${team}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ events, strategy, policy: policy || undefined, plan: plan || undefined }) }).then((r) => json<TeamBody>(r))
+      : fetch(`${api}/team/${team}?strategy=${strategy}${policy ? `&policy=${policy}` : ""}${plan ? `&plan=${plan}` : ""}`).then((r) => json<TeamBody>(r)),
     staleTime: 60_000, retry: 1,
   });
 }

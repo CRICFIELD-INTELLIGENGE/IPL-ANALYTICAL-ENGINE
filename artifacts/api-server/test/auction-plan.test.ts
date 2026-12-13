@@ -262,3 +262,22 @@ test("Priority–Flexibility policies: feasibility, a recommendation for every f
     for (const m of plan.mandates) for (const c of m.plans) if (c.maxBidLakh != null) assert.ok(c.maxBidLakh <= Math.max(c.acquisitionValueLakh, c.market.p50), `${t} ${c.name}: max bid above his value to the team`);
   }
 });
+
+test("Plan A clash check: a player is Plan A for more than MAX_PLAN_A teams only when the weaker claims have no close option", async () => {
+  // The clash check works on each role's first preference (resolvedPlanA); the plan targets are chosen from it (plan-optimiser.test.ts).
+  const { teamPlans, MAX_PLAN_A, PLAN_A_MARGIN, resolvedPlanA, buildState } = await import("../src/services/auction-plan/plan");
+  const plans = teamPlans().byTeam, ra = resolvedPlanA(buildState());
+  type M = (typeof plans)[keyof typeof plans]["mandates"][number];
+  const claims = new Map<number, { team: string; m: M; a: M["plans"][number] }[]>();
+  for (const [team, p] of Object.entries(plans)) for (const m of p.mandates) if (m.status === "open") {
+    const sr = ra.get(m.req.mandateId), a = m.plans.find((x) => x.srNo === sr);
+    if (!a) continue;
+    const l = claims.get(a.srNo) ?? []; l.push({ team, m, a }); claims.set(a.srNo, l);
+  }
+  for (const [, list] of claims) if (list.length > MAX_PLAN_A) for (const { m, a } of list) {
+    const alt = m.plans.filter((x) => x.srNo !== a.srNo && x.score >= 50 && x.score >= a.score - PLAN_A_MARGIN && !list.some((o) => o.a.srNo === x.srNo));
+    assert.ok(alt.length === 0 || list.slice(0, MAX_PLAN_A).some((o) => o.m === m), `${m.req.mandateId} keeps contested Plan A ${a.name} despite ${alt.map((x) => x.name).join(", ")}`);
+  }
+  const over = [...claims.values()].filter((l) => l.length > MAX_PLAN_A).length;
+  assert.ok(over <= 2, `${over} players are Plan A for more than ${MAX_PLAN_A} teams`);
+});

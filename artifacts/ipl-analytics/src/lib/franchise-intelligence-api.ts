@@ -197,16 +197,19 @@ export interface BrainMapProfile {
   deathBowlAllTime: number;
 }
 
+/** Precomputed tactical DNA windows (compute-tactical-dna.py WINDOWS); one per Tactical Intelligence season preset. */
+export type DnaWindow = "2008_2026" | "2022_2026" | "2024_2026" | "2025_2026" | "2026" | "2025" | "2024";
+
 export interface TacticalDnaResponse {
   version: string;
   sourceDb: string;
   team: string;
-  windows: Record<"2008_2026" | "2025_2026" | "2026", TacticalPhaseMetrics>;
-  deployment: Record<"2008_2026" | "2025_2026" | "2026", { batters: BatterDeployment[]; bowlers: BowlerDeployment[] }>;
+  windows: Record<DnaWindow, TacticalPhaseMetrics>;
+  deployment: Record<DnaWindow, { batters: BatterDeployment[]; bowlers: BowlerDeployment[] }>;
   departureImpact: DepartureImpactItem[];
   matchTimeline2026?: MatchTimelineEntry[];
   counterstrategy?: CounterstrategyData | null;
-  counterstrategyByWindow?: Partial<Record<"2008_2026" | "2025_2026" | "2026", CounterstrategyData>>;
+  counterstrategyByWindow?: Partial<Record<DnaWindow, CounterstrategyData>>;
   brainMap?: BrainMapProfile | null;
 }
 

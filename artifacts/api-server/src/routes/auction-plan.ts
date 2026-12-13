@@ -1,18 +1,23 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import {
-  STRATEGIES, TEAMS, ScenarioError, validation, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
-  type AuctionEvent, type PolicyChoice, type Strategy, type Team,
+  STRATEGIES, TEAMS, ScenarioError, scenarioIntel, validation, recallComparison, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
+  PLAN_KEYS, type AuctionEvent, type PlanKey, type PolicyChoice, type Strategy, type Team,
 } from "../services/auction-plan/plan";
 import { POLICY_SHARES } from "../services/auction-plan/policy";
 import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 import { buildWarRoomState } from "../services/auction-plan/war-room-engine";
 import { evaluateWithdrawal } from "../services/auction-plan/withdrawal-engine";
+import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
+import { playbook } from "../services/auction-plan/playbook";
+import { assurance as Assurance } from "@workspace/arcade-rules";
+import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assurance";
+import { ledger } from "../services/auction-plan/target-ledger";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
-//   GET  /api/auction-plan/team/:team?strategy=&policy=90:10|80:20|70:30|custom&share=  budget policy + feasibility, set budgets, Plan A/B/C per role, set roadmap, accelerated shortlist, insights
+//   GET  /api/auction-plan/team/:team?strategy=&plan=A|B|C|D&policy=90:10|80:20|70:30|custom&share=  budget policy + feasibility, set budgets, Plan A/B/C per role, set roadmap, accelerated shortlist, insights
 //   GET  /api/auction-plan/sets                  every set with battles, bargains and interested teams
 //   GET  /api/auction-plan/sets/:code            franchise x player demand matrix for one set
 //   POST /api/auction-plan/scenario              what-if: { events, team?, strategy? } → plan + ripple. Never touches official state.
@@ -29,20 +34,56 @@ const policyOf = (k: unknown, share: unknown): PolicyChoice => {
   const s = Number(share);
   return key === "custom" && Number.isFinite(s) && s > 0 && s <= 1 ? { key: "custom", share: Math.round(s * 100) / 100 } : null;
 };
-const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null) => {
-  const plan = teamPlan(team, st, strategy, policy);
-  return { plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
+/** ?plan=A|B|C|D ; anything else = none (Plan A ladder with the recommended policy). */
+const planOf = (p: unknown): PlanKey | null => ((PLAN_KEYS as readonly string[]).includes(String(p)) ? (p as PlanKey) : null);
+const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null, planKey: PlanKey | null = null) => {
+  const plan = teamPlan(team, st, strategy, policy, planKey), si = scenarioIntel(st);
+  // intel: the versioned scenario result every module read for this state (prices, demand, presentation).
+  return { intel: { version: si.version, scenarioEvents: si.scenarioEvents, iterations: si.iterations, converged: si.converged, ms: si.ms }, assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), recallComparison: recallComparison(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
+// Same pure input/evaluator powers official results, private scenarios and Arena replays.
+router.get("/auction-plan/assurance/input", (_req, res) => res.set("Cache-Control", "no-store").json(assuranceInput()));
+const assuranceConfig = z.object({
+  regularCutoff: z.number().int().min(0).max(282).optional(),
+  essentialTarget: z.number().min(0).max(1).optional(),
+  planATarget: z.number().min(0).max(1).optional(),
+  scarcityPremium: z.number().min(0).max(1).optional(),
+  comparableGap: z.number().min(0).max(100).optional(),
+}).strict();
+router.post("/auction-plan/assurance", (req, res) => {
+  const parsed = z.object({ team: z.enum(TEAMS), events: z.array(z.unknown()).max(500).default([]), config: assuranceConfig.optional() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({error:"Invalid assurance request"});
+  // The shared evaluator validates event identities, finance, slots and assignments.
+  try {
+    const events = z.array(z.discriminatedUnion("type", [
+      z.object({type:z.literal("sold"),id:z.number().int().positive(),team:z.enum(TEAMS),priceLakh:z.number().int().positive(),departmentId:z.string().optional()}),
+      z.object({type:z.enum(["unsold","withdrawn","skipped"]),id:z.number().int().positive()}),
+      z.object({type:z.literal("nominated"),ids:z.array(z.number().int().positive()).max(282)}),
+      z.object({type:z.literal("set_closed"),setNo:z.number().int().min(0).max(39)}),
+      z.object({type:z.literal("phase"),phase:z.enum(["regular","accelerated","complete"])}),
+    ])).parse(parsed.data.events);
+    return res.json(Assurance.evaluate(assuranceInput(),parsed.data.team,events as Assurance.Event[],parsed.data.config));
+  } catch(error) { return res.status(400).json({error:error instanceof Error?error.message:"Invalid auction state"}); }
+});
 router.get("/auction-plan/state", (_req, res) => {
   const st = buildState();
   res.json({ ...stateSummary(st), insights: insights(st) });
 });
 
+// The same team plan on a private what-if scenario (Strategy, Price Lab and Franchise tabs read this when one is saved).
+router.post("/auction-plan/team/:team", (req, res) => {
+  const team = req.params.team.toUpperCase();
+  if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
+  const p = z.object({ events: z.array(event).max(400), strategy: z.string().optional(), policy: z.string().optional(), plan: z.string().optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid scenario" });
+  try { return res.json(teamBody(team, buildState(p.data.events as AuctionEvent[]), strategyOf(p.data.strategy), policyOf(p.data.policy, undefined), planOf(p.data.plan))); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
 router.get("/auction-plan/team/:team", (req, res) => {
   const team = req.params.team.toUpperCase();
   if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
-  return res.json(teamBody(team, buildState(), strategyOf(req.query.strategy), policyOf(req.query.policy, req.query.share)));
+  return res.json(teamBody(team, buildState(), strategyOf(req.query.strategy), policyOf(req.query.policy, req.query.share), planOf(req.query.plan)));
 });
 
 router.get("/auction-plan/sets", (_req, res) => res.json({ sets: setsOverview(buildState()) }));
@@ -61,6 +102,59 @@ const event = z.discriminatedUnion("type", [
   z.object({ type: z.literal("nominated"), srNos: z.array(sr).max(400) }),
   z.object({ type: z.literal("phase"), phase: z.enum(["regular", "accelerated", "complete"]) }),
 ]);
+const liveBody = z.object({ events: z.array(event).max(400), srNo: sr, bidLakh: z.number().int().positive().max(5000).nullable().optional() });
+// Live War Room: one call per franchise for a nominated player, on official + entered events.
+router.post("/auction-plan/live-call", (req, res) => {
+  const p = liveBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid live call", issues: p.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) });
+  try {
+    const result = liveCalls(p.data.events as AuctionEvent[], p.data.srNo, p.data.bidLakh ?? null);
+    const input = assuranceInput(), events = toAssuranceEvents(p.data.events as AuctionEvent[]);
+    const calls = result.calls.map(call => {
+      const report = Assurance.evaluate(input, call.team, events, {}, p.data.srNo, p.data.bidLakh ?? undefined);
+      const decisions = report.departments.flatMap(d => d.recommendations.filter(x => x.id === p.data.srNo).map(x => ({...x, priority:d.priority})));
+      const best = decisions.sort((a,b) => a.priority.localeCompare(b.priority) || b.quality-a.quality)[0];
+      const decision = best?.action.startsWith("Withdraw") ? "Skip" : best?.action.startsWith("Secure") ? "Attack" : best?.action.startsWith("Wait") ? "Wait" : best ? "Selective bid" : call.call;
+      return {...call, call:decision, maxBidLakh:best?.ceilingLakh ?? call.maxBidLakh,
+        reason:best ? best.action + ". Frozen Plan " + best.preference + "; " + report.status + ". " + call.reason : call.reason,
+        assurance:{summary:report.summary,status:report.status,decision:best??null}};
+    });
+    return res.json({...result,calls});
+  }
+  catch (e) { if (e instanceof ScenarioError || e instanceof LiveCallError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
+// Strategy Playbook: feasible recruitment strategies per franchise. GET = official state (static copy at
+// /data/auction-playbook.json); POST re-plans after entered events, so infeasible strategies drop out.
+let pbMemo: { key: number; body: ReturnType<typeof playbook> } | null = null;
+router.get("/auction-plan/playbook", (_req, res) => {
+  const st = buildState(), key = st.events.length;
+  if (pbMemo?.key !== key) pbMemo = { key, body: playbook() };
+  res.set("cache-control", "public, max-age=120").json(pbMemo.body);
+});
+const playbookBody = z.object({ events: z.array(event).max(400), team: z.enum(TEAMS).optional() });
+router.post("/auction-plan/playbook", (req, res) => {
+  const p = playbookBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid playbook request" });
+  try { return res.json(playbook(p.data.events as AuctionEvent[], p.data.team ? [p.data.team] : TEAMS)); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
+// Target ledger: every player's place in every team's ranked lists (the ranking all auction tabs read).
+// GET = official state (static copy /data/auction-ledger.json); POST applies Live room events.
+let ldMemo: { key: number; body: ReturnType<typeof ledger> } | null = null;
+router.get("/auction-plan/ledger", (_req, res) => {
+  const key = buildState().events.length;
+  if (ldMemo?.key !== key) ldMemo = { key, body: ledger() };
+  res.set("cache-control", "public, max-age=120").json(ldMemo.body);
+});
+router.post("/auction-plan/ledger", (req, res) => {
+  const p = z.object({ events: z.array(event).max(400) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid ledger request" });
+  try { return res.json(ledger(p.data.events as AuctionEvent[])); }
+  catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
 const scenarioBody = z.object({ events: z.array(event).max(300), team: z.enum(TEAMS).optional(), strategy: z.enum(STRATEGIES).optional() });
 
 router.post("/auction-plan/scenario", (req, res) => {

@@ -108,8 +108,21 @@ app.use(cors(corsOptions));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
-// Prevent browser from caching API responses — ensures fresh data always loads
-app.use("/api", (_req, res, next) => {
+// Prevent browser from caching API responses — ensures fresh data always loads.
+// Exception: read-only warehouse analytics (match history) may sit in the CDN for a day, so visitors skip the
+// function's cold start (it loads the warehouse first, ~15 s). A new deployment starts with an empty CDN cache.
+const CDN_CACHEABLE = /^\/api\/(?:tactical|fielding|tactics|opposition)(?:\/|\?|$)/;
+app.use("/api", (req, res, next) => {
+  if (req.method === "GET" && CDN_CACHEABLE.test(req.originalUrl)) {
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800");
+    const writeHead = res.writeHead;
+    // Errors are never cached.
+    res.writeHead = function (this: typeof res, code: number, ...rest: unknown[]) {
+      if (code !== 200) this.setHeader("Cache-Control", "no-store");
+      return (writeHead as (...a: unknown[]) => typeof res).call(this, code, ...rest);
+    } as typeof res.writeHead;
+    return next();
+  }
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");

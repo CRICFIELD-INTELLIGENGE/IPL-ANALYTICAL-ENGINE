@@ -6,17 +6,24 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, ChevronLeft, ChevronRight, Gauge, Search, Shield, Target, TrendingUp, Users } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Tile } from "@/components/decision/module-shell";
 import { PlayerAvatar } from "@/components/player-avatar";
+import { useFranchiseRanks, type FranchiseRank } from "@/lib/franchise-rank";
+import { useTargetLedger } from "@/lib/target-ledger";
+import { RoleChips, ShowcaseCard } from "./player-showcase";
 import { COVERAGE_LABEL, JOBS, fetchDossier, fetchRegistry, lakhLabel, type Dossier, type Job, type RegistryFilters, type RegistryRow } from "@/lib/auction-2027-registry";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
-const SORTS = [["value", "Highest expected price"], ["fit", "Biggest help to a team"], ["runs", "Most runs, last 10"], ["wickets", "Most wickets, last 10"], ["age", "Youngest"], ["reserve", "Highest base price"], ["list", "Official list order"]] as const;
+const SORTS = [["showcase", "Balanced (owner showcase)"], ["showcaseForm", "Current form"], ["youngTalent", "Young talent"], ["stalwarts", "Stalwarts"], ["value", "Highest expected price"], ["fit", "Biggest help to a team"], ["runs", "Most runs, last 10"], ["wickets", "Most wickets, last 10"], ["age", "Youngest"], ["reserve", "Highest base price"], ["list", "Official list order"]] as const;
 const PRICES = [[0, "Any price"], [50, "Up to ₹50 L"], [100, "Up to ₹1 Cr"], [200, "Up to ₹2 Cr"], [500, "Up to ₹5 Cr"], [1000, "Up to ₹10 Cr"]] as const;
+const SC_ROLES = ["Opener", "No. 3 / top order", "Middle order (4–5)", "Finisher (6–7)", "Wicketkeeper-batter", "Pace · powerplay", "Pace · middle overs", "Pace · death", "Left-arm pace", "Leg-spin / wrist spin", "Off-spin", "Left-arm spin", "Pace all-rounder", "Spin all-rounder", "Role / phase to confirm"];
+const COHORTS = [["Indian Capped", "Indian capped"], ["Indian Uncapped", "Indian uncapped"], ["Overseas Capped", "Overseas capped"], ["Overseas Uncapped", "Overseas uncapped"], ["Overseas Associate", "Associate"]] as const;
+const chip = (on: boolean) => `rounded-full border px-2 py-0.5 text-[11px] font-semibold ${on ? "border-amber-400 bg-amber-400/15 text-amber-700 dark:text-amber-200" : "border-slate-200 text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-300"}`;
+const csv = (v?: string) => (v ? v.split(",") : []);
 const ROLES = [["", "All types"], ["BAT", "Batters"], ["WK", "Wicketkeepers"], ["AR", "All-rounders"], ["BOWL", "Bowlers"]] as const;
 const sel = "rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-2 py-1.5 text-xs text-slate-800 dark:text-white";
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
 export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialLot: number | null; initialTeam?: string; onLot: (lot: number | null) => void }) {
-  const [f, setF] = useState<RegistryFilters>({ sort: initialTeam ? "fit" : "value", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
+  const [f, setF] = useState<RegistryFilters>({ sort: "showcase", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
   const [q, setQ] = useState("");
   const [lot, setLot] = useState<number | null>(initialLot);
   const dossierRef = useRef<HTMLDivElement>(null);
@@ -25,6 +32,11 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
   const set = (patch: Partial<RegistryFilters>) => setF((x) => ({ ...x, ...patch, page: patch.page ?? 1 }));
   const open = (n: number) => { setLot(n); onLot(n); setTimeout(() => dossierRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   const d = list.data;
+  const ranks = useFranchiseRanks();
+  const ledgerQ = useTargetLedger();
+  const toggle = (k: "roles" | "cohort", v: string) => { const cur = csv(f[k]); const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; set({ [k]: next.join(",") || undefined }); };
+  const count = (list: { value: string; count: number }[] | undefined, v: string) => list?.find((x) => x.value === v)?.count ?? 0;
+  const rankOf = (id: number) => TEAMS.map((t) => [t, ranks?.get(t)?.get(id)] as const).filter((x): x is readonly [typeof TEAMS[number], FranchiseRank] => !!x[1]);
 
   return (
     <div className="space-y-5">
@@ -37,26 +49,29 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
           <select aria-label="Bowling type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin</option><option value="pace">Pace</option><option value="spin">Spin</option></select>
           <select aria-label="From" className={sel} value={f.overseas == null ? "" : String(f.overseas)} onChange={(e) => set({ overseas: e.target.value === "" ? undefined : e.target.value === "true" })}><option value="">India or overseas</option><option value="false">India</option><option value="true">Overseas</option></select>
           <select aria-label="Expected price" className={sel} value={f.maxExpected ?? 0} onChange={(e) => set({ maxExpected: Number(e.target.value) || undefined })}>{PRICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: e.target.value ? "fit" : f.sort === "fit" ? "value" : f.sort })}><option value="">Fit for any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
+          <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: !e.target.value && f.sort === "fit" ? "showcase" : f.sort })}><option value="">Fit for any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
           <select aria-label="Sort" className={sel} value={f.sort} onChange={(e) => set({ sort: e.target.value as RegistryFilters["sort"] })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </div>
+        <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Roles (any of)">{SC_ROLES.map((r) => <button key={r} type="button" aria-pressed={csv(f.roles).includes(r)} className={chip(csv(f.roles).includes(r))} onClick={() => toggle("roles", r)}>{r} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.roles, r)}</span></button>)}</div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1" role="group" aria-label="Categories (any of)">{COHORTS.map(([c, l]) => <button key={c} type="button" aria-pressed={csv(f.cohort).includes(c)} className={chip(csv(f.cohort).includes(c))} onClick={() => toggle("cohort", c)}>{l} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.cohorts, c)}</span></button>)}
+          {(f.roles || f.cohort) && <button type="button" className="ml-1 text-[11px] text-amber-600 hover:underline" onClick={() => set({ roles: undefined, cohort: undefined })}>Clear roles and categories</button>}</div>
         {f.fitTeam && d?.meta.teams2027?.[f.fitTeam] && <TeamNeeds team={f.fitTeam} t={d.meta.teams2027[f.fitTeam]} />}
         {list.isError && <div className="mt-3"><ErrorBanner error={list.error} /></div>}
         {list.isLoading && <Loading label="Loading the official list…" />}
         {d && (
           <div className={`mt-3 transition-opacity ${list.isFetching ? "opacity-60" : ""}`}>
-            <p className="text-[11px] text-slate-500 dark:text-muted-foreground mb-2">{d.total} players match. Expected price, chance sold and team fit are CricField model estimates; players with no IPL record are not rated. Click a player for the full page.</p>
+            <p className="text-[11px] text-slate-500 dark:text-muted-foreground mb-2">{d.total} players match.{String(f.sort).match(/^(showcase|showcaseForm|youngTalent|stalwarts)$/) ? " Ordered by the owner's role showcase (role-specific when roles are chosen); unassessed players sit last on the scouting watchlist, in list order." : ""} Expected price, chance sold and team fit are CricField model estimates. Click a player for the full page.</p>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="border-b border-slate-200 dark:border-white/10 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground text-left">{["Player", "Main jobs", "Last 10 matches", "Base → expected", "Sold", f.fitTeam ? `Fit for ${f.fitTeam}` : "Helps most"].map((h) => <th key={h} className="py-2 px-2 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead>
+                <thead><tr className="border-b border-slate-200 dark:border-white/10 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground text-left">{["Player", "Main jobs", "Last 10 matches", "Base → expected", "Sold", f.fitTeam ? `${f.fitTeam} rank (of 282)` : "Best team ranks (of 282)"].map((h) => <th key={h} className="py-2 px-2 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead>
                 <tbody>{d.rows.map((r) => (
                   <tr key={r.listSrNo} onClick={() => open(r.listSrNo)} className={`border-b border-slate-100 dark:border-white/[0.05] align-top cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03] ${lot === r.listSrNo ? "bg-cyan-500/10" : ""}`}>
-                    <td className="py-2 px-2"><button className="font-semibold hover:underline text-left text-slate-900 dark:text-white" onClick={(e) => { e.stopPropagation(); open(r.listSrNo); }}>{r.name}</button>{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}<div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {r.setCode} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div></td>
-                    <td className="py-2 px-2 text-xs"><Jobs jobs={r.jobs} coverage={r.coverage} /></td>
+                    <td className="py-2 px-2"><button className="font-semibold hover:underline text-left text-slate-900 dark:text-white" onClick={(e) => { e.stopPropagation(); open(r.listSrNo); }}>{r.name}</button>{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}{r.showcase?.unassessed && <span className="ml-1.5 text-[9px] uppercase font-bold text-violet-600 dark:text-violet-300" title="Too little evidence for a showcase score">Watchlist</span>}<div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {r.setCode} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div></td>
+                    <td className="py-2 px-2 text-xs"><Jobs jobs={r.jobs} coverage={r.coverage} />{r.showcase && <div className="mt-1"><RoleChips roles={Object.fromEntries(r.showcase.roles.map((x) => [x.role, x.status]))} /></div>}</td>
                     <td className="py-2 px-2"><FormStrip r={r} /></td>
                     <td className="py-2 px-2 text-xs whitespace-nowrap"><span className="text-slate-500 dark:text-muted-foreground">{lakhLabel(r.reservePriceLakh)}</span>{r.expectedLakh != null && <> → <b className="text-slate-900 dark:text-white">{lakhLabel(Math.round(r.expectedLakh))}</b></>}</td>
                     <td className="py-2 px-2 text-xs whitespace-nowrap">{pct(r.soldLikelihood)}</td>
-                    <td className="py-2 px-2 text-xs"><FitCell r={r} team={f.fitTeam} /></td>
+                    <td className="py-2 px-2 text-xs"><RankCell rs={rankOf(r.listSrNo)} team={f.fitTeam} /></td>
                   </tr>))}</tbody>
               </table>
             </div>
@@ -64,9 +79,9 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
               <button key={r.listSrNo} onClick={() => open(r.listSrNo)} className={`w-full text-left rounded-xl border p-3 ${lot === r.listSrNo ? "border-cyan-400/60 bg-cyan-500/10" : "border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.02]"}`}>
                 <div className="flex justify-between gap-2"><span className="font-semibold text-slate-900 dark:text-white">{r.name}{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}</span><span className="text-xs whitespace-nowrap text-slate-500 dark:text-muted-foreground">{lakhLabel(r.reservePriceLakh)}{r.expectedLakh != null && <> → <b className="text-slate-900 dark:text-white">{lakhLabel(Math.round(r.expectedLakh))}</b></>}</span></div>
                 <div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div>
-                <div className="text-xs mt-1.5"><Jobs jobs={r.jobs} coverage={r.coverage} /></div>
+                <div className="text-xs mt-1.5"><Jobs jobs={r.jobs} coverage={r.coverage} />{r.showcase && <div className="mt-1"><RoleChips roles={Object.fromEntries(r.showcase.roles.map((x) => [x.role, x.status]))} /></div>}</div>
                 <div className="mt-1.5"><FormStrip r={r} /></div>
-                <div className="text-xs mt-1.5 flex flex-wrap gap-x-3"><span>Sold: {pct(r.soldLikelihood)}</span><FitCell r={r} team={f.fitTeam} /></div>
+                <div className="text-xs mt-1.5 flex flex-wrap gap-x-3"><span>Sold: {pct(r.soldLikelihood)}</span><RankCell rs={rankOf(r.listSrNo)} team={f.fitTeam} /></div>
               </button>))}</div>
             {!d.rows.length && <p className="text-sm text-slate-500 dark:text-muted-foreground py-6 text-center">No players match these filters.</p>}
             <div className="flex items-center justify-between mt-3 text-xs">
@@ -77,7 +92,7 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
           </div>
         )}
       </Card>
-      <div ref={dossierRef} className="scroll-mt-20">{lot != null && <PlayerDossier lot={lot} />}</div>
+      <div ref={dossierRef} className="scroll-mt-20 space-y-4">{lot != null && <><TeamRankGrid name={ledgerQ.data?.players.find((p) => p.srNo === lot)?.name} rs={rankOf(lot)} team={f.fitTeam} /><ShowcaseCard srNo={lot} /><PlayerDossier lot={lot} /></>}</div>
     </div>
   );
 }
@@ -108,10 +123,42 @@ function FormStrip({ r }: { r: RegistryRow }) {
   );
 }
 
+type Ranked = readonly (readonly [string, FranchiseRank])[];
+const TIER_NOTE: Record<string, string> = { list: "on their lists", showcase: "owner showcase, not a target", role: "role fit, not a target", watchlist: "unassessed · watchlist" };
+
+/** His number in one team's 1–282 order, or his three best teams when none is picked. */
+function RankCell({ rs, team }: { rs: Ranked; team?: string }) {
+  if (!rs.length) return <span className="text-slate-400">…</span>;
+  if (team) { const x = rs.find(([t]) => t === team)?.[1]; return x ? <span title={x.note}><b className="text-slate-800 dark:text-white">#{x.rank}</b> <span className="text-slate-500">· {TIER_NOTE[x.tier]}</span></span> : null; }
+  return <span className="flex flex-wrap gap-x-2">{[...rs].sort((p, q) => p[1].rank - q[1].rank).slice(0, 3).map(([t, x]) => <span key={t} title={x.note} className="whitespace-nowrap"><b className="text-slate-800 dark:text-white">{t}</b> #{x.rank}</span>)}</span>;
+}
+
+/** All ten franchises: where he sits in each team's full 1–282 order, and why. */
+function TeamRankGrid({ name, rs, team }: { name?: string; rs: Ranked; team?: string }) {
+  if (!rs.length) return null;
+  return (
+    <Card>
+      <SectionTitle icon={<Target className="w-4 h-4 text-amber-400" />} title={`Where ${name ?? "he"} sits on each franchise's table`} sub="Every team ranks all 282 players: its own targets first (by priority), then everyone else by role fit or the owner's showcase, then the unassessed watchlist in list order" />
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {rs.map(([t, x]) => (
+          <div key={t} className={`rounded-lg border px-2.5 py-2 text-xs ${t === team ? "border-amber-400/60 bg-amber-400/5" : "border-slate-200 dark:border-white/10"}`}>
+            <div className="font-bold text-slate-900 dark:text-white">{t}</div>
+            <div className="mt-1"><span className="text-base font-bold tabular-nums text-slate-900 dark:text-white">#{x.rank}</span> <span className="text-slate-500">of {x.of}</span></div>
+            <div className="text-[10px] leading-snug text-slate-500">{x.note}</div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 function FitCell({ r, team }: { r: RegistryRow; team?: string }) {
+  // Demand first, from the same auction plans as Auction Strategy; the old IPL-only best-XI figure only when there is none.
+  const tg = (r.targets ?? []).filter((x) => !team || x.team === team);
+  if (tg.length) return <span className="flex flex-col gap-0.5">{tg.map((x) => <span key={x.team + x.role} className="whitespace-nowrap"><b className="text-slate-800 dark:text-white">{x.team}</b> <span className="text-emerald-600 dark:text-emerald-300">Plan {x.plan}</span> <span className="text-slate-500 dark:text-muted-foreground">· {x.priority} {x.role}</span></span>)}</span>;
   if (!r.fitTop) return <span className="text-slate-400 dark:text-muted-foreground">Not rated</span>;
   if (team) { const t = r.fitTop.find((x) => x.team === team); return t ? <span className="text-emerald-600 dark:text-emerald-300 font-semibold">+{t.runsPerMatch.toFixed(2)} runs/match</span> : <span className="text-slate-400 dark:text-muted-foreground">Open the player page</span>; }
-  if (!r.fitTop.length) return <span className="text-slate-400 dark:text-muted-foreground">Doesn't make a best XI</span>;
+  if (!r.fitTop.length) return <span className="text-slate-400 dark:text-muted-foreground" title="Squad optimiser on IPL record only (2026 snapshot)">No franchise plan names him</span>;
   return <span className="flex flex-wrap gap-x-2">{r.fitTop.map((t) => <span key={t.team} className="whitespace-nowrap"><b className="text-slate-800 dark:text-white">{t.team}</b> <span className="text-emerald-600 dark:text-emerald-300">+{t.runsPerMatch.toFixed(2)}</span></span>)}</span>;
 }
 
@@ -153,7 +200,8 @@ function DossierBody({ d }: { d: Dossier }) {
           <Tile label="Expected price" value={mk.source === "forecast" ? lakhLabel(mk.p50) : "—"} sub={mk.source === "forecast" ? `80% range ${lakhLabel(mk.p10)}–${lakhLabel(mk.p90)}` : "Rarely sold in the simulation"} />
           <Tile label="Chance sold" value={pct(mk.sold)} sub="Auction Nexus simulation (not validated)" />
           {ed && <Tile label="Editorial estimate" value={ed.expectedLowLakh != null && ed.expectedHighLakh != null ? `${lakhLabel(ed.expectedLowLakh)}–${lakhLabel(ed.expectedHighLakh)}` : `up to ${lakhLabel(ed.upperLakh)}`} sub={ed.label} />}
-          <Tile label="Helps most" value={best ? best.team : "—"} sub={best ? `+${best.runsPerMatch.toFixed(2)} runs/match` : fit ? "Doesn't make a best XI" : "Not rated"} />
+          {d.targets?.length ? <Tile label="Wanted by" value={d.targets.slice(0, 3).map((x) => x.team).join(", ")} sub={`Plan ${d.targets[0].plan} · ${d.targets[0].priority} ${d.targets[0].role}`} />
+            : <Tile label="Helps most" value={best ? best.team : "—"} sub={best ? `+${best.runsPerMatch.toFixed(2)} runs/match` : fit ? "No franchise plan names him" : "Not rated"} />}
           <Tile label="Recent form" value={form ? `${w!.last10.matches} matches` : "—"} sub={COVERAGE_LABEL[p.coverage.status]} />
         </div>
       </section>

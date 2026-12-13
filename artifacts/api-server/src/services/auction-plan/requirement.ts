@@ -1,6 +1,8 @@
 // Mandate → structured requirement → per-player suitability. A player is judged by the problem he solves
 // (powerplay pacer vs death specialist), not by his registered auction set. Pure: no I/O.
+import { benchmarkFor, notPreferred } from "../auction-2027/benchmark";
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
+import { ownerRoleScore } from "../auction-2027/showcase";
 
 type Season = { batting?: { runs: number; balls: number } | null; bowling?: { balls: number; runs: number; wickets: number } | null } | null | undefined;
 /** Pooled whole-match benchmarks of the owner's 122-player audit (same competitions), built once per registry. */
@@ -16,9 +18,9 @@ function benchmarks() {
   return auditBench;
 }
 
-export type Priority = "P0" | "P1" | "P2";
+export type Priority = "P0" | "P1" | "P2" | "P3";
 /** Mandate priority weights, shared by Squad HQ budgets, Scout Lab need and Nexus agents. */
-export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5 } as const;
+export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5, P3: 0.25 } as const;
 export interface Mandate { id: string; role: string; nationality: string; priority: string; replacing?: string; deployment: string; gapType: string }
 export interface Requirement {
   mandateId: string; team: string; priority: Priority; role: string; deployment: string; gapType: string;
@@ -53,7 +55,7 @@ export function parseMandate(m: Mandate, team: string): Requirement {
   const phaseFlexible = /death (or|\/) all-phase|death \/ multi-phase|preferred/.test(r);
   const bat = /opener|opening/.test(r) ? "opener" : /finish|lower-order/.test(r) || (/power hitter/.test(r) && !/middle-order/.test(r)) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
   return {
-    mandateId: m.id, team, priority: (["P0", "P1", "P2"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
+    mandateId: m.id, team, priority: (["P0", "P1", "P2", "P3"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
     overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
     startingXi: /starting xi|no\. ?\d/.test(d) && !/backup|cover|rotation|competition/.test(d),
     specialist: discipline === "bowl" && r.includes("specialist") && !r.includes("/bat"),
@@ -122,6 +124,7 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     if (q.spin === "leg" && !/leg spin/.test(st)) return false;
     if (q.spin === "wrist" && !/leg spin|unorthodox/.test(st)) return false;
     if (q.spin === "off" && !/off spin/.test(st)) return false;
+    if (q.spin === "left" && !/^left arm/.test(st)) return false;
     if (q.leftArm && !/^left arm/.test(st)) return false;
     return true;
   };
@@ -130,7 +133,9 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
   if (q.young && (p.age ?? 99) > 24) return false;
-  return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle"));
+  // A top-order all-rounder (most of 10+ innings at No. 1-3, e.g. Rachin Ravindra) answers opener and top-order roles too.
+  const bp = p.role?.battingPositions, topOrder = !!bp && bp.innings >= 10 && bp.top / bp.innings >= 0.5;
+  return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle" || topOrder));
 }
 
 /** Where an unproven record is held: just under the fit line (50), so thin evidence never makes a player a fit on its own. */
@@ -190,13 +195,28 @@ export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
   return out;
 }
 
-export interface Suitability { score: number; evidence: "record" | "profile"; reasons: string[]; slotFit?: "best" | "recent" | "flex" }
+export interface Suitability { score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; slotFit?: "best" | "recent" | "flex"; bench?: number }
+/** Sort key: fit plus the owner benchmark bonus. Credibility lines (50, 45) still use the fit alone. */
+export const rankKey = (s: Suitability) => s.score + (s.bench ?? 0);
 
 /** 0–100 suitability for one requirement, from the player's own phase record. Null when ineligible. */
-export function suitability(p: RegistryPlayer, q: Requirement): Suitability | null {
+/** opts.owner false: ignore the owner's showcase evidence (the price simulation does, so valuations are not moved by it). */
+/** The owner's role corrections remove a role; the owner's benchmark adds a bounded sort bonus (`bench`), never to the fit. */
+export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
+  if (opts.owner !== false && notPreferred(p.listSrNo, q)) return null;
+  const s = fitCore(p, q, opts);
+  const b = s && opts.owner !== false ? benchmarkFor(p.listSrNo, q) : null;
+  return b ? { ...s!, bench: b.bonus, reasons: [b.label, ...s!.reasons] } : s;
+}
+
+function fitCore(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
   if (!eligible(p, q)) return null;
+  // The owner's collected evidence for this role: stands in for a missing record and is the prior a thin record shrinks to.
+  const own = opts.owner === false ? null : ownerRoleScore(p.listSrNo, q);
+  const ownReason = own?.label ?? "";
+  const byOwner = (base: Suitability): Suitability => (own ? { score: clamp(own.fit), evidence: "owner", reasons: [ownReason, ...base.reasons] } : base);
   if (q.either && q.discipline === "ar" && playingSpecialism(p) !== "ALL-ROUNDER") {
-    const s = suitability(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false });
+    const s = fitCore(p, { ...q, discipline: "bat", bowl: null, spin: null, leftArm: false, phase: null, either: false }, opts);
     return s && { ...s, reasons: [`Batting pathway of an either/or role: judged as a specialist ${q.bat ?? "batter"}`, ...s.reasons] };
   }
   const parts: number[] = [];
@@ -222,15 +242,17 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
     }
   }
   let bowled = parts.length > 0; // only the bowling block has pushed so far
+  const nBowl = parts.length; // parts[0..nBowl) are bowling; the batting part (if any) comes next
   const bowlBalls = phases.reduce((a, x) => a + (x.bowling?.balls ?? 0), 0);
   const batsInReq = q.discipline !== "bowl";
-  let batted = false;
+  let batted = false, batBelowLeague = false;
   if (batsInReq && q.bat) {
     const k = q.bat === "opener" ? "pp" : q.bat === "finisher" ? "death" : "mid";
     const b = row(k)?.batting;
     if (b && b.balls >= 60) {
       parts.push(clamp(55 + (b.strikeRate / b.leagueStrikeRate - 1) * (b.balls / (b.balls + 150)) * 200)); // shrunk like bowling
       batted = true;
+      batBelowLeague = b.strikeRate < b.leagueStrikeRate;
       reasons.push(`${PHASE_ROW[k]}: SR ${b.strikeRate} vs league ${b.leagueStrikeRate} (${b.balls} balls)`);
     }
   }
@@ -268,7 +290,7 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
   }
   // An all-rounder role needs a bowling record: batting alone must not fill it (below 50 = not a fit). Specialist
   // bowler roles keep the profile fallback, since recent domestic T20 is missing from the warehouse.
-  if (q.discipline === "ar" && !bowled) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] };
+  if (q.discipline === "ar" && !bowled) return byOwner({ score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, `Too little bowling to judge for an all-rounder role (${bowlBalls} balls in the window)`] });
   // Batting roles: judge him for his best slot only. Batting elsewhere is shown, never scored as a fit.
   const want = q.discipline !== "bowl" ? slotOf(q) : null, sl = want ? battingSlots(p) : null;
   let slotFit: Suitability["slotFit"];
@@ -282,18 +304,36 @@ export function suitability(p: RegistryPlayer, q: Requirement): Suitability | nu
     if (slotFit === "flex") reasons.push(`Middle-order batter who finishes: death-overs SR ${deathBat!.strikeRate} vs league ${deathBat!.leagueStrikeRate} (${deathBat!.balls} balls)`);
   }
   // A finisher role needs a finishing record (60+ balls at the death, or the verified audit's batting).
-  if (q.bat === "finisher" && !batted) return { score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] };
-  if (!parts.length) return { score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] };
+  if (q.bat === "finisher" && !batted) return byOwner({ score: Math.min(45, clamp(38 + bonus)), evidence: "profile", reasons: [...reasons, "Too little batting at the death to judge as a finisher"] });
+  if (!parts.length) return byOwner({ score: clamp(38 + bonus), evidence: "profile", reasons: reasons.length ? reasons : ["Profile match only: too little phase record to judge"] });
   // Reliability: shrink the whole score toward just under the fit line by how much record backs the role's key figure
   // (half weight at 300 balls bowling / 400 batting; the verified audit counts as half, having no phase split).
   // Share-of-overs, pressure and bonus parts are not sample-adjusted on their own, so a 42-ball spell cannot look proven.
-  const raw = parts.reduce((a, b) => a + b, 0) / parts.length + bonus;
+  // All-rounder roles with a batting job: batting is one whole skill, not one part beside up to three bowling parts.
+  // Batting-led roles ("batting AR", middle-order) weigh it 65%, finishing ARs 50%.
+  const batW = arBattingWeight(q);
+  let mean = parts.reduce((a, b) => a + b, 0) / parts.length;
+  if (batW != null && nBowl > 0 && parts.length > nBowl && batted && !bench) {
+    const bowlMean = parts.slice(0, nBowl).reduce((a, b) => a + b, 0) / nBowl, rest = parts.slice(nBowl + 1);
+    mean = (2 * ((1 - batW) * bowlMean + batW * parts[nBowl]) + rest.reduce((a, b) => a + b, 0)) / (2 + rest.length);
+  }
+  const raw = mean + bonus;
   const ms = keyMetrics(p, q);
   const w = ms.length ? ms.reduce((acc, m) => { const n = m.source === "audit" ? m.balls / 2 : m.balls; return acc + n / (n + (m.lowerIsBetter ? 300 : 400)); }, 0) / ms.length : 0;
-  const score = clamp(RELIABILITY_PRIOR + (Math.min(100, raw) - RELIABILITY_PRIOR) * w);
+  const prior = own?.fit ?? RELIABILITY_PRIOR;
+  const score = clamp(prior + (Math.min(100, raw) - prior) * w);
+  if (own && w < 0.9) reasons.push(ownReason);
   const n = Math.max(0, ...ms.map((m) => m.balls));
-  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit is held near the line until he shows more`);
+  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit leans on ${own ? "the owner's evidence" : "a line just under credible"} until he shows more`);
+  // The batting job is why the role exists: below-league batting there cannot be a credible (50+) fit.
+  if (batW != null && batBelowLeague && score >= 50) return { score: 49, evidence: "record", reasons: [...reasons, "Batting below the league in the role's overs: held under the fit line for a batting job"], slotFit };
   return { score, evidence: "record", reasons, slotFit };
+}
+
+/** Share of an all-rounder role's fit that comes from batting, or null when the role has no batting job. */
+export function arBattingWeight(q: Requirement): number | null {
+  if (q.discipline !== "ar" || !q.bat || q.either) return null;
+  return /batting|batter/.test((q.role ?? "").toLowerCase()) || q.bat === "middle" || q.bat === "top" ? 0.65 : 0.5;
 }
 
 export type Group = "direct" | "conditional" | "development" | "structural" | "thin";
@@ -318,3 +358,7 @@ export function candidateGroup(p: RegistryPlayer, q: Requirement, s: Suitability
   if (s.score < 50 || s.slotFit === "flex" || s.slotFit === "recent") return { group: (p.age ?? 99) <= 23 && s.score < 55 ? "development" : "conditional", pathway };
   return { group: "direct", pathway };
 }
+
+/** The Nexus role group a mandate fills: batter, wicketkeeper, all-rounder, pace or spin. */
+export const nexusGroup = (q: Pick<Requirement, "discipline" | "bowl">) =>
+  q.discipline === "bat" ? "batter" : q.discipline === "wk" ? "wicketkeeper" : q.discipline === "ar" ? "all-rounder" : q.bowl === "spin" ? "spin" : "pace";

@@ -64,7 +64,7 @@ export const TEAM_ACCENTS: Record<string, string> = Object.fromEntries([
 ]);
 
 /** Full franchise name for each current short code (as used in the Dugout and match data). */
-const CODE_NAMES: Record<string, string> = {
+export const CODE_NAMES: Record<string, string> = {
   RCB: "Royal Challengers Bengaluru",
   CSK: "Chennai Super Kings",
   MI: "Mumbai Indians",

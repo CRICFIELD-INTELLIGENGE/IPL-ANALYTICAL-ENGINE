@@ -5,6 +5,7 @@
   "outputDirectory": "artifacts/ipl-analytics/dist/public",
   "installCommand": "pnpm install",
   "framework": null,
+  "regions": ["sin1"],
   "functions": {
     "api/warehouse-preview.mjs": {
       "maxDuration": 300,

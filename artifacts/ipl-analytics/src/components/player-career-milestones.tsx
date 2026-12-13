@@ -237,7 +237,14 @@ export function PlayerCareerMilestones({
     return moments.filter(m => m.category === filter);
   }, [moments, filter]);
 
-  const names = useMemo(() => [name, ...(Array.isArray(aliases) ? aliases : [])].filter(Boolean).map(normalize), [name, aliases]);
+  // Getty captions use the common name ("Rohit Sharma"), not the full name ("Rohit Gurunath Sharma") or scorecard name ("RG Sharma").
+  const variants = useMemo(() => {
+    const list = [name, ...(Array.isArray(aliases) ? aliases : [])].filter(Boolean) as string[];
+    const parts = (name || '').trim().split(/\s+/);
+    if (parts.length > 2) list.push(`${parts[0]} ${parts[parts.length - 1]}`);
+    return list;
+  }, [name, aliases]);
+  const names = useMemo(() => variants.map(normalize), [variants]);
 
   const selectedIndex = useMemo(() => {
     if (!visible.length) return 0;
@@ -293,7 +300,7 @@ export function PlayerCareerMilestones({
       if (!isPublishable(image) && !isLocalPreviewable(image)) return false;
       const cap = typeof image.caption === 'string' ? image.caption.toLowerCase() : '';
       const depictsMatch = Array.isArray(image.depicts) && image.depicts.some((person: string) => person && names.includes(normalize(person)));
-      const captionMatch = [name, ...(Array.isArray(aliases) ? aliases : [])]
+      const captionMatch = variants
         .filter(n => n && n.trim().split(/\s+/).every(part => part.length > 1))
         .some(n => cap.includes(n.toLowerCase()));
       return depictsMatch || captionMatch;
@@ -328,7 +335,7 @@ export function PlayerCareerMilestones({
       const cap = typeof image.caption === 'string' ? image.caption.toLowerCase() : '';
       return cap.includes('celebrat') || cap.includes('century') || cap.includes('fifty') || cap.includes('shot') || cap.includes('bat');
     }) || PUBLIC_MANIFEST.images.find(image => isPlayerImage(image));
-  }, [moment, name, aliases, names]);
+  }, [moment, variants, names]);
 
   if (!moment) {
     return (
@@ -449,13 +456,19 @@ export function PlayerCareerMilestones({
 
           {/* Right: Broadcast Stage / Photo Gallery */}
           <div className="fm-photo-panel">
+            {photo && (
+              <div className="fm-photo-heading">
+                <span>{photo.matchDate === moment.date ? `RELIVE ${moment.season} · THE MATCH` : `${(photo.depicts?.find((d: string) => names.includes(normalize(d))) ?? name).toUpperCase()} · IPL ${photo.matchDate?.slice(0, 4) ?? ""}`}</span>
+                <span>GETTY IMAGES</span>
+              </div>
+            )}
             {photo ? (
               <EditorialImageFigure
                 image={photo}
-                fallback={<MilestoneStageCard moment={moment} name={name} accent={cleanAccent} />}
+                fallback={<MilestoneStageCard moment={moment} />}
               />
             ) : (
-              <MilestoneStageCard moment={moment} name={name} accent={cleanAccent} />
+              <MilestoneStageCard moment={moment} />
             )}
           </div>
         </div>
@@ -533,12 +546,8 @@ export function PlayerCareerMilestones({
 /** Broadcast-grade visual stage card when no match photo is available */
 function MilestoneStageCard({
   moment,
-  name,
-  accent,
 }: {
   moment: PlayerMilestoneItem;
-  name: string;
-  accent: string;
 }) {
   return (
     <div className="fm-artwork relative w-full h-full min-h-[360px] flex flex-col justify-between p-6 overflow-hidden">
@@ -549,8 +558,7 @@ function MilestoneStageCard({
       {/* Top Header Badge */}
       <div className="relative z-10 flex items-center justify-between w-full">
         <span className="fm-artwork-stamp">
-          VERIFIED RECORD
-          <small>IPL ARCHIVE</small>
+          {moment.label}
         </span>
         <span className="px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-white/10 backdrop-blur-md border border-white/15 text-white">
           IPL {moment.season}
@@ -560,7 +568,7 @@ function MilestoneStageCard({
       {/* Center Crest / Avatar */}
       <div className="relative z-10 flex flex-col items-center justify-center my-auto">
         <div className="fm-crest">
-          <PlayerAvatar name={name} framing="chest" className="w-24 h-24 text-2xl rounded-full shadow-2xl overflow-hidden" />
+          <div className="flex h-24 w-24 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white/80" aria-hidden="true"><Trophy size={42} /></div>
           <div className="fm-trophy">
             <Trophy size={20} />
           </div>

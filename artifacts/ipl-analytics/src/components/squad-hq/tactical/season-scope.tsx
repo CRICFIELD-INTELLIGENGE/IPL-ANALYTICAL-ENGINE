@@ -1,5 +1,6 @@
 // One season control for all of Tactical Intelligence: a single season, a range, or every season.
 import { readParam, writeParams } from "./evidence";
+import type { DnaWindow } from "@/lib/franchise-intelligence-api";
 
 export const FIRST = 2008, LATEST = 2026;
 export type Scope = { from: number; to: number };
@@ -22,12 +23,14 @@ export function readScope(): Scope {
 export const writeScope = (s: Scope) => writeParams({ sfrom: s.from, sto: s.to });
 export const scopeLabel = (s: Scope) => (s.from === s.to ? `${s.to}` : s.from === FIRST && s.to === LATEST ? `All seasons (${FIRST}–${LATEST})` : `${s.from}–${s.to}`);
 
-/** Closest precomputed window in tactical-dna-2027.json (only 2026, 2025–26 and 2008–26 exist). */
-export function dnaWindow(s: Scope): "2026" | "2025_2026" | "2008_2026" {
-  if (s.from === 2026 && s.to === 2026) return "2026";
-  if (s.from >= 2025 && s.to === 2026) return "2025_2026";
-  return "2008_2026";
+const DNA_WINDOWS: [DnaWindow, number, number][] = [["2026", 2026, 2026], ["2025", 2025, 2025], ["2024", 2024, 2024], ["2025_2026", 2025, 2026], ["2024_2026", 2024, 2026], ["2022_2026", 2022, 2026], ["2008_2026", FIRST, LATEST]];
+/** The precomputed tactical-dna window for this scope: the exact one when it exists, else the shortest window that covers the whole range. */
+export function dnaWindow(s: Scope): DnaWindow {
+  const hit = DNA_WINDOWS.find(([, f, t]) => f === s.from && t === s.to) ?? DNA_WINDOWS.filter(([, f, t]) => f <= s.from && t >= s.to).sort((a, b) => a[2] - a[1] - (b[2] - b[1]))[0];
+  return hit[0];
 }
+export const dnaWindowLabel = (w: DnaWindow) => { const [, f, t] = DNA_WINDOWS.find(([k]) => k === w)!; return f === t ? `${t}` : `${f}–${t}`; };
+export const dnaWindowExact = (s: Scope) => DNA_WINDOWS.some(([, f, t]) => f === s.from && t === s.to);
 
 export function SeasonScopePicker({ scope, onChange }: { scope: Scope; onChange: (s: Scope) => void }) {
   const chip = (on: boolean) => `rounded-md border px-2.5 py-1 text-[11px] font-bold ${on ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"}`;

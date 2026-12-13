@@ -11,6 +11,8 @@ import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
 import { marketFor } from "../auction-nexus/market";
 import { buildTacticalProfile, type TacticalProfile } from "./tactical-master";
+import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
+import { SHOWCASE_SORTS, resolutions, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
 type Totals = { matches: number; from: string | null; to: string | null; competitions: string[]; batting: { innings: number; runs: number; balls: number; outs: number; fours: number; sixes: number; fifties: number; strikeRate: number | null; average: number | null }; bowling: { innings: number; balls: number; runs: number; wickets: number; economy: number | null; average: number | null; strikeRate: number | null }; fielding: { catches: number; stumpings: number } };
@@ -19,6 +21,8 @@ type PressureRole = { status: "qualified"; adjustedPer100: number; interval90: [
 export interface RegistryPlayer {
   listSrNo: number; setNo: number; setCode: string; displayName: string; firstName: string; surname: string; country: string; overseas: boolean;
   stateAssociation: string | null; dob: string | null; age: number | null; specialism: string; battingHand: string | null; bowlingStyle: string | null;
+  /** The auction register's bowling style when an owner resolution sets a different tactical one (bowlingStyle). */
+  bowlingStyleRegister?: string | null;
   testCaps: number | null; odiCaps: number | null; t20Caps: number | null; iplCaps: number | null; team2026: string | null; ipl2026Matches: number | null;
   cappedStatus: string; reservePriceLakh: number; page: number;
   identity: { status: "matched" | "review" | "ambiguous" | "unmatched"; method: string; cricsheetId: string | null; canonicalId: string | null; registerName: string | null; evidence: { kind: string; detail: string; supports: boolean | null }[]; candidates: { cricsheetId: string; registerName: string; sources: string[]; supports: number; conflicts: number }[]; note: string };
@@ -32,6 +36,8 @@ export interface RegistryPlayer {
   external?: ExternalForm | null;
   /** Reconciled 282-player tactical master profile (multi-role, phase, review status, identity safeguards). */
   tactical?: TacticalProfile;
+  /** Owner-supplied sourced evidence for players outside Cricsheet (external/player-evidence-17). Display only. */
+  sourced?: SourcedEvidence | null;
 }
 type Form = NonNullable<RegistryPlayer["form"]>;
 export type ExternalForm = {
@@ -125,6 +131,14 @@ export function getRegistry(): Registry | null {
   if (cache?.mtime === mtime) return cache.registry;
   const registry = JSON.parse(fs.readFileSync(fp, "utf8")) as Registry;
   attachExternal(registry.players, fp);
+  attachSourced(registry.players, fp);
+  // Owner style resolutions: the tactical style drives eligibility; the register's value is kept beside it.
+  for (const p of registry.players) {
+    const r = resolutions().get(p.listSrNo);
+    if (!r?.tactical_bowling_style || normName(r.player) !== normName(p.displayName) || r.set_code !== p.setCode) continue;
+    p.bowlingStyleRegister = p.bowlingStyle;
+    p.bowlingStyle = r.tactical_bowling_style;
+  }
   for (const p of registry.players) p.tactical = buildTacticalProfile(p);
   // The audit can move players to "current" coverage: recount so the summary matches the players.
   const cov = registry.summary.coverage as Record<string, number> | undefined;
@@ -160,7 +174,7 @@ export function compactRow(p: RegistryPlayer) {
   const q = (r?: PressureRole) => (r?.status === "qualified" ? { value: r.adjustedPer100, balls: r.pressureBalls } : r ? { value: null, balls: r.pressureBalls } : null);
   return {
     listSrNo: p.listSrNo, setNo: p.setNo, setCode: p.setCode, name: p.displayName, country: p.country, overseas: p.overseas, age: p.age,
-    specialism: p.specialism, role: ROLE_OF[p.specialism], battingHand: p.battingHand, bowlingStyle: p.bowlingStyle, cappedStatus: p.cappedStatus,
+    specialism: p.specialism, role: ROLE_OF[p.specialism], battingHand: p.battingHand, bowlingStyle: p.bowlingStyle, bowlingStyleRegister: p.bowlingStyleRegister ?? null, cappedStatus: p.cappedStatus,
     reservePriceLakh: p.reservePriceLakh, team2026: p.team2026, iplCaps: p.iplCaps, t20Caps: p.t20Caps,
     identity: p.identity.status, canonicalId: p.identity.canonicalId,
     coverage: p.coverage.status, daysSinceLastMatch: p.coverage.daysSinceLastMatch, lastMatch: formOf(p)?.lastMatch ?? null,
@@ -185,7 +199,7 @@ export function modelValuation(p: RegistryPlayer) {
 
 export interface RegistryQuery {
   q?: string; set?: string; role?: string; country?: string; overseas?: boolean; capped?: string; coverage?: string; identity?: string;
-  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; sort?: "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
+  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
 }
 /** The registry's filter semantics, shared by the registry list and Scout Lab. */
 export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
@@ -204,7 +218,8 @@ export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
     (!query.pressure || (p.pressure.status === "computed" && p.pressure[query.pressure].status === "qualified")) &&
     (!query.job || !!p.role?.jobs.main.includes(query.job)) &&
     (!query.bowling || bowlingGroup(p) === query.bowling) &&
-    (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected));
+    (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected) &&
+    showcaseMatch(p.listSrNo, listParam(query.roles), listParam(query.cohort)));
 }
 export function queryRegistry(query: RegistryQuery) {
   const r = getRegistry();
@@ -224,7 +239,10 @@ export function queryRegistry(query: RegistryQuery) {
     age: (a, b) => (a.age ?? 99) - (b.age ?? 99) || a.listSrNo - b.listSrNo,
     recent: (a, b) => (a.coverage.daysSinceLastMatch ?? 1e9) - (b.coverage.daysSinceLastMatch ?? 1e9) || a.listSrNo - b.listSrNo,
   };
-  rows = [...rows].sort(sorters[query.sort ?? "list"] ?? sorters.list);
+  const sort = query.sort ?? "list";
+  if (sort in SHOWCASE_SORTS) { const cmp = showcaseComparator(sort as ShowcaseSort, listParam(query.roles)); rows = [...rows].sort((a, b) => cmp(a.listSrNo, b.listSrNo)); }
+  else rows = [...rows].sort(sorters[sort] ?? sorters.list);
+  const showcaseFacets = showcaseCounts({ forRoles: filterPlayers(r.players, { ...query, roles: undefined }).map((p) => p.listSrNo), forCohorts: filterPlayers(r.players, { ...query, cohort: undefined }).map((p) => p.listSrNo) });
   const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 50)), page = Math.max(1, query.page ?? 1);
   const facet = (f: (p: RegistryPlayer) => string) => Object.entries(r.players.reduce<Record<string, number>>((m, p) => ((m[f(p)] = (m[f(p)] ?? 0) + 1), m), {})).map(([value, count]) => ({ value, count }));
   return {
@@ -232,9 +250,9 @@ export function queryRegistry(query: RegistryQuery) {
     total: rows.length, page, pageSize, pages: Math.max(1, Math.ceil(rows.length / pageSize)),
     facets: {
       sets: [...new Map(r.players.map((p) => [p.setCode, { value: p.setCode, setNo: p.setNo }])).values()],
-      roles: facet((p) => ROLE_OF[p.specialism]), countries: facet((p) => p.country), capped: facet((p) => p.cappedStatus), coverage: facet((p) => p.coverage.status), identity: facet((p) => p.identity.status),
+      showcase: showcaseFacets, roles: facet((p) => ROLE_OF[p.specialism]), countries: facet((p) => p.country), capped: facet((p) => p.cappedStatus), coverage: facet((p) => p.coverage.status), identity: facet((p) => p.identity.status),
     },
-    rows: rows.slice((page - 1) * pageSize, page * pageSize).map(compactRow),
+    rows: rows.slice((page - 1) * pageSize, page * pageSize).map((p) => ({ ...compactRow(p), showcase: showcaseRow(p.listSrNo) })),
   };
 }
 
@@ -246,5 +264,5 @@ export function dossier(srNo: number) {
   const r = getRegistry();
   const p = r?.players.find((x) => x.listSrNo === srNo);
   if (!r || !p) return null;
-  return { meta: meta(r), player: p, valuation: modelValuation(p), market: marketFor(p) };
+  return { meta: meta(r), player: p, valuation: modelValuation(p), market: marketFor(p), showcase: showcaseRow(p.listSrNo) };
 }

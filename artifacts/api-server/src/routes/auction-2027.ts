@@ -14,6 +14,12 @@ import { requireAdmin } from "../lib/admin-auth";
 import { dossier, getRegistry, queryRegistry, registryBySrNo } from "../services/auction-2027/registry";
 import { normName } from "../services/intelligence/identity";
 import * as scoutLab from "../services/scout-lab/service";
+import { targetsBySr } from "../services/auction-plan/plan";
+import { classificationSnapshot } from "../services/auction-2027/classification";
+import { franchiseDnaSnapshot } from "../services/auction-2027/franchise-dna";
+import { competitionAt, competitionSnapshot } from "../services/auction-2027/competition-index";
+import { ScenarioError, type AuctionEvent } from "../services/auction-plan/plan";
+import { navigatorSnapshot } from "../services/auction-2027/navigator";
 
 // IPL 2027 desk: an append-only, server-timestamped log of admin updates — official announcements,
 // retention decisions, verified purses and auction lots. Pulse, Feed and the retentions list all read it.
@@ -187,7 +193,9 @@ const registryQuery = z.object({
   need: z.enum(["batter", "wicketkeeper", "all-rounder", "pace", "spin", "bowler"]).optional(),
   minMatches: z.coerce.number().int().min(0).max(500).optional(),
   pressure: z.enum(["batting", "bowling"]).optional(),
-  sort: z.enum(["list", "reserve", "runs", "wickets", "pressure", "recent", "value", "fit", "age"]).optional(),
+  sort: z.enum(["list", "reserve", "runs", "wickets", "pressure", "recent", "value", "fit", "age", "showcase", "showcaseForm", "youngTalent", "stalwarts"]).optional(),
+  roles: z.string().max(400).optional(),
+  cohort: z.string().max(200).optional(),
   job: z.enum(["Top order", "Middle order", "Finisher", "New ball", "Middle overs", "Death"]).optional(),
   bowling: z.enum(["pace", "spin"]).optional(),
   maxExpected: z.coerce.number().int().positive().max(5000).optional(),
@@ -214,15 +222,58 @@ router.get("/auction-2027/registry", (req, res) => {
   if (!parsed.success) { res.status(400).json({ error: "invalid_request", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) }); return; }
   const result = queryRegistry(parsed.data);
   if (!result) { res.status(503).json({ error: "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  const lots = lotStatuses();
-  res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" } })) });
+  const lots = lotStatuses(), targets = targetsBySr();
+  res.set("cache-control", "public, max-age=60").json({ ...result, rows: result.rows.map((r) => ({ ...r, auction: lots.get(r.listSrNo) ?? { status: "shortlisted" }, targets: (targets.get(r.listSrNo) ?? []).slice(0, 3) })) });
+});
+
+// Recruitment Navigator: every tactical position, franchise-free fits, tiers and timing advice; static copy at /data/auction-navigator.json.
+router.get("/auction-2027/navigator", (_req, res) => {
+  const snap = navigatorSnapshot();
+  if (!snap) { res.status(503).json({ error: "Recruitment navigator has not been built on this server." }); return; }
+  res.set("cache-control", "public, max-age=300").json(snap);
+});
+
+// Recruitment Competition Index: role, player and set × franchise demand levels; static copy at /data/auction-competition.json.
+router.get("/auction-2027/competition", (_req, res) => {
+  const snap = competitionSnapshot();
+  if (!snap) { res.status(503).json({ error: "Competition index has not been built on this server." }); return; }
+  res.set("cache-control", "public, max-age=300").json(snap);
+});
+// Same index for a private what-if scenario (events kept in the browser): scenario prices and bidder affordability.
+const scenarioEvents = z.object({ events: z.array(z.discriminatedUnion("type", [
+  z.object({ type: z.literal("sold"), srNo: z.number().int().min(1).max(400), team: z.string().max(5), priceLakh: z.number().int().positive().max(5000) }),
+  z.object({ type: z.enum(["unsold", "withdrawn", "deferred"]), srNo: z.number().int().min(1).max(400) }),
+])).max(400) });
+router.post("/auction-2027/competition", (req, res) => {
+  const p = scenarioEvents.safeParse(req.body);
+  if (!p.success) { res.status(400).json({ error: "Invalid scenario" }); return; }
+  try {
+    const snap = competitionAt(p.data.events as AuctionEvent[]);
+    if (!snap) { res.status(503).json({ error: "Competition index has not been built on this server." }); return; }
+    res.json(snap);
+  } catch (e) { if (e instanceof ScenarioError) { res.status(400).json({ error: e.message }); return; } throw e; }
+});
+
+// Franchise Recruitment DNA + Core Protection: connections per player, bidding history and core cover per franchise; static copy at /data/franchise-dna.json.
+router.get("/auction-2027/franchise-dna", (_req, res) => {
+  const snap = franchiseDnaSnapshot();
+  if (!snap) { res.status(503).json({ error: "Franchise DNA has not been built on this server." }); return; }
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.json(snap);
+});
+
+// Detailed classification + player × franchise role matrix (all 282); static copy at /data/auction-classification.json.
+router.get("/auction-2027/classification", (_req, res) => {
+  const snap = classificationSnapshot();
+  if (!snap) { res.status(503).json({ error: "Player classification has not been built on this server." }); return; }
+  res.set("cache-control", "public, max-age=300").json(snap);
 });
 
 router.get("/auction-2027/registry/:listSrNo", (req, res) => {
   const n = Number(req.params.listSrNo);
   const d = Number.isInteger(n) ? dossier(n) : null;
   if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
+  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), targets: targetsBySr().get(n) ?? [], auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
 });
 
 // ── Scout Lab 3.0 (recruitment intelligence over the same registry) ──

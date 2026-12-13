@@ -1,69 +1,109 @@
 {
-  "$comment": "Reviewer decisions for list entries the build could not link on its own. cricsheetId null = confirmed to have no warehouse record. Each entry must repeat the listed name; the build refuses a decision whose name differs from the list.",
-  "decisions": [
-    {
-      "listSrNo": 62,
-      "name": "Raj Limbani",
-      "cricsheetId": "04d1cdd2",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Baroda; list association BCA → Baroda). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 38,
-      "name": "Uday Saharan",
-      "cricsheetId": "09919b95",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Punjab; list association PCA → Punjab). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 95,
-      "name": "Vihaan Malhotra",
-      "cricsheetId": "ab302ce2",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Punjab; list association PCA → Punjab). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 65,
-      "name": "Bailapudi Yeswanth",
-      "cricsheetId": "13343b2e",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Andhra; list association ACA → Andhra/Assam). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 143,
-      "name": "Aman Mokhade",
-      "cricsheetId": "e2f3201a",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Vidarbha; list association VCA → Vidarbha). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 126,
-      "name": "Vignesh Puthur",
-      "cricsheetId": "1e030637",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Keralam; list association KCA → Kerala; 5 IPL appearances in Cricsheet vs 5 IPL caps on the list). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 130,
-      "name": "Matthew Forde",
-      "cricsheetId": "83d17bbc",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (26 T20Is for West Indies; 26 T20Is in Cricsheet vs 29 T20I caps on the list). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    },
-    {
-      "listSrNo": 104,
-      "name": "Andries Gous",
-      "cricsheetId": "d1305df0",
-      "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (27 T20Is for United States of America). Approved by the site owner on 9 Dec 2026 (group 1 review).",
-      "decidedBy": "site owner",
-      "decidedAt": "2026-12-09"
-    }
-  ]
+ "$comment": "Reviewer decisions for list entries the build could not link on its own. cricsheetId null = confirmed to have no warehouse record. Each entry must repeat the listed name; the build refuses a decision whose name differs from the list.",
+ "decisions": [
+  {
+   "listSrNo": 62,
+   "name": "Raj Limbani",
+   "cricsheetId": "04d1cdd2",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Baroda; list association BCA → Baroda). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 38,
+   "name": "Uday Saharan",
+   "cricsheetId": "09919b95",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Punjab; list association PCA → Punjab). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 95,
+   "name": "Vihaan Malhotra",
+   "cricsheetId": "ab302ce2",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Punjab; list association PCA → Punjab). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 65,
+   "name": "Bailapudi Yeswanth",
+   "cricsheetId": "13343b2e",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Andhra; list association ACA → Andhra/Assam). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 143,
+   "name": "Aman Mokhade",
+   "cricsheetId": "e2f3201a",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Vidarbha; list association VCA → Vidarbha). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 126,
+   "name": "Vignesh Puthur",
+   "cricsheetId": "1e030637",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (SMAT for Keralam; list association KCA → Kerala; 5 IPL appearances in Cricsheet vs 5 IPL caps on the list). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 130,
+   "name": "Matthew Forde",
+   "cricsheetId": "83d17bbc",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (26 T20Is for West Indies; 26 T20Is in Cricsheet vs 29 T20I caps on the list). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 104,
+   "name": "Andries Gous",
+   "cricsheetId": "d1305df0",
+   "reason": "Single initials-plus-surname candidate with one supporting check and no conflict (27 T20Is for United States of America). Approved by the site owner on 9 Dec 2026 (group 1 review).",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-09"
+  },
+  {
+   "listSrNo": 115,
+   "name": "M Nidheesh",
+   "cricsheetId": "96513a65",
+   "reason": "Single initials-plus-surname candidate; state association agrees and the official season record matches (Kerala; Cricsheet SMAT 2026-27: 10 matches, 20 wickets = official 10 matches, 20 wickets). Source: BCCI SMAT 2026-27 season review (bcci.tv, via the owner's 282-player evidence consolidation workbook). Approved by the site owner on 11 Dec 2026.",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-11"
+  },
+  {
+   "listSrNo": 46,
+   "name": "Sukhdeep Singh Bajwa",
+   "cricsheetId": "889e817b",
+   "reason": "Single initials-plus-surname candidate; state association agrees and the official season record matches (Punjab; Cricsheet SMAT 2026-27: 10 matches, 17 wickets = official 10 matches, 17 wickets). Source: BCCI SMAT 2026-27 season review (bcci.tv, via the owner's 282-player evidence consolidation workbook). Approved by the site owner on 11 Dec 2026.",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-11"
+  },
+  {
+   "listSrNo": 246,
+   "name": "Atit Sheth",
+   "cricsheetId": "4312e8f9",
+   "reason": "Single initials-plus-surname candidate; state association agrees and the official season record matches (Baroda; Cricsheet SMAT 2026-27: 10 matches, 14 wickets = official 10 matches, 14 wickets). Source: BCCI SMAT 2026-27 season review (bcci.tv, via the owner's 282-player evidence consolidation workbook). Approved by the site owner on 11 Dec 2026.",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-11"
+  },
+  {
+   "listSrNo": 207,
+   "name": "Yash Kadam",
+   "cricsheetId": "9caa1cad",
+   "reason": "Single initials-plus-surname candidate; state association agrees and the official season record matches (Vidarbha; Cricsheet SMAT 2026-27: 8 matches, 13 wickets vs official 9 matches, 15 wickets; the missing Vidarbha match is absent from Cricsheet for every Vidarbha player). Source: BCCI SMAT 2026-27 season review (bcci.tv, via the owner's 282-player evidence consolidation workbook). Approved by the site owner on 11 Dec 2026.",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-11"
+  },
+  {
+   "listSrNo": 101,
+   "name": "Samant Jakhar",
+   "cricsheetId": "ec181c76",
+   "reason": "Single initials-plus-surname candidate; state association agrees and the official season record matches (Haryana; Cricsheet SMAT 2026-27: 5/23 v Bihar on 24 Nov 2026 = the official match highlight). Source: BCCI SMAT 2026-27 season review (bcci.tv, via the owner's 282-player evidence consolidation workbook). Approved by the site owner on 11 Dec 2026.",
+   "decidedBy": "site owner",
+   "decidedAt": "2026-12-11"
+  }
+ ]
 }
