@@ -19,6 +19,7 @@ import { inkOn, vivid } from "@/lib/squad-hq-model";
 import type { TeamCode } from "@/lib/team-context";
 
 import { FranchiseIntelligencePanel } from "@/components/auction/franchise-intelligence-panel";
+import { WarRoomPanel } from "@/components/auction/war-room-panel";
 const RecruitmentTab = lazy(() => import("@/components/squad-hq/tab-recruitment"));
 
 type Tab = "strategy" | "market" | "teams" | "sets" | "players" | "squads" | "method";
@@ -427,6 +428,8 @@ function Strategy({ n, team, setTeam }: { n: Nexus; team: string; setTeam: (t: s
           <TeamLogo team={x.team} size="w-5 h-5" /> {x.team}
         </button>
       ))}</div>
+      {/* Dynamic Franchise War Room Engine: conditional budgets, pace-pair routes, 5-axis rankings & withdrawal intelligence. */}
+      <WarRoomPanel team={t} />
       {/* The franchise brief (signature tactic, mandates, DNA) the auction plan below is built from. */}
       <FranchiseIntelligencePanel team={t} defaultTab="mandates" />
       <div className="squad-hq rounded-xl p-3 sm:p-4 text-[#e8eef7]" style={{ "--team-accent": a, "--team-ink": inkOn(a), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
