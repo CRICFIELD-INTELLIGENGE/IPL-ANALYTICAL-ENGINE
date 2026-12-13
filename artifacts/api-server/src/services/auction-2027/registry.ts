@@ -10,6 +10,7 @@ import { getProjectRoot } from "../decision/db";
 import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
 import { marketFor } from "../auction-nexus/market";
+import { buildTacticalProfile, type TacticalProfile } from "./tactical-master";
 import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
 import { SHOWCASE_SORTS, resolutions, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
 
@@ -33,6 +34,8 @@ export interface RegistryPlayer {
   fit?: TeamFit | null;
   /** Owner's 122-player audit (external/verification-audit-v5), verified by the owner on 2026-12-09. Only for players with no Cricsheet form. */
   external?: ExternalForm | null;
+  /** Reconciled 282-player tactical master profile (multi-role, phase, review status, identity safeguards). */
+  tactical?: TacticalProfile;
   /** Owner-supplied sourced evidence for players outside Cricsheet (external/player-evidence-17). Display only. */
   sourced?: SourcedEvidence | null;
 }
@@ -136,6 +139,7 @@ export function getRegistry(): Registry | null {
     p.bowlingStyleRegister = p.bowlingStyle;
     p.bowlingStyle = r.tactical_bowling_style;
   }
+  for (const p of registry.players) p.tactical = buildTacticalProfile(p);
   // The audit can move players to "current" coverage: recount so the summary matches the players.
   const cov = registry.summary.coverage as Record<string, number> | undefined;
   if (cov) { for (const k of Object.keys(cov)) cov[k] = 0; for (const p of registry.players) cov[p.coverage.status] = (cov[p.coverage.status] ?? 0) + 1; }

@@ -7,6 +7,8 @@ import {
 import { POLICY_SHARES } from "../services/auction-plan/policy";
 import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
+import { buildWarRoomState } from "../services/auction-plan/war-room-engine";
+import { evaluateWithdrawal } from "../services/auction-plan/withdrawal-engine";
 import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
 import { playbook } from "../services/auction-plan/playbook";
 import { assurance as Assurance } from "@workspace/arcade-rules";
@@ -184,6 +186,63 @@ router.post("/auction-plan/order", (req, res) => {
   if (!p.success) return res.status(400).json({ error: "Invalid order scenario" });
   try { return res.json(orderScenario(p.data)); }
   catch (e) { if (e instanceof ScenarioError) return res.status(400).json({ error: e.message }); throw e; }
+});
+
+const warRoomOptions = z.object({
+  overrideBoultCap: z.boolean().optional(),
+  set4Missed: z.boolean().optional(),
+  set6Missed: z.boolean().optional(),
+  spinTargetsMissed: z.boolean().optional(),
+});
+
+router.get("/auction-plan/war-room/:team", (req, res) => {
+  const team = req.params.team.toUpperCase();
+  if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
+  const opts = warRoomOptions.safeParse({
+    overrideBoultCap: req.query.overrideBoultCap === "true",
+    set4Missed: req.query.set4Missed === "true",
+    set6Missed: req.query.set6Missed === "true",
+    spinTargetsMissed: req.query.spinTargetsMissed === "true",
+  });
+  return res.json({ simulated: false, ...buildWarRoomState(team, buildState(), opts.success ? opts.data : {}) });
+});
+
+const warRoomScenarioBody = z.object({
+  team: z.enum(TEAMS),
+  events: z.array(event).max(300).default([]),
+  options: warRoomOptions.optional(),
+});
+
+router.post("/auction-plan/war-room/scenario", (req, res) => {
+  const p = warRoomScenarioBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid war-room scenario" });
+  try {
+    const st = buildState(p.data.events as AuctionEvent[]);
+    return res.json({ simulated: true, ...buildWarRoomState(p.data.team, st, p.data.options ?? {}) });
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
+const withdrawalBody = z.object({
+  team: z.enum(TEAMS),
+  srNo: sr,
+  currentBidLakh: z.number().int().min(30).max(5000),
+  events: z.array(event).max(300).default([]),
+  options: warRoomOptions.optional(),
+});
+
+router.post("/auction-plan/war-room/withdrawal", (req, res) => {
+  const p = withdrawalBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid withdrawal evaluation request" });
+  try {
+    const st = buildState(p.data.events as AuctionEvent[]);
+    return res.json({ simulated: p.data.events.length > 0, ...evaluateWithdrawal(p.data.team, st, p.data.srNo, p.data.currentBidLakh, p.data.options ?? {}) });
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
 });
 
 export default router;

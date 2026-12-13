@@ -92,7 +92,74 @@ export interface Ripple {
   demand: { srNo: number; name: string; set: string; before: number; after: number; gone: boolean }[];
   teams: { team: string; purseBefore: number; purseAfter: number; newlyFilled: { role: string; by: string }[]; switchedPlanA: { mandateId: string; from: string | null; to: string | null }[] }[];
 }
-export type ScenarioEvent = { type: "sold"; srNo: number; team: string; priceLakh: number } | { type: "unsold" | "withdrawn" | "deferred"; srNo: number };
+export type ScenarioEvent =
+  | { type: "sold"; srNo: number; team: string; priceLakh: number }
+  | { type: "unsold" | "withdrawn" | "deferred"; srNo: number }
+  | { type: "nominated"; srNos: number[] }
+  | { type: "phase"; phase: "regular" | "accelerated" | "complete" };
+
+export interface WarRoomDepartment {
+  id: string; label: string; originalLakh: number; currentAllocationLakh: number; spentLakh: number; remainingLakh: number;
+  filledBy: { srNo: number; name: string; priceLakh: number }[]; essential: boolean; minFloorLakh: number;
+}
+export interface WarRoomState {
+  simulated: boolean;
+  team: string;
+  phase: "regular" | "accelerated" | "complete";
+  strategy: {
+    team: string; name: string; philosophy: string; signatureTactic: string;
+    preferredXI: { pos: number; player: string; role: string; vacant?: boolean }[];
+    impactOptions: { player: string; purpose: string }[];
+    roadmap: { setNo: number; setCode: string; stance: string; headline: string; targets: string[]; notes: string }[];
+  };
+  budget: {
+    activeRouteLabel: string; actualRemainingPurseLakh: number; moneySpentLakh: number; unallocatedReserveLakh: number;
+    remainingVacancies: number; remainingIndianVacancies: number; remainingOverseasVacancies: number;
+    minimumRequiredForUnfulfilledLakh: number; sharedTransferableLakh: number; partnerBudgetLakh: number;
+    departments: WarRoomDepartment[]; roadmapTrigger: string; warnings: string[];
+  };
+  pacePairs: {
+    activeRoute: "route_a" | "route_b" | "both_open";
+    recommendedRoute: "route_a" | "route_b";
+    acquiredPacers: { srNo: number; name: string; overseas: boolean; priceLakh: number; role: string }[];
+    partnerBudgetLakh: number;
+    routeA: { id: string; label: string; score: number; marketDepth: number; summary: string; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
+    routeB: { id: string; label: string; score: number; marketDepth: number; summary: string; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
+    feasiblePairs: { route: string; indian: { name: string }; overseas: { name: string }; combinedExpectedLakh: number; fitsBudget: boolean; pairScore: number; explanation: string }[];
+  } | null;
+  rankings: {
+    srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; reserveLakh: number;
+    departmentId: string; departmentLabel: string;
+    tacticalRank: number; valueRank: number; executionRank: number; complementaryRank: number; nominationRank: number;
+    expectedRangeLakh: [number, number]; expectedMedianLakh: number; franchiseValuationLakh: number;
+    maxFeasibleBidLakh: number; basePriceFeasible: boolean; biddingHeadroomLakh: number;
+    starterOrBackup: string; recruitmentWindow: string;
+    competingFranchises: { team: string; demandType: string; remainingPurseLakh: number }[];
+    alternativesRemaining: number; prioritisationReason: string;
+    decisionExplanation: Record<string, string>;
+  }[];
+  nominations: {
+    id: string; department: string; assignedRequests: number; priority: string; condition: string;
+    candidates: { srNo: number; name: string; set: string; reserveLakh: number; poolStatus: string; baseFeasible: boolean; note: string }[];
+  }[];
+  nominationRequestsRemaining: number;
+}
+
+export interface WithdrawalResult {
+  simulated: boolean;
+  team: string; srNo: number; playerName: string; currentBidLakh: number;
+  intrinsicTacticalValueLakh: number; portfolioAdjustedValueLakh: number; strategicContinuationValueLakh: number;
+  maxFeasibleBidLakh: number; recommendedWithdrawalThresholdLakh: number;
+  recommendedAction: string; withdrawalAdvantageScore: number; expectedSavingsLakh: number;
+  fulfillLaterConfidence: string; missAllAlternativesRisk: string;
+  activeCompetitors: { team: string; remainingPurseLakh: number; intention: string; estimatedCeilingLakh: number; demandReductionIfWins: string; demandMigrationIfWins: string }[];
+  expectedRivalConsequences: string;
+  remainingAlternatives: { srNo: number; name: string; set: string; expectedLakh: number; reserveLakh: number }[];
+  revisedRecruitmentRoute: string;
+  marketPressure: { category: string; remainingSupply: number; credibleStarterAlternatives: number; marketTrend: string; summary: string };
+  lookAheadBranches: { id: string; label: string; expectedSquadQualityScore: number; remainingPurseAfterLakh: number; keyOutcome: string }[];
+  explanation: string;
+}
 
 const api = `${`${import.meta.env.BASE_URL}api`.replace(/\/+$/, "")}/auction-plan`;
 const json = async <T,>(r: Response): Promise<T> => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `auction plan ${r.status}`); return r.json(); };
@@ -120,6 +187,29 @@ export function useOrderScenario() {
   return useMutation({
     mutationFn: (body: { team: string; setOrder?: string[]; early?: number[]; late?: number[] }) =>
       fetch(`${api}/order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<OrderResult>(r)),
+  });
+}
+
+export function useWarRoomState(team: string) {
+  return useQuery<WarRoomState>({
+    queryKey: ["auction-war-room", team],
+    queryFn: () => fetch(`${api}/war-room/${team}`).then((r) => json<WarRoomState>(r)),
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useWarRoomScenario() {
+  return useMutation({
+    mutationFn: (body: { team: string; events: ScenarioEvent[]; options?: { overrideBoultCap?: boolean } }) =>
+      fetch(`${api}/war-room/scenario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<WarRoomState>(r)),
+  });
+}
+
+export function useWithdrawalEval() {
+  return useMutation({
+    mutationFn: (body: { team: string; srNo: number; currentBidLakh: number; events?: ScenarioEvent[]; options?: { overrideBoultCap?: boolean } }) =>
+      fetch(`${api}/war-room/withdrawal`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<WithdrawalResult>(r)),
   });
 }
 

@@ -26,6 +26,7 @@ import { isTeamCode, useTeamTheme, type TeamCode } from "@/lib/team-context";
 import { useScenarioEvents } from "@/lib/scenario-events";
 import { apiPost } from "@/lib/discovery-api";
 
+import { WarRoomPanel } from "@/components/auction/war-room-panel";
 const StrategyOverview = lazy(() => import("@/components/auction/strategy-overview"));
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
@@ -440,7 +441,8 @@ function Strategy({ n, team, onPlaybook, onRole }: { n: Nexus; team: string; onP
   const intel = useFranchiseIntelligence(t);
   const a = vivid(accent(t));
   return (
-    <div style={{ "--team-accent": a, "--team-ink": inkOn(a) } as React.CSSProperties}>
+    <div className="space-y-4" style={{ "--team-accent": a, "--team-ink": inkOn(a) } as React.CSSProperties}>
+      <WarRoomPanel team={t} />
       <Suspense fallback={<Loading label="Loading auction strategy…" />}>
         <StrategyOverview team={t} teamName={CODE_NAMES[t] ?? t} verdict={intel.data?.team?.signatureTactic} onPlaybook={onPlaybook} onRole={onRole} />
       </Suspense>
