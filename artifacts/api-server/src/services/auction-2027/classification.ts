@@ -8,6 +8,7 @@ import { getRegistry, registryPath, type RegistryPlayer } from "./registry";
 import { functionalRole, isPace, isSpin, suitability } from "../auction-plan/requirement";
 import { teamPlans } from "../auction-plan/plan";
 import { provenInactive } from "../auction-nexus/build";
+import { getAllV10Boards, getPlayerV10Profile, getV10Meta, type PlayerV10Profile } from "./v10-rankings";
 
 export type Basis = "record" | "list" | "adaptation";
 export interface Tag { tag: string; basis: Basis; note?: string }
@@ -42,6 +43,7 @@ export interface Classification {
   experience: Tag[];
   availability: { lastMatchDaysAgo: number | null; note: string };
   formats: { window: Record<string, number>; career: Record<string, number> };
+  v10: PlayerV10Profile;
 }
 
 export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Record<string, Split>): Classification {
@@ -215,6 +217,7 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
     allRounder, recruitment, experience: exp,
     availability: { lastMatchDaysAgo: days, note: days == null ? "No logged match" : days > 180 ? `No T20 for ${days} days: fitness and availability not verified` : "Played in the last six months; no injury data" },
     formats: ev?.comps ?? { window: {}, career: {} },
+    v10: getPlayerV10Profile(p.listSrNo),
   };
 }
 
@@ -279,8 +282,31 @@ export function classificationSnapshot() {
   const s = classificationState();
   if (!s) return null;
   const reg = getRegistry()!;
+  const byLot = new Map(reg.players.map((p) => [p.listSrNo, p]));
+  const v10Boards = getAllV10Boards().map((b) => ({
+    key: b.key,
+    role: b.role,
+    nationality: b.nationality,
+    entries: b.entries.map((e) => {
+      const p = byLot.get(e.lot);
+      return {
+        lot: e.lot,
+        rank: e.rank,
+        name: p?.displayName ?? `#${e.lot}`,
+        set: p?.setCode ?? "",
+        reservePriceLakh: p?.reservePriceLakh ?? 30,
+        battingHand: p?.battingHand ?? null,
+        bowlingStyle: p?.bowlingStyle ?? null,
+        cappedStatus: p?.cappedStatus ?? "",
+        isUserAdded: e.isUserAdded,
+        overrideLabel: e.overrideLabel,
+      };
+    }),
+  }));
   return {
-    meta: { ...s.meta, plansKey: s.key, builtAt: new Date().toISOString() }, definitions: DEFINITIONS,
+    meta: { ...s.meta, plansKey: s.key, builtAt: new Date().toISOString(), v10: getV10Meta() },
+    definitions: DEFINITIONS,
+    v10Boards,
     players: reg.players.map((p) => ({ ...s.byId.get(p.listSrNo)!, adaptations: adaptationNote(s.byId.get(p.listSrNo)!, p), matrix: s.matrix.get(p.listSrNo) ?? [], near: s.near.get(p.listSrNo) ?? [] })),
   };
 }

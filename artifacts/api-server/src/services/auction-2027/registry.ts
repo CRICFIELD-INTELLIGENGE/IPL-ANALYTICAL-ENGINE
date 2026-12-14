@@ -10,6 +10,7 @@ import { getProjectRoot } from "../decision/db";
 import { getSnapshotPlayer, getSnapshot } from "../intelligence/service";
 import { normName } from "../intelligence/identity";
 import { marketFor } from "../auction-nexus/market";
+import { getPlayerV10Profile, getV10Meta } from "./v10-rankings";
 import { buildTacticalProfile, type TacticalProfile } from "./tactical-master";
 import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
 import { SHOWCASE_SORTS, resolutions, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
@@ -224,6 +225,7 @@ export function compactRow(p: RegistryPlayer) {
     jobs: jobsOf(p),
     soldLikelihood: marketFor(p).sold,
     fitTop: p.fit ? p.fit.teams.filter((t) => t.runsPerMatch > 0).slice(0, 3).map((t) => ({ team: t.team, runsPerMatch: t.runsPerMatch })) : null,
+    v10: getPlayerV10Profile(p.listSrNo),
     last10Series: formOf(p)?.log.map((m) => ({ runs: m.batting?.runs ?? null, wickets: m.bowling ? m.bowling.wickets : null, outcome: m.outcome ?? null })) ?? null,
   };
 }

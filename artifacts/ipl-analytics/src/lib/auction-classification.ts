@@ -20,7 +20,45 @@ export interface ClassifiedPlayer {
   /** Closest open role per team when none reaches 50 (not a deployment). */
   near?: { team: string; role: string; priority: string; score: number }[];
 }
-export interface ClassificationSnapshot { meta: { window: { from: string; to: string }; registryVersion: string; builtAt: string }; definitions: Record<string, string>; players: ClassifiedPlayer[] }
+export interface V10BoardEntryClient {
+  lot: number;
+  rank: number;
+  name: string;
+  set: string;
+  reservePriceLakh: number;
+  battingHand: string | null;
+  bowlingStyle: string | null;
+  cappedStatus: string;
+  isUserAdded: boolean;
+  overrideLabel: string | null;
+}
+
+export interface V10BoardClient {
+  key: string;
+  role: string;
+  nationality: "IND" | "OS";
+  entries: V10BoardEntryClient[];
+}
+
+export interface ClassificationSnapshot {
+  meta: {
+    window: { from: string; to: string };
+    registryVersion: string;
+    builtAt: string;
+    v10?: {
+      version: string;
+      boardsCount: number;
+      entriesCount: number;
+      uniquePlayersCount: number;
+      addedCount: number;
+      removedCount: number;
+      overridesCount: number;
+    };
+  };
+  definitions: Record<string, string>;
+  v10Boards?: V10BoardClient[];
+  players: ClassifiedPlayer[];
+}
 
 export async function fetchClassification(): Promise<ClassificationSnapshot> {
   try { return await apiGet<ClassificationSnapshot>("/api/auction-2027/classification"); }

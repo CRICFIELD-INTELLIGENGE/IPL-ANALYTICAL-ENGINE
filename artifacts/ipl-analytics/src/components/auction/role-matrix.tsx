@@ -37,6 +37,11 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
   const linkedSet = useMemo(() => new Set((dna.data?.players ?? []).filter((p) => p.connections.some((c) => c.team === linked)).map((p) => p.listSrNo)), [dna.data, linked]);
   const [sort, setSort] = useState<Sort>("list");
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<"matrix" | "v10">("matrix");
+  const [boardKey, setBoardKey] = useState<string>("open-IND");
+  const [v10Hand, setV10Hand] = useState<"" | "LHB" | "RHB">("");
+  const [v10Arm, setV10Arm] = useState<"" | "left" | "right">("");
+  const [v10Capped, setV10Capped] = useState<"" | "Capped" | "Uncapped">("");
   const franchise = useFranchiseRanks(), sc = useShowcase();
   // Every player's place within his role type for this team, even where the team has no open role for that type.
   const byType = useMemo(() => {
@@ -62,7 +67,85 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
   );
   return (
     <Card>
-      <SectionTitle icon={<Grid3x3 className="w-4 h-4 text-amber-400" />} title="Player tactical role matrix" sub={`${q.data.players.length} candidates · record window ${q.data.meta.window.from} to ${q.data.meta.window.to}`} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionTitle
+          icon={<Grid3x3 className="w-4 h-4 text-amber-400" />}
+          title="Player tactical role matrix"
+          sub={
+            q.data.meta.v10
+              ? `${q.data.players.length} candidates · ${q.data.meta.v10.boardsCount} approved V10 boards (${q.data.meta.v10.entriesCount} ranks)`
+              : `${q.data.players.length} candidates · record window ${q.data.meta.window.from} to ${q.data.meta.window.to}`
+          }
+        />
+        {q.data.v10Boards && q.data.v10Boards.length > 0 && (
+          <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+            <button type="button" onClick={() => setViewMode("matrix")} className={`px-2.5 py-1 rounded-md font-semibold ${viewMode === "matrix" ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
+              282 Matrix
+            </button>
+            <button type="button" onClick={() => setViewMode("v10")} className={`px-2.5 py-1 rounded-md font-semibold ${viewMode === "v10" ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
+              24 Approved V10 Boards
+            </button>
+          </div>
+        )}
+      </div>
+      {viewMode === "v10" && q.data.v10Boards ? (
+        <div className="mt-3 space-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <Select
+              label="Approved Board (24)"
+              value={boardKey}
+              onChange={setBoardKey}
+              options={q.data.v10Boards.map((b) => ({ value: b.key, label: `${b.role} (${b.nationality}) · ${b.entries.length}` }))}
+            />
+            <Select label="Batting Hand" value={v10Hand} onChange={(v) => setV10Hand(v as "" | "LHB" | "RHB")} options={[{ value: "", label: "All" }, { value: "LHB", label: "Left-handed" }, { value: "RHB", label: "Right-handed" }]} />
+            <Select label="Bowling Arm" value={v10Arm} onChange={(v) => setV10Arm(v as "" | "left" | "right")} options={[{ value: "", label: "All" }, { value: "left", label: "Left-arm" }, { value: "right", label: "Right-arm" }]} />
+            <Select label="Status" value={v10Capped} onChange={(v) => setV10Capped(v as "" | "Capped" | "Uncapped")} options={[{ value: "", label: "All" }, { value: "Capped", label: "Capped" }, { value: "Uncapped", label: "Uncapped" }]} />
+          </div>
+          {(() => {
+            const b = q.data.v10Boards.find((x) => x.key === boardKey) ?? q.data.v10Boards[0];
+            const filtered = b.entries.filter((e) =>
+              (!v10Hand || (e.battingHand ?? "").toUpperCase().startsWith(v10Hand === "LHB" ? "L" : "R")) &&
+              (!v10Arm || (v10Arm === "left" ? /left/i.test(e.bowlingStyle ?? "") : !!e.bowlingStyle && !/left/i.test(e.bowlingStyle))) &&
+              (!v10Capped || e.cappedStatus === v10Capped),
+            );
+            return (
+              <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+                <table className="w-full text-xs tabular-nums">
+                  <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
+                    <tr>
+                      <th className="px-2 py-2 text-left">V10 Rank</th>
+                      {filtered.length !== b.entries.length && <th className="px-2 py-2 text-left">Filtered</th>}
+                      <th className="px-2 py-2 text-left">Player</th>
+                      <th className="px-2 py-2 text-left">Set · Lot</th>
+                      <th className="px-2 py-2 text-left">Hand / Style</th>
+                      <th className="px-2 py-2 text-left">Base</th>
+                      <th className="px-2 py-2 text-left">Eligibility</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                    {filtered.map((e, i) => (
+                      <tr key={e.lot} onClick={() => open(e.lot)} className="cursor-pointer hover:bg-amber-400/5">
+                        <td className="px-2 py-1.5 font-bold text-cyan-600 dark:text-cyan-300">#{e.rank}</td>
+                        {filtered.length !== b.entries.length && <td className="px-2 py-1.5 text-slate-500">#{i + 1}</td>}
+                        <td className="px-2 py-1.5 font-semibold text-slate-900 dark:text-white">{e.name}</td>
+                        <td className="px-2 py-1.5 text-slate-500">#{e.lot} · {e.set}</td>
+                        <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300">{[e.battingHand, e.bowlingStyle].filter(Boolean).join(" · ") || "—"}</td>
+                        <td className="px-2 py-1.5">₹{e.reservePriceLakh >= 100 ? `${(e.reservePriceLakh / 100).toFixed(2)} Cr` : `${e.reservePriceLakh} L`}</td>
+                        <td className="px-2 py-1.5">
+                          <span className={`rounded border px-1.5 py-px text-[10px] ${e.isUserAdded ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"}`}>
+                            {e.overrideLabel ?? (e.isUserAdded ? "Added by you" : "Approved primary")}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
+        </div>
+      ) : (
+      <>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">Search
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Player or set" className="rounded-lg border border-slate-200 dark:border-white/10 bg-transparent px-2 py-1.5 text-xs normal-case tracking-normal text-slate-900 dark:text-white" />
@@ -123,6 +206,8 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
         <summary className="cursor-pointer font-semibold">How players are classified</summary>
         <dl className="mt-2 grid gap-1.5">{Object.entries(q.data.definitions).map(([k, v]) => <div key={k}><dt className="inline font-semibold capitalize">{k}: </dt><dd className="inline">{v}</dd></div>)}</dl>
       </details>
+      </>
+      )}
     </Card>
   );
 }

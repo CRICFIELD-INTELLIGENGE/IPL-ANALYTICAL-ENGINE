@@ -25,6 +25,10 @@ export interface RegistryRow {
   jobs: { main: string[]; also: string[] } | null;
   soldLikelihood: number | null;
   fitTop: { team: string; runsPerMatch: number }[] | null;
+  v10?: {
+    memberships: { boardKey: string; role: string; nationality: "IND" | "OS"; rank: number; totalInBoard: number; isUserAdded: boolean; overrideLabel: string | null }[];
+    bestRank: number | null;
+  };
   /** Franchises whose auction plan names this player as Plan A/B/C (same source as Auction Strategy). */
   targets?: { team: string; plan: "A" | "B" | "C"; role: string; priority: string }[];
   last10Series: { runs: number | null; wickets: number | null; outcome: string | null }[] | null;

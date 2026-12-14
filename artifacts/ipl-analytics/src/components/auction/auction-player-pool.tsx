@@ -118,7 +118,23 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
                 <tbody>{d.rows.map((r) => (
                   <tr key={r.listSrNo} onClick={() => open(r.listSrNo)} className={`border-b border-slate-100 dark:border-white/[0.05] align-top cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.03] ${lot === r.listSrNo ? "bg-cyan-500/10" : ""}`}>
                     <td className="py-2 px-2"><button className="font-semibold hover:underline text-left text-slate-900 dark:text-white" onClick={(e) => { e.stopPropagation(); open(r.listSrNo); }}>{r.name}</button>{r.overseas && <span className="ml-1.5 text-[9px] uppercase font-bold text-amber-600 dark:text-amber-300">Overseas</span>}{r.showcase?.unassessed && <span className="ml-1.5 text-[9px] uppercase font-bold text-violet-600 dark:text-violet-300" title="Too little evidence for a showcase score">Watchlist</span>}<div className="text-[11px] text-slate-500 dark:text-muted-foreground">#{r.listSrNo} · {r.setCode} · {styleOf(r)}{r.age != null && ` · ${r.age} yrs`}</div></td>
-                    <td className="py-2 px-2 text-xs"><Jobs jobs={r.jobs} coverage={r.coverage} />{r.showcase && <div className="mt-1"><RoleChips roles={Object.fromEntries(r.showcase.roles.map((x) => [x.role, x.status]))} /></div>}</td>
+                    <td className="py-2 px-2 text-xs">
+                      <Jobs jobs={r.jobs} coverage={r.coverage} />
+                      {r.showcase && <div className="mt-1"><RoleChips roles={Object.fromEntries(r.showcase.roles.map((x) => [x.role, x.status]))} /></div>}
+                      {r.v10?.memberships && r.v10.memberships.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {r.v10.memberships.slice(0, 3).map((m) => (
+                            <span
+                              key={m.boardKey}
+                              title={m.isUserAdded ? "User-added recruitment eligibility" : "Approved V10 universal ranking"}
+                              className={`rounded px-1.5 py-px text-[10px] font-semibold border ${m.isUserAdded ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"}`}
+                            >
+                              #{m.rank} {m.role} ({m.nationality})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </td>
                     <td className="py-2 px-2"><FormStrip r={r} /></td>
                     <td className="py-2 px-2 text-xs whitespace-nowrap"><span className="text-slate-500 dark:text-muted-foreground">{lakhLabel(r.reservePriceLakh)}</span>{r.expectedLakh != null && <> → <b className="text-slate-900 dark:text-white">{lakhLabel(Math.round(r.expectedLakh))}</b></>}</td>
                     <td className="py-2 px-2 text-xs whitespace-nowrap">{pct(r.soldLikelihood)}</td>

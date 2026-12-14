@@ -1,6 +1,7 @@
 // Collective 10-Franchise Competition, Price Lab Calibration & Shared State Versioning (Phases 6, 8, 9, 15).
 // Evaluates all 10 franchises simultaneously using the shared event-sourced State and baseline contingencies.
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
+import { getPlayerV10Profile, getV10Meta } from "../auction-2027/v10-rankings";
 import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
 import { getFranchiseStrategy } from "./franchise-strategy";
 
@@ -46,6 +47,7 @@ export interface SharedStateVersionMeta {
   stateVersion: string;
   baselineVersion: string;
   tacticalMasterVersion: string;
+  v10Version: string;
   latestEventSeq: number;
   activePoolCount: number;
   totals: State["baseline"]["totals"];
@@ -56,6 +58,7 @@ export function buildStateVersionMeta(st: State): SharedStateVersionMeta {
     stateVersion: `${st.version}|ev:${st.events.length}|${st.phase}`,
     baselineVersion: st.baseline.version,
     tacticalMasterVersion: getTacticalMasterVersion(),
+    v10Version: getV10Meta().version,
     latestEventSeq: st.events.length,
     activePoolCount: st.baseline.activePoolCount,
     totals: st.baseline.totals,
@@ -218,7 +221,8 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
     (b) => b.classification === "primary_bidder" || b.classification === "strong_secondary" || b.classification === "conditional",
   );
   const presProb = p.listSrNo <= 87 ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
-  const condSaleProb = active.length === 0 ? 0 : Math.min(0.96, 0.45 + active.filter((b) => b.classification !== "conditional").length * 0.16);
+  const v10Best = getPlayerV10Profile(p.listSrNo).bestRank;
+  const condSaleProb = active.length === 0 ? 0 : Math.min(0.96, 0.45 + active.filter((b) => b.classification !== "conditional").length * 0.16 + (v10Best != null && v10Best <= 5 ? 0.06 : 0));
   const overallSale = Number((presProb * condSaleProb).toFixed(3));
 
   return {

@@ -3,6 +3,7 @@
 import { benchmarkFor, notPreferred } from "../auction-2027/benchmark";
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
 import { ownerRoleScore } from "../auction-2027/showcase";
+import { boardKeysForRequirement, getV10Rank, isV10Added, isV10Removed } from "../auction-2027/v10-rankings";
 
 type Season = { batting?: { runs: number; balls: number } | null; bowling?: { balls: number; runs: number; wickets: number } | null } | null | undefined;
 /** Pooled whole-match benchmarks of the owner's 122-player audit (same competitions), built once per registry. */
@@ -118,6 +119,12 @@ export function playingSpecialism(p: RegistryPlayer): string {
 /** Hard eligibility: wrong nationality slot, discipline or bowling type means the player cannot fill the mandate. */
 export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   if (p.overseas !== q.overseas || p.retentionConflict) return false;
+  const bKeys = boardKeysForRequirement(q);
+  if (bKeys.length > 0 && bKeys.every((k) => isV10Removed(p.listSrNo, k))) return false;
+  if (bKeys.some((k) => isV10Added(p.listSrNo, k))) {
+    if (p.tactical?.excludeFromBowlingPools && (q.discipline === "bowl" || (q.discipline === "ar" && !q.either))) return false;
+    return true;
+  }
   const s = playingSpecialism(p);
   const bowlsRightType = () => {
     if (q.bowl === "pace" && !isPace(p)) return false;
@@ -209,7 +216,22 @@ export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: b
   if (opts.owner !== false && notPreferred(p.listSrNo, q)) return null;
   const s = fitCore(p, q, opts);
   const b = s && opts.owner !== false ? benchmarkFor(p.listSrNo, q) : null;
-  return b ? { ...s!, bench: b.bonus, reasons: [b.label, ...s!.reasons] } : s;
+  const out = b ? { ...s!, bench: b.bonus, reasons: [b.label, ...s!.reasons] } : s;
+  if (!out) return null;
+  const bKeys = boardKeysForRequirement(q);
+  for (const k of bKeys) {
+    const rk = getV10Rank(p.listSrNo, k);
+    if (rk != null) {
+      const v10Bonus = Math.max(0, 14 - Math.floor((rk - 1) / 3));
+      const addedNote = isV10Added(p.listSrNo, k) ? " (user-added eligibility)" : "";
+      return {
+        ...out,
+        bench: (out.bench ?? 0) + v10Bonus,
+        reasons: [`Approved V10 rank #${rk} in ${k}${addedNote}`, ...out.reasons],
+      };
+    }
+  }
+  return out;
 }
 
 function fitCore(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {

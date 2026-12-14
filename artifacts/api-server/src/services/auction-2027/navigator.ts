@@ -10,6 +10,7 @@ import { competitionSnapshot } from "./competition-index";
 import { buildState } from "../auction-plan/plan";
 import { outlookOf, RELIABLE, FORMAT } from "../auction-plan/timing";
 import { isProjected, showcaseRow, showcaseRoleScore } from "./showcase";
+import { boardKeysForRequirement, getPlayerV10Profile, getV10Rank } from "./v10-rankings";
 
 /** Showcase role -> Navigator position (same mapping as the site's lib/showcase.ts). */
 export const SHOWCASE_POS: Record<string, string> = {
@@ -82,11 +83,25 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       outlook: outlookOf(st, p.listSrNo).outlook,
       chasing: (c?.byTeam ?? []).filter((x) => x.level === "primary" || x.level === "secondary").map((x) => x.team),
       scored: fits.has(p.listSrNo), unassessed: sc?.unassessed ?? true,
+      v10: getPlayerV10Profile(p.listSrNo),
     }];
   }));
 
   const positions = POSITIONS.map((pos) => {
-    const rows = [...fits.entries()].flatMap(([sr, fs]) => fs.filter((f) => f.pos === pos.id).map((f) => ({ sr, ...f }))).sort((a, b) => b.score + b.bench - (a.score + a.bench));
+    const indKeys = boardKeysForRequirement(reqFor(pos, false));
+    const osKeys = boardKeysForRequirement(reqFor(pos, true));
+    const v10RankOf = (sr: number) => {
+      const isOs = info.get(sr)?.overseas;
+      const keys = isOs ? osKeys : indKeys;
+      for (const k of keys) {
+        const rk = getV10Rank(sr, k);
+        if (rk != null) return rk;
+      }
+      return 9999;
+    };
+    const rows = [...fits.entries()]
+      .flatMap(([sr, fs]) => fs.filter((f) => f.pos === pos.id).map((f) => ({ sr, v10Rank: v10RankOf(sr), ...f })))
+      .sort((a, b) => a.v10Rank - b.v10Rank || (b.score + b.bench) - (a.score + a.bench));
     const credible = rows.filter((r) => r.score >= CREDIBLE);
     const candidates = rows.map((r, rank) => {
       const me = info.get(r.sr)!;
