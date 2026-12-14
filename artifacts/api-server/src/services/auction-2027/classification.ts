@@ -54,7 +54,7 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   const innings = Object.values(pos).reduce((a, b) => a + b, 0);
   const bowlBalls = phases.reduce((a, x) => a + (x.bowling?.balls ?? 0), 0);
 
-  // Batting slots: demonstrated from exact positions.
+  // Batting slots: demonstrated from exact positions, or tactical-master fallback when Cricsheet < 5 innings.
   const bySlot = new Map<Slot, number>();
   for (const [k, n] of Object.entries(pos)) bySlot.set(slotOf(Number(k)), (bySlot.get(slotOf(Number(k))) ?? 0) + n);
   const slots: Classification["batting"]["slots"] = [];
@@ -65,6 +65,25 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
       if (share >= 0.25 && n >= 3) slots.push({ slot, share, basis: "record", level: i === 0 ? "primary" : "regular" });
       else if (share >= 0.1 && n >= 2) slots.push({ slot, share, basis: "record", level: "occasional" });
     });
+  } else if (p.tactical) {
+    const seenTacSlots = new Set<Slot>();
+    const mapTacBat = (list: string[], basis: Basis, level: "primary" | "adaptation") => {
+      const text = list.join(" ");
+      const addSlot = (slot: Slot) => {
+        if (!seenTacSlots.has(slot)) {
+          seenTacSlots.add(slot);
+          slots.push({ slot, share: 0, basis, level });
+        }
+      };
+      if (/\b1\b|\b2\b|1[–-]2|opener/i.test(text)) addSlot("Opener");
+      if (/\b3\b|2[–-]3|1[–-]3|top/i.test(text)) addSlot("No. 3");
+      if (/\b4\b|3[–-]4|4[–-]5/i.test(text)) addSlot("No. 4");
+      if (/\b5\b|4[–-]5|5[–-]6/i.test(text)) addSlot("No. 5");
+      if (/\b6\b|5[–-]7|6[–-]7/i.test(text)) addSlot("No. 6");
+      if (/\b7\b|\b8\b|6[–-]8|7[–-]8|lower|finish/i.test(text)) addSlot("No. 7 and lower");
+    };
+    mapTacBat(p.tactical.primaryBatPositions, "list", "primary");
+    mapTacBat(p.tactical.altBatPositions, "adaptation", "adaptation");
   }
   // Adaptations: a neighbouring slot his phase strike rate supports, never his role.
   const shown = new Set(slots.map((s) => s.slot));
@@ -106,6 +125,15 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
     const stumped = (p.form?.log ?? []).some((m) => m.stumpings > 0);
     tactical.push({ tag: "Wicketkeeper", basis: stumped ? "record" : "list", note: stumped ? "stumpings in logged matches" : "official list" });
   }
+  if (p.tactical?.tacticalSkillset?.length) {
+    const existingTags = new Set(tactical.map((t) => t.tag.toLowerCase()));
+    for (const sk of p.tactical.tacticalSkillset) {
+      if (!existingTags.has(sk.toLowerCase())) {
+        existingTags.add(sk.toLowerCase());
+        tactical.push({ tag: sk, basis: "list", note: p.tactical.scoutingStrengths ?? "Tactical master skillset" });
+      }
+    }
+  }
 
   // Bowling.
   const jobs: Tag[] = [];
@@ -116,6 +144,17 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
     if (share[0] >= 0.35) jobs.push({ tag: "Powerplay", basis: "record", note: `${pct(share[0])} of his balls, ${econ(0)}` });
     if (share[1] >= 0.35) jobs.push({ tag: "Middle overs", basis: "record", note: `${pct(share[1])} of his balls, ${econ(1)}` });
     if (share[2] >= 0.3) jobs.push({ tag: "Death overs", basis: "record", note: `${pct(share[2])} of his balls, ${econ(2)}` });
+  } else if (p.tactical && !p.tactical.excludeFromBowlingPools) {
+    const seenPh = new Set<string>();
+    const addPh = (phTag: string, basis: Basis, note: string) => {
+      const label = phTag === "pp" ? "Powerplay" : phTag === "mid" ? "Middle overs" : "Death overs";
+      if (!seenPh.has(label)) {
+        seenPh.add(label);
+        jobs.push({ tag: label, basis, note });
+      }
+    };
+    for (const phTag of p.tactical.primaryBowlPhases) addPh(phTag, "list", p.tactical.scoutingStrengths ?? "Tactical master primary phase");
+    for (const phTag of p.tactical.altBowlPhases) addPh(phTag, "adaptation", "Tactical master alternative phase");
   }
   const st = (p.bowlingStyle ?? "").toLowerCase(), style: Tag[] = [];
   if (/leg spin/.test(st)) style.push({ tag: "Leg-spin", basis: "list" }, { tag: "Wrist spin", basis: "list" });
@@ -123,14 +162,31 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   else if (/off spin/.test(st)) style.push({ tag: "Off-spin", basis: "list" });
   else if (/orthodox/.test(st)) style.push({ tag: "Left-arm orthodox", basis: "list" });
   else if (/fast|medium/.test(st)) style.push({ tag: `${/^left/.test(st) ? "Left-arm" : "Right-arm"} ${/fast medium/.test(st) ? "fast-medium" : /medium fast/.test(st) ? "medium-fast" : "fast"}`, basis: "list" });
+  if (p.tactical?.functionalBowlingStyles?.length) {
+    const seenStyle = new Set(style.map((x) => x.tag.toLowerCase()));
+    for (const fsName of p.tactical.functionalBowlingStyles) {
+      if (!seenStyle.has(fsName.toLowerCase())) {
+        seenStyle.add(fsName.toLowerCase());
+        style.push({ tag: fsName, basis: "list", note: p.tactical.identitySafeguard.roleConflict ? "Functional style (role conflict noted)" : "Tactical master style" });
+      }
+    }
+  }
 
-  // All-rounder type: from what he actually does, not only the list category.
+  // All-rounder type: from what he actually does, or tactical-master orientation.
   const fr = functionalRole(p);
   let allRounder: Tag | null = null;
   const arKind = isPace(p) ? "pace" : isSpin(p) ? "spin" : null;
-  if (fr && /all-rounder/i.test(fr.type)) allRounder = { tag: `${fr.type.replace(" all-rounder", "")} ${arKind ?? ""} all-rounder`.replace(/\s+/g, " "), basis: "record", note: fr.text };
-  else if (fr && p.specialism === "ALL-ROUNDER") allRounder = { tag: `Listed all-rounder, plays as: ${fr.type.toLowerCase()}`, basis: "record", note: fr.text };
-  else if (p.specialism === "ALL-ROUNDER") allRounder = { tag: `${arKind ? `${arKind[0].toUpperCase()}${arKind.slice(1)} ` : ""}all-rounder (list)`, basis: "list", note: fr ? fr.text : "Fewer than 8 logged T20s: list category only" };
+  if (p.tactical?.excludeFromBowlingPools) {
+    allRounder = { tag: "Specialist batter (non-bowling)", basis: "list", note: p.tactical.engineGuidance ?? "Excluded from active bowling pools" };
+  } else if (fr && /all-rounder/i.test(fr.type)) {
+    allRounder = { tag: `${fr.type.replace(" all-rounder", "")} ${arKind ?? ""} all-rounder`.replace(/\s+/g, " "), basis: "record", note: fr.text };
+  } else if (p.tactical?.arOrientation) {
+    allRounder = { tag: p.tactical.arOrientationDetail ?? `${p.tactical.arOrientation} ${arKind ?? ""} all-rounder`.replace(/\s+/g, " "), basis: "list", note: p.tactical.scoutingStrengths ?? "Tactical master orientation" };
+  } else if (fr && p.specialism === "ALL-ROUNDER") {
+    allRounder = { tag: `Listed all-rounder, plays as: ${fr.type.toLowerCase()}`, basis: "record", note: fr.text };
+  } else if (p.specialism === "ALL-ROUNDER") {
+    allRounder = { tag: `${arKind ? `${arKind[0].toUpperCase()}${arKind.slice(1)} ` : ""}all-rounder (list)`, basis: "list", note: fr ? fr.text : "Fewer than 8 logged T20s: list category only" };
+  }
 
   const recruitment: Classification["recruitment"] = p.cappedStatus === "Associate" ? "Associate" : `${p.overseas ? "Overseas" : "Indian"} ${p.cappedStatus === "Capped" ? "capped" : "uncapped"}`;
 
@@ -149,7 +205,9 @@ export function classify(p: RegistryPlayer, ev: Evidence | undefined, league: Re
   if (days != null && days >= 365 && (ipl >= 20 || t20i >= 20)) exp.push({ tag: "Comeback", basis: "record", note: `last T20 ${days} days ago` });
 
   // Owner's rule (11 Dec 2026): two labels only. Sample size is handled by each fit score's own shrinkage, not by this label.
-  const evidence: Classification["evidence"] = innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 || !!p.external?.form || !!p.sourced?.hasNumbers ? "record" : "profile";
+  const hasRecord = innings > 0 || bowlBalls > 0 || (p.form?.log.length ?? 0) > 0 || !!p.external?.form || !!p.sourced?.hasNumbers;
+  const hasTacticalEv = Boolean(p.tactical?.recentT20Snapshot || p.tactical?.additionalEvidence || p.tactical?.scoutingStrengths);
+  const evidence: Classification["evidence"] = hasRecord ? "record" : hasTacticalEv ? "owner" : "profile";
   return {
     listSrNo: p.listSrNo, name: p.displayName, set: p.setCode, evidence,
     batting: { innings, period: useCareer ? "career" : "window", periodNote: useCareer ? `No innings in the window: career positions to ${ev?.careerLast ?? "?"}` : null, slots, recentShift, tactical },
