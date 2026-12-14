@@ -196,9 +196,7 @@ test("Section 8: All 10 franchise strategies, interconnected market & unified Li
   for (const t of TEAMS) {
     const strat = getFranchiseStrategy(t);
     assert.ok(strat.budgetPools.length >= 1, `${t} has budget pools`);
-    if (t !== "CSK" && t !== "SRH") {
-      assert.equal(strat.strategyDepth, "franchise_configured");
-    }
+    assert.equal(strat.strategyDepth, "reference_deck");
     const st = buildState();
     const wr = buildWarRoomState(t, st);
     assert.equal(wr.budget.actualRemainingPurseLakh, st.teams[t].purse);

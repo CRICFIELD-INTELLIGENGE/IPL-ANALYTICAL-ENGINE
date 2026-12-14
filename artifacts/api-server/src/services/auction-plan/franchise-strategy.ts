@@ -6,6 +6,17 @@
 
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import type { Team } from "./plan";
+import type { BaselineContingencies } from "./baseline";
+import {
+  buildDcStrategy,
+  buildLsgStrategy,
+  GT_STRATEGY,
+  KKR_STRATEGY,
+  MI_STRATEGY,
+  PBKS_STRATEGY,
+  RCB_STRATEGY,
+  RR_STRATEGY,
+} from "./franchise-profiles-all";
 
 export interface BudgetPoolConfig {
   id: string;
@@ -45,6 +56,7 @@ export interface FranchiseStrategyProfile {
   team: Team;
   name: string;
   strategyDepth: "reference_deck" | "franchise_configured";
+  scoutingEntriesCount?: number;
   strategyCaveat?: string;
   philosophy: string;
   signatureTactic: string;
@@ -73,6 +85,7 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   team: "CSK",
   name: "Chennai Super Kings",
   strategyDepth: "reference_deck",
+  scoutingEntriesCount: 32,
   philosophy: "Build the bowling attack. Protect the batting core. Buy complementary pace, attack scarce Indian all-rounders before acceleration, and move budget after each result, not before it.",
   signatureTactic: "Complementary pace pair (Route A: IND PP + OS Death, or Route B: IND Death + OS PP) + Indian spin AR at No. 7.",
   startingPurseLakh: 2805,
@@ -81,8 +94,8 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   nominationAllowance: 6,
   regularWindowMaxSet: 12,
   regularWindowMaxLot: 87,
-  regularEnvelopeLakh: 2400,
-  acceleratedReserveLakh: 405,
+  regularEnvelopeLakh: 2200,
+  acceleratedReserveLakh: 605,
   unallocatedReserveLakh: 5,
   preferredXI: [
     { pos: 1, player: "Ruturaj Gaikwad", role: "Opener · Captain" },
@@ -223,6 +236,7 @@ export const SRH_STRATEGY: FranchiseStrategyProfile = {
   team: "SRH",
   name: "Sunrisers Hyderabad",
   strategyDepth: "reference_deck",
+  scoutingEntriesCount: 18,
   philosophy: "Replace Travis Head's powerplay aggression while strengthening Indian finishing at No. 6/7 so SRH never has to bench Nathan Ellis or Eshan Malinga.",
   signatureTactic: "Overseas aggressive opener (No. 2) + Indian finisher at No. 6/7 preserves overseas specialist death bowling (Ellis / Malinga) alongside Cummins / Carse.",
   startingPurseLakh: 4015,
@@ -282,7 +296,7 @@ export const SRH_STRATEGY: FranchiseStrategyProfile = {
   departmentExclusions: {},
 };
 
-type RawIntelTeam = {
+export type RawIntelTeam = {
   team: string;
   name: string;
   vacancies: number;
@@ -386,9 +400,17 @@ function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConf
   }));
 }
 
-export function getFranchiseStrategy(team: Team): FranchiseStrategyProfile {
+export function getFranchiseStrategy(team: Team, contingencies: BaselineContingencies = {}): FranchiseStrategyProfile {
   if (team === "CSK") return CSK_STRATEGY;
   if (team === "SRH") return SRH_STRATEGY;
+  if (team === "KKR") return KKR_STRATEGY;
+  if (team === "MI") return MI_STRATEGY;
+  if (team === "RCB") return RCB_STRATEGY;
+  if (team === "DC") return buildDcStrategy(contingencies);
+  if (team === "LSG") return buildLsgStrategy(contingencies);
+  if (team === "RR") return RR_STRATEGY;
+  if (team === "PBKS") return PBKS_STRATEGY;
+  if (team === "GT") return GT_STRATEGY;
   const cached = STRATEGIES_CACHE.get(team);
   if (cached) return cached;
 

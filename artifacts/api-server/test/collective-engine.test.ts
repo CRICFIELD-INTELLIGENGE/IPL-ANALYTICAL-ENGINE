@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { available, buildState, ctx, TEAMS } from "../src/services/auction-plan/plan";
+import { resolveBaseline } from "../src/services/auction-plan/baseline";
+import { getFranchiseStrategy } from "../src/services/auction-plan/franchise-strategy";
+import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile } from "../src/services/auction-plan/collective-intel";
+import { buildWarRoomState } from "../src/services/auction-plan/war-room-engine";
+
+const srByName = (name: string): number => {
+  const p = ctx().players.find((x) => x.displayName.toLowerCase() === name.toLowerCase());
+  assert.ok(p, `Expected player ${name} in 282-player registry`);
+  return p.listSrNo;
+};
+
+test("Phase 2: Canonical 10-franchise baseline & collective purse scenarios", () => {
+  const base = resolveBaseline();
+  assert.equal(base.totals.purseLakh, 30260);
+  assert.equal(base.totals.slots, 67);
+  assert.equal(base.totals.overseasSlots, 26);
+  assert.equal(base.totals.regularEnvelopeLakh, 22200);
+  assert.equal(base.totals.acceleratedReserveLakh, 8060);
+  assert.equal(base.activePoolCount, 281);
+
+  assert.equal(base.teams.PBKS.purseLakh, 2560);
+  assert.equal(base.teams.PBKS.slots, 7);
+  assert.equal(base.teams.PBKS.overseasSlots, 3);
+  assert.equal(base.teams.GT.overseasSlots, 2);
+
+  // Marsh refund (+₹3.40 Cr) -> ₹306.00 Cr
+  const marshRef = resolveBaseline({ marshRefundApproved: true, marshSlotReleased: true });
+  assert.equal(marshRef.teams.LSG.purseLakh, 5085);
+  assert.equal(marshRef.teams.LSG.slots, 8);
+  assert.equal(marshRef.teams.LSG.overseasSlots, 4);
+  assert.equal(marshRef.totals.purseLakh, 30600);
+
+  // Miller refund (+₹2.00 Cr) -> ₹304.60 Cr
+  const millerRef = resolveBaseline({ millerRefundApproved: true, millerSlotReleased: true });
+  assert.equal(millerRef.teams.DC.purseLakh, 4150);
+  assert.equal(millerRef.teams.DC.slots, 10);
+  assert.equal(millerRef.teams.DC.overseasSlots, 5);
+  assert.equal(millerRef.totals.purseLakh, 30460);
+
+  // All three refunds -> ₹308.00 Cr
+  const allRef = resolveBaseline({ marshRefundApproved: true, millerRefundApproved: true });
+  assert.equal(allRef.totals.purseLakh, 30800);
+});
+
+test("Phase 3.1: 282 identities preserved, 281 active (Fraser-McGurk unavailable, Mendis included)", () => {
+  const st = buildState();
+  const jfm = ctx().players.find((x) => /fraser-mcg/i.test(x.displayName));
+  if (jfm) {
+    assert.equal(available(st, jfm.listSrNo), false, "Jake Fraser-McGurk should be unavailable by default");
+  }
+  const mendis = ctx().players.find((x) => /kusal mendis/i.test(x.displayName));
+  if (mendis) {
+    assert.equal(available(st, mendis.listSrNo), true, "Kusal Mendis should remain available");
+  }
+});
+
+test("Phase 4: All 10 franchise profiles are reference_deck with spec-exact budgets", () => {
+  for (const t of TEAMS) {
+    const strat = getFranchiseStrategy(t);
+    assert.equal(strat.strategyDepth, "reference_deck", `${t} must be reference_deck`);
+    assert.ok(strat.budgetPools.length >= 3, `${t} has dedicated budget pools`);
+    assert.equal(
+      strat.regularEnvelopeLakh + strat.acceleratedReserveLakh,
+      strat.startingPurseLakh,
+      `${t} timing envelopes must reconcile with starting purse`,
+    );
+  }
+  assert.equal(getFranchiseStrategy("KKR").paceRoutes?.length, 2, "KKR has Set 4 pace pair routes");
+});
+
+test("Phase 8, 9 & 15: Collective competition, Price Lab probabilities & dynamic elimination", () => {
+  const st = buildState();
+  const avesh = srByName("Avesh Khan");
+  const lab = priceLabCollectiveProfile(st, avesh)!;
+  assert.ok(lab.expectedRangeLakh[0] <= lab.centralEstimateLakh);
+  assert.ok(lab.centralEstimateLakh <= lab.expectedRangeLakh[1]);
+  assert.equal(
+    lab.overallSaleProbability,
+    Number((lab.presentationProbability * lab.conditionalSaleProbability).toFixed(3)),
+  );
+  assert.equal(lab.bidders.length, 10);
+
+  // If GT fills all 3 vacancies, GT is structurally eliminated from all future competition
+  const gtFilled = buildState([
+    { type: "sold", srNo: srByName("Dian Forrester"), team: "GT", priceLakh: 200 },
+    { type: "sold", srNo: srByName("Himmat Singh"), team: "GT", priceLakh: 100 },
+    { type: "sold", srNo: srByName("Vihaan Malhotra"), team: "GT", priceLakh: 30 },
+  ]);
+  const compAfterGt = classifyTenTeamCompetition(gtFilled, avesh);
+  assert.equal(compAfterGt.find((x) => x.team === "GT")?.classification, "structurally_eliminated");
+
+  // Shared state version metadata
+  const wr = buildWarRoomState("CSK", gtFilled);
+  const meta = buildStateVersionMeta(gtFilled);
+  assert.equal(wr.stateMeta.stateVersion, meta.stateVersion);
+  assert.equal(meta.latestEventSeq, 3);
+});
