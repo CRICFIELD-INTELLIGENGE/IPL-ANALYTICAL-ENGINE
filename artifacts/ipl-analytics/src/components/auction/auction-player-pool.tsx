@@ -3,7 +3,7 @@
 // Everything comes from /api/auction-2027/registry (built from the warehouse + intelligence snapshot).
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ChevronLeft, ChevronRight, Gauge, Search, Shield, Target, TrendingUp, Users } from "lucide-react";
+import { Activity, ChevronLeft, ChevronRight, Gauge, Search, Shield, SlidersHorizontal, Target, TrendingUp, Users } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Tile } from "@/components/decision/module-shell";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { useFranchiseRanks, type FranchiseRank } from "@/lib/franchise-rank";
@@ -26,6 +26,7 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
   const [f, setF] = useState<RegistryFilters>({ sort: "showcase", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
   const [q, setQ] = useState("");
   const [lot, setLot] = useState<number | null>(initialLot);
+  const [showFilters, setShowFilters] = useState(false);
   const dossierRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, q: q.trim() || undefined, page: 1 })), 250); return () => clearTimeout(t); }, [q]);
   const list = useQuery({ queryKey: ["auction27-pool", f], queryFn: () => fetchRegistry(f), placeholderData: (p) => p, staleTime: 300_000, retry: 1 });
@@ -37,24 +38,44 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
   const toggle = (k: "roles" | "cohort", v: string) => { const cur = csv(f[k]); const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; set({ [k]: next.join(",") || undefined }); };
   const count = (list: { value: string; count: number }[] | undefined, v: string) => list?.find((x) => x.value === v)?.count ?? 0;
   const rankOf = (id: number) => TEAMS.map((t) => [t, ranks?.get(t)?.get(id)] as const).filter((x): x is readonly [typeof TEAMS[number], FranchiseRank] => !!x[1]);
+  const extraCount = (f.job ? 1 : 0) + (f.bowling ? 1 : 0) + (f.overseas != null ? 1 : 0) + csv(f.roles).length + csv(f.cohort).length;
 
   return (
     <div className="space-y-5">
       <Card>
-        <SectionTitle icon={<Users className="w-4 h-4 text-cyan-400" />} title="Official 2027 auction list" sub={d ? `${d.meta.count} players · BCCI list of 3 Dec 2026 · form to ${d.meta.cutoff}` : "BCCI list of 3 Dec 2026"} />
-        <div className="flex flex-wrap gap-2 mt-3">
-          <label className="relative flex items-center"><Search className="w-3.5 h-3.5 absolute left-2 text-slate-400" /><input aria-label="Search players" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players…" className={`${sel} pl-7 w-44`} /></label>
+        <SectionTitle icon={<Users className="w-4 h-4 text-cyan-400" />} title="Official 2027 auction list" sub={d ? `${d.meta.count} players · BCCI list of 3 Dec 2026` : "BCCI list of 3 Dec 2026"} />
+        <div className="flex flex-wrap items-center gap-1.5 mt-3">
+          <label className="relative flex items-center"><Search className="w-3.5 h-3.5 absolute left-2 text-slate-400" /><input aria-label="Search players" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players…" className={`${sel} pl-7 w-40`} /></label>
           <select aria-label="Player type" className={sel} value={f.role ?? ""} onChange={(e) => set({ role: (e.target.value || undefined) as RegistryFilters["role"] })}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select aria-label="Main job" className={sel} value={f.job ?? ""} onChange={(e) => set({ job: (e.target.value || undefined) as Job | undefined })}><option value="">Any job</option>{JOBS.map((j) => <option key={j} value={j}>{j}</option>)}</select>
-          <select aria-label="Bowling type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin</option><option value="pace">Pace</option><option value="spin">Spin</option></select>
-          <select aria-label="From" className={sel} value={f.overseas == null ? "" : String(f.overseas)} onChange={(e) => set({ overseas: e.target.value === "" ? undefined : e.target.value === "true" })}><option value="">India or overseas</option><option value="false">India</option><option value="true">Overseas</option></select>
           <select aria-label="Expected price" className={sel} value={f.maxExpected ?? 0} onChange={(e) => set({ maxExpected: Number(e.target.value) || undefined })}>{PRICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: !e.target.value && f.sort === "fit" ? "showcase" : f.sort })}><option value="">Fit for any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
+          <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: !e.target.value && f.sort === "fit" ? "showcase" : f.sort })}><option value="">Any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
           <select aria-label="Sort" className={sel} value={f.sort} onChange={(e) => set({ sort: e.target.value as RegistryFilters["sort"] })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <button
+            type="button"
+            onClick={() => setShowFilters((s) => !s)}
+            aria-expanded={showFilters}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${showFilters || extraCount > 0 ? "border-amber-400/70 bg-amber-400/10 text-amber-700 dark:text-amber-300" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-white/5"}`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Roles & filters{extraCount > 0 ? ` (${extraCount})` : ""}
+          </button>
+          {extraCount > 0 && (
+            <button type="button" className="text-[11px] text-amber-600 dark:text-amber-300 hover:underline px-1" onClick={() => set({ job: undefined, bowling: undefined, overseas: undefined, roles: undefined, cohort: undefined })}>
+              Reset
+            </button>
+          )}
         </div>
-        <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Roles (any of)">{SC_ROLES.filter((r) => r !== "Role / phase to confirm" || count(d?.facets.showcase?.roles, r) > 0).map((r) => <button key={r} type="button" aria-pressed={csv(f.roles).includes(r)} className={chip(csv(f.roles).includes(r))} onClick={() => toggle("roles", r)}>{r} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.roles, r)}</span></button>)}</div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1" role="group" aria-label="Categories (any of)">{COHORTS.map(([c, l]) => <button key={c} type="button" aria-pressed={csv(f.cohort).includes(c)} className={chip(csv(f.cohort).includes(c))} onClick={() => toggle("cohort", c)}>{l} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.cohorts, c)}</span></button>)}
-          {(f.roles || f.cohort) && <button type="button" className="ml-1 text-[11px] text-amber-600 hover:underline" onClick={() => set({ roles: undefined, cohort: undefined })}>Clear roles and categories</button>}</div>
+        {(showFilters || extraCount > 0) && (
+          <div className="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              <select aria-label="Main job" className={sel} value={f.job ?? ""} onChange={(e) => set({ job: (e.target.value || undefined) as Job | undefined })}><option value="">Any job</option>{JOBS.map((j) => <option key={j} value={j}>{j}</option>)}</select>
+              <select aria-label="Bowling type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin</option><option value="pace">Pace</option><option value="spin">Spin</option></select>
+              <select aria-label="From" className={sel} value={f.overseas == null ? "" : String(f.overseas)} onChange={(e) => set({ overseas: e.target.value === "" ? undefined : e.target.value === "true" })}><option value="">India or overseas</option><option value="false">India</option><option value="true">Overseas</option></select>
+            </div>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Roles (any of)">{SC_ROLES.filter((r) => r !== "Role / phase to confirm" || count(d?.facets.showcase?.roles, r) > 0).map((r) => <button key={r} type="button" aria-pressed={csv(f.roles).includes(r)} className={chip(csv(f.roles).includes(r))} onClick={() => toggle("roles", r)}>{r} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.roles, r)}</span></button>)}</div>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Categories (any of)">{COHORTS.map(([c, l]) => <button key={c} type="button" aria-pressed={csv(f.cohort).includes(c)} className={chip(csv(f.cohort).includes(c))} onClick={() => toggle("cohort", c)}>{l} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.cohorts, c)}</span></button>)}</div>
+          </div>
+        )}
         {f.fitTeam && d?.meta.teams2027?.[f.fitTeam] && <TeamNeeds team={f.fitTeam} t={d.meta.teams2027[f.fitTeam]} />}
         {list.isError && <div className="mt-3"><ErrorBanner error={list.error} /></div>}
         {list.isLoading && <Loading label="Loading the official list…" />}
