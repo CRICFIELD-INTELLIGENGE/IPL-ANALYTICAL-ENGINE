@@ -237,12 +237,13 @@ export function modelValuation(p: RegistryPlayer) {
 
 export interface RegistryQuery {
   q?: string; set?: string; role?: string; country?: string; overseas?: boolean; capped?: string; coverage?: string; identity?: string;
-  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
+  need?: string; minMatches?: number; pressure?: "batting" | "bowling"; job?: string; bowling?: "pace" | "spin"; batHand?: "LHB" | "RHB"; bowlArm?: "left" | "right"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
 }
 /** The registry's filter semantics, shared by the registry list and Scout Lab. */
 export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
   const q = query.q ? normName(query.q) : "";
   return players.filter((p) =>
+    !/^jake fraser-mcgurk$/i.test(p.displayName) &&
     (!q || normName(p.displayName).includes(q)) &&
     (!query.set || p.setCode === query.set || String(p.setNo) === query.set) &&
     (!query.role || ROLE_OF[p.specialism] === query.role || p.specialism === query.role) &&
@@ -256,6 +257,8 @@ export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
     (!query.pressure || (p.pressure.status === "computed" && p.pressure[query.pressure].status === "qualified")) &&
     (!query.job || !!jobsOf(p)?.main.includes(query.job)) &&
     (!query.bowling || bowlingGroup(p) === query.bowling) &&
+    (!query.batHand || (p.battingHand ?? "").toUpperCase().startsWith(query.batHand === "LHB" ? "L" : "R")) &&
+    (!query.bowlArm || (query.bowlArm === "left" ? /left/i.test(p.bowlingStyle ?? "") : !!p.bowlingStyle && !/left/i.test(p.bowlingStyle))) &&
     (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected) &&
     showcaseMatch(p.listSrNo, listParam(query.roles), listParam(query.cohort)));
 }

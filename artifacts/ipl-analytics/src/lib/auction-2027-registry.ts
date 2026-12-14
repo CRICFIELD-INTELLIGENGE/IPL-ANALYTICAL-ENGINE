@@ -76,7 +76,7 @@ export const JOBS = ["Top order", "Middle order", "Finisher", "New ball", "Middl
 export type Job = (typeof JOBS)[number];
 export interface RegistryFilters {
   q?: string; set?: string; role?: RegistryRole; country?: string; overseas?: boolean; capped?: string; coverage?: Coverage; identity?: string;
-  need?: NeedGroup; minMatches?: number; pressure?: "batting" | "bowling"; job?: Job; bowling?: "pace" | "spin"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
+  need?: NeedGroup; minMatches?: number; pressure?: "batting" | "bowling"; job?: Job; bowling?: "pace" | "spin"; batHand?: "LHB" | "RHB"; bowlArm?: "left" | "right"; maxExpected?: number; fitTeam?: string; roles?: string; cohort?: string; sort?: "showcase" | "showcaseForm" | "youngTalent" | "stalwarts" | "list" | "reserve" | "runs" | "wickets" | "pressure" | "recent" | "value" | "fit" | "age"; page?: number; pageSize?: number;
 }
 export function fetchRegistry(f: RegistryFilters) {
   const qs = new URLSearchParams();

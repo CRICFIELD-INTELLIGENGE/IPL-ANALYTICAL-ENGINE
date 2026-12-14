@@ -14,11 +14,11 @@ import { COVERAGE_LABEL, JOBS, fetchDossier, fetchRegistry, lakhLabel, type Doss
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 const SORTS = [["showcase", "Balanced (owner showcase)"], ["showcaseForm", "Current form"], ["youngTalent", "Young talent"], ["stalwarts", "Stalwarts"], ["value", "Highest expected price"], ["fit", "Biggest help to a team"], ["runs", "Most runs, last 10"], ["wickets", "Most wickets, last 10"], ["age", "Youngest"], ["reserve", "Highest base price"], ["list", "Official list order"]] as const;
 const PRICES = [[0, "Any price"], [50, "Up to ₹50 L"], [100, "Up to ₹1 Cr"], [200, "Up to ₹2 Cr"], [500, "Up to ₹5 Cr"], [1000, "Up to ₹10 Cr"]] as const;
-const SC_ROLES = ["Opener", "No. 3 / top order", "Middle order (4–5)", "Finisher (6–7)", "Wicketkeeper-batter", "Pace · powerplay", "Pace · middle overs", "Pace · death", "Left-arm pace", "Leg-spin / wrist spin", "Off-spin", "Left-arm spin", "Pace all-rounder", "Spin all-rounder", "Role / phase to confirm"];
-const COHORTS = [["Indian Capped", "Indian capped"], ["Indian Uncapped", "Indian uncapped"], ["Overseas Capped", "Overseas capped"], ["Overseas Uncapped", "Overseas uncapped"], ["Overseas Associate", "Associate"]] as const;
-const chip = (on: boolean) => `rounded-full border px-2 py-0.5 text-[11px] font-semibold ${on ? "border-amber-400 bg-amber-400/15 text-amber-700 dark:text-amber-200" : "border-slate-200 text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-300"}`;
-const csv = (v?: string) => (v ? v.split(",") : []);
+const BAT_POS = [["", "Any batting position"], ["Opener", "Opener"], ["No. 3 / top order", "No. 3 / top order"], ["Middle order (4–5)", "Middle order (4–5)"], ["Finisher (6–7)", "Finisher (6–7)"]] as const;
+const PACE_PHASES = [["", "Any phase"], ["Pace · powerplay", "Powerplay"], ["Pace · middle overs", "Middle overs"], ["Pace · death", "Death"]] as const;
+const SPIN_STYLES = [["", "Any spin style"], ["Leg-spin / wrist spin", "Leg-spin / wrist"], ["Off-spin", "Off-spin"], ["Left-arm spin", "Left-arm spin"]] as const;
 const ROLES = [["", "All types"], ["BAT", "Batters"], ["WK", "Wicketkeepers"], ["AR", "All-rounders"], ["BOWL", "Bowlers"]] as const;
+const CAPPED_OPTS = [["", "Capped & Uncapped"], ["Capped", "Capped"], ["Uncapped", "Uncapped"], ["Associate", "Associate"]] as const;
 const sel = "rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-2 py-1.5 text-xs text-slate-800 dark:text-white";
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
@@ -26,19 +26,31 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
   const [f, setF] = useState<RegistryFilters>({ sort: "showcase", fitTeam: TEAMS.includes(initialTeam as never) ? initialTeam : undefined, page: 1, pageSize: 20 });
   const [q, setQ] = useState("");
   const [lot, setLot] = useState<number | null>(initialLot);
-  const [showFilters, setShowFilters] = useState(false);
+  const [wkTick, setWkTick] = useState(false);
   const dossierRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, q: q.trim() || undefined, page: 1 })), 250); return () => clearTimeout(t); }, [q]);
-  const list = useQuery({ queryKey: ["auction27-pool", f], queryFn: () => fetchRegistry(f), placeholderData: (p) => p, staleTime: 300_000, retry: 1 });
+  const apiFilters: RegistryFilters = wkTick && f.role === "BAT"
+    ? { ...f, role: undefined, roles: f.roles || "Wicketkeeper-batter" }
+    : f;
+  const list = useQuery({ queryKey: ["auction27-pool", apiFilters], queryFn: () => fetchRegistry(apiFilters), placeholderData: (p) => p, staleTime: 300_000, retry: 1 });
   const set = (patch: Partial<RegistryFilters>) => setF((x) => ({ ...x, ...patch, page: patch.page ?? 1 }));
+  const onTypeChange = (nextRole: string) => {
+    setWkTick(false);
+    set({
+      role: (nextRole || undefined) as RegistryFilters["role"],
+      roles: undefined,
+      bowling: undefined,
+      batHand: undefined,
+      bowlArm: undefined,
+      job: undefined,
+    });
+  };
   const open = (n: number) => { setLot(n); onLot(n); setTimeout(() => dossierRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   const d = list.data;
   const ranks = useFranchiseRanks();
   const ledgerQ = useTargetLedger();
-  const toggle = (k: "roles" | "cohort", v: string) => { const cur = csv(f[k]); const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]; set({ [k]: next.join(",") || undefined }); };
-  const count = (list: { value: string; count: number }[] | undefined, v: string) => list?.find((x) => x.value === v)?.count ?? 0;
   const rankOf = (id: number) => TEAMS.map((t) => [t, ranks?.get(t)?.get(id)] as const).filter((x): x is readonly [typeof TEAMS[number], FranchiseRank] => !!x[1]);
-  const extraCount = (f.job ? 1 : 0) + (f.bowling ? 1 : 0) + (f.overseas != null ? 1 : 0) + csv(f.roles).length + csv(f.cohort).length;
+  const hasActiveFilter = Boolean(f.role || f.overseas != null || f.capped || f.maxExpected || f.roles || f.bowling || f.batHand || f.bowlArm || wkTick || q.trim());
 
   return (
     <div className="space-y-5">
@@ -46,34 +58,52 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
         <SectionTitle icon={<Users className="w-4 h-4 text-cyan-400" />} title="Official 2027 auction list" sub={d ? `${d.meta.count} players · BCCI list of 3 Dec 2026` : "BCCI list of 3 Dec 2026"} />
         <div className="flex flex-wrap items-center gap-1.5 mt-3">
           <label className="relative flex items-center"><Search className="w-3.5 h-3.5 absolute left-2 text-slate-400" /><input aria-label="Search players" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players…" className={`${sel} pl-7 w-40`} /></label>
-          <select aria-label="Player type" className={sel} value={f.role ?? ""} onChange={(e) => set({ role: (e.target.value || undefined) as RegistryFilters["role"] })}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select aria-label="Player type" className={sel} value={f.role ?? ""} onChange={(e) => onTypeChange(e.target.value)}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <select aria-label="Nationality" className={sel} value={f.overseas == null ? "" : String(f.overseas)} onChange={(e) => set({ overseas: e.target.value === "" ? undefined : e.target.value === "true" })}><option value="">India & OS</option><option value="false">India</option><option value="true">Overseas</option></select>
+          <select aria-label="Capped status" className={sel} value={f.capped ?? ""} onChange={(e) => set({ capped: e.target.value || undefined })}>{CAPPED_OPTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <select aria-label="Expected price" className={sel} value={f.maxExpected ?? 0} onChange={(e) => set({ maxExpected: Number(e.target.value) || undefined })}>{PRICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <select aria-label="Fit for team" className={sel} value={f.fitTeam ?? ""} onChange={(e) => set({ fitTeam: e.target.value || undefined, sort: !e.target.value && f.sort === "fit" ? "showcase" : f.sort })}><option value="">Any team</option>{TEAMS.map((t) => <option key={t} value={t}>Fit for {t}</option>)}</select>
           <select aria-label="Sort" className={sel} value={f.sort} onChange={(e) => set({ sort: e.target.value as RegistryFilters["sort"] })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <button
-            type="button"
-            onClick={() => setShowFilters((s) => !s)}
-            aria-expanded={showFilters}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${showFilters || extraCount > 0 ? "border-amber-400/70 bg-amber-400/10 text-amber-700 dark:text-amber-300" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-white/5"}`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Roles & filters{extraCount > 0 ? ` (${extraCount})` : ""}
-          </button>
-          {extraCount > 0 && (
-            <button type="button" className="text-[11px] text-amber-600 dark:text-amber-300 hover:underline px-1" onClick={() => set({ job: undefined, bowling: undefined, overseas: undefined, roles: undefined, cohort: undefined })}>
+          {hasActiveFilter && (
+            <button type="button" className="text-[11px] text-amber-600 dark:text-amber-300 hover:underline px-1.5" onClick={() => { setQ(""); setWkTick(false); set({ role: undefined, overseas: undefined, capped: undefined, maxExpected: undefined, roles: undefined, bowling: undefined, batHand: undefined, bowlArm: undefined, job: undefined }); }}>
               Reset
             </button>
           )}
         </div>
-        {(showFilters || extraCount > 0) && (
-          <div className="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-white/10 space-y-2">
-            <div className="flex flex-wrap gap-1.5">
-              <select aria-label="Main job" className={sel} value={f.job ?? ""} onChange={(e) => set({ job: (e.target.value || undefined) as Job | undefined })}><option value="">Any job</option>{JOBS.map((j) => <option key={j} value={j}>{j}</option>)}</select>
-              <select aria-label="Bowling type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin</option><option value="pace">Pace</option><option value="spin">Spin</option></select>
-              <select aria-label="From" className={sel} value={f.overseas == null ? "" : String(f.overseas)} onChange={(e) => set({ overseas: e.target.value === "" ? undefined : e.target.value === "true" })}><option value="">India or overseas</option><option value="false">India</option><option value="true">Overseas</option></select>
-            </div>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Roles (any of)">{SC_ROLES.filter((r) => r !== "Role / phase to confirm" || count(d?.facets.showcase?.roles, r) > 0).map((r) => <button key={r} type="button" aria-pressed={csv(f.roles).includes(r)} className={chip(csv(f.roles).includes(r))} onClick={() => toggle("roles", r)}>{r} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.roles, r)}</span></button>)}</div>
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Categories (any of)">{COHORTS.map(([c, l]) => <button key={c} type="button" aria-pressed={csv(f.cohort).includes(c)} className={chip(csv(f.cohort).includes(c))} onClick={() => toggle("cohort", c)}>{l} <span className="opacity-60 tabular-nums">{count(d?.facets.showcase?.cohorts, c)}</span></button>)}</div>
+
+        {(f.role === "BAT" || f.role === "WK") && (
+          <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center gap-2">
+            <select aria-label="Batting position" className={sel} value={f.roles ?? ""} onChange={(e) => set({ roles: e.target.value || undefined })}>{BAT_POS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select aria-label="Batting hand" className={sel} value={f.batHand ?? ""} onChange={(e) => set({ batHand: (e.target.value || undefined) as "LHB" | "RHB" | undefined })}><option value="">LHB & RHB</option><option value="LHB">Left-handed (LHB)</option><option value="RHB">Right-handed (RHB)</option></select>
+            {f.role === "BAT" && (
+              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer select-none px-1.5">
+                <input type="checkbox" checked={wkTick} onChange={(e) => setWkTick(e.target.checked)} className="rounded border-slate-300 accent-amber-400" />
+                WK capable
+              </label>
+            )}
+          </div>
+        )}
+
+        {f.role === "BOWL" && (
+          <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center gap-2">
+            <select aria-label="Bowling discipline" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined, roles: undefined, bowlArm: undefined })}><option value="">Pace or spin</option><option value="pace">Pace</option><option value="spin">Spin</option></select>
+            {f.bowling === "pace" && (
+              <>
+                <select aria-label="Pace phase" className={sel} value={f.roles ?? ""} onChange={(e) => set({ roles: e.target.value || undefined })}>{PACE_PHASES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                <select aria-label="Bowling arm" className={sel} value={f.bowlArm ?? ""} onChange={(e) => set({ bowlArm: (e.target.value || undefined) as "left" | "right" | undefined })}><option value="">Left & Right arm</option><option value="left">Left-arm</option><option value="right">Right-arm</option></select>
+              </>
+            )}
+            {f.bowling === "spin" && (
+              <select aria-label="Spin style" className={sel} value={f.roles ?? ""} onChange={(e) => set({ roles: e.target.value || undefined })}>{SPIN_STYLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            )}
+          </div>
+        )}
+
+        {f.role === "AR" && (
+          <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center gap-2">
+            <select aria-label="All-rounder type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin AR</option><option value="pace">Pace all-rounder</option><option value="spin">Spin all-rounder</option></select>
+            <select aria-label="Batting position" className={sel} value={f.roles ?? ""} onChange={(e) => set({ roles: e.target.value || undefined })}>{BAT_POS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select aria-label="Batting hand" className={sel} value={f.batHand ?? ""} onChange={(e) => set({ batHand: (e.target.value || undefined) as "LHB" | "RHB" | undefined })}><option value="">LHB & RHB</option><option value="LHB">Left-handed (LHB)</option><option value="RHB">Right-handed (RHB)</option></select>
           </div>
         )}
         {f.fitTeam && d?.meta.teams2027?.[f.fitTeam] && <TeamNeeds team={f.fitTeam} t={d.meta.teams2027[f.fitTeam]} />}

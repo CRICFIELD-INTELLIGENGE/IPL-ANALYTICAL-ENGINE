@@ -198,6 +198,8 @@ const registryQuery = z.object({
   cohort: z.string().max(200).optional(),
   job: z.enum(["Top order", "Middle order", "Finisher", "New ball", "Middle overs", "Death"]).optional(),
   bowling: z.enum(["pace", "spin"]).optional(),
+  batHand: z.enum(["LHB", "RHB"]).optional(),
+  bowlArm: z.enum(["left", "right"]).optional(),
   maxExpected: z.coerce.number().int().positive().max(5000).optional(),
   fitTeam: z.enum(["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"]).optional(),
   page: z.coerce.number().int().min(1).max(100).optional(),
