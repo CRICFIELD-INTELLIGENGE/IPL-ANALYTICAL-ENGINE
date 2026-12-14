@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getRegistry } from "../src/services/auction-2027/registry";
-import { validateTacticalMaster282 } from "../src/services/auction-2027/tactical-master";
+import { getTacticalMasterVersion, validateTacticalMaster282 } from "../src/services/auction-2027/tactical-master";
+import { eligible, parseMandate } from "../src/services/auction-plan/requirement";
 import { buildState, ctx, TEAMS } from "../src/services/auction-plan/plan";
 import { getFranchiseStrategy } from "../src/services/auction-plan/franchise-strategy";
 import { buildWarRoomState } from "../src/services/auction-plan/war-room-engine";
@@ -25,12 +26,13 @@ test("Section 3: 282-player tactical master integrity & identity safeguards", ()
 
   const rohit = reg.players.find((p) => p.listSrNo === 273)!;
   assert.equal(rohit.displayName, "Rohit Kumar");
-  assert.equal(rohit.tactical?.identitySafeguard.quarantined, true);
-  assert.equal(rohit.tactical?.reviewStatus, "Registration — external identity unresolved");
+  assert.equal(rohit.tactical?.identitySafeguard.allowAutoJoin, false);
+  assert.equal(rohit.tactical?.reviewStatus, "Mapped — external ID linkage restricted");
 
   const siddhant = reg.players.find((p) => p.listSrNo === 281)!;
   assert.equal(siddhant.displayName, "Siddhant Bansal");
-  assert.equal(siddhant.tactical?.identitySafeguard.quarantined, true);
+  assert.equal(siddhant.tactical?.identitySafeguard.allowAutoJoin, false);
+  assert.equal(siddhant.tactical?.reviewStatus, "Mapped — external ID linkage restricted");
 
   const luckyraj = reg.players.find((p) => p.listSrNo === 271)!;
   assert.equal(luckyraj.tactical?.official.registeredBowlingStyle, "RIGHT ARM Medium Fast");
@@ -194,7 +196,7 @@ test("Section 8: All 10 franchise strategies, interconnected market & unified Li
   for (const t of TEAMS) {
     const strat = getFranchiseStrategy(t);
     assert.ok(strat.budgetPools.length >= 1, `${t} has budget pools`);
-    if (t !== "CSK") {
+    if (t !== "CSK" && t !== "SRH") {
       assert.equal(strat.strategyDepth, "franchise_configured");
     }
     const st = buildState();
@@ -206,4 +208,89 @@ test("Section 8: All 10 franchise strategies, interconnected market & unified Li
   const live = liveCalls([], deepak, 1050);
   const cskCall = live.calls.find((c) => c.team === "CSK")!;
   assert.ok(cskCall.withdrawal, "Live War Room call includes unified withdrawal intelligence");
+});
+
+test("SRH Strategy Replacement: 7 departments, budget brackets, Carse/Cummins/Ellis/Malinga, Yeswanth & all 10 teams", () => {
+  const wrSrh = buildWarRoomState("SRH", buildState());
+  const ar = wrSrh.assuranceReport;
+  assert.equal(ar.mandates.length, 7);
+  assert.equal(ar.regularEnvelopeLakh, 2800);
+  assert.equal(ar.acceleratedReserveLakh, 1215);
+  assert.equal(ar.generalReserveLakh, 105);
+  assert.deepEqual(
+    ar.departments.map((d) => d.originalBracketLakh),
+    [1400, 800, 600, 600, 400, 110, 0],
+  );
+  // Every unresolved department protects a realistic recovery floor before transferable surplus
+  for (const d of ar.departments) {
+    assert.ok(d.transferableSurplusLakh <= Math.max(0, d.remainingLakh - d.minRealisticRecoveryLakh));
+  }
+
+  // SRH secures opener cheaply (₹4 Cr)
+  const opener = ar.departments[0].topFive[0];
+  assert.ok(opener, "SRH-01 has top-five candidates");
+  const wrCheapOpener = buildWarRoomState("SRH", buildState([{ type: "sold", srNo: opener.srNo, team: "SRH", priceLakh: 400 }]));
+  assert.equal(wrCheapOpener.budget.actualRemainingPurseLakh, 3615);
+  assert.equal(wrCheapOpener.assuranceReport.departments[0].status, "Filled");
+
+  // SRH acquires Bailapudi Yeswanth (#65) at a premium (₹5 Cr)
+  const yeswanth = srByName("Bailapudi Yeswanth");
+  const wrYeswanth = buildWarRoomState("SRH", buildState([{ type: "sold", srNo: yeswanth, team: "SRH", priceLakh: 500 }]));
+  assert.equal(wrYeswanth.budget.actualRemainingPurseLakh, 3515);
+
+  // SRH without Brydon Carse and Ellis unavailable
+  const wrNoCarse = buildWarRoomState("SRH", buildState(), { withCarse: false, ellisAvailable: false });
+  assert.equal(wrNoCarse.assuranceReport.availabilityContext.withCarse, false);
+  assert.ok(wrNoCarse.assuranceReport.availabilityContext.note.includes("Without Brydon Carse"));
+  assert.ok(wrNoCarse.assuranceReport.availabilityContext.note.includes("Ellis"));
+
+  // SRH enters acceleration with 4 unresolved departments
+  const wrAcc = buildWarRoomState("SRH", buildState([{ type: "phase", phase: "accelerated" }]));
+  assert.equal(wrAcc.phase, "accelerated");
+  assert.ok(wrAcc.nominations.some((n) => n.assignedRequests > 0));
+
+  // All 10 teams have valid feasible portfolios with no duplicate players
+  for (const t of TEAMS) {
+    const wr = buildWarRoomState(t, buildState());
+    for (const pf of wr.assuranceReport.feasiblePortfolios) {
+      const srs = pf.picks.map((x) => x.srNo);
+      assert.equal(new Set(srs).size, srs.length, `${t} portfolio ${pf.id} has no duplicate players`);
+      assert.ok(pf.overseasUsed <= wr.budget.remainingOverseasVacancies, `${t} respects OS cap`);
+      assert.ok(pf.indianUsed + pf.overseasUsed <= wr.budget.remainingVacancies, `${t} respects slot cap`);
+    }
+  }
+});
+
+test("TACTICAL_COMPLETE 282 integration: version, 39 sets, 69 newly mapped players & bowling exclusions", () => {
+  const v = getTacticalMasterVersion();
+  assert.ok(v.startsWith("2027.3-tactical-complete-"), `Unexpected tacticalMasterVersion: ${v}`);
+  const check = validateTacticalMaster282();
+  assert.equal(check.valid, true, check.errors.join("; "));
+  assert.equal(check.setsCount, 39);
+
+  const reg = getRegistry()!;
+  const byName = (n: string) => {
+    const p = reg.players.find((x) => x.displayName.toLowerCase() === n.toLowerCase());
+    assert.ok(p, `Expected ${n} in tactical master`);
+    return p;
+  };
+
+  assert.equal(byName("Shubhang Hegde").tactical?.arOrientation, "dual-skill");
+  assert.equal(byName("R S Ambrish").tactical?.arOrientation, "dual-skill");
+  assert.equal(byName("Aman Bhadoriya").tactical?.arOrientation, "batting-first");
+  assert.match(byName("Sunny Sandhu").tactical?.primarySkill ?? "", /Right-arm pace|All-rounder/i);
+  assert.ok(byName("Sunny Sandhu").tactical?.primaryBowlPhases.includes("death"));
+  assert.ok(byName("Deepesh Devendran").tactical?.primaryBowlPhases.includes("pp"));
+  assert.ok(byName("Deepesh Devendran").tactical?.primaryBowlPhases.includes("death"));
+  assert.equal(byName("Pugazhendi Akash").tactical?.arOrientation, "dual-skill");
+
+  // Emergency / non-bowling batters must be excluded from active bowling/AR pools
+  const spinArReq = parseMandate({ id: "TEST-AR", role: "Indian spin all-rounder", nationality: "IND", priority: "P0", deployment: "Starting XI", gapType: "test" }, "CSK");
+  const paceReq = parseMandate({ id: "TEST-PACE", role: "Indian pacer", nationality: "IND", priority: "P0", deployment: "Starting XI", gapType: "test" }, "CSK");
+  for (const excluded of ["Nehal Wadhera", "Arjun Azad", "Yash Rathod", "Jonty Sidhu"]) {
+    const p = byName(excluded);
+    assert.equal(p.tactical?.excludeFromBowlingPools, true, `${excluded} should have excludeFromBowlingPools=true`);
+    assert.equal(eligible(p, spinArReq), false, `${excluded} must not be eligible for spin AR`);
+    assert.equal(eligible(p, paceReq), false, `${excluded} must not be eligible for pace`);
+  }
 });

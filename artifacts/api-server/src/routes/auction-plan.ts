@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import {
-  STRATEGIES, TEAMS, ScenarioError, scenarioIntel, validation, recallComparison, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
+  STRATEGIES, TEAMS, ScenarioError, ctx, scenarioIntel, validation, recallComparison, acceleratedShortlist, buildState, insights, isTeam, ripple, roadmap, setView, setsOverview, stateSummary, teamPlan,
   PLAN_KEYS, type AuctionEvent, type PlanKey, type PolicyChoice, type Strategy, type Team,
 } from "../services/auction-plan/plan";
 import { POLICY_SHARES } from "../services/auction-plan/policy";
@@ -14,6 +14,7 @@ import { playbook } from "../services/auction-plan/playbook";
 import { assurance as Assurance } from "@workspace/arcade-rules";
 import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assurance";
 import { ledger } from "../services/auction-plan/target-ledger";
+import { getTacticalMasterVersion } from "../services/auction-2027/tactical-master";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -39,7 +40,7 @@ const planOf = (p: unknown): PlanKey | null => ((PLAN_KEYS as readonly string[])
 const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strategy, policy: PolicyChoice = null, planKey: PlanKey | null = null) => {
   const plan = teamPlan(team, st, strategy, policy, planKey), si = scenarioIntel(st);
   // intel: the versioned scenario result every module read for this state (prices, demand, presentation).
-  return { intel: { version: si.version, scenarioEvents: si.scenarioEvents, iterations: si.iterations, converged: si.converged, ms: si.ms }, assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), recallComparison: recallComparison(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
+  return { tacticalMasterVersion: getTacticalMasterVersion(), intel: { version: si.version, scenarioEvents: si.scenarioEvents, iterations: si.iterations, converged: si.converged, ms: si.ms }, assurance: Assurance.evaluate({ ...assuranceInput(), officialEvents: toAssuranceEvents(st.events) }, team), plan, roadmap: roadmap(team, st, plan), accelerated: acceleratedShortlist(team, st, plan), recallComparison: recallComparison(team, st, plan), insights: insights(st, team), gates: validation().gates, alternatives: alternatives(team, st, strategy) };
 };
 
 // Same pure input/evaluator powers official results, private scenarios and Arena replays.
@@ -68,7 +69,7 @@ router.post("/auction-plan/assurance", (req, res) => {
 });
 router.get("/auction-plan/state", (_req, res) => {
   const st = buildState();
-  res.json({ ...stateSummary(st), insights: insights(st) });
+  res.json({ tacticalMasterVersion: getTacticalMasterVersion(), ...stateSummary(st), insights: insights(st) });
 });
 
 // The same team plan on a private what-if scenario (Strategy, Price Lab and Franchise tabs read this when one is saved).
@@ -193,7 +194,26 @@ const warRoomOptions = z.object({
   set4Missed: z.boolean().optional(),
   set6Missed: z.boolean().optional(),
   spinTargetsMissed: z.boolean().optional(),
+  regularCutoff: z.number().int().min(1).max(282).optional(),
+  nominationAllowance: z.number().int().min(0).max(20).optional(),
+  withCarse: z.boolean().optional(),
+  cumminsAvailable: z.boolean().optional(),
+  ellisAvailable: z.boolean().optional(),
+  malingaAvailable: z.boolean().optional(),
+  playerSrNo: z.number().int().min(1).max(282).optional(),
 });
+
+function withActiveWithdrawal(team: Team, st: ReturnType<typeof buildState>, wr: ReturnType<typeof buildWarRoomState>, playerSrNo?: number) {
+  const targetSr = playerSrNo ?? wr.assuranceReport.departments.find((d) => d.status !== "Filled" && d.topFive.length > 0)?.topFive[0]?.srNo;
+  if (!targetSr) return { ...wr, activeWithdrawal: null };
+  try {
+    const p = ctx().bySr.get(targetSr);
+    const bid = p ? Math.max(p.reservePriceLakh, wr.assuranceReport.departments.flatMap((d) => d.topFive).find((x) => x.srNo === targetSr)?.expectedAcquisitionLakh ?? p.reservePriceLakh) : 200;
+    return { ...wr, activeWithdrawal: evaluateWithdrawal(team, st, targetSr, bid) };
+  } catch {
+    return { ...wr, activeWithdrawal: null };
+  }
+}
 
 router.get("/auction-plan/war-room/:team", (req, res) => {
   const team = req.params.team.toUpperCase();
@@ -203,8 +223,18 @@ router.get("/auction-plan/war-room/:team", (req, res) => {
     set4Missed: req.query.set4Missed === "true",
     set6Missed: req.query.set6Missed === "true",
     spinTargetsMissed: req.query.spinTargetsMissed === "true",
+    regularCutoff: req.query.regularCutoff ? Number(req.query.regularCutoff) : undefined,
+    nominationAllowance: req.query.nominationAllowance ? Number(req.query.nominationAllowance) : undefined,
+    withCarse: req.query.withCarse != null ? req.query.withCarse !== "false" : undefined,
+    cumminsAvailable: req.query.cumminsAvailable != null ? req.query.cumminsAvailable !== "false" : undefined,
+    ellisAvailable: req.query.ellisAvailable != null ? req.query.ellisAvailable !== "false" : undefined,
+    malingaAvailable: req.query.malingaAvailable != null ? req.query.malingaAvailable !== "false" : undefined,
+    playerSrNo: req.query.playerSrNo ? Number(req.query.playerSrNo) : undefined,
   });
-  return res.json({ simulated: false, ...buildWarRoomState(team, buildState(), opts.success ? opts.data : {}) });
+  const parsed = opts.success ? opts.data : {};
+  const st = buildState();
+  const wr = buildWarRoomState(team, st, parsed);
+  return res.json({ tacticalMasterVersion: getTacticalMasterVersion(), simulated: false, ...withActiveWithdrawal(team, st, wr, parsed.playerSrNo) });
 });
 
 const warRoomScenarioBody = z.object({
@@ -218,7 +248,8 @@ router.post("/auction-plan/war-room/scenario", (req, res) => {
   if (!p.success) return res.status(400).json({ error: "Invalid war-room scenario" });
   try {
     const st = buildState(p.data.events as AuctionEvent[]);
-    return res.json({ simulated: true, ...buildWarRoomState(p.data.team, st, p.data.options ?? {}) });
+    const wr = buildWarRoomState(p.data.team, st, p.data.options ?? {});
+    return res.json({ tacticalMasterVersion: getTacticalMasterVersion(), simulated: p.data.events.length > 0, ...withActiveWithdrawal(p.data.team, st, wr, p.data.options?.playerSrNo) });
   } catch (e) {
     if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
     throw e;

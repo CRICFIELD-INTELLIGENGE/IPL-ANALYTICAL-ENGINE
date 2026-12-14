@@ -102,6 +102,9 @@ export function arLean(p: RegistryPlayer): string | null {
 }
 
 export function playingSpecialism(p: RegistryPlayer): string {
+  if (p.tactical?.excludeFromBowlingPools) {
+    return p.specialism === "ALL-ROUNDER" ? "BATTER" : p.specialism;
+  }
   const log = p.form?.log ?? [];
   if (log.length < 8 || (p.specialism !== "BATTER" && p.specialism !== "ALL-ROUNDER")) return p.specialism;
   const bowled = log.filter((m) => (m.bowling?.balls ?? 0) > 0).length / log.length;
@@ -128,8 +131,8 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     if (q.leftArm && !/^left arm/.test(st)) return false;
     return true;
   };
-  if (q.discipline === "bowl") return (s === "BOWLER" || (s === "ALL-ROUNDER" && !q.specialist)) && bowlsRightType();
-  if (q.discipline === "ar") return (s === "ALL-ROUNDER" && bowlsRightType()) || (!!q.either && (s === "BATTER" || s === "WICKETKEEPER"));
+  if (q.discipline === "bowl") return !p.tactical?.excludeFromBowlingPools && (s === "BOWLER" || (s === "ALL-ROUNDER" && !q.specialist)) && bowlsRightType();
+  if (q.discipline === "ar") return (!p.tactical?.excludeFromBowlingPools && s === "ALL-ROUNDER" && bowlsRightType()) || (!!q.either && (s === "BATTER" || s === "WICKETKEEPER"));
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
   if (q.young && (p.age ?? 99) > 24) return false;

@@ -96,7 +96,7 @@ export default function AuctionNexusPage() {
               <FranchiseBar n={n} team={team} all={allTeams} setTeam={(t) => { if (t) chooseTeam(t); else { setAllTeams(true); writeParams({ scope: "all" }); } }} />
             {allTeams && NEEDS_TEAM.has(tab) && <PickTeam n={n} onPick={chooseTeam} />}
             {!(allTeams && NEEDS_TEAM.has(tab)) && <>
-            {tab === "strategy" && <Strategy n={n} team={team} onPlaybook={() => { go("playbook"); window.scrollTo({ top: 0 }); }} onRole={(id, pos) => { setFocus({ id, pos }); go("navigator", { role: id }); window.scrollTo({ top: 0 }); }} />}
+            {tab === "strategy" && <Strategy n={n} team={team} playerSrNo={player} onPlaybook={() => { go("playbook"); window.scrollTo({ top: 0 }); }} onRole={(id, pos) => { setFocus({ id, pos }); go("navigator", { role: id }); window.scrollTo({ top: 0 }); }} />}
             {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}>
               <div style={{ "--team-accent": vivid(accent(team)) } as React.CSSProperties}><PlaybookTimeline team={team} teamName={CODE_NAMES[team] ?? team} /></div>
             </Suspense>}
@@ -435,14 +435,13 @@ function FranchiseBar({ n, team, all, setTeam }: { n: Nexus; team: string; all: 
 
 
 /** Auction Strategy: the executive overview for the selected franchise; detail lives in the playbook. */
-function Strategy({ n, team, onPlaybook, onRole }: { n: Nexus; team: string; onPlaybook: () => void; onRole: (id: string, pos?: string) => void }) {
+function Strategy({ n, team, playerSrNo, onPlaybook, onRole }: { n: Nexus; team: string; playerSrNo?: number | null; onPlaybook: () => void; onRole: (id: string, pos?: string) => void }) {
   const t = (n.teams.find((x) => x.team === team) ?? n.teams[0]).team as TeamCode;
-  const intel = useFranchiseIntelligence(t);
   const a = vivid(accent(t));
   return (
     <div className="space-y-4" style={{ "--team-accent": a, "--team-ink": inkOn(a) } as React.CSSProperties}>
       <Suspense fallback={<Loading label="Loading auction strategy…" />}>
-        <StrategyOverview team={t} teamName={CODE_NAMES[t] ?? t} verdict={intel.data?.team?.signatureTactic} onPlaybook={onPlaybook} onRole={onRole} />
+        <StrategyOverview team={t} teamName={CODE_NAMES[t] ?? t} playerSrNo={playerSrNo} onPlaybook={onPlaybook} onRole={onRole} />
       </Suspense>
     </div>
   );

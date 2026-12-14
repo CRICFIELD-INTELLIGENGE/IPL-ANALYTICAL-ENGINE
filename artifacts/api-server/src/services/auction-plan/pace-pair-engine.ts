@@ -176,6 +176,7 @@ export function evaluatePacePairs(
     const isPaceEligible = (p: RegistryPlayer) =>
       available(st, p.listSrNo) &&
       !p.tactical?.identitySafeguard.quarantined &&
+      !p.tactical?.excludeFromBowlingPools &&
       /fast|medium/i.test(p.bowlingStyle ?? "") &&
       (p.specialism === "BOWLER" || p.tactical?.arOrientation === "bowling-first");
 

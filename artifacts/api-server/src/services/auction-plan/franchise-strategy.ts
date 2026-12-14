@@ -54,6 +54,8 @@ export interface FranchiseStrategyProfile {
   nominationAllowance: number;
   regularWindowMaxSet: number;
   regularWindowMaxLot: number;
+  regularEnvelopeLakh: number;
+  acceleratedReserveLakh: number;
   unallocatedReserveLakh: number;
   preferredXI: { pos: number; player: string; role: string; vacant?: boolean }[];
   impactOptions: { player: string; purpose: string }[];
@@ -79,6 +81,8 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   nominationAllowance: 6,
   regularWindowMaxSet: 12,
   regularWindowMaxLot: 87,
+  regularEnvelopeLakh: 2400,
+  acceleratedReserveLakh: 405,
   unallocatedReserveLakh: 5,
   preferredXI: [
     { pos: 1, player: "Ruturaj Gaikwad", role: "Opener · Captain" },
@@ -215,6 +219,69 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   },
 };
 
+export const SRH_STRATEGY: FranchiseStrategyProfile = {
+  team: "SRH",
+  name: "Sunrisers Hyderabad",
+  strategyDepth: "reference_deck",
+  philosophy: "Replace Travis Head's powerplay aggression while strengthening Indian finishing at No. 6/7 so SRH never has to bench Nathan Ellis or Eshan Malinga.",
+  signatureTactic: "Overseas aggressive opener (No. 2) + Indian finisher at No. 6/7 preserves overseas specialist death bowling (Ellis / Malinga) alongside Cummins / Carse.",
+  startingPurseLakh: 4015,
+  vacancies: 7,
+  overseasVacancies: 3,
+  nominationAllowance: 6,
+  regularWindowMaxSet: 12,
+  regularWindowMaxLot: 87,
+  regularEnvelopeLakh: 2800,
+  acceleratedReserveLakh: 1215,
+  unallocatedReserveLakh: 105,
+  preferredXI: [
+    { pos: 1, player: "Abhishek Sharma", role: "Aggressive opener" },
+    { pos: 2, player: "VACANT — Overseas opener", role: "Travis Head replacement (SRH-01)", vacant: true },
+    { pos: 3, player: "Ishan Kishan", role: "No. 3 · Wicketkeeper" },
+    { pos: 4, player: "Heinrich Klaasen", role: "Middle-order aggressor" },
+    { pos: 5, player: "Nitish Kumar Reddy", role: "Batting pace all-rounder" },
+    { pos: 6, player: "Aniket Verma / Salil Arora", role: "Indian power hitter" },
+    { pos: 7, player: "VACANT — Indian finisher", role: "Lower-order batting · Preferably seam (SRH-02)", vacant: true },
+    { pos: 8, player: "Pat Cummins / Brydon Carse", role: "Pace all-rounder" },
+    { pos: 9, player: "Harsh Dubey / Shivang Kumar", role: "Primary spinner" },
+    { pos: 10, player: "T. Natarajan / Sakib Hussain", role: "Indian death & middle pace" },
+    { pos: 11, player: "Nathan Ellis / Eshan Malinga", role: "Overseas specialist death pace" },
+  ],
+  impactOptions: [
+    { player: "Khaleel Ahmed / Praful Hinge", purpose: "Primary powerplay bowling option" },
+    { player: "T. Natarajan / Sakib Hussain", purpose: "Additional Indian pace option" },
+    { player: "Smaran / new Indian middle-order batter", purpose: "Batting collapse recovery" },
+    { player: "Harsh Dubey / new Indian spin AR", purpose: "Second spinner on slower surfaces" },
+  ],
+  budgetPools: [
+    { id: "SRH-01", label: "Overseas aggressive opener", initialLakh: 1400, stretchLakh: 1600, essential: true, minFloorLakh: 200 },
+    { id: "SRH-02", label: "Indian proven finisher / pace AR", initialLakh: 800, stretchLakh: 1000, essential: true, minFloorLakh: 100 },
+    { id: "SRH-03", label: "Indian spin all-rounder", initialLakh: 600, stretchLakh: 750, essential: false, minFloorLakh: 30 },
+    { id: "SRH-04", label: "Overseas finishing pace AR", initialLakh: 600, stretchLakh: 800, essential: false, minFloorLakh: 75 },
+    { id: "SRH-05", label: "Indian aggressive backup opener", initialLakh: 400, stretchLakh: 500, essential: false, minFloorLakh: 30 },
+    { id: "SRH-06", label: "Indian middle-order batter", initialLakh: 110, stretchLakh: 200, essential: false, minFloorLakh: 30 },
+    { id: "SRH-07", label: "Overseas middle-order batting AR", initialLakh: 0, stretchLakh: 200, essential: false, minFloorLakh: 0 },
+  ],
+  paceRoutes: null,
+  roadmap: [
+    { setNo: 1, setCode: "BA1", stance: "primary", headline: "Secure overseas aggressive opener (SRH-01)", targets: [], notes: "Budget ₹14 Cr ceiling. If secured cheaply, protect recovery floors and shift surplus to finisher / spin AR." },
+    { setNo: 2, setCode: "AL1", stance: "conditional", headline: "Evaluate overseas finishing pace AR (SRH-04)", targets: [], notes: "Priority increases if Brydon Carse or Pat Cummins availability is constrained." },
+    { setNo: 6, setCode: "UBA1", stance: "primary", headline: "Attack Indian middle-order / finisher cover", targets: [], notes: "Protect ₹8 Cr finisher bracket (SRH-02) and ₹4 Cr backup opener (SRH-05)." },
+    { setNo: 7, setCode: "UAL1", stance: "scarcity", headline: "Indian spin AR & seam finisher scarcity", targets: [], notes: "Acquire SRH-02 / SRH-03 before accelerated pool; avoid overpaying if cheaper recall options exist." },
+    { setNo: 10, setCode: "USP1", stance: "conditional", headline: "Spin depth check (e.g. Bailapudi Yeswanth)", targets: [], notes: "Bailapudi Yeswanth is a specialist leg-spinner (not a batting AR) — only stretch if genuine spin gap exists." },
+  ],
+  nominationCards: [
+    { id: "card_SRH-01", department: "Overseas aggressive opener", candidates: [], condition: "Activate if SRH-01 remains open after Set 12 (lot 87)." },
+    { id: "card_SRH-02", department: "Indian proven finisher / pace AR", candidates: [], condition: "Activate if SRH-02 remains open entering acceleration." },
+    { id: "card_SRH-03", department: "Indian spin all-rounder", candidates: [], condition: "Activate if SRH-03 remains open." },
+    { id: "card_SRH-04", department: "Overseas finishing pace AR", candidates: [], condition: "Priority rises if Brydon Carse is unavailable." },
+    { id: "card_SRH-05", department: "Indian aggressive backup opener", candidates: [], condition: "Activate if Indian opening cover is unresolved." },
+    { id: "card_SRH-06", department: "Indian middle-order batter", candidates: [], condition: "Value cover for Aniket/Salil/Smaran." },
+  ],
+  playerCapsLakh: {},
+  departmentExclusions: {},
+};
+
 type RawIntelTeam = {
   team: string;
   name: string;
@@ -321,6 +388,7 @@ function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConf
 
 export function getFranchiseStrategy(team: Team): FranchiseStrategyProfile {
   if (team === "CSK") return CSK_STRATEGY;
+  if (team === "SRH") return SRH_STRATEGY;
   const cached = STRATEGIES_CACHE.get(team);
   if (cached) return cached;
 
@@ -344,6 +412,8 @@ export function getFranchiseStrategy(team: Team): FranchiseStrategyProfile {
     nominationAllowance: 6,
     regularWindowMaxSet: 12,
     regularWindowMaxLot: 87,
+    regularEnvelopeLakh: Math.round(purseLakh * 0.7),
+    acceleratedReserveLakh: purseLakh - Math.round(purseLakh * 0.7),
     unallocatedReserveLakh: reserveLakh,
     preferredXI: raw?.preferredXI ?? [],
     impactOptions: raw?.impactOptions ?? [],

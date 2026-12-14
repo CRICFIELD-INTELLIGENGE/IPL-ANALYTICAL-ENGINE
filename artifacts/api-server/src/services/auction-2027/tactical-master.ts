@@ -1,6 +1,6 @@
 // 282-Player Tactical Master Reconciliation Layer
 // Imports and validates all 282 player records (39 sets, lots 1..282) directly from
-// tactical-master-282.json (generated from CricField_Tactical_Master_282_ENGINE_READY.xlsx).
+// tactical-master-282.json (generated from CricField_Tactical_Master_282_TACTICAL_COMPLETE.xlsx).
 //
 // Core data-integrity & evidence separation rules:
 // 1. "Nill" in the workbook is normalized to null / empty (unavailable or non-applicable, NEVER zero ability).
@@ -73,6 +73,8 @@ export interface RawTacticalMasterRow {
   engineGuidance: string | null;
   performanceSources: string[];
   reviewStatus: string | null;
+  auctionSeason?: number;
+  excludeFromBowlingPools?: boolean;
 }
 
 export interface IdentitySafeguard {
@@ -126,37 +128,66 @@ export interface TacticalProfile {
   officialRegistrationSource: string | null;
   performanceSources: string[];
   identitySafeguard: IdentitySafeguard;
+  auctionSeason: number;
+  excludeFromBowlingPools: boolean;
 }
 
 interface RawMasterFile {
+  version: string;
   source: string;
+  auctionSeason?: number;
   count: number;
+  setsCount?: number;
   players: RawTacticalMasterRow[];
 }
 
 const RAW_FILE = tacticalMasterJson as unknown as RawMasterFile;
 const BY_LOT = new Map<number, RawTacticalMasterRow>();
 
-export function validateTacticalMaster282(): { valid: boolean; count: number; errors: string[] } {
+export function getTacticalMasterVersion(): string {
+  return RAW_FILE?.version ?? "unknown";
+}
+
+export function validateTacticalMaster282(): {
+  valid: boolean;
+  version: string;
+  count: number;
+  setsCount: number;
+  errors: string[];
+} {
   const errors: string[] = [];
   const rows = RAW_FILE?.players ?? [];
   if (rows.length !== 282) {
     errors.push(`Expected 282 rows in tactical-master-282.json, found ${rows.length}`);
   }
   const seen = new Set<number>();
+  const sets = new Set<number>();
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.lot !== i + 1) errors.push(`Row ${i} has lot ${r.lot}, expected ${i + 1}`);
     if (seen.has(r.lot)) errors.push(`Duplicate lot ${r.lot}`);
     seen.add(r.lot);
+    sets.add(r.setNo);
     if (!r.name || !r.setCode || !r.country || !(r.basePriceLakh > 0)) {
       errors.push(`Lot ${r.lot} missing required registration field`);
     }
-    if (r.reviewStatus?.startsWith("Provisional")) {
-      errors.push(`Lot ${r.lot} retains banned Provisional status: ${r.reviewStatus}`);
+    if (!r.primarySkill) {
+      errors.push(`Lot ${r.lot} (${r.name}) missing primarySkill`);
+    }
+    if (r.reviewStatus?.startsWith("Provisional") || r.reviewStatus?.startsWith("Pending")) {
+      errors.push(`Lot ${r.lot} retains stale status: ${r.reviewStatus}`);
     }
   }
-  return { valid: errors.length === 0, count: rows.length, errors };
+  if (sets.size !== 39) {
+    errors.push(`Expected 39 sets in tactical-master-282.json, found ${sets.size}`);
+  }
+  return {
+    valid: errors.length === 0,
+    version: getTacticalMasterVersion(),
+    count: rows.length,
+    setsCount: sets.size,
+    errors,
+  };
 }
 
 for (const row of RAW_FILE.players ?? []) {
@@ -312,5 +343,7 @@ export function buildTacticalProfile(p: RegistryPlayer): TacticalProfile {
     officialRegistrationSource: row.officialRegistrationSource,
     performanceSources: row.performanceSources,
     identitySafeguard,
+    auctionSeason: row.auctionSeason ?? RAW_FILE.auctionSeason ?? 2027,
+    excludeFromBowlingPools: Boolean(row.excludeFromBowlingPools),
   };
 }

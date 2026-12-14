@@ -7,6 +7,7 @@ import type { RegistryPlayer } from "../auction-2027/registry";
 import { getFranchiseStrategy, type FranchiseStrategyProfile } from "./franchise-strategy";
 import { evaluatePacePairs, type PacePairAnalysis } from "./pace-pair-engine";
 import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
+import { buildAssuranceStrategyReport, type AssuranceStrategyReport } from "./assurance-strategy";
 
 export interface DepartmentBudgetState {
   id: string;
@@ -108,6 +109,7 @@ export interface FranchiseWarRoomState {
   rankings: RankedPlayerDecision[];
   nominations: AcceleratedNominationStatus[];
   nominationRequestsRemaining: number;
+  assuranceReport: AssuranceStrategyReport;
 }
 
 export interface WarRoomOptions {
@@ -115,6 +117,13 @@ export interface WarRoomOptions {
   set4Missed?: boolean;
   set6Missed?: boolean;
   spinTargetsMissed?: boolean;
+  regularCutoff?: number;
+  nominationAllowance?: number;
+  withCarse?: boolean;
+  cumminsAvailable?: boolean;
+  ellisAvailable?: boolean;
+  malingaAvailable?: boolean;
+  playerSrNo?: number;
 }
 
 const SPIN_AR_NAMES = new Set(["Khilan Patel", "Prashant Veer", "Aman Bhadoriya", "Emanjot Singh Chahal", "Aryaman Singh", "Shubhang Hegde", "Atharva Ankolekar", "Tanush Kotian", "Harsh Tyagi"]);
@@ -125,13 +134,13 @@ function classifyPurchaseDepartment(p: RegistryPlayer, strategy: FranchiseStrate
   const name = p.displayName;
   const tac = p.tactical;
   if (strategy.team === "CSK") {
-    if (!p.overseas && (SPIN_AR_NAMES.has(name) || (/spin|orthodox|unorthodox/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && (tac?.primarySkill === "All-rounder" || p.specialism === "ALL-ROUNDER")))) {
+    if (!tac?.excludeFromBowlingPools && !p.overseas && (SPIN_AR_NAMES.has(name) || (/spin|orthodox|unorthodox/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && (tac?.primarySkill === "All-rounder" || p.specialism === "ALL-ROUNDER")))) {
       return "ind_spin_ar";
     }
-    if (!p.overseas && (SEAM_AR_NAMES.has(name) || (/fast|medium/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && (tac?.primarySkill === "All-rounder" || p.specialism === "ALL-ROUNDER")))) {
+    if (!tac?.excludeFromBowlingPools && !p.overseas && (SEAM_AR_NAMES.has(name) || (/fast|medium/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && (tac?.primarySkill === "All-rounder" || p.specialism === "ALL-ROUNDER")))) {
       return "ind_flex_ar";
     }
-    if ((p.specialism === "BOWLER" || tac?.arOrientation === "bowling-first") && /fast|medium/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "")) {
+    if (!tac?.excludeFromBowlingPools && (p.specialism === "BOWLER" || tac?.arOrientation === "bowling-first") && /fast|medium/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "")) {
       return "pace_pair";
     }
     if (!p.overseas && p.battingHand === "LHB" && (LHB_COVER_NAMES.has(name) || p.specialism === "BATTER" || name === "Nehal Wadhera")) {
@@ -699,6 +708,39 @@ export function buildWarRoomState(
     };
   });
 
+  const assuranceReport = buildAssuranceStrategyReport(strategy, st, budget, rankings, opts);
+
+  // Fill empty nomination card candidates (e.g. SRH & other 9 teams) from live assuranceReport topFive
+  const enrichedNominations = nominations.map((nom) => {
+    if (nom.candidates.length > 0) return nom;
+    const dept = assuranceReport.departments.find((d) => `card_${d.departmentId}` === nom.id);
+    if (!dept) return nom;
+    const mapped = dept.topFive.map((cand) => {
+      const stStatus = st.status.get(cand.srNo);
+      const poolStatus: AcceleratedNominationStatus["candidates"][number]["poolStatus"] =
+        stStatus === "unsold" || stStatus === "deferred" ? "unsold_recall"
+        : cand.window === "Regular" ? "fresh_eligible"
+        : cand.competition.length >= 2 ? "rival_likely"
+        : "csk_nominate";
+      return {
+        srNo: cand.srNo,
+        name: cand.name,
+        set: cand.setCode,
+        reserveLakh: cand.basePriceLakh,
+        poolStatus,
+        baseFeasible: cand.baseFeasible,
+        note: `${cand.window} · ${cand.competition.length} rivals · max ${cand.conditionalMaxBidLakh}L`,
+      };
+    });
+    const needsCard = dept.status !== "Filled" && mapped.some((x) => x.baseFeasible);
+    return {
+      ...nom,
+      assignedRequests: needsCard ? 1 : 0,
+      priority: dept.status === "Filled" ? ("Fulfilled" as const) : needsCard ? (dept.priority === "P0" ? ("High" as const) : ("Medium" as const)) : ("Standby" as const),
+      candidates: mapped,
+    };
+  });
+
   return {
     team,
     phase: st.phase,
@@ -706,7 +748,8 @@ export function buildWarRoomState(
     budget,
     pacePairs,
     rankings,
-    nominations,
-    nominationRequestsRemaining: strategy.nominationAllowance,
+    nominations: enrichedNominations,
+    nominationRequestsRemaining: opts.nominationAllowance ?? strategy.nominationAllowance,
+    assuranceReport,
   };
 }

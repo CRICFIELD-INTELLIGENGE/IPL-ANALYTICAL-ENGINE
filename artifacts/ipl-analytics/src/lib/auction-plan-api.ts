@@ -132,8 +132,8 @@ export interface WarRoomState {
     recommendedRoute: "route_a" | "route_b";
     acquiredPacers: { srNo: number; name: string; overseas: boolean; priceLakh: number; role: string }[];
     partnerBudgetLakh: number;
-    routeA: { id: string; label: string; score: number; marketDepth: number; summary: string; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
-    routeB: { id: string; label: string; score: number; marketDepth: number; summary: string; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
+    routeA: { id: string; label: string; score: number; marketDepth: number; summary: string; indianPool: { srNo: number; name: string }[]; overseasPool: { srNo: number; name: string }[]; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
+    routeB: { id: string; label: string; score: number; marketDepth: number; summary: string; indianPool: { srNo: number; name: string }[]; overseasPool: { srNo: number; name: string }[]; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
     feasiblePairs: { route: string; indian: { name: string }; overseas: { name: string }; combinedExpectedLakh: number; fitsBudget: boolean; pairScore: number; explanation: string }[];
   } | null;
   rankings: {
@@ -152,6 +152,51 @@ export interface WarRoomState {
     candidates: { srNo: number; name: string; set: string; reserveLakh: number; poolStatus: string; baseFeasible: boolean; note: string }[];
   }[];
   nominationRequestsRemaining: number;
+  assuranceReport: {
+    team: string;
+    regularCutoffLot: number;
+    nominationAllowance: number;
+    regularEnvelopeLakh: number;
+    acceleratedReserveLakh: number;
+    generalReserveLakh: number;
+    availabilityContext: { withCarse: boolean; cumminsAvailable: boolean; ellisAvailable: boolean; malingaAvailable: boolean; note: string };
+    mandates: { id: string; role: string; priority: string; nationality: string; deployment: string; status: "Open" | "Filled"; filledBy: { srNo: number; name: string; priceLakh: number }[] }[];
+    departments: {
+      departmentId: string; departmentLabel: string; priority: string; nationality: string; status: "Open" | "Filled" | "Recovery";
+      filledBy: { srNo: number; name: string; priceLakh: number }[];
+      originalBracketLakh: number; currentAllocationLakh: number; minRealisticRecoveryLakh: number; transferableSurplusLakh: number; remainingLakh: number;
+      regularSupplyCount: number; acceleratedSupplyCount: number; credibleTotal: number; attainability: "High" | "Moderate" | "Scarce"; dropOffNote: string;
+      topFive: {
+        srNo: number; name: string; setCode: string; setNo: number; country: string; overseas: boolean;
+        tacticalFit: number; competition: { team: string; demandType: string; remainingPurseLakh: number }[];
+        window: "Regular" | "Accelerated"; availabilityTag: string; replacementQuality: string;
+        marketValuationRangeLakh: [number, number]; expectedAcquisitionLakh: number; departmentAllocationLakh: number; conditionalMaxBidLakh: number;
+        basePriceLakh: number; baseFeasible: boolean; scoutingSummary: string;
+      }[];
+    }[];
+    conditionalRoadmap: {
+      setNo: number; setCode: string; stance: string; headline: string; status: string;
+      relevantTargets: { srNo: number; name: string; status: string; expectedLakh: number }[]; conditionalAction: string;
+    }[];
+    feasiblePortfolios: {
+      id: string; name: string; strategyNote: string; totalExpectedSpendLakh: number; remainingPurseAfterLakh: number;
+      overseasUsed: number; indianUsed: number; feasible: boolean;
+      picks: { departmentId: string; departmentLabel: string; srNo: number; name: string; setCode: string; overseas: boolean; expectedLakh: number; maxBidLakh: number }[];
+      playingXII: { pos: number; player: string; role: string; overseas: boolean; source: string }[];
+    }[];
+  };
+  activeWithdrawal?: Omit<WithdrawalResult, "simulated"> | null;
+}
+
+export interface WarRoomOptionsClient {
+  overrideBoultCap?: boolean;
+  regularCutoff?: number;
+  nominationAllowance?: number;
+  withCarse?: boolean;
+  cumminsAvailable?: boolean;
+  ellisAvailable?: boolean;
+  malingaAvailable?: boolean;
+  playerSrNo?: number;
 }
 
 export interface WithdrawalResult {
@@ -199,13 +244,21 @@ export function useOrderScenario() {
   });
 }
 
-export function useWarRoomState(team: string) {
+export function useWarRoomState(team: string, options: WarRoomOptionsClient = {}) {
   const events = useScenarioEvents();
   return useQuery<WarRoomState>({
-    queryKey: ["auction-war-room", team, events],
-    queryFn: () => events.length
-      ? fetch(`${api}/war-room/scenario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ team, events }) }).then((r) => json<WarRoomState>(r))
-      : fetch(`${api}/war-room/${team}`).then((r) => json<WarRoomState>(r)),
+    queryKey: ["auction-war-room", team, events, options],
+    queryFn: () => {
+      const hasOpts = Object.values(options).some((v) => v !== undefined);
+      if (events.length || hasOpts) {
+        return fetch(`${api}/war-room/scenario`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ team, events, options }),
+        }).then((r) => json<WarRoomState>(r));
+      }
+      return fetch(`${api}/war-room/${team}`).then((r) => json<WarRoomState>(r));
+    },
     staleTime: 60_000,
     retry: 1,
   });

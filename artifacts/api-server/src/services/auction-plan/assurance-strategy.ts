@@ -1,0 +1,468 @@
+// Recruitment Assurance & Conditional Execution Builder (Sections A–I)
+// Powers the unified Auction Strategy tab for all 10 franchises using each franchise's
+// dedicated FranchiseStrategyProfile, the 282-player tactical master, and live auction State.
+
+import type { RegistryPlayer } from "../auction-2027/registry";
+import type { FranchiseStrategyProfile } from "./franchise-strategy";
+import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
+import type { DynamicBudgetSnapshot, RankedPlayerDecision, WarRoomOptions } from "./war-room-engine";
+
+export interface TopPreferenceCandidate {
+  srNo: number;
+  name: string;
+  setCode: string;
+  setNo: number;
+  country: string;
+  overseas: boolean;
+  tacticalFit: number;
+  competition: { team: Team; demandType: string; remainingPurseLakh: number }[];
+  window: "Regular" | "Accelerated";
+  availabilityTag: "Early (Sets 1–12)" | "Late / Accelerated" | "Recalled";
+  replacementQuality: string;
+  // 4 distinct financial metrics (Requirement 4)
+  marketValuationRangeLakh: [number, number];
+  expectedAcquisitionLakh: number;
+  departmentAllocationLakh: number;
+  conditionalMaxBidLakh: number;
+  basePriceLakh: number;
+  baseFeasible: boolean;
+  scoutingSummary: string;
+}
+
+export interface DepartmentPreferenceGroup {
+  departmentId: string;
+  departmentLabel: string;
+  priority: string;
+  nationality: "IND" | "OS" | "ANY";
+  status: "Open" | "Filled" | "Recovery";
+  filledBy: { srNo: number; name: string; priceLakh: number }[];
+  // Budget transfer rules
+  originalBracketLakh: number;
+  currentAllocationLakh: number;
+  minRealisticRecoveryLakh: number;
+  transferableSurplusLakh: number;
+  remainingLakh: number;
+  // Section E supply & attainability
+  regularSupplyCount: number;
+  acceleratedSupplyCount: number;
+  credibleTotal: number;
+  attainability: "High" | "Moderate" | "Scarce";
+  dropOffNote: string;
+  // Section D top 5
+  topFive: TopPreferenceCandidate[];
+}
+
+export interface ConditionalRoadmapStep {
+  setNo: number;
+  setCode: string;
+  stance: string;
+  headline: string;
+  status: "Active" | "Triggered" | "Passed" | "Upcoming";
+  relevantTargets: { srNo: number; name: string; status: string; expectedLakh: number }[];
+  conditionalAction: string;
+}
+
+export interface FeasiblePortfolio {
+  id: string;
+  name: string;
+  strategyNote: string;
+  totalExpectedSpendLakh: number;
+  remainingPurseAfterLakh: number;
+  overseasUsed: number;
+  indianUsed: number;
+  feasible: boolean;
+  picks: {
+    departmentId: string;
+    departmentLabel: string;
+    srNo: number;
+    name: string;
+    setCode: string;
+    overseas: boolean;
+    expectedLakh: number;
+    maxBidLakh: number;
+  }[];
+  playingXII: { pos: number; player: string; role: string; overseas: boolean; source: "Retained" | "Auction" | "Impact" }[];
+}
+
+export interface AssuranceStrategyReport {
+  team: Team;
+  regularCutoffLot: number;
+  nominationAllowance: number;
+  regularEnvelopeLakh: number;
+  acceleratedReserveLakh: number;
+  generalReserveLakh: number;
+  availabilityContext: {
+    withCarse: boolean;
+    cumminsAvailable: boolean;
+    ellisAvailable: boolean;
+    malingaAvailable: boolean;
+    note: string;
+  };
+  mandates: {
+    id: string;
+    role: string;
+    priority: string;
+    nationality: "IND" | "OS" | "ANY";
+    deployment: string;
+    status: "Open" | "Filled";
+    filledBy: { srNo: number; name: string; priceLakh: number }[];
+  }[];
+  departments: DepartmentPreferenceGroup[];
+  conditionalRoadmap: ConditionalRoadmapStep[];
+  feasiblePortfolios: FeasiblePortfolio[];
+}
+
+function isDependableAllRounder(p: RegistryPlayer): boolean {
+  const tac = p.tactical;
+  if (tac?.excludeFromBowlingPools) return false;
+  if (p.specialism === "ALL-ROUNDER" || tac?.arOrientation) return true;
+  const bowlBalls = p.form?.windows?.season3?.bowling.balls ?? p.external?.form?.windows?.season3?.bowling.balls ?? 0;
+  return bowlBalls >= 120;
+}
+
+function mandateForPool(team: Team, poolId: string) {
+  const reqs = ctx().reqs.get(team) ?? [];
+  return reqs.find((q) => q.mandateId === poolId) ?? null;
+}
+
+function poolMatchesPlayer(
+  team: Team,
+  poolId: string,
+  poolLabel: string,
+  p: RegistryPlayer,
+): { eligible: boolean; fitScore: number } {
+  const c = ctx();
+  const tac = p.tactical;
+  if (tac?.identitySafeguard.quarantined) return { eligible: false, fitScore: 0 };
+
+  const q = mandateForPool(team, poolId);
+  if (q) {
+    if (q.overseas !== p.overseas) return { eligible: false, fitScore: 0 };
+    if (q.discipline === "ar" && !isDependableAllRounder(p)) return { eligible: false, fitScore: 0 };
+    const s = c.suit.get(q.mandateId)?.get(p.listSrNo)?.score ?? 0;
+    if (s >= 35) return { eligible: true, fitScore: Math.round(s) };
+    return { eligible: false, fitScore: 0 };
+  }
+
+  // CSK custom pools or fallback pools without 1:1 mandate ID
+  const low = poolLabel.toLowerCase();
+  if (/overseas/.test(low) && !p.overseas) return { eligible: false, fitScore: 0 };
+  if (/indian|lhb/.test(low) && p.overseas) return { eligible: false, fitScore: 0 };
+  if (/all-rounder|spin ar|seam ar/.test(low) && !isDependableAllRounder(p)) return { eligible: false, fitScore: 0 };
+  if (tac?.excludeFromBowlingPools && /pace|spin|bowler|all-rounder|ar\b/.test(low)) return { eligible: false, fitScore: 0 };
+
+  const fit = p.fit?.teams.find((t) => t.team === team);
+  let score = fit?.entersBestSide ? 76 : 58;
+  if (/pace/.test(low) && /fast|medium/i.test(p.bowlingStyle ?? "")) score += 12;
+  if (/spin/.test(low) && /spin|orthodox|unorthodox|leg|off/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "")) score += 12;
+  if (/opener/.test(low) && tac?.primaryBatPositions.some((x) => /1|2/.test(x))) score += 14;
+  if (/finisher/.test(low) && tac?.primaryBatPositions.some((x) => /6|7/.test(x))) score += 14;
+  return { eligible: score >= 62, fitScore: Math.min(96, score) };
+}
+
+export function buildAssuranceStrategyReport(
+  strategy: FranchiseStrategyProfile,
+  st: State,
+  budget: DynamicBudgetSnapshot,
+  rankings: RankedPlayerDecision[],
+  opts: WarRoomOptions = {},
+): AssuranceStrategyReport {
+  const c = ctx();
+  const team = strategy.team;
+  const ts = st.teams[team];
+  const regularCutoffLot = opts.regularCutoff ?? strategy.regularWindowMaxLot;
+  const nominationAllowance = opts.nominationAllowance ?? strategy.nominationAllowance;
+
+  const withCarse = opts.withCarse ?? true;
+  const cumminsAvailable = opts.cumminsAvailable ?? true;
+  const ellisAvailable = opts.ellisAvailable ?? true;
+  const malingaAvailable = opts.malingaAvailable ?? true;
+
+  const availabilityNotes: string[] = [];
+  if (team === "SRH") {
+    if (!withCarse) availabilityNotes.push("Without Brydon Carse: SRH-04 (OS finishing pace AR) elevates in priority to protect No. 8 balance.");
+    if (!cumminsAvailable) availabilityNotes.push("Pat Cummins unavailable: SRH-04 becomes essential starting pace AR coverage.");
+    if (!ellisAvailable || !malingaAvailable) {
+      availabilityNotes.push(
+        `${!ellisAvailable ? "Ellis" : ""}${!ellisAvailable && !malingaAvailable ? " & " : ""}${!malingaAvailable ? "Malinga" : ""} unavailable: Indian death-pace / all-phase cover required.`,
+      );
+    }
+    if (availabilityNotes.length === 0) {
+      availabilityNotes.push("Cummins, Carse, Ellis & Malinga available: Indian finisher at No. 6/7 keeps Ellis/Malinga in the XII.");
+    }
+  }
+
+  const rankBySr = new Map<number, RankedPlayerDecision>();
+  for (const r of rankings) rankBySr.set(r.srNo, r);
+
+  // Build per-department top 5, supply, and realistic recovery floor
+  const departments: DepartmentPreferenceGroup[] = budget.departments.map((dept) => {
+    const q = mandateForPool(team, dept.id);
+    const nat: "IND" | "OS" | "ANY" = q ? (q.overseas ? "OS" : "IND")
+      : /overseas|flex_os/i.test(dept.id + " " + dept.label) ? "OS"
+      : /ind|lhb/i.test(dept.id + " " + dept.label) ? "IND" : "ANY";
+    const priority = q?.priority ?? (dept.essential ? "P0" : "P1");
+
+    const candidates: TopPreferenceCandidate[] = [];
+    for (const p of c.players) {
+      if (!available(st, p.listSrNo)) continue;
+      if (ts.slots <= 0) continue;
+      if (p.overseas && ts.overseasSlots <= 0) continue;
+      if (strategy.departmentExclusions[dept.id]?.includes(p.displayName)) continue;
+
+      const { eligible, fitScore } = poolMatchesPlayer(team, dept.id, dept.label, p);
+      if (!eligible) continue;
+
+      const mk = marketOf(p);
+      const rk = rankBySr.get(p.listSrNo);
+      const isReg = p.listSrNo <= regularCutoffLot;
+      const status = st.status.get(p.listSrNo);
+      const availabilityTag: TopPreferenceCandidate["availabilityTag"] =
+        status === "unsold" || status === "deferred" ? "Recalled" : isReg ? "Early (Sets 1–12)" : "Late / Accelerated";
+
+      // Rivals with genuine need
+      const competition: { team: Team; demandType: string; remainingPurseLakh: number }[] = [];
+      for (const rt of TEAMS) {
+        if (rt === team) continue;
+        const rts = st.teams[rt];
+        if (rts.slots < 1 || (p.overseas && rts.overseasSlots < 1) || rts.purse < p.reservePriceLakh) continue;
+        const rq = (c.reqs.get(rt) ?? []).find((x) => rts.filled[x.mandateId] == null && (c.suit.get(x.mandateId)?.get(p.listSrNo)?.score ?? 0) >= 55);
+        if (rq) {
+          competition.push({
+            team: rt,
+            demandType: rq.priority === "P0" ? "First-choice need" : "Secondary preference",
+            remainingPurseLakh: rts.purse,
+          });
+        }
+      }
+
+      const otherMinFloor = budget.departments
+        .filter((d) => d.id !== dept.id && d.filledBy.length === 0)
+        .reduce((a, d) => a + d.minFloorLakh, 0);
+      const portfolioCap = Math.max(0, ts.purse - strategy.unallocatedReserveLakh - otherMinFloor);
+      const scarcityMult = competition.length >= 2 && isReg ? 1.15 : 1.0;
+      const tacticalCeiling = Math.round(mk.p50 * (fitScore >= 75 ? 1.35 : 1.15) * scarcityMult);
+      const rawMaxBid = rk?.maxFeasibleBidLakh ?? floorToLadder(Math.min(portfolioCap, Math.max(dept.remainingLakh, tacticalCeiling)));
+      const conditionalMaxBid = Math.min(portfolioCap, rawMaxBid);
+
+      candidates.push({
+        srNo: p.listSrNo,
+        name: p.displayName,
+        setCode: p.setCode,
+        setNo: p.setNo,
+        country: p.country,
+        overseas: p.overseas,
+        tacticalFit: fitScore,
+        competition,
+        window: isReg ? "Regular" : "Accelerated",
+        availabilityTag,
+        replacementQuality: fitScore >= 75 ? "Starter quality" : fitScore >= 60 ? "Credible alternative" : "Depth / recovery",
+        marketValuationRangeLakh: [mk.p10, mk.p90],
+        expectedAcquisitionLakh: mk.p50,
+        departmentAllocationLakh: dept.currentAllocationLakh,
+        conditionalMaxBidLakh: conditionalMaxBid,
+        basePriceLakh: p.reservePriceLakh,
+        baseFeasible: p.reservePriceLakh <= conditionalMaxBid && p.reservePriceLakh <= ts.purse,
+        scoutingSummary: p.tactical?.scoutingStrengths ?? p.tactical?.tacticalSkillset.slice(0, 2).join("; ") ?? p.specialism,
+      });
+    }
+
+    candidates.sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || b.tacticalFit - a.tacticalFit || a.expectedAcquisitionLakh - b.expectedAcquisitionLakh);
+
+    const topFive = candidates.slice(0, 5);
+    const regCount = candidates.filter((x) => x.window === "Regular").length;
+    const accCount = candidates.filter((x) => x.window === "Accelerated").length;
+
+    // Budget transfer rule: protect minimum realistic recovery cost of unresolved department
+    const isFilled = dept.filledBy.length > 0 && !(dept.id === "pace_pair" && dept.filledBy.length < 2);
+    const cheapestCredible = candidates.filter((x) => x.tacticalFit >= 50).sort((a, b) => a.expectedAcquisitionLakh - b.expectedAcquisitionLakh)[0];
+    const minRealisticRecoveryLakh = isFilled
+      ? 0
+      : Math.min(dept.currentAllocationLakh, Math.max(dept.minFloorLakh, cheapestCredible?.basePriceLakh ?? dept.minFloorLakh));
+    const transferableSurplusLakh = isFilled
+      ? Math.max(0, dept.originalLakh - dept.spentLakh)
+      : Math.max(0, dept.remainingLakh - minRealisticRecoveryLakh);
+
+    const attainability: "High" | "Moderate" | "Scarce" = regCount >= 4 ? "High" : candidates.length >= 3 ? "Moderate" : "Scarce";
+    const dropOffNote = topFive.length >= 2
+      ? `Top-to-2nd fit delta: ${topFive[0].tacticalFit - topFive[1].tacticalFit} pts (${topFive[0].name} vs ${topFive[1].name}).`
+      : topFive.length === 1
+        ? `Single credible option (${topFive[0].name}); high scarcity risk if missed.`
+        : "No available candidate within current constraints.";
+
+    return {
+      departmentId: dept.id,
+      departmentLabel: dept.label,
+      priority,
+      nationality: nat,
+      status: isFilled ? "Filled" : dept.spentLakh > 0 ? "Recovery" : "Open",
+      filledBy: dept.filledBy,
+      originalBracketLakh: dept.originalLakh,
+      currentAllocationLakh: dept.currentAllocationLakh,
+      minRealisticRecoveryLakh,
+      transferableSurplusLakh,
+      remainingLakh: dept.remainingLakh,
+      regularSupplyCount: regCount,
+      acceleratedSupplyCount: accCount,
+      credibleTotal: candidates.length,
+      attainability,
+      dropOffNote,
+      topFive,
+    };
+  });
+
+  // Conditional set roadmap from actual player availability & prior outcomes
+  const conditionalRoadmap: ConditionalRoadmapStep[] = strategy.roadmap.map((rule) => {
+    const targetObjs = rule.targets.map((name) => {
+      const p = c.players.find((x) => x.displayName.toLowerCase() === name.toLowerCase());
+      if (!p) return { srNo: -1, name, status: "Not listed", expectedLakh: 0 };
+      const stStatus = st.status.get(p.listSrNo) ?? "not_presented";
+      return { srNo: p.listSrNo, name: p.displayName, status: stStatus, expectedLakh: marketOf(p).p50 };
+    });
+    const anySold = targetObjs.some((t) => t.status === "sold");
+    const allMissed = targetObjs.length > 0 && targetObjs.every((t) => t.status === "sold" || t.status === "unsold");
+    return {
+      setNo: rule.setNo,
+      setCode: rule.setCode,
+      stance: rule.stance,
+      headline: rule.headline,
+      status: allMissed ? "Triggered" : anySold ? "Active" : "Upcoming",
+      relevantTargets: targetObjs,
+      conditionalAction: rule.notes,
+    };
+  });
+
+  // Construct 3 feasible alternative portfolios with no duplicate players
+  const buildPortfolio = (id: string, name: string, strategyNote: string, pickMode: "top" | "value" | "accelerated"): FeasiblePortfolio => {
+    const used = new Set<number>();
+    let spend = 0;
+    let osUsed = 0;
+    let indUsed = 0;
+    const picks: FeasiblePortfolio["picks"] = [];
+
+    for (const d of departments) {
+      if (d.status === "Filled") continue;
+      const pool = d.topFive.filter((cand) => {
+        if (used.has(cand.srNo)) return false;
+        if (cand.overseas && osUsed >= ts.overseasSlots) return false;
+        if (osUsed + indUsed >= ts.slots) return false;
+        if (pickMode === "accelerated" && cand.window === "Regular" && d.acceleratedSupplyCount > 0) return false;
+        return spend + cand.expectedAcquisitionLakh <= ts.purse - strategy.unallocatedReserveLakh;
+      });
+      const chosen = pickMode === "value"
+        ? [...pool].sort((a, b) => a.expectedAcquisitionLakh - b.expectedAcquisitionLakh)[0] ?? d.topFive.find((x) => !used.has(x.srNo) && (!x.overseas || osUsed < ts.overseasSlots))
+        : pool[0] ?? d.topFive.find((x) => !used.has(x.srNo) && (!x.overseas || osUsed < ts.overseasSlots));
+      if (!chosen) continue;
+      if (spend + chosen.expectedAcquisitionLakh > ts.purse) continue;
+      used.add(chosen.srNo);
+      spend += chosen.expectedAcquisitionLakh;
+      if (chosen.overseas) osUsed++;
+      else indUsed++;
+      picks.push({
+        departmentId: d.departmentId,
+        departmentLabel: d.departmentLabel,
+        srNo: chosen.srNo,
+        name: chosen.name,
+        setCode: chosen.setCode,
+        overseas: chosen.overseas,
+        expectedLakh: chosen.expectedAcquisitionLakh,
+        maxBidLakh: chosen.conditionalMaxBidLakh,
+      });
+    }
+
+    // Build Playing XII reflecting filled slots + portfolio picks + SRH Carse/Cummins/Ellis/Malinga availability
+    const playingXII: FeasiblePortfolio["playingXII"] = strategy.preferredXI.map((slot) => {
+      let player = slot.player;
+      let source: "Retained" | "Auction" | "Impact" = "Retained";
+      let overseas = /overseas|dewald|livingstone|overton|noor|klaasen|cummins|carse|ellis|malinga/i.test(slot.player + " " + slot.role);
+
+      if (team === "SRH" && slot.pos === 8) {
+        if (!cumminsAvailable && !withCarse) {
+          const p4 = picks.find((x) => x.departmentId === "SRH-04");
+          player = p4 ? p4.name : "Overseas pace AR needed";
+          source = p4 ? "Auction" : "Retained";
+        } else if (!withCarse) {
+          player = "Pat Cummins (Carse unavailable)";
+        } else if (!cumminsAvailable) {
+          player = "Brydon Carse (Cummins unavailable)";
+        }
+      }
+      if (team === "SRH" && slot.pos === 11 && !ellisAvailable && !malingaAvailable) {
+        player = "T. Natarajan / Indian death option (Ellis & Malinga out)";
+        overseas = false;
+      }
+      if (slot.vacant) {
+        const match = picks.find((pk) => slot.role.includes(pk.departmentId) || (pk.overseas === overseas));
+        if (match) {
+          player = match.name;
+          source = "Auction";
+          overseas = match.overseas;
+        }
+      }
+      return { pos: slot.pos, player, role: slot.role, overseas, source };
+    });
+
+    const impactPick = picks.find((pk) => !playingXII.some((xi) => xi.player === pk.name));
+    playingXII.push({
+      pos: 12,
+      player: impactPick ? impactPick.name : (strategy.impactOptions[0]?.player ?? "Impact substitute"),
+      role: impactPick ? `Impact (${impactPick.departmentLabel})` : (strategy.impactOptions[0]?.purpose ?? "Tactical Impact"),
+      overseas: impactPick?.overseas ?? false,
+      source: impactPick ? "Auction" : "Impact",
+    });
+
+    return {
+      id,
+      name,
+      strategyNote,
+      totalExpectedSpendLakh: spend,
+      remainingPurseAfterLakh: Math.max(0, ts.purse - spend),
+      overseasUsed: osUsed,
+      indianUsed: indUsed,
+      feasible: spend <= ts.purse && osUsed <= ts.overseasSlots && osUsed + indUsed <= ts.slots,
+      picks,
+      playingXII,
+    };
+  };
+
+  const feasiblePortfolios: FeasiblePortfolio[] = [
+    buildPortfolio("balanced_assurance", "Balanced Assurance (Plan A)", "Targets top tactical fits while protecting realistic recovery floors.", "top"),
+    buildPortfolio("value_depth", "Value & Depth Allocation", "Captures lower-median fits to preserve surplus for late scarcity.", "value"),
+    buildPortfolio("accelerated_recovery", "Accelerated Recovery Route", "Models late-window & recall acquisitions if regular-window targets slip.", "accelerated"),
+  ];
+
+  // Dynamic regular-window envelope vs accelerated reserve
+  const openRegularSpend = departments.reduce((a, d) => a + (d.topFive[0]?.window === "Regular" ? Math.min(d.currentAllocationLakh, d.topFive[0].expectedAcquisitionLakh) : 0), 0);
+  const regularEnvelopeLakh = team === "SRH" && ts.bought.length === 0
+    ? strategy.regularEnvelopeLakh
+    : Math.min(ts.purse, Math.max(openRegularSpend, Math.round(ts.purse * 0.7)));
+  const acceleratedReserveLakh = Math.max(0, ts.purse - regularEnvelopeLakh);
+
+  return {
+    team,
+    regularCutoffLot,
+    nominationAllowance,
+    regularEnvelopeLakh,
+    acceleratedReserveLakh,
+    generalReserveLakh: strategy.unallocatedReserveLakh,
+    availabilityContext: {
+      withCarse,
+      cumminsAvailable,
+      ellisAvailable,
+      malingaAvailable,
+      note: availabilityNotes.join(" "),
+    },
+    mandates: departments.map((d) => ({
+      id: d.departmentId,
+      role: d.departmentLabel,
+      priority: d.priority,
+      nationality: d.nationality,
+      deployment: mandateForPool(team, d.departmentId)?.deployment ?? d.departmentLabel,
+      status: d.status === "Filled" ? "Filled" : "Open",
+      filledBy: d.filledBy,
+    })),
+    departments,
+    conditionalRoadmap,
+    feasiblePortfolios,
+  };
+}
