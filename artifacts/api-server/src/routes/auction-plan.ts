@@ -15,7 +15,7 @@ import { assurance as Assurance } from "@workspace/arcade-rules";
 import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assurance";
 import { ledger } from "../services/auction-plan/target-ledger";
 import { getTacticalMasterVersion } from "../services/auction-2027/tactical-master";
-import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile } from "../services/auction-plan/collective-intel";
+import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile, rankFranchiseCandidates } from "../services/auction-plan/collective-intel";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -95,6 +95,40 @@ router.post("/auction-plan/collective/player/:srNo", (req, res) => {
     const profile = priceLabCollectiveProfile(st, srNo);
     if (!profile) return res.status(404).json({ error: `Player #${srNo} not found` });
     return res.json({ stateMeta: buildStateVersionMeta(st), competition: classifyTenTeamCompetition(st, srNo), ...profile });
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
+router.get("/auction-plan/collective/team/:team", (req, res) => {
+  const team = req.params.team.toUpperCase();
+  if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
+  const mandateId = typeof req.query.mandateId === "string" ? req.query.mandateId : undefined;
+  const st = buildState();
+  return res.json({
+    team,
+    stateMeta: buildStateVersionMeta(st),
+    candidates: rankFranchiseCandidates(team, st, mandateId),
+  });
+});
+
+router.post("/auction-plan/collective/team/:team", (req, res) => {
+  const team = req.params.team.toUpperCase();
+  if (!isTeam(team)) return res.status(404).json({ error: `Unknown team. Use one of ${TEAMS.join(", ")}` });
+  const parsed = z.object({
+    events: z.array(event).max(300).default([]),
+    mandateId: z.string().optional(),
+    contingencies: warRoomOptions.shape.contingencies,
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid collective team query" });
+  try {
+    const st = buildState(parsed.data.events as AuctionEvent[], parsed.data.contingencies);
+    return res.json({
+      team,
+      stateMeta: buildStateVersionMeta(st),
+      candidates: rankFranchiseCandidates(team, st, parsed.data.mandateId),
+    });
   } catch (e) {
     if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
     throw e;

@@ -29,13 +29,14 @@ export const STRATEGIES = ["balanced", "aggressive", "hybrid", "premium-first", 
 export type Strategy = (typeof STRATEGIES)[number];
 
 export type PlayerStatus = "not_presented" | "sold" | "unsold" | "withdrawn" | "deferred";
-export type AuctionEvent =
+export type AuctionEvent = (
   | { type: "sold"; srNo: number; team: Team; priceLakh: number }
   | { type: "unsold"; srNo: number }
   | { type: "withdrawn"; srNo: number }
   | { type: "deferred"; srNo: number }
   | { type: "nominated"; srNos: number[] }
-  | { type: "phase"; phase: "regular" | "accelerated" | "complete" };
+  | { type: "phase"; phase: "regular" | "accelerated" | "complete" }
+) & { eventId?: string };
 export class ScenarioError extends Error {}
 
 const MIN_BID = 30; // lowest reserve on the official list (lakh)
@@ -283,7 +284,12 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
     events: [],
     baseline: base,
   };
+  const seenEventIds = new Set<string>();
   const apply = (e: AuctionEvent, source: "official" | "scenario") => {
+    if (e.eventId) {
+      if (seenEventIds.has(e.eventId)) return;
+      seenEventIds.add(e.eventId);
+    }
     const at = `event ${st.events.length + 1}`;
     if ("srNo" in e && !c.bySr.has(e.srNo)) throw new ScenarioError(`${at}: no player #${e.srNo} on the official list`);
     if (e.type === "sold") {

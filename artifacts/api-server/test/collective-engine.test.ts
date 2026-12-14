@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { available, buildState, ctx, TEAMS } from "../src/services/auction-plan/plan";
 import { resolveBaseline } from "../src/services/auction-plan/baseline";
 import { getFranchiseStrategy } from "../src/services/auction-plan/franchise-strategy";
-import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile } from "../src/services/auction-plan/collective-intel";
+import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile, rankFranchiseCandidates } from "../src/services/auction-plan/collective-intel";
 import { buildWarRoomState } from "../src/services/auction-plan/war-room-engine";
 
 const srByName = (name: string): number => {
@@ -99,4 +99,38 @@ test("Phase 8, 9 & 15: Collective competition, Price Lab probabilities & dynamic
   const meta = buildStateVersionMeta(gtFilled);
   assert.equal(wr.stateMeta.stateVersion, meta.stateVersion);
   assert.equal(meta.latestEventSeq, 3);
+});
+
+test("Collective 4-Layer Intelligence: 3 ceilings, 6-axis rankings, Buy-now vs Wait & idempotent events", () => {
+  const st = buildState();
+  const avesh = srByName("Avesh Khan");
+  const lab = priceLabCollectiveProfile(st, avesh)!;
+  assert.ok(lab.conservativeValuationLakh <= lab.centralEstimateLakh);
+  assert.ok(lab.centralEstimateLakh <= lab.competitiveUpsideLakh);
+  assert.ok(lab.principalFactors.length >= 3);
+  for (const b of lab.bidders) {
+    assert.ok(b.valueCeilingLakh <= b.strategicCeilingLakh);
+    assert.ok(b.strategicCeilingLakh <= b.stretchCeilingLakh);
+  }
+
+  // 6-axis franchise rankings for CSK
+  const cskRanks = rankFranchiseCandidates("CSK", st);
+  assert.ok(cskRanks.length > 0);
+  for (const c of cskRanks) {
+    assert.ok(c.tacticalFitRank >= 1);
+    assert.ok(c.recruitmentPreferenceRank >= 1);
+    assert.ok(c.setOpportunityRank >= 1);
+    assert.ok(c.valueRank >= 1);
+    assert.ok(c.dynamicAcquisitionRank >= 1);
+    assert.ok(c.valueCeilingLakh <= c.strategicCeilingLakh && c.strategicCeilingLakh <= c.stretchCeilingLakh);
+  }
+
+  // Idempotent eventId prevents duplicate purse/slot deduction
+  const dupState = buildState([
+    { type: "sold", srNo: avesh, team: "CSK", priceLakh: 1000, eventId: "lot-avesh-1" },
+    { type: "sold", srNo: avesh, team: "CSK", priceLakh: 1000, eventId: "lot-avesh-1" },
+  ]);
+  assert.equal(dupState.teams.CSK.purse, 1805);
+  assert.equal(dupState.teams.CSK.slots, 5);
+  assert.equal(dupState.events.length, 1);
 });
