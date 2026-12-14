@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getProjectRoot } from "../decision/db";
+import { getRawTacticalMasterRows, type RawTacticalMasterRow } from "./tactical-master";
 
 const FILE = ["data", "auction-2027", "external", "role-showcase", "CricField_282_Role_Showcase.json"];
 export interface OwnerRole { role: string; score: number; status: string }
@@ -42,18 +43,81 @@ export interface ShowcaseRow {
   sources: string[];
 }
 let rows: { by: Map<number, ShowcaseRow>; roleScore: Map<string, number | null> } | null = null;
+
+function deriveShowcaseRolesFromTactical(row: RawTacticalMasterRow): { role: string; status: string }[] {
+  const out = new Set<string>();
+  const batPos = [...row.primaryBatPositions, ...row.altBatPositions].join(" ");
+  if (/\b1\b|\b2\b|1[–-]2|opener/i.test(batPos)) out.add("Opener");
+  if (/\b3\b|2[–-]3|1[–-]3|top/i.test(batPos)) out.add("No. 3 / top order");
+  if (/\b4\b|\b5\b|4[–-]5|3[–-]5|middle/i.test(batPos)) out.add("Middle order (4–5)");
+  if (/\b6\b|\b7\b|\b8\b|6[–-]7|5[–-]7|finish/i.test(batPos)) out.add("Finisher (6–7)");
+  if (row.wicketkeeping && /wicketkeeper/i.test(row.wicketkeeping) && !/registered wk only/i.test(row.wicketkeeping)) {
+    out.add("Wicketkeeper-batter");
+  }
+  if (!row.excludeFromBowlingPools) {
+    const styleStr = [
+      row.primarySkill,
+      row.secondarySkill,
+      ...row.tacticalSkillset,
+      row.reviewStatus !== "Mapped — role/style discrepancy noted" ? row.registeredBowlingStyle : null,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    const isPace = /fast|medium|pace|seam/.test(styleStr);
+    const isSpin = /spin|orthodox|unorthodox|leg|off|sla/.test(styleStr);
+    if (row.arOrientation || /all-rounder/i.test(row.primarySkill ?? "")) {
+      if (isPace) out.add("Pace all-rounder");
+      if (isSpin) out.add("Spin all-rounder");
+    }
+    const phases = new Set([...row.primaryBowlPhases, ...row.altBowlPhases]);
+    if (isPace) {
+      if (phases.has("pp")) out.add("Pace · powerplay");
+      if (phases.has("mid")) out.add("Pace · middle overs");
+      if (phases.has("death")) out.add("Pace · death");
+      if (/left/.test(styleStr)) out.add("Left-arm pace");
+      if (!phases.size && !/left/.test(styleStr)) out.add("Pace · middle overs");
+    }
+    if (isSpin) {
+      if (/leg|wrist|unorthodox/.test(styleStr)) out.add("Leg-spin / wrist spin");
+      if (/off/.test(styleStr)) out.add("Off-spin");
+      if (/left|orthodox|sla/.test(styleStr)) out.add("Left-arm spin");
+    }
+  }
+  const status = row.reviewStatus === "Mapped — role/style discrepancy noted" ? "Role conflict noted" : "Tactical master";
+  return [...out].map((role) => ({ role, status }));
+}
+
 function showcaseRows() {
   if (rows) return rows;
   const fp = [path.join(getProjectRoot(), "artifacts", "api-server", ...FILE), path.join(process.cwd(), ...FILE)].find((f) => fs.existsSync(f));
   rows = { by: new Map(), roleScore: new Map() };
   if (!fp) return rows;
+  const tacticalByLot = new Map<number, RawTacticalMasterRow>();
+  for (const r of getRawTacticalMasterRows()) tacticalByLot.set(r.lot, r);
   const f = JSON.parse(fs.readFileSync(fp, "utf8")) as { players: Record<string, unknown>[]; role_rankings: { role: string; filter_cohort: string; view: string; auction_serial: number; ordering_score: number | null }[] };
   for (const p of f.players) {
     const n = (k: string) => (p[k] as number | null) ?? null;
-    rows.by.set(p.auction_serial as number, {
+    const sr = p.auction_serial as number;
+    let roleEntries = Object.entries(p.roles as Record<string, string>).map(([role, status]) => ({ role, status }));
+    if (roleEntries.some((x) => x.role === "Role / phase to confirm")) {
+      const tac = tacticalByLot.get(sr);
+      const derived = tac ? deriveShowcaseRolesFromTactical(tac) : [];
+      if (derived.length > 0) {
+        const merged = new Map<string, string>();
+        for (const x of roleEntries) {
+          if (x.role !== "Role / phase to confirm") merged.set(x.role, x.status);
+        }
+        for (const x of derived) {
+          if (!merged.has(x.role)) merged.set(x.role, x.status);
+        }
+        roleEntries = [...merged].map(([role, status]) => ({ role, status }));
+      }
+    }
+    rows.by.set(sr, {
       cohort: p.cohort as string, unassessed: p.showcase_score == null, status: p.score_status as string, context: (p.scouting_context as string) ?? null,
       ranks: { balanced: n("display_rank"), form: n("form_rank"), young_talent: n("young_talent_rank"), stalwarts: n("stalwarts_rank") },
-      roles: Object.entries(p.roles as Record<string, string>).map(([role, status]) => ({ role, status })),
+      roles: roleEntries,
       scores: { showcase: n("showcase_score"), form: n("form_score"), experience: n("experience_index"), development: n("development_index") },
       sources: (p.source_urls as string[]) ?? [],
     });
