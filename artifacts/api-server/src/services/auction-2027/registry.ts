@@ -167,6 +167,44 @@ export function needGroups(p: RegistryPlayer): string[] {
   return g;
 }
 
+function jobsOf(p: RegistryPlayer): { main: string[]; also: string[] } | null {
+  const baseMain = p.role?.jobs.main ?? [];
+  const baseAlso = p.role?.jobs.also ?? [];
+  if (baseMain.length > 0) return { main: baseMain, also: baseAlso };
+  const tac = p.tactical;
+  if (!tac) return p.role?.jobs ?? null;
+
+  const main = new Set<string>();
+  const also = new Set<string>(baseAlso);
+  const styleStr = [...tac.functionalBowlingStyles, tac.primarySkill, tac.secondarySkill].filter(Boolean).join(" ").toLowerCase();
+  const isPace = /fast|medium|pace|seam/.test(styleStr) || /fast|medium/i.test(p.bowlingStyle ?? "");
+
+  if (!tac.excludeFromBowlingPools) {
+    for (const ph of tac.primaryBowlPhases) {
+      if (ph === "pp") main.add(isPace ? "New ball" : "Middle overs");
+      if (ph === "mid") main.add("Middle overs");
+      if (ph === "death") main.add("Death");
+    }
+    for (const ph of tac.altBowlPhases) {
+      if (ph === "pp") also.add(isPace ? "New ball" : "Middle overs");
+      if (ph === "mid") also.add("Middle overs");
+      if (ph === "death") also.add("Death");
+    }
+  }
+  const addBat = (posList: string[], target: Set<string>) => {
+    const s = posList.join(" ");
+    if (/\b1\b|\b2\b|\b3\b|1[–-]2|2[–-]3|1[–-]3|opener|top/i.test(s)) target.add("Top order");
+    if (/\b4\b|\b5\b|4[–-]5|3[–-]5|middle/i.test(s)) target.add("Middle order");
+    if (/\b6\b|\b7\b|\b8\b|6[–-]7|5[–-]7|finish/i.test(s)) target.add("Finisher");
+  };
+  addBat(tac.primaryBatPositions, main);
+  addBat(tac.altBatPositions, also);
+
+  for (const m of main) also.delete(m);
+  if (main.size === 0 && also.size === 0) return p.role?.jobs ?? null;
+  return { main: [...main], also: [...also] };
+}
+
 /** Compact row for lists of all 282 players (no match logs or evidence). */
 export function compactRow(p: RegistryPlayer) {
   const w = formOf(p)?.windows;
@@ -183,7 +221,7 @@ export function compactRow(p: RegistryPlayer) {
     pressure: pr ? { batting: q(pr.batting), bowling: q(pr.bowling) } : null,
     // Shared market estimate (Auction Nexus), the same figure every auction page shows.
     expectedLakh: (() => { const m = marketFor(p); return m.source === "forecast" ? m.p50 : null; })(),
-    jobs: p.role?.jobs ?? null,
+    jobs: jobsOf(p),
     soldLikelihood: marketFor(p).sold,
     fitTop: p.fit ? p.fit.teams.filter((t) => t.runsPerMatch > 0).slice(0, 3).map((t) => ({ team: t.team, runsPerMatch: t.runsPerMatch })) : null,
     last10Series: formOf(p)?.log.map((m) => ({ runs: m.batting?.runs ?? null, wickets: m.bowling ? m.bowling.wickets : null, outcome: m.outcome ?? null })) ?? null,
@@ -216,7 +254,7 @@ export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
     (!query.need || needGroups(p).includes(query.need)) &&
     (!query.minMatches || (formOf(p)?.windows.season3.matches ?? 0) >= query.minMatches) &&
     (!query.pressure || (p.pressure.status === "computed" && p.pressure[query.pressure].status === "qualified")) &&
-    (!query.job || !!p.role?.jobs.main.includes(query.job)) &&
+    (!query.job || !!jobsOf(p)?.main.includes(query.job)) &&
     (!query.bowling || bowlingGroup(p) === query.bowling) &&
     (query.maxExpected == null || (modelValuation(p)?.marketLakh ?? p.reservePriceLakh) <= query.maxExpected) &&
     showcaseMatch(p.listSrNo, listParam(query.roles), listParam(query.cohort)));
