@@ -186,6 +186,25 @@ export interface WarRoomState {
     }[];
   };
   activeWithdrawal?: Omit<WithdrawalResult, "simulated"> | null;
+  stateMeta?: {
+    stateVersion: string;
+    baselineVersion: string;
+    tacticalMasterVersion: string;
+    latestEventSeq: number;
+    activePoolCount: number;
+    totals: { purseLakh: number; slots: number; overseasSlots: number; regularEnvelopeLakh: number; acceleratedReserveLakh: number };
+  };
+}
+
+export interface BaselineContingenciesClient {
+  marshAvailable?: boolean;
+  marshRefundApproved?: boolean;
+  marshSlotReleased?: boolean;
+  millerAvailable?: boolean;
+  millerRefundApproved?: boolean;
+  millerSlotReleased?: boolean;
+  fraserMcGurkAvailable?: boolean;
+  kusalMendisIncluded?: boolean;
 }
 
 export interface WarRoomOptionsClient {
@@ -197,6 +216,7 @@ export interface WarRoomOptionsClient {
   ellisAvailable?: boolean;
   malingaAvailable?: boolean;
   playerSrNo?: number;
+  contingencies?: BaselineContingenciesClient;
 }
 
 export interface WithdrawalResult {

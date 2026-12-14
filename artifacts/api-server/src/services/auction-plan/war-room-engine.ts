@@ -8,6 +8,7 @@ import { getFranchiseStrategy, type FranchiseStrategyProfile } from "./franchise
 import { evaluatePacePairs, type PacePairAnalysis } from "./pace-pair-engine";
 import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
 import { buildAssuranceStrategyReport, type AssuranceStrategyReport } from "./assurance-strategy";
+import { buildStateVersionMeta, type SharedStateVersionMeta } from "./collective-intel";
 
 export interface DepartmentBudgetState {
   id: string;
@@ -103,6 +104,7 @@ export interface AcceleratedNominationStatus {
 export interface FranchiseWarRoomState {
   team: Team;
   phase: State["phase"];
+  stateMeta: SharedStateVersionMeta;
   strategy: FranchiseStrategyProfile;
   budget: DynamicBudgetSnapshot;
   pacePairs: PacePairAnalysis | null;
@@ -170,7 +172,7 @@ export function computeDynamicBudget(
   st: State,
   opts: WarRoomOptions = {},
 ): DynamicBudgetSnapshot {
-  const strategy = getFranchiseStrategy(team);
+  const strategy = getFranchiseStrategy(team, st.baseline.contingencies);
   const c = ctx();
   const ts = st.teams[team];
   const spentLakh = ts.bought.reduce((a, b) => a + b.priceLakh, 0);
@@ -437,7 +439,7 @@ export function buildWarRoomState(
   st: State,
   opts: WarRoomOptions = {},
 ): FranchiseWarRoomState {
-  const strategy = getFranchiseStrategy(team);
+  const strategy = getFranchiseStrategy(team, st.baseline.contingencies);
   const budget = computeDynamicBudget(team, st, opts);
   const paceDept = budget.departments.find((d) => d.id === "pace_pair");
   const pacePairs = evaluatePacePairs(
@@ -744,6 +746,7 @@ export function buildWarRoomState(
   return {
     team,
     phase: st.phase,
+    stateMeta: buildStateVersionMeta(st),
     strategy,
     budget,
     pacePairs,

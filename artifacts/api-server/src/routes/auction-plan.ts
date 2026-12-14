@@ -15,6 +15,7 @@ import { assurance as Assurance } from "@workspace/arcade-rules";
 import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assurance";
 import { ledger } from "../services/auction-plan/target-ledger";
 import { getTacticalMasterVersion } from "../services/auction-2027/tactical-master";
+import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile } from "../services/auction-plan/collective-intel";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
 //   GET  /api/auction-plan/state                 official state (verified results only)
@@ -69,7 +70,35 @@ router.post("/auction-plan/assurance", (req, res) => {
 });
 router.get("/auction-plan/state", (_req, res) => {
   const st = buildState();
-  res.json({ tacticalMasterVersion: getTacticalMasterVersion(), ...stateSummary(st), insights: insights(st) });
+  res.json({ tacticalMasterVersion: getTacticalMasterVersion(), stateMeta: buildStateVersionMeta(st), ...stateSummary(st), insights: insights(st) });
+});
+
+router.get("/auction-plan/collective/player/:srNo", (req, res) => {
+  const srNo = Number(req.params.srNo);
+  if (!Number.isInteger(srNo) || srNo < 1 || srNo > 282) return res.status(400).json({ error: "Invalid player srNo" });
+  const st = buildState();
+  const profile = priceLabCollectiveProfile(st, srNo);
+  if (!profile) return res.status(404).json({ error: `Player #${srNo} not found` });
+  return res.json({ stateMeta: buildStateVersionMeta(st), ...profile });
+});
+
+router.post("/auction-plan/collective/player/:srNo", (req, res) => {
+  const srNo = Number(req.params.srNo);
+  if (!Number.isInteger(srNo) || srNo < 1 || srNo > 282) return res.status(400).json({ error: "Invalid player srNo" });
+  const parsed = z.object({
+    events: z.array(event).max(300).default([]),
+    contingencies: warRoomOptions.shape.contingencies,
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid collective query" });
+  try {
+    const st = buildState(parsed.data.events as AuctionEvent[], parsed.data.contingencies);
+    const profile = priceLabCollectiveProfile(st, srNo);
+    if (!profile) return res.status(404).json({ error: `Player #${srNo} not found` });
+    return res.json({ stateMeta: buildStateVersionMeta(st), competition: classifyTenTeamCompetition(st, srNo), ...profile });
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
 });
 
 // The same team plan on a private what-if scenario (Strategy, Price Lab and Franchise tabs read this when one is saved).
@@ -201,6 +230,16 @@ const warRoomOptions = z.object({
   ellisAvailable: z.boolean().optional(),
   malingaAvailable: z.boolean().optional(),
   playerSrNo: z.number().int().min(1).max(282).optional(),
+  contingencies: z.object({
+    marshAvailable: z.boolean().optional(),
+    marshRefundApproved: z.boolean().optional(),
+    marshSlotReleased: z.boolean().optional(),
+    millerAvailable: z.boolean().optional(),
+    millerRefundApproved: z.boolean().optional(),
+    millerSlotReleased: z.boolean().optional(),
+    fraserMcGurkAvailable: z.boolean().optional(),
+    kusalMendisIncluded: z.boolean().optional(),
+  }).optional(),
 });
 
 function withActiveWithdrawal(team: Team, st: ReturnType<typeof buildState>, wr: ReturnType<typeof buildWarRoomState>, playerSrNo?: number) {
@@ -232,7 +271,7 @@ router.get("/auction-plan/war-room/:team", (req, res) => {
     playerSrNo: req.query.playerSrNo ? Number(req.query.playerSrNo) : undefined,
   });
   const parsed = opts.success ? opts.data : {};
-  const st = buildState();
+  const st = buildState([], parsed.contingencies);
   const wr = buildWarRoomState(team, st, parsed);
   return res.json({ tacticalMasterVersion: getTacticalMasterVersion(), simulated: false, ...withActiveWithdrawal(team, st, wr, parsed.playerSrNo) });
 });
@@ -247,7 +286,7 @@ router.post("/auction-plan/war-room/scenario", (req, res) => {
   const p = warRoomScenarioBody.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Invalid war-room scenario" });
   try {
-    const st = buildState(p.data.events as AuctionEvent[]);
+    const st = buildState(p.data.events as AuctionEvent[], p.data.options?.contingencies);
     const wr = buildWarRoomState(p.data.team, st, p.data.options ?? {});
     return res.json({ tacticalMasterVersion: getTacticalMasterVersion(), simulated: p.data.events.length > 0, ...withActiveWithdrawal(p.data.team, st, wr, p.data.options?.playerSrNo) });
   } catch (e) {
@@ -268,7 +307,7 @@ router.post("/auction-plan/war-room/withdrawal", (req, res) => {
   const p = withdrawalBody.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Invalid withdrawal evaluation request" });
   try {
-    const st = buildState(p.data.events as AuctionEvent[]);
+    const st = buildState(p.data.events as AuctionEvent[], p.data.options?.contingencies);
     return res.json({ simulated: p.data.events.length > 0, ...evaluateWithdrawal(p.data.team, st, p.data.srNo, p.data.currentBidLakh, p.data.options ?? {}) });
   } catch (e) {
     if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });

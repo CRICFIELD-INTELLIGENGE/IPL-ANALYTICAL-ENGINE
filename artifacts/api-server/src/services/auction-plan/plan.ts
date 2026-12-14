@@ -19,6 +19,8 @@ import intelJson from "../../../data/retention/franchise-intelligence-2027.json"
 import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability, nexusGroup } from "./requirement";
 import { computeDynamicBudget } from "./war-room-engine";
 import { getFranchiseStrategy } from "./franchise-strategy";
+import { resolveBaseline, type BaselineContingencies, type ResolvedBaseline } from "./baseline";
+export type { BaselineContingencies, ResolvedBaseline };
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -259,7 +261,7 @@ export function ctx(): Ctx {
 
 // ---- canonical state (event-sourced) --------------------------------------------------------------
 export interface TeamState { purse: number; slots: number; overseasSlots: number; bought: { srNo: number; priceLakh: number; mandateId: string | null; source: "official" | "scenario" }[]; filled: Record<string, number> }
-export interface State { version: string; phase: "regular" | "accelerated" | "complete"; status: Map<number, PlayerStatus>; nominated: Set<number>; teams: Record<Team, TeamState>; events: (AuctionEvent & { seq: number; source: "official" | "scenario" })[] }
+export interface State { version: string; phase: "regular" | "accelerated" | "complete"; status: Map<number, PlayerStatus>; nominated: Set<number>; teams: Record<Team, TeamState>; events: (AuctionEvent & { seq: number; source: "official" | "scenario" })[]; baseline: ResolvedBaseline }
 
 /** Verified results only (data/auction-2027/live-results.json, same file the Nexus uses). Never simulated bids. */
 export function officialEvents(): AuctionEvent[] {
@@ -269,12 +271,17 @@ export function officialEvents(): AuctionEvent[] {
   return raw.results.map((r) => (r.team && isTeam(r.team) && r.priceLakh != null ? { type: "sold", srNo: r.srNo, team: r.team, priceLakh: r.priceLakh } : { type: "unsold", srNo: r.srNo }));
 }
 
-export function buildState(scenario: AuctionEvent[] = []): State {
+export function buildState(scenario: AuctionEvent[] = [], contingencies?: BaselineContingencies): State {
   const c = ctx();
+  const base = resolveBaseline(contingencies);
+  const unavailableSet = new Set(base.unavailablePlayers.map((n) => n.toLowerCase()));
   const st: State = {
-    version: c.version, phase: "regular", status: new Map(c.players.map((p) => [p.listSrNo, "not_presented" as PlayerStatus])), nominated: new Set(),
-    teams: Object.fromEntries(TEAMS.map((t) => { const n = nexus().teams.get(t)!; return [t, { purse: n.purseLakh, slots: n.slots, overseasSlots: n.overseasSlots, bought: [] as TeamState["bought"], filled: {} as TeamState["filled"] }]; })) as Record<Team, TeamState>,
+    version: `${c.version}|${base.version}`, phase: "regular",
+    status: new Map(c.players.map((p) => [p.listSrNo, unavailableSet.has(p.displayName.toLowerCase()) ? ("withdrawn" as PlayerStatus) : ("not_presented" as PlayerStatus)])),
+    nominated: new Set(),
+    teams: Object.fromEntries(TEAMS.map((t) => { const b = base.teams[t]; return [t, { purse: b.purseLakh, slots: b.slots, overseasSlots: b.overseasSlots, bought: [] as TeamState["bought"], filled: {} as TeamState["filled"] }]; })) as Record<Team, TeamState>,
     events: [],
+    baseline: base,
   };
   const apply = (e: AuctionEvent, source: "official" | "scenario") => {
     const at = `event ${st.events.length + 1}`;
@@ -778,12 +785,12 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     mandates,
     warRoomBudget: computeDynamicBudget(team, st),
     franchiseStrategy: {
-      strategyDepth: getFranchiseStrategy(team).strategyDepth,
-      strategyCaveat: getFranchiseStrategy(team).strategyCaveat ?? null,
-      philosophy: getFranchiseStrategy(team).philosophy,
-      signatureTactic: getFranchiseStrategy(team).signatureTactic,
-      roadmap: getFranchiseStrategy(team).roadmap,
-      nominationsCount: getFranchiseStrategy(team).nominationCards.length,
+      strategyDepth: getFranchiseStrategy(team, st.baseline.contingencies).strategyDepth,
+      strategyCaveat: getFranchiseStrategy(team, st.baseline.contingencies).strategyCaveat ?? null,
+      philosophy: getFranchiseStrategy(team, st.baseline.contingencies).philosophy,
+      signatureTactic: getFranchiseStrategy(team, st.baseline.contingencies).signatureTactic,
+      roadmap: getFranchiseStrategy(team, st.baseline.contingencies).roadmap,
+      nominationsCount: getFranchiseStrategy(team, st.baseline.contingencies).nominationCards.length,
     },
   };
 }
@@ -1122,6 +1129,7 @@ export function stateSummary(st: State) {
   for (const s of st.status.values()) counts[s] = (counts[s] ?? 0) + 1;
   return {
     version: st.version, phase: st.phase, players: counts, officialEvents: st.events.filter((e) => e.source === "official").length, scenarioEvents: st.events.filter((e) => e.source === "scenario").length,
+    baseline: st.baseline,
     teams: TEAMS.map((t) => ({ team: t, purseLakh: st.teams[t].purse, slots: st.teams[t].slots, overseasSlots: st.teams[t].overseasSlots, openMandates: (ctx().reqs.get(t) ?? []).filter((q) => st.teams[t].filled[q.mandateId] == null).length })),
   };
 }

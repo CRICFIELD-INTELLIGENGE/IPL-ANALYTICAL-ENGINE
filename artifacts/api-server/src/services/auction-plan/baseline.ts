@@ -1,0 +1,121 @@
+// Canonical IPL 2027 Auction Baseline & Availability Contingencies (Phase 2 & Phase 3.1).
+// Single source of truth for starting purses, squad vacancies, overseas capacity, regular envelopes,
+// accelerated reserves, and independent LSG (Mitchell Marsh) / DC (David Miller) / Fraser-McGurk toggles.
+import type { Team } from "./plan";
+
+export interface TeamBaseline {
+  team: Team;
+  purseLakh: number;
+  slots: number;
+  overseasSlots: number;
+  regularEnvelopeLakh: number;
+  acceleratedReserveLakh: number;
+}
+
+export interface BaselineContingencies {
+  marshAvailable?: boolean;
+  marshRefundApproved?: boolean;
+  marshSlotReleased?: boolean;
+  millerAvailable?: boolean;
+  millerRefundApproved?: boolean;
+  millerSlotReleased?: boolean;
+  fraserMcGurkAvailable?: boolean;
+  kusalMendisIncluded?: boolean;
+}
+
+export const BASELINE_VERSION = "2027.4-collective-baseline";
+
+/**
+ * Canonical 10-franchise starting state (Phase 2.1):
+ * - PBKS includes Marco Jansen's ₹7 Cr refund (₹25.60 Cr, 7 vacancies, 3 OS). Obsolete ₹18.60 Cr branch removed.
+ * - GT has 3 vacancies and 2 OS slots.
+ * - Combined baseline: ₹302.60 Cr (30260 L), 67 vacancies, 26 OS slots, ₹222 Cr regular, ₹80.60 Cr accelerated.
+ */
+export const CANONICAL_TEAM_BASELINE: Record<Team, TeamBaseline> = {
+  CSK: { team: "CSK", purseLakh: 2805, slots: 6, overseasSlots: 2, regularEnvelopeLakh: 2200, acceleratedReserveLakh: 605 },
+  SRH: { team: "SRH", purseLakh: 4015, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 2800, acceleratedReserveLakh: 1215 },
+  KKR: { team: "KKR", purseLakh: 4165, slots: 8, overseasSlots: 3, regularEnvelopeLakh: 3200, acceleratedReserveLakh: 965 },
+  MI: { team: "MI", purseLakh: 3025, slots: 9, overseasSlots: 2, regularEnvelopeLakh: 2300, acceleratedReserveLakh: 725 },
+  RCB: { team: "RCB", purseLakh: 1415, slots: 5, overseasSlots: 1, regularEnvelopeLakh: 900, acceleratedReserveLakh: 515 },
+  DC: { team: "DC", purseLakh: 3950, slots: 9, overseasSlots: 4, regularEnvelopeLakh: 3000, acceleratedReserveLakh: 950 },
+  LSG: { team: "LSG", purseLakh: 4745, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 3400, acceleratedReserveLakh: 1345 },
+  RR: { team: "RR", purseLakh: 2705, slots: 6, overseasSlots: 3, regularEnvelopeLakh: 2000, acceleratedReserveLakh: 705 },
+  PBKS: { team: "PBKS", purseLakh: 2560, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 1850, acceleratedReserveLakh: 710 },
+  GT: { team: "GT", purseLakh: 875, slots: 3, overseasSlots: 2, regularEnvelopeLakh: 550, acceleratedReserveLakh: 325 },
+};
+
+export interface ResolvedBaseline {
+  version: string;
+  teams: Record<Team, TeamBaseline>;
+  totals: {
+    purseLakh: number;
+    slots: number;
+    overseasSlots: number;
+    regularEnvelopeLakh: number;
+    acceleratedReserveLakh: number;
+  };
+  contingencies: Required<BaselineContingencies>;
+  activePoolCount: number;
+  unavailablePlayers: string[];
+}
+
+export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBaseline {
+  const contingencies: Required<BaselineContingencies> = {
+    marshAvailable: input.marshAvailable ?? true,
+    marshRefundApproved: input.marshRefundApproved ?? false,
+    marshSlotReleased: input.marshSlotReleased ?? false,
+    millerAvailable: input.millerAvailable ?? true,
+    millerRefundApproved: input.millerRefundApproved ?? false,
+    millerSlotReleased: input.millerSlotReleased ?? false,
+    fraserMcGurkAvailable: input.fraserMcGurkAvailable ?? false,
+    kusalMendisIncluded: input.kusalMendisIncluded ?? true,
+  };
+
+  const teams = Object.fromEntries(
+    (Object.keys(CANONICAL_TEAM_BASELINE) as Team[]).map((t) => [t, { ...CANONICAL_TEAM_BASELINE[t] }]),
+  ) as Record<Team, TeamBaseline>;
+
+  // LSG — Mitchell Marsh independent controls
+  if (contingencies.marshRefundApproved) {
+    teams.LSG.purseLakh = 5085; // +₹3.40 Cr
+    teams.LSG.regularEnvelopeLakh = 3700;
+    teams.LSG.acceleratedReserveLakh = 1385;
+  }
+  if (contingencies.marshSlotReleased) {
+    teams.LSG.slots = 8;
+    teams.LSG.overseasSlots = 4;
+  }
+
+  // DC — David Miller independent controls
+  if (contingencies.millerRefundApproved) {
+    teams.DC.purseLakh = 4150; // +₹2.00 Cr
+    teams.DC.regularEnvelopeLakh = 3150;
+    teams.DC.acceleratedReserveLakh = 1000;
+  }
+  if (contingencies.millerSlotReleased) {
+    teams.DC.slots = 10;
+    teams.DC.overseasSlots = 5;
+  }
+
+  const vals = Object.values(teams);
+  const totals = {
+    purseLakh: vals.reduce((a, b) => a + b.purseLakh, 0),
+    slots: vals.reduce((a, b) => a + b.slots, 0),
+    overseasSlots: vals.reduce((a, b) => a + b.overseasSlots, 0),
+    regularEnvelopeLakh: vals.reduce((a, b) => a + b.regularEnvelopeLakh, 0),
+    acceleratedReserveLakh: vals.reduce((a, b) => a + b.acceleratedReserveLakh, 0),
+  };
+
+  const unavailablePlayers: string[] = [];
+  if (!contingencies.fraserMcGurkAvailable) unavailablePlayers.push("Jake Fraser-McGurk");
+  if (!contingencies.kusalMendisIncluded) unavailablePlayers.push("Kusal Mendis");
+
+  return {
+    version: BASELINE_VERSION,
+    teams,
+    totals,
+    contingencies,
+    activePoolCount: 282 - unavailablePlayers.length,
+    unavailablePlayers,
+  };
+}
