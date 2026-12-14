@@ -216,8 +216,8 @@ export function buildDcStrategy(contingencies: BaselineContingencies = {}): Fran
 }
 
 export function buildLsgStrategy(contingencies: BaselineContingencies = {}): FranchiseStrategyProfile {
-  const refund = contingencies.marshRefundApproved ?? false;
-  const slotReleased = contingencies.marshSlotReleased ?? false;
+  const refund = contingencies.marshRefundApproved ?? true;
+  const slotReleased = contingencies.marshSlotReleased ?? true;
   const purseLakh = refund ? 5085 : 4745;
   const vacancies = slotReleased ? 8 : 7;
   const overseasVacancies = slotReleased ? 4 : 3;

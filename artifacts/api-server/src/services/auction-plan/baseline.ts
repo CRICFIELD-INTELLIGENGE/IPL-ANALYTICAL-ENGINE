@@ -26,10 +26,12 @@ export interface BaselineContingencies {
 export const BASELINE_VERSION = "2027.4-collective-baseline";
 
 /**
- * Canonical 10-franchise starting state (Phase 2.1):
- * - PBKS includes Marco Jansen's ₹7 Cr refund (₹25.60 Cr, 7 vacancies, 3 OS). Obsolete ₹18.60 Cr branch removed.
+ * Canonical 10-franchise starting state (Confirmed Baseline):
+ * - PBKS includes Marco Jansen's ₹7 Cr refund (₹25.60 Cr, 7 vacancies, 3 OS).
+ * - LSG confirmed at ₹50.85 Cr, 8 vacancies, 4 OS (Mitchell Marsh ₹3.40 Cr refund + slot release).
+ * - DC confirmed at ₹39.50 Cr, 9 vacancies, 4 OS (David Miller staying in IPL).
  * - GT has 3 vacancies and 2 OS slots.
- * - Combined baseline: ₹302.60 Cr (30260 L), 67 vacancies, 26 OS slots, ₹222 Cr regular, ₹80.60 Cr accelerated.
+ * - Combined confirmed baseline: ₹306.00 Cr (30600 L), 68 vacancies, 27 OS slots, ₹225 Cr regular, ₹81.00 Cr accelerated.
  */
 export const CANONICAL_TEAM_BASELINE: Record<Team, TeamBaseline> = {
   CSK: { team: "CSK", purseLakh: 2805, slots: 6, overseasSlots: 2, regularEnvelopeLakh: 2200, acceleratedReserveLakh: 605 },
@@ -38,7 +40,7 @@ export const CANONICAL_TEAM_BASELINE: Record<Team, TeamBaseline> = {
   MI: { team: "MI", purseLakh: 3025, slots: 9, overseasSlots: 2, regularEnvelopeLakh: 2300, acceleratedReserveLakh: 725 },
   RCB: { team: "RCB", purseLakh: 1415, slots: 5, overseasSlots: 1, regularEnvelopeLakh: 900, acceleratedReserveLakh: 515 },
   DC: { team: "DC", purseLakh: 3950, slots: 9, overseasSlots: 4, regularEnvelopeLakh: 3000, acceleratedReserveLakh: 950 },
-  LSG: { team: "LSG", purseLakh: 4745, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 3400, acceleratedReserveLakh: 1345 },
+  LSG: { team: "LSG", purseLakh: 5085, slots: 8, overseasSlots: 4, regularEnvelopeLakh: 3700, acceleratedReserveLakh: 1385 },
   RR: { team: "RR", purseLakh: 2705, slots: 6, overseasSlots: 3, regularEnvelopeLakh: 2000, acceleratedReserveLakh: 705 },
   PBKS: { team: "PBKS", purseLakh: 2560, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 1850, acceleratedReserveLakh: 710 },
   GT: { team: "GT", purseLakh: 875, slots: 3, overseasSlots: 2, regularEnvelopeLakh: 550, acceleratedReserveLakh: 325 },
@@ -61,9 +63,9 @@ export interface ResolvedBaseline {
 
 export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBaseline {
   const contingencies: Required<BaselineContingencies> = {
-    marshAvailable: input.marshAvailable ?? true,
-    marshRefundApproved: input.marshRefundApproved ?? false,
-    marshSlotReleased: input.marshSlotReleased ?? false,
+    marshAvailable: input.marshAvailable ?? false,
+    marshRefundApproved: input.marshRefundApproved ?? true,
+    marshSlotReleased: input.marshSlotReleased ?? true,
     millerAvailable: input.millerAvailable ?? true,
     millerRefundApproved: input.millerRefundApproved ?? false,
     millerSlotReleased: input.millerSlotReleased ?? false,
@@ -75,16 +77,12 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     (Object.keys(CANONICAL_TEAM_BASELINE) as Team[]).map((t) => [t, { ...CANONICAL_TEAM_BASELINE[t] }]),
   ) as Record<Team, TeamBaseline>;
 
-  // LSG — Mitchell Marsh independent controls
-  if (contingencies.marshRefundApproved) {
-    teams.LSG.purseLakh = 5085; // +₹3.40 Cr
-    teams.LSG.regularEnvelopeLakh = 3700;
-    teams.LSG.acceleratedReserveLakh = 1385;
-  }
-  if (contingencies.marshSlotReleased) {
-    teams.LSG.slots = 8;
-    teams.LSG.overseasSlots = 4;
-  }
+  // LSG — Mitchell Marsh independent controls (confirmed ₹50.85 Cr / 8 / 4 by default)
+  teams.LSG.purseLakh = contingencies.marshRefundApproved ? 5085 : 4745;
+  teams.LSG.regularEnvelopeLakh = contingencies.marshRefundApproved ? 3700 : 3400;
+  teams.LSG.acceleratedReserveLakh = contingencies.marshRefundApproved ? 1385 : 1345;
+  teams.LSG.slots = contingencies.marshSlotReleased ? 8 : 7;
+  teams.LSG.overseasSlots = contingencies.marshSlotReleased ? 4 : 3;
 
   // DC — David Miller independent controls
   if (contingencies.millerRefundApproved) {

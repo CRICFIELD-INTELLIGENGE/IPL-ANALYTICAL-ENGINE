@@ -14,35 +14,37 @@ const srByName = (name: string): number => {
 
 test("Phase 2: Canonical 10-franchise baseline & collective purse scenarios", () => {
   const base = resolveBaseline();
-  assert.equal(base.totals.purseLakh, 30260);
-  assert.equal(base.totals.slots, 67);
-  assert.equal(base.totals.overseasSlots, 26);
-  assert.equal(base.totals.regularEnvelopeLakh, 22200);
-  assert.equal(base.totals.acceleratedReserveLakh, 8060);
+  assert.equal(base.totals.purseLakh, 30600);
+  assert.equal(base.totals.slots, 68);
+  assert.equal(base.totals.overseasSlots, 27);
+  assert.equal(base.totals.regularEnvelopeLakh, 22500);
+  assert.equal(base.totals.acceleratedReserveLakh, 8100);
   assert.equal(base.activePoolCount, 281);
 
+  assert.equal(base.teams.LSG.purseLakh, 5085);
+  assert.equal(base.teams.LSG.slots, 8);
+  assert.equal(base.teams.LSG.overseasSlots, 4);
+  assert.equal(base.teams.DC.purseLakh, 3950);
+  assert.equal(base.teams.DC.slots, 9);
+  assert.equal(base.teams.DC.overseasSlots, 4);
   assert.equal(base.teams.PBKS.purseLakh, 2560);
   assert.equal(base.teams.PBKS.slots, 7);
   assert.equal(base.teams.PBKS.overseasSlots, 3);
   assert.equal(base.teams.GT.overseasSlots, 2);
 
-  // Marsh refund (+₹3.40 Cr) -> ₹306.00 Cr
-  const marshRef = resolveBaseline({ marshRefundApproved: true, marshSlotReleased: true });
-  assert.equal(marshRef.teams.LSG.purseLakh, 5085);
-  assert.equal(marshRef.teams.LSG.slots, 8);
-  assert.equal(marshRef.teams.LSG.overseasSlots, 4);
-  assert.equal(marshRef.totals.purseLakh, 30600);
+  // Without Marsh refund (-₹3.40 Cr) -> ₹302.60 Cr
+  const noMarsh = resolveBaseline({ marshRefundApproved: false, marshSlotReleased: false });
+  assert.equal(noMarsh.teams.LSG.purseLakh, 4745);
+  assert.equal(noMarsh.teams.LSG.slots, 7);
+  assert.equal(noMarsh.teams.LSG.overseasSlots, 3);
+  assert.equal(noMarsh.totals.purseLakh, 30260);
 
-  // Miller refund (+₹2.00 Cr) -> ₹304.60 Cr
+  // Hypothetical Miller refund (+₹2.00 Cr) -> ₹308.00 Cr
   const millerRef = resolveBaseline({ millerRefundApproved: true, millerSlotReleased: true });
   assert.equal(millerRef.teams.DC.purseLakh, 4150);
   assert.equal(millerRef.teams.DC.slots, 10);
   assert.equal(millerRef.teams.DC.overseasSlots, 5);
-  assert.equal(millerRef.totals.purseLakh, 30460);
-
-  // All three refunds -> ₹308.00 Cr
-  const allRef = resolveBaseline({ marshRefundApproved: true, millerRefundApproved: true });
-  assert.equal(allRef.totals.purseLakh, 30800);
+  assert.equal(millerRef.totals.purseLakh, 30800);
 });
 
 test("Phase 3.1: 282 identities preserved, 281 active (Fraser-McGurk unavailable, Mendis included)", () => {
