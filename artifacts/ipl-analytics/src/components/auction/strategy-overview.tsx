@@ -2,7 +2,7 @@
 import { Fragment, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
-import { PLANS, cr, useTeamAuctionPlan, type MandatePlan, type PlanKey, type Strategy } from "@/lib/auction-plan-api";
+import { PLANS, cr, useTeamAuctionPlan, useWarRoomState, type MandatePlan, type PlanKey, type Strategy } from "@/lib/auction-plan-api";
 import { useAssuranceSummary } from "./recruitment-assurance";
 
 /** The Navigator position closest to a team role, so its table opens on the same kind of player. */
@@ -37,11 +37,15 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
   const strategy: Strategy = "balanced";
   const [pk, setPk] = useState<PlanKey>("A");
   const { data, error } = useTeamAuctionPlan(team, strategy, "", pk);
+  const warRoomQ = useWarRoomState(team);
   const planInfo = PLANS.find((p) => p.key === pk)!;
   const assurance = useAssuranceSummary(team);
 
   if (!data) return <section className="strategy-card"><p className="strategy-muted">{error ? "Auction strategy is unavailable right now." : `Loading ${team} auction strategy…`}</p></section>;
   const { plan } = data;
+  const wrBudget = warRoomQ.data?.budget ?? plan.warRoomBudget;
+  const pacePairs = warRoomQ.data?.pacePairs ?? null;
+  const strategyDepth = plan.franchiseStrategy?.strategyDepth ?? warRoomQ.data?.strategy.strategyDepth ?? "franchise_configured";
   const bp = plan.budgetPolicy;
   const sel = bp?.selected;
   const mustHave = plan.mandates.filter((m) => m.status === "open" && m.req.priority === "P0").length;
@@ -54,9 +58,12 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
       <section className="strategy-verdict" aria-label="Executive verdict">
         <TeamLogo team={team} size="w-16 h-16" />
         <div>
-          <p className="strategy-eyebrow">Executive verdict</p>
-          <h3>{verdict ?? `${teamName}: fill ${plan.slots.openMandates} roles with ${cr(plan.purse.totalLakh)}.`}</h3>
-          <p>{mustHave ? `${mustHave} must-have role${mustHave === 1 ? "" : "s"} first. ` : ""}Keep {cr(sel?.flexibilityLakh ?? plan.purse.alternativesReserveLakh)} free for backups and late bargains.</p>
+          <p className="strategy-eyebrow">
+            Executive verdict · {strategyDepth === "reference_deck" ? "Full 10-slide conditional deck" : "Configured franchise strategy"}
+          </p>
+          <h3>{verdict ?? plan.franchiseStrategy?.signatureTactic ?? `${teamName}: fill ${plan.slots.openMandates} roles with ${cr(plan.purse.totalLakh)}.`}</h3>
+          <p>{wrBudget?.roadmapTrigger ?? (mustHave ? `${mustHave} must-have role${mustHave === 1 ? "" : "s"} first. ` : "")}</p>
+          {plan.franchiseStrategy?.strategyCaveat && <p className="strategy-muted">{plan.franchiseStrategy.strategyCaveat}</p>}
           {plan.marquee && <p>{plan.marquee.note}</p>}
           {plan.flexible?.map((f) => <p key={f.srNo}>{f.name} fits {f.options.map((o) => o.role).join(" or ")}: {f.skipViable ? "the stronger side comes from other buys" : `use him for ${f.options.find((o) => o.mandateId === f.recommended)?.role}`}. {f.reason}</p>)}
         </div>
@@ -76,7 +83,27 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
           ) : <p className="strategy-muted">Loading the official pool…</p>}
         </section>
 
-        {bp && sel && (
+        {wrBudget ? (
+          <section className="strategy-card" aria-label="Dynamic department budget">
+            <h3>Dynamic department budget</h3>
+            <p className="strategy-muted">{wrBudget.activeRouteLabel}</p>
+            <div className="mt-2 space-y-1.5 text-xs">
+              {wrBudget.departments.map((d) => (
+                <div key={d.id} className="flex items-center justify-between gap-2">
+                  <span className="truncate">{d.label}</span>
+                  <span className="tabular-nums font-semibold">
+                    {cr(d.remainingLakh)} <span className="strategy-muted">/ {cr(d.currentAllocationLakh)}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="strategy-legend mt-2">
+              <span>Purse left <b>{cr(wrBudget.actualRemainingPurseLakh)}</b></span>
+              <span>Essential floor <b>{cr(wrBudget.minimumRequiredForUnfulfilledLakh)}</b></span>
+              <span>Partner cap <b>{cr(wrBudget.partnerBudgetLakh)}</b></span>
+            </p>
+          </section>
+        ) : bp && sel && (
           <section className="strategy-card" aria-label="Recruitment plan">
             <h3>Recruitment plan</h3>
             <select className="strategy-select" value={pk} onChange={(e) => setPk(e.target.value as PlanKey)} aria-label="Recruitment plan">
@@ -92,6 +119,23 @@ export default function StrategyOverview({ team, teamName, verdict, onPlaybook, 
           </section>
         )}
       </div>
+
+      {pacePairs && (
+        <section className="strategy-card" aria-label="Complementary pace-pair routes">
+          <div className="strategy-head">
+            <h3>Complementary pace-pair routes</h3>
+            <span className="strategy-muted">Recommended: {pacePairs.recommendedRoute === "route_a" ? pacePairs.routeA.label : pacePairs.routeB.label}</span>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3 mt-2 text-xs">
+            {[pacePairs.routeA, pacePairs.routeB].map((rt) => (
+              <div key={rt.id} className="rounded-lg border border-white/10 p-2.5">
+                <div className="font-semibold">{rt.label} · Score {rt.score}</div>
+                <p className="strategy-muted mt-1">{rt.summary}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="strategy-card" aria-label="Priority board">
         <div className="strategy-head"><h3>Priority board</h3><span className="strategy-muted">Click a role to see everyone who can fill it, in list order</span></div>

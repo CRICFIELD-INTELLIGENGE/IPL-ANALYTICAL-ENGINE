@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getRegistry } from "../src/services/auction-2027/registry";
-import { buildState, ctx } from "../src/services/auction-plan/plan";
+import { validateTacticalMaster282 } from "../src/services/auction-2027/tactical-master";
+import { buildState, ctx, TEAMS } from "../src/services/auction-plan/plan";
+import { getFranchiseStrategy } from "../src/services/auction-plan/franchise-strategy";
 import { buildWarRoomState } from "../src/services/auction-plan/war-room-engine";
 import { evaluateWithdrawal } from "../src/services/auction-plan/withdrawal-engine";
+import { liveCalls } from "../src/services/auction-plan/war-room";
 
 const srByName = (name: string): number => {
   const p = ctx().players.find((x) => x.displayName.toLowerCase() === name.toLowerCase());
@@ -12,13 +15,18 @@ const srByName = (name: string): number => {
 };
 
 test("Section 3: 282-player tactical master integrity & identity safeguards", () => {
+  const check = validateTacticalMaster282();
+  assert.equal(check.valid, true, check.errors.join("; "));
+  assert.equal(check.count, 282);
+
   const reg = getRegistry()!;
   assert.equal(reg.players.length, 282);
+  assert.ok(!reg.players.some((p) => p.tactical?.reviewStatus.startsWith("Provisional")), "No blanket Provisional labels allowed");
 
   const rohit = reg.players.find((p) => p.listSrNo === 273)!;
   assert.equal(rohit.displayName, "Rohit Kumar");
   assert.equal(rohit.tactical?.identitySafeguard.quarantined, true);
-  assert.equal(rohit.tactical?.reviewStatus, "Hold — identity unresolved");
+  assert.equal(rohit.tactical?.reviewStatus, "Registration — external identity unresolved");
 
   const siddhant = reg.players.find((p) => p.listSrNo === 281)!;
   assert.equal(siddhant.displayName, "Siddhant Bansal");
@@ -26,18 +34,19 @@ test("Section 3: 282-player tactical master integrity & identity safeguards", ()
 
   const luckyraj = reg.players.find((p) => p.listSrNo === 271)!;
   assert.equal(luckyraj.tactical?.official.registeredBowlingStyle, "RIGHT ARM Medium Fast");
-  assert.equal(luckyraj.tactical?.reviewStatus, "Review — role/style conflict");
+  assert.equal(luckyraj.tactical?.reviewStatus, "Mapped — role/style discrepancy noted");
+  assert.equal(luckyraj.tactical?.identitySafeguard.roleConflict, true);
 
   const ajay = reg.players.find((p) => p.listSrNo === 253)!;
   assert.equal(ajay.tactical?.identitySafeguard.allowAutoJoin, false);
-  assert.equal(ajay.tactical?.reviewStatus, "Provisional — identity linkage");
+  assert.equal(ajay.tactical?.reviewStatus, "Mapped — external ID linkage restricted");
 
   const stokes = reg.players.find((p) => p.listSrNo === 8)!;
-  assert.ok(stokes.tactical?.altBatPositions.includes("1-2"));
+  assert.ok(stokes.tactical?.altBatPositions.includes("1–2"));
 
   const kartikeya = reg.players.find((p) => p.listSrNo === 68)!;
-  assert.ok(kartikeya.tactical?.functionalBowlingStyles.includes("Left-arm orthodox"));
-  assert.ok(kartikeya.tactical?.functionalBowlingStyles.includes("Left-arm wrist-spin"));
+  assert.ok(kartikeya.tactical?.functionalBowlingStyles.includes("LEFT ARM Orthodox"));
+  assert.ok(kartikeya.tactical?.functionalBowlingStyles.includes("LEFT ARM Unorthodox"));
 });
 
 test("Section 13.1 & 13.2: Deepak at ₹10 Cr -> OS death ₹4 Cr; Avesh at ₹12 Cr -> OS PP ₹4 Cr", () => {
@@ -178,4 +187,23 @@ test("Section 15J: Intelligent withdrawal, rival purse depletion & look-ahead br
   assert.ok(wd.strategicContinuationValueLakh > 0);
   assert.ok(wd.lookAheadBranches.length >= 1);
   assert.ok(wd.explanation.includes("Withdraw"));
+});
+
+test("Section 8: All 10 franchise strategies, interconnected market & unified Live War Room", () => {
+  assert.equal(getFranchiseStrategy("CSK").strategyDepth, "reference_deck");
+  for (const t of TEAMS) {
+    const strat = getFranchiseStrategy(t);
+    assert.ok(strat.budgetPools.length >= 1, `${t} has budget pools`);
+    if (t !== "CSK") {
+      assert.equal(strat.strategyDepth, "franchise_configured");
+    }
+    const st = buildState();
+    const wr = buildWarRoomState(t, st);
+    assert.equal(wr.budget.actualRemainingPurseLakh, st.teams[t].purse);
+  }
+
+  const deepak = srByName("Deepak Chahar");
+  const live = liveCalls([], deepak, 1050);
+  const cskCall = live.calls.find((c) => c.team === "CSK")!;
+  assert.ok(cskCall.withdrawal, "Live War Room call includes unified withdrawal intelligence");
 });

@@ -77,8 +77,7 @@ function phaseScore(p: RegistryPlayer, phase: "pp" | "mid" | "death"): number {
     const wktRate = (ph.bowling.wickets / ph.bowling.balls) * 24;
     base += Math.max(-15, Math.min(20, econDiff * 5 + wktRate * 4));
   }
-  const conf = tac?.iplReadinessConfidence ?? 0.6;
-  return Math.round(Math.max(15, Math.min(98, base * (0.65 + 0.35 * conf))));
+  return Math.round(Math.max(15, Math.min(98, base)));
 }
 
 function evaluateCandidate(

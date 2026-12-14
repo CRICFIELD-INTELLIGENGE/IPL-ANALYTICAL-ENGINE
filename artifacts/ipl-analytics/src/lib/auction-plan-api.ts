@@ -60,6 +60,15 @@ export interface TeamPlan {
   slots: { squad: number; overseas: number; openMandates: number };
   bought: { srNo: number; name: string; priceLakh: number }[];
   mandates: MandatePlan[];
+  warRoomBudget?: WarRoomState["budget"];
+  franchiseStrategy?: {
+    strategyDepth: "reference_deck" | "franchise_configured";
+    strategyCaveat: string | null;
+    philosophy: string;
+    signatureTactic: string;
+    roadmap: WarRoomState["strategy"]["roadmap"];
+    nominationsCount: number;
+  };
 }
 export type Advice = "Must Pursue" | "Priority Buy" | "Buy at Value" | "Conditional Buy" | "Wait for Alternatives" | "Preserve Purse" | "Pass";
 export interface RoadSet {
@@ -107,7 +116,7 @@ export interface WarRoomState {
   team: string;
   phase: "regular" | "accelerated" | "complete";
   strategy: {
-    team: string; name: string; philosophy: string; signatureTactic: string;
+    team: string; name: string; strategyDepth?: "reference_deck" | "franchise_configured"; strategyCaveat?: string | null; philosophy: string; signatureTactic: string;
     preferredXI: { pos: number; player: string; role: string; vacant?: boolean }[];
     impactOptions: { player: string; purpose: string }[];
     roadmap: { setNo: number; setCode: string; stance: string; headline: string; targets: string[]; notes: string }[];
@@ -191,9 +200,12 @@ export function useOrderScenario() {
 }
 
 export function useWarRoomState(team: string) {
+  const events = useScenarioEvents();
   return useQuery<WarRoomState>({
-    queryKey: ["auction-war-room", team],
-    queryFn: () => fetch(`${api}/war-room/${team}`).then((r) => json<WarRoomState>(r)),
+    queryKey: ["auction-war-room", team, events],
+    queryFn: () => events.length
+      ? fetch(`${api}/war-room/scenario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ team, events }) }).then((r) => json<WarRoomState>(r))
+      : fetch(`${api}/war-room/${team}`).then((r) => json<WarRoomState>(r)),
     staleTime: 60_000,
     retry: 1,
   });

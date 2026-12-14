@@ -44,6 +44,8 @@ export interface NominationCardConfig {
 export interface FranchiseStrategyProfile {
   team: Team;
   name: string;
+  strategyDepth: "reference_deck" | "franchise_configured";
+  strategyCaveat?: string;
   philosophy: string;
   signatureTactic: string;
   startingPurseLakh: number;
@@ -68,6 +70,7 @@ export interface FranchiseStrategyProfile {
 export const CSK_STRATEGY: FranchiseStrategyProfile = {
   team: "CSK",
   name: "Chennai Super Kings",
+  strategyDepth: "reference_deck",
   philosophy: "Build the bowling attack. Protect the batting core. Buy complementary pace, attack scarce Indian all-rounders before acceleration, and move budget after each result, not before it.",
   signatureTactic: "Complementary pace pair (Route A: IND PP + OS Death, or Route B: IND Death + OS PP) + Indian spin AR at No. 7.",
   startingPurseLakh: 2805,
@@ -222,10 +225,99 @@ type RawIntelTeam = {
   signatureTactic: string;
   preferredXI: { pos: number; player: string; role: string; vacant?: boolean }[];
   impactOptions: { player: string; purpose: string }[];
-  mandates: { id: string; role: string; nationality: string; priority: string }[];
+  mandates: {
+    id: string;
+    role: string;
+    nationality: string;
+    priority: string;
+    deployment?: string;
+    targets?: { primary?: string[]; fallback?: string[]; bargain?: string[] };
+  }[];
 };
 
 const STRATEGIES_CACHE = new Map<Team, FranchiseStrategyProfile>();
+
+function allocatePoolsForFranchise(raw: RawIntelTeam, purseLakh: number, reserveLakh: number): BudgetPoolConfig[] {
+  const spendable = Math.max(0, purseLakh - reserveLakh);
+  const mandates = raw.mandates ?? [];
+  if (!mandates.length) {
+    return [{ id: "general", label: "General squad completion", initialLakh: spendable, stretchLakh: spendable, essential: true, minFloorLakh: 30 }];
+  }
+  const weight = (p: string) => (p === "P0" ? 4 : p === "P1" ? 2 : 1);
+  const totalW = mandates.reduce((a, m) => a + weight(m.priority), 0) || 1;
+  let allocated = 0;
+  return mandates.map((m, idx) => {
+    const isLast = idx === mandates.length - 1;
+    const rawShare = Math.round((spendable * weight(m.priority)) / totalW / 10) * 10;
+    const initial = isLast ? Math.max(30, spendable - allocated) : Math.max(30, Math.min(spendable - allocated - 30 * (mandates.length - 1 - idx), rawShare));
+    allocated += initial;
+    return {
+      id: m.id,
+      label: m.role,
+      initialLakh: initial,
+      stretchLakh: Math.min(spendable, Math.round(initial * 1.4)),
+      essential: m.priority === "P0",
+      minFloorLakh: m.priority === "P0" ? 100 : 30,
+    };
+  });
+}
+
+function buildRoadmapForFranchise(raw: RawIntelTeam): SetRoadmapRule[] {
+  const p0 = raw.mandates.filter((m) => m.priority === "P0");
+  const p1 = raw.mandates.filter((m) => m.priority === "P1");
+  const hasRole = (rx: RegExp) => raw.mandates.some((m) => rx.test(m.role));
+  const rules: SetRoadmapRule[] = [];
+  if (hasRole(/opener|top/i)) {
+    rules.push({
+      setNo: 1, setCode: "BA1", stance: p0.some((m) => /opener|batter/i.test(m.role)) ? "primary" : "conditional",
+      headline: "Top-order / opener evaluation",
+      targets: raw.mandates.filter((m) => /opener|batter/i.test(m.role)).flatMap((m) => m.targets?.primary ?? []).slice(0, 4),
+      notes: "Evaluate opening and top-order targets against remaining overseas/Indian slots.",
+    });
+  } else {
+    rules.push({ setNo: 1, setCode: "BA1", stance: "preserve", headline: "Preserve purse", targets: [], notes: "Top order settled; pass unless high-value bargain." });
+  }
+  if (hasRole(/all-rounder|finisher/i)) {
+    rules.push({
+      setNo: 2, setCode: "AL1", stance: p0.some((m) => /all-rounder|finisher/i.test(m.role)) ? "primary" : "conditional",
+      headline: "All-rounder / finisher targets",
+      targets: raw.mandates.filter((m) => /all-rounder|finisher/i.test(m.role)).flatMap((m) => m.targets?.primary ?? []).slice(0, 4),
+      notes: "Protect purse ceilings for P0 mandates before stretching.",
+    });
+  }
+  if (hasRole(/pacer|fast|death|powerplay/i)) {
+    rules.push({
+      setNo: 4, setCode: "FA1", stance: p0.some((m) => /pacer|fast|death|powerplay/i.test(m.role)) ? "primary" : "conditional",
+      headline: "Frontline pace acquisition",
+      targets: raw.mandates.filter((m) => /pacer|fast|death|powerplay/i.test(m.role)).flatMap((m) => m.targets?.primary ?? []).slice(0, 5),
+      notes: "Reassess complementary pace/overseas slots immediately after any Set 4 outcome.",
+    });
+  }
+  if (hasRole(/spin|wrist|leg|off/i)) {
+    rules.push({
+      setNo: 5, setCode: "SP1", stance: p0.some((m) => /spin|wrist|leg/i.test(m.role)) ? "primary" : "conditional",
+      headline: "Spin department window",
+      targets: raw.mandates.filter((m) => /spin|wrist|leg/i.test(m.role)).flatMap((m) => m.targets?.primary ?? []).slice(0, 4),
+      notes: p1.length ? "Balance spin spend against remaining P0/P1 pace & batting needs." : "Value-only spin cover.",
+    });
+  }
+  rules.push({
+    setNo: 7, setCode: "UAL1", stance: "scarcity",
+    headline: "Uncapped Indian all-rounder / domestic depth",
+    targets: raw.mandates.filter((m) => m.nationality === "IND" && /all-rounder|finisher/i.test(m.role)).flatMap((m) => [...(m.targets?.primary ?? []), ...(m.targets?.fallback ?? [])]).slice(0, 4),
+    notes: "Scarce domestic all-rounder pool before accelerated rounds.",
+  });
+  return rules;
+}
+
+function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConfig[] {
+  return raw.mandates.slice(0, 6).map((m) => ({
+    id: `card_${m.id}`,
+    department: m.role,
+    candidates: [...(m.targets?.fallback ?? []), ...(m.targets?.bargain ?? []), ...(m.targets?.primary ?? [])].slice(0, 6),
+    condition: `Activate if ${m.id} (${m.priority}) remains open entering accelerated rounds.`,
+  }));
+}
 
 export function getFranchiseStrategy(team: Team): FranchiseStrategyProfile {
   if (team === "CSK") return CSK_STRATEGY;
@@ -234,18 +326,16 @@ export function getFranchiseStrategy(team: Team): FranchiseStrategyProfile {
 
   const raw = (intelJson as unknown as { teams: RawIntelTeam[] }).teams.find((t) => t.team === team);
   const purseLakh = Math.round((raw?.purseCr ?? 20) * 100);
-  const pools: BudgetPoolConfig[] = (raw?.mandates ?? []).map((m, idx) => ({
-    id: m.id,
-    label: m.role,
-    initialLakh: Math.round((purseLakh * (m.priority === "P0" ? 0.3 : m.priority === "P1" ? 0.15 : 0.08)) / Math.max(1, (raw?.mandates.length ?? 4) / 3)),
-    stretchLakh: Math.round(purseLakh * 0.45),
-    essential: m.priority === "P0",
-    minFloorLakh: idx === 0 ? 100 : 30,
-  }));
+  const reserveLakh = purseLakh % 10 === 5 ? 5 : 0;
+  const pools = raw ? allocatePoolsForFranchise(raw, purseLakh, reserveLakh) : [
+    { id: "general", label: "General squad completion", initialLakh: purseLakh - reserveLakh, stretchLakh: purseLakh - reserveLakh, essential: true, minFloorLakh: 30 },
+  ];
 
   const profile: FranchiseStrategyProfile = {
     team,
     name: raw?.name ?? team,
+    strategyDepth: "franchise_configured",
+    strategyCaveat: "Configured from retained-squad mandates and purse profile; conditional multi-branch deck like CSK is not yet authored.",
     philosophy: raw?.philosophy ?? "Construct strongest playing XII within purse and slot limits.",
     signatureTactic: raw?.signatureTactic ?? "Balanced mandate fulfillment.",
     startingPurseLakh: purseLakh,
@@ -254,13 +344,13 @@ export function getFranchiseStrategy(team: Team): FranchiseStrategyProfile {
     nominationAllowance: 6,
     regularWindowMaxSet: 12,
     regularWindowMaxLot: 87,
-    unallocatedReserveLakh: 0,
+    unallocatedReserveLakh: reserveLakh,
     preferredXI: raw?.preferredXI ?? [],
     impactOptions: raw?.impactOptions ?? [],
     budgetPools: pools,
     paceRoutes: null,
-    roadmap: [],
-    nominationCards: [],
+    roadmap: raw ? buildRoadmapForFranchise(raw) : [],
+    nominationCards: raw ? buildNominationCardsForFranchise(raw) : [],
     playerCapsLakh: {},
     departmentExclusions: {},
   };

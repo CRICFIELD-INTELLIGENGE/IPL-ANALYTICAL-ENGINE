@@ -13,7 +13,22 @@ import { writeScenario } from "@/lib/scenario-events";
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 type Call = "Attack" | "Selective bid" | "Wait" | "Pivot" | "Opportunistic" | "Skip";
 type Ev = { type: "sold"; srNo: number; team: string; priceLakh: number } | { type: "unsold"; srNo: number };
-interface TeamCall { team: string; call: Call; maxBidLakh: number | null; reason: string; mandate: { id: string; role: string; priority: string; fit: number; plan: string | null } | null; alternatives: { srNo: number; name: string; set: string; fit: number; p50: number; outlook: string }[]; ifWin: string; ifLose: string; competitors: string[]; state: { purse: number; slots: number; overseasSlots: number; openMandates: number } }
+interface WithdrawalSummary {
+  intrinsicTacticalValueLakh: number;
+  portfolioAdjustedValueLakh: number;
+  strategicContinuationValueLakh: number;
+  maxFeasibleBidLakh: number;
+  recommendedWithdrawalThresholdLakh: number;
+  recommendedAction: string;
+  expectedSavingsLakh: number;
+  fulfillLaterConfidence: string;
+  missAllAlternativesRisk: string;
+  revisedRecruitmentRoute: string;
+  expectedRivalConsequences: string;
+  explanation: string;
+  lookAheadBranches: { id: string; label: string; expectedSquadQualityScore: number; remainingPurseAfterLakh: number; keyOutcome: string }[];
+}
+interface TeamCall { team: string; call: Call; maxBidLakh: number | null; reason: string; mandate: { id: string; role: string; priority: string; fit: number; plan: string | null } | null; alternatives: { srNo: number; name: string; set: string; fit: number; p50: number; outlook: string }[]; ifWin: string; ifLose: string; competitors: string[]; state: { purse: number; slots: number; overseasSlots: number; openMandates: number }; withdrawal?: WithdrawalSummary }
 interface LiveResult { player: { srNo: number; name: string; set: string; country: string; overseas: boolean; reserveLakh: number; status: string; price: { p10: number; p50: number; p90: number }; ability: number | null; form: number | null }; bidLakh: number; calls: TeamCall[]; events: { official: number; scenario: number }; baseline: { builtAt: string; stale: boolean }; notes: string[] }
 
 const KEY = "cricfield-war-room-events";
@@ -98,6 +113,13 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                           <p><b className="text-slate-900 dark:text-white">If they win him:</b> {c.ifWin}</p>
                           <p><b className="text-slate-900 dark:text-white">If they lose him:</b> {c.ifLose}</p>
                           {c.competitors.length > 0 && <p><b>Bidding against:</b> {c.competitors.join(", ")}</p>}
+                          {c.withdrawal && (
+                            <div className="mt-2 rounded border border-amber-500/25 bg-amber-500/5 p-2 space-y-1">
+                              <p><b>Withdrawal Intelligence:</b> {c.withdrawal.recommendedAction} · Walk-away {cr(c.withdrawal.recommendedWithdrawalThresholdLakh)} · Intrinsic {cr(c.withdrawal.intrinsicTacticalValueLakh)} · Portfolio {cr(c.withdrawal.portfolioAdjustedValueLakh)} · Continuation {cr(c.withdrawal.strategicContinuationValueLakh)}</p>
+                              <p>{c.withdrawal.explanation}</p>
+                              <p><b>Rival impact:</b> {c.withdrawal.expectedRivalConsequences} · <b>Route:</b> {c.withdrawal.revisedRecruitmentRoute}</p>
+                            </div>
+                          )}
                           {c.alternatives.length > 0 && <p><b>Options left later:</b> {c.alternatives.map((a) => `${a.name} (${a.set}, fit ${a.fit}, ~${cr(a.p50)}, ${a.outlook.toLowerCase()})`).join(" · ")}</p>}
                           <p className="text-slate-500">{c.state.openMandates} open role{c.state.openMandates === 1 ? "" : "s"} left</p>
                         </td></tr>

@@ -6,7 +6,7 @@
 import type { RegistryPlayer } from "../auction-2027/registry";
 import { getFranchiseStrategy, type FranchiseStrategyProfile } from "./franchise-strategy";
 import { evaluatePacePairs, type PacePairAnalysis } from "./pace-pair-engine";
-import { available, ctx, floorToLadder, marketOf, teamPlan, TEAMS, type State, type Team } from "./plan";
+import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
 
 export interface DepartmentBudgetState {
   id: string;
@@ -123,14 +123,15 @@ const LHB_COVER_NAMES = new Set(["Nitish Rana", "Mahipal Lomror", "Salman Nizar"
 
 function classifyPurchaseDepartment(p: RegistryPlayer, strategy: FranchiseStrategyProfile): string {
   const name = p.displayName;
+  const tac = p.tactical;
   if (strategy.team === "CSK") {
-    if (!p.overseas && (SPIN_AR_NAMES.has(name) || (/spin|orthodox|unorthodox/i.test(p.bowlingStyle ?? "") && p.specialism === "ALL-ROUNDER"))) {
+    if (!p.overseas && (SPIN_AR_NAMES.has(name) || (/spin|orthodox|unorthodox/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && (tac?.primarySkill === "All-rounder" || p.specialism === "ALL-ROUNDER")))) {
       return "ind_spin_ar";
     }
-    if (!p.overseas && (SEAM_AR_NAMES.has(name) || (/fast|medium/i.test(p.bowlingStyle ?? "") && p.specialism === "ALL-ROUNDER"))) {
+    if (!p.overseas && (SEAM_AR_NAMES.has(name) || (/fast|medium/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && (tac?.primarySkill === "All-rounder" || p.specialism === "ALL-ROUNDER")))) {
       return "ind_flex_ar";
     }
-    if (p.specialism === "BOWLER" && /fast|medium/i.test(p.bowlingStyle ?? "")) {
+    if ((p.specialism === "BOWLER" || tac?.arOrientation === "bowling-first") && /fast|medium/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "")) {
       return "pace_pair";
     }
     if (!p.overseas && p.battingHand === "LHB" && (LHB_COVER_NAMES.has(name) || p.specialism === "BATTER" || name === "Nehal Wadhera")) {
@@ -139,7 +140,20 @@ function classifyPurchaseDepartment(p: RegistryPlayer, strategy: FranchiseStrate
     if (p.overseas) return "flex_os";
     return "lhb_backup";
   }
-  return strategy.budgetPools[0]?.id ?? "general";
+  // For the other 9 franchises, match against their open mandate suitability scores
+  const c = ctx();
+  const reqs = c.reqs.get(strategy.team) ?? [];
+  let bestId = strategy.budgetPools[0]?.id ?? "general";
+  let bestScore = -1;
+  for (const q of reqs) {
+    if (q.overseas !== p.overseas) continue;
+    const s = c.suit.get(q.mandateId)?.get(p.listSrNo)?.score ?? 0;
+    if (s > bestScore) {
+      bestScore = s;
+      bestId = q.mandateId;
+    }
+  }
+  return bestId;
 }
 
 export function computeDynamicBudget(
@@ -176,19 +190,33 @@ export function computeDynamicBudget(
   }
 
   if (team !== "CSK") {
-    const depts: DepartmentBudgetState[] = strategy.budgetPools.map((pool) => {
+    let savedLakh = 0;
+    const rawDepts = strategy.budgetPools.map((pool) => {
       const filled = byDept.get(pool.id) ?? [];
       const deptSpent = filled.reduce((a, x) => a + x.priceLakh, 0);
+      if (filled.length > 0 && deptSpent < pool.initialLakh) {
+        savedLakh += pool.initialLakh - deptSpent;
+      }
+      return { pool, filled, deptSpent };
+    });
+    const openEssentialCount = rawDepts.filter((d) => d.filled.length === 0 && d.pool.essential).length;
+    const openAnyCount = rawDepts.filter((d) => d.filled.length === 0).length;
+    const bonusPerOpen = openEssentialCount > 0 ? Math.floor(savedLakh / openEssentialCount) : openAnyCount > 0 ? Math.floor(savedLakh / openAnyCount) : 0;
+
+    const depts: DepartmentBudgetState[] = rawDepts.map(({ pool, filled, deptSpent }) => {
+      const isFilled = filled.length > 0;
+      const getsBonus = !isFilled && (openEssentialCount > 0 ? pool.essential : true);
+      const currAlloc = isFilled ? deptSpent : Math.min(actualPurseLakh, pool.initialLakh + (getsBonus ? bonusPerOpen : 0));
       return {
         id: pool.id,
         label: pool.label,
         originalLakh: pool.initialLakh,
-        currentAllocationLakh: pool.initialLakh,
+        currentAllocationLakh: currAlloc,
         spentLakh: deptSpent,
-        remainingLakh: Math.max(0, pool.initialLakh - deptSpent),
+        remainingLakh: isFilled ? 0 : Math.max(0, currAlloc - deptSpent),
         filledBy: filled,
         essential: pool.essential,
-        minFloorLakh: pool.minFloorLakh,
+        minFloorLakh: isFilled ? 0 : pool.minFloorLakh,
       };
     });
     const minReq = depts.filter((d) => d.essential && d.filledBy.length === 0).reduce((a, d) => a + d.minFloorLakh, 0);
@@ -202,10 +230,12 @@ export function computeDynamicBudget(
       remainingIndianVacancies: remainingIndian,
       remainingOverseasVacancies: remainingOverseas,
       minimumRequiredForUnfulfilledLakh: minReq,
-      sharedTransferableLakh: Math.max(0, actualPurseLakh - minReq),
-      partnerBudgetLakh: Math.max(0, actualPurseLakh - minReq),
+      sharedTransferableLakh: Math.max(0, actualPurseLakh - strategy.unallocatedReserveLakh - minReq),
+      partnerBudgetLakh: Math.max(0, actualPurseLakh - strategy.unallocatedReserveLakh - minReq),
       departments: depts,
-      roadmapTrigger: "Standard franchise allocation",
+      roadmapTrigger: savedLakh > 0
+        ? `Dynamic redistribution: ₹${(savedLakh / 100).toFixed(2)} Cr saved from filled roles shifted to remaining ${openEssentialCount > 0 ? "P0" : "open"} mandates.`
+        : `${strategy.name} mandate-weighted allocation (${strategy.strategyDepth === "franchise_configured" ? "configured profile" : "deck"})`,
       warnings,
     };
   }
@@ -409,7 +439,6 @@ export function buildWarRoomState(
   );
 
   const c = ctx();
-  const plan = teamPlan(team, st, "balanced");
   const ts = st.teams[team];
 
   // Build 5-axis rankings for all relevant open candidates
@@ -451,7 +480,6 @@ export function buildWarRoomState(
 
     const mk = marketOf(p);
     const tac = p.tactical;
-    const conf = tac?.iplReadinessConfidence ?? 0.6;
     const fit = p.fit?.teams.find((t) => t.team === team);
 
     // Determine department ceiling
@@ -477,7 +505,7 @@ export function buildWarRoomState(
     const fillerSlots = Math.max(0, ts.slots - 1 - budget.departments.filter((d) => d.id !== deptId && d.remainingLakh > 0).length);
     const portfolioCap = Math.max(0, ts.purse - strategy.unallocatedReserveLakh - otherEssentialFloor - fillerSlots * 30);
 
-    const franchiseValLakh = Math.round(mk.p50 * (1 + (fit?.entersBestSide ? 0.35 : 0.15) * conf));
+    const franchiseValLakh = Math.round(mk.p50 * (fit?.entersBestSide ? 1.35 : 1.15));
     const maxFeasibleBidLakh = floorToLadder(Math.min(strategicCap, deptCap, portfolioCap, Math.max(franchiseValLakh * 1.25, deptCap)));
 
     // Rivals with genuine open need & purse
@@ -497,7 +525,7 @@ export function buildWarRoomState(
       }
     }
 
-    const tacticalScore = Math.round((fit?.entersBestSide ? 82 : 62) * (0.7 + 0.3 * conf) + (tac?.hasUsableT20Sample ? 10 : 0));
+    const tacticalScore = Math.round((fit?.entersBestSide ? 82 : 62) + (tac?.hasUsableT20Sample ? 10 : 6));
     const valueScore = Math.round((tacticalScore / Math.max(30, mk.p50)) * 100);
     const isRegular = p.listSrNo <= strategy.regularWindowMaxLot;
     const executionScore = Math.round(tacticalScore * (isRegular ? 1.15 : 0.85) + rivals.length * 6);
@@ -594,7 +622,7 @@ export function buildWarRoomState(
           : `${x.starterOrBackup} for ${x.deptLabel}; ${x.p.tactical?.tacticalSkillset.slice(0, 2).join(", ") || x.p.specialism}.`,
         decisionExplanation: {
           requirementFulfilled: x.deptLabel,
-          roleTier: `${x.starterOrBackup} (${x.p.tactical?.evidenceTier ?? "observed"} evidence)`,
+          roleTier: `${x.starterOrBackup} · ${x.p.tactical?.t20SampleCoverage ?? "Tactical profile"}`,
           franchiseFit: x.p.tactical?.scoutingStrengths ?? `${x.p.tactical?.primarySkill ?? x.p.specialism} fitting ${strategy.team} structure.`,
           complements: compText,
           basePrice: `₹${(x.p.reservePriceLakh / 100).toFixed(2)} Cr (${baseFeasible ? "feasible" : "above budget"})`,
@@ -629,7 +657,8 @@ export function buildWarRoomState(
       : card.id === "card_seam_ar" ? (budget.departments.find((d) => d.id === "ind_flex_ar")?.remainingLakh ?? 0)
       : card.id === "card_batting_cover" ? (budget.departments.find((d) => d.id === "lhb_backup")?.remainingLakh ?? 0)
       : card.id === "card_os_pp" || card.id === "card_death_pace" ? (paceDept?.filledBy.length === 1 ? budget.partnerBudgetLakh : paceDept?.remainingLakh ?? 0)
-      : (budget.departments.find((d) => d.id === "flex_os")?.remainingLakh ?? 0);
+      : card.id === "card_flex_os" ? (budget.departments.find((d) => d.id === "flex_os")?.remainingLakh ?? 0)
+      : (budget.departments.find((d) => `card_${d.id}` === card.id)?.remainingLakh ?? budget.actualRemainingPurseLakh);
 
     const candidates = candidateNames.map((name) => {
       const p = c.players.find((pl) => pl.displayName.toLowerCase() === name.toLowerCase());
@@ -669,9 +698,6 @@ export function buildWarRoomState(
       candidates,
     };
   });
-
-  // Unused plan reference guard
-  void plan;
 
   return {
     team,

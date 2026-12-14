@@ -17,6 +17,8 @@ import { evaluate as evaluatePolicy, POLICY_SHARES, recommendPolicy, type Policy
 import { optimiseCombo, type ComboCand, type ComboRole } from "./combo";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability, nexusGroup } from "./requirement";
+import { computeDynamicBudget } from "./war-room-engine";
+import { getFranchiseStrategy } from "./franchise-strategy";
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 export type Team = (typeof TEAMS)[number];
@@ -774,6 +776,15 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     slots: { squad: ts.slots, overseas: ts.overseasSlots, openMandates: open.length },
     bought: ts.bought.map((b) => ({ ...b, name: c.bySr.get(b.srNo)!.displayName })),
     mandates,
+    warRoomBudget: computeDynamicBudget(team, st),
+    franchiseStrategy: {
+      strategyDepth: getFranchiseStrategy(team).strategyDepth,
+      strategyCaveat: getFranchiseStrategy(team).strategyCaveat ?? null,
+      philosophy: getFranchiseStrategy(team).philosophy,
+      signatureTactic: getFranchiseStrategy(team).signatureTactic,
+      roadmap: getFranchiseStrategy(team).roadmap,
+      nominationsCount: getFranchiseStrategy(team).nominationCards.length,
+    },
   };
 }
 
@@ -826,7 +837,7 @@ export function whyFor(plans: Candidate[], purse: number, othersMinimum: number,
     if (x.setNo > a.setNo) out.push(`${x.name} comes up later (${x.set}, after ${a.name} in ${a.set}), so you see ${a.name}'s price first and can still fall back.`);
     else if (x.setNo < a.setNo) out.push(`${x.name} comes up first (${x.set}); buying him means skipping ${a.name} in ${a.set}.`);
   }
-  if (a.evidence === "profile") out.push(`Even ${a.name} is judged on profile, not record: treat the order as provisional.`);
+  if (a.evidence === "profile") out.push(`Even ${a.name} is judged on profile, not record: use domestic/scouting evidence alongside official registration.`);
   // Safest choice: a much better-documented fit within 8 points of Plan A, when Plan A rests on a thin sample.
   const balls = (x: Candidate) => Math.max(0, ...(x.metrics ?? []).filter((m) => m.source === "record").map((m) => m.balls));
   if (balls(a) < 120) {
