@@ -45,21 +45,32 @@ export interface ShowcaseRow {
 let rows: { by: Map<number, ShowcaseRow>; roleScore: Map<string, number | null> } | null = null;
 
 function deriveShowcaseRolesFromTactical(row: RawTacticalMasterRow): { role: string; status: string }[] {
-  const out = new Set<string>();
-  const batPos = [...row.primaryBatPositions, ...row.altBatPositions].join(" ");
-  if (/\b1\b|\b2\b|1[–-]2|opener/i.test(batPos)) out.add("Opener");
-  if (/\b3\b|2[–-]3|1[–-]3|top/i.test(batPos)) out.add("No. 3 / top order");
-  if (/\b4\b|\b5\b|4[–-]5|3[–-]5|middle/i.test(batPos)) out.add("Middle order (4–5)");
-  if (/\b6\b|\b7\b|\b8\b|6[–-]7|5[–-]7|finish/i.test(batPos)) out.add("Finisher (6–7)");
+  const roles = new Map<string, string>();
+  const conflict = row.reviewStatus === "Mapped — role/style discrepancy noted";
+  const primaryStatus = conflict ? "Role conflict noted" : "Tactical primary role";
+  const altStatus = conflict ? "Role conflict noted" : "Tactical alternative role";
+  const add = (role: string, isPrimary: boolean) => {
+    const prev = roles.get(role);
+    if (!prev || (isPrimary && prev !== primaryStatus)) roles.set(role, isPrimary ? primaryStatus : altStatus);
+  };
+  const mapBat = (posList: string[], isPrimary: boolean) => {
+    const s = posList.join(" ");
+    if (/\b1\b|\b2\b|1[–-]2|opener/i.test(s)) add("Opener", isPrimary);
+    if (/\b3\b|2[–-]3|1[–-]3|top/i.test(s)) add("No. 3 / top order", isPrimary);
+    if (/\b4\b|\b5\b|4[–-]5|3[–-]5|middle/i.test(s)) add("Middle order (4–5)", isPrimary);
+    if (/\b6\b|\b7\b|\b8\b|6[–-]7|5[–-]7|finish/i.test(s)) add("Finisher (6–7)", isPrimary);
+  };
+  mapBat(row.primaryBatPositions, true);
+  mapBat(row.altBatPositions, false);
   if (row.wicketkeeping && /wicketkeeper/i.test(row.wicketkeeping) && !/registered wk only/i.test(row.wicketkeeping)) {
-    out.add("Wicketkeeper-batter");
+    add("Wicketkeeper-batter", /wicketkeeper/i.test(row.primarySkill ?? "") || row.registeredCategory === "Wicketkeeper");
   }
   if (!row.excludeFromBowlingPools) {
     const styleStr = [
       row.primarySkill,
       row.secondarySkill,
       ...row.tacticalSkillset,
-      row.reviewStatus !== "Mapped — role/style discrepancy noted" ? row.registeredBowlingStyle : null,
+      !conflict ? row.registeredBowlingStyle : null,
     ]
       .filter(Boolean)
       .join(" ")
@@ -67,25 +78,28 @@ function deriveShowcaseRolesFromTactical(row: RawTacticalMasterRow): { role: str
     const isPace = /fast|medium|pace|seam/.test(styleStr);
     const isSpin = /spin|orthodox|unorthodox|leg|off|sla/.test(styleStr);
     if (row.arOrientation || /all-rounder/i.test(row.primarySkill ?? "")) {
-      if (isPace) out.add("Pace all-rounder");
-      if (isSpin) out.add("Spin all-rounder");
+      const isPrimaryAr = /all-rounder/i.test(row.primarySkill ?? "") || row.registeredCategory === "All-Rounder";
+      if (isPace) add("Pace all-rounder", isPrimaryAr);
+      if (isSpin) add("Spin all-rounder", isPrimaryAr);
     }
-    const phases = new Set([...row.primaryBowlPhases, ...row.altBowlPhases]);
-    if (isPace) {
-      if (phases.has("pp")) out.add("Pace · powerplay");
-      if (phases.has("mid")) out.add("Pace · middle overs");
-      if (phases.has("death")) out.add("Pace · death");
-      if (/left/.test(styleStr)) out.add("Left-arm pace");
-      if (!phases.size && !/left/.test(styleStr)) out.add("Pace · middle overs");
-    }
-    if (isSpin) {
-      if (/leg|wrist|unorthodox/.test(styleStr)) out.add("Leg-spin / wrist spin");
-      if (/off/.test(styleStr)) out.add("Off-spin");
-      if (/left|orthodox|sla/.test(styleStr)) out.add("Left-arm spin");
-    }
+    const mapBowl = (phases: string[], isPrimary: boolean) => {
+      if (isPace) {
+        if (phases.includes("pp")) add("Pace · powerplay", isPrimary);
+        if (phases.includes("mid")) add("Pace · middle overs", isPrimary);
+        if (phases.includes("death")) add("Pace · death", isPrimary);
+        if (/left/.test(styleStr)) add("Left-arm pace", isPrimary);
+        if (!phases.length && isPrimary && !/left/.test(styleStr)) add("Pace · middle overs", true);
+      }
+      if (isSpin) {
+        if (/leg|wrist|unorthodox/.test(styleStr)) add("Leg-spin / wrist spin", isPrimary);
+        if (/off/.test(styleStr)) add("Off-spin", isPrimary);
+        if (/left|orthodox|sla/.test(styleStr)) add("Left-arm spin", isPrimary);
+      }
+    };
+    mapBowl(row.primaryBowlPhases, true);
+    mapBowl(row.altBowlPhases, false);
   }
-  const status = row.reviewStatus === "Mapped — role/style discrepancy noted" ? "Role conflict noted" : "Tactical master";
-  return [...out].map((role) => ({ role, status }));
+  return [...roles].map(([role, status]) => ({ role, status }));
 }
 
 function showcaseRows() {

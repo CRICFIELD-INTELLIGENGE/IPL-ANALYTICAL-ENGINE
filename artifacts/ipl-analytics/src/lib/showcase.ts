@@ -15,7 +15,7 @@ export type RoleTier = "primary" | "secondary" | "projected";
 /** Primary: the registry or tactical matrix shows him doing it. Secondary: listed, unverified or a candidate. Projected: not yet shown. */
 export function roleTier(status: string): RoleTier {
   if (/projection|projected/i.test(status)) return "projected";
-  if (/^(registry primary role|matrix \/ registry role|matrix \/ registry phase|registry role|registry wicketkeeper role|registry \/ scouting role)$/i.test(status)) return "primary";
+  if (/^(registry primary role|matrix \/ registry role|matrix \/ registry phase|registry role|registry wicketkeeper role|registry \/ scouting role|tactical primary role|tactical master)$/i.test(status)) return "primary";
   return "secondary";
 }
 
