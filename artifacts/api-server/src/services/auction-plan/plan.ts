@@ -805,7 +805,8 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
       // worth to this franchise (acquisition value, or his price if sold when that is higher), on the bid ladder.
       const ceil = floorToLadder(Math.min(maximum * Math.max(0.6, Math.min(1, x.score / a.score)), Math.max(x.acquisitionValueLakh, x.market.p50)));
       const sharedCap = bidCeiling(st, team, x.srNo, c);
-      const stop = floorToLadder(Math.min(ceil, sharedCap ?? 0));
+      // A fallback below the 50 fit line has no shared ceiling: stop at his reserve rather than show none.
+      const stop = floorToLadder(Math.min(ceil, sharedCap ?? (x.score < 50 ? x.reserveLakh : 0)));
       x.maxBidLakh = stop >= x.reserveLakh ? stop : null;
       x.reasons = [...x.reasons, `${team} strategic assumption: ${HANDBOOKS[team].objective}. ${HANDBOOKS[team].venue}.`,
         `Set ${x.setNo}: ${setReason(team,x.setNo)}. Order within this set is unknown.`,

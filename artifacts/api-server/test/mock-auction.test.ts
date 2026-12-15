@@ -1,3 +1,4 @@
+import { isRegularWindowLot } from "../src/services/auction-plan/auction-procedure";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildState, ctx, TEAMS, type AuctionEvent } from "../src/services/auction-plan/plan";
@@ -37,5 +38,5 @@ test("AI nominations: nine franchises, no human team, only nominable lots", () =
   const out = aiMockNominations({ humanTeams: ["CSK"], events: [{ type: "phase", phase: "accelerated" }] });
   assert.equal(out.length, 9);
   assert.ok(!out.some((x) => x.team === "CSK"));
-  for (const x of out) for (const sr of x.srNos) assert.ok(sr > 87, `${x.team} nominated regular lot ${sr}`);
+  for (const x of out) for (const sr of x.srNos) assert.ok(!isRegularWindowLot(sr), `${x.team} nominated regular lot ${sr}`);
 });
