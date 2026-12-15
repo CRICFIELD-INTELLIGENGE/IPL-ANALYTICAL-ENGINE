@@ -21,7 +21,7 @@ test("Section 3: 282-player tactical master integrity & identity safeguards", ()
   assert.equal(check.count, 282);
 
   const reg = getRegistry()!;
-  assert.equal(reg.players.length, 282);
+  assert.equal(reg.players.length, 300);
   assert.ok(!reg.players.some((p) => p.tactical?.reviewStatus.startsWith("Provisional")), "No blanket Provisional labels allowed");
 
   const rohit = reg.players.find((p) => p.listSrNo === 273)!;

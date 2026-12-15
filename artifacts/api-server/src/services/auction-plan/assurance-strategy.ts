@@ -2,6 +2,7 @@
 // Powers the unified Auction Strategy tab for all 10 franchises using each franchise's
 // dedicated FranchiseStrategyProfile, the 282-player tactical master, and live auction State.
 
+import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import type { FranchiseStrategyProfile } from "./franchise-strategy";
 import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
@@ -131,7 +132,7 @@ function isDependableAllRounder(p: RegistryPlayer): boolean {
   return bowlBalls >= 120;
 }
 
-function mandateForPool(team: Team, poolId: string) {
+export function mandateForPool(team: Team, poolId: string) {
   const reqs = ctx().reqs.get(team) ?? [];
   return reqs.find((q) => q.mandateId === poolId) ?? null;
 }
@@ -285,7 +286,9 @@ export function buildAssuranceStrategyReport(
   // Build per-department top 5, supply, and realistic recovery floor
   const departments: DepartmentPreferenceGroup[] = budget.departments.map((dept) => {
     const q = mandateForPool(team, dept.id);
-    const nat: "IND" | "OS" | "ANY" = q ? (q.overseas ? "OS" : "IND")
+    // The pool's own label decides nationality: an intelligence mandate with the same id is a different role.
+    const nats = new Set(departmentRequirements(team, dept.id, dept.label).map((r) => r.overseas));
+    const nat: "IND" | "OS" | "ANY" = nats.size ? (nats.size > 1 ? "ANY" : nats.has(true) ? "OS" : "IND")
       : /overseas|flex_os/i.test(dept.id + " " + dept.label) ? "OS"
       : /ind|lhb/i.test(dept.id + " " + dept.label) ? "IND" : "ANY";
     const priority = q?.priority ?? (dept.essential ? "P0" : "P1");
@@ -303,7 +306,7 @@ export function buildAssuranceStrategyReport(
 
       const mk = marketOf(p);
       const rk = rankBySr.get(p.listSrNo);
-      const isReg = p.listSrNo <= regularCutoffLot;
+      const isReg = isRegularWindowLot(p.listSrNo, regularCutoffLot);
       const status = st.status.get(p.listSrNo);
       const availabilityTag: TopPreferenceCandidate["availabilityTag"] =
         status === "unsold" || status === "deferred" ? "Recalled" : isReg ? "Early (Sets 1–12)" : "Late / Accelerated";

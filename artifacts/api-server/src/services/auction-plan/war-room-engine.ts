@@ -3,6 +3,7 @@
 // 5-axis player-franchise-department rankings, accelerated-round nomination cards,
 // and structured player decision explanations from the active auction State.
 
+import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import { getFranchiseStrategy, type FranchiseStrategyProfile } from "./franchise-strategy";
 import { evaluatePacePairs, type PacePairAnalysis } from "./pace-pair-engine";
@@ -545,7 +546,7 @@ export function buildWarRoomState(
 
     const tacticalScore = Math.round((fit?.entersBestSide ? 82 : 62) + (tac?.hasUsableT20Sample ? 10 : 6));
     const valueScore = Math.round((tacticalScore / Math.max(30, mk.p50)) * 100);
-    const isRegular = p.listSrNo <= strategy.regularWindowMaxLot;
+    const isRegular = isRegularWindowLot(p.listSrNo, strategy.regularWindowMaxLot);
     const executionScore = Math.round(tacticalScore * (isRegular ? 1.15 : 0.85) + rivals.length * 6);
     const complementaryScore = Math.round(
       tacticalScore +
@@ -610,7 +611,7 @@ export function buildWarRoomState(
       const mk = marketOf(x.p);
       const baseFeasible = x.p.reservePriceLakh <= x.maxFeasibleBidLakh;
       const headroom = x.maxFeasibleBidLakh - x.p.reservePriceLakh;
-      const isRegular = x.p.listSrNo <= strategy.regularWindowMaxLot;
+      const isRegular = isRegularWindowLot(x.p.listSrNo, strategy.regularWindowMaxLot);
       const compText = x.deptId === "pace_pair" && pacePairs
         ? (pacePairs.feasiblePairs.find((pr) => pr.indian.srNo === x.p.listSrNo || pr.overseas.srNo === x.p.listSrNo)?.explanation ?? "Pairs with opposite-phase pacer.")
         : "Complements retained batting core and Noor Ahmad.";

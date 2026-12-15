@@ -1,6 +1,6 @@
 // Collective 10-Franchise Competition, 4-Layer Price Lab Calibration, 6-Axis Acquisition Rankings,
 // Buy-Now vs Wait Opportunity Engine & Shared State Versioning.
-import { AUCTION_PROCEDURE } from "./auction-procedure";
+import { AUCTION_PROCEDURE, isRegularWindowLot } from "./auction-procedure";
 import { nextBid } from "../auction-nexus/engine";
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
 import { boardKeysForRequirement, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
@@ -306,7 +306,7 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
   });
 
   const active = entries.filter((e) => e.demandLevel === "active_bidding" || e.demandLevel === "feasible_bidding");
-  const presProb = p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
+  const presProb = isRegularWindowLot(p.listSrNo) ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
   const v10Best = demandRank(srNo, active);
   const condSaleProb =
     active.length === 0
@@ -350,7 +350,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
   const isPulledOut = !available(st, srNo) || availOv?.status === "pulled_out";
   const availFactor = isPulledOut ? 0 : (availOv?.factor ?? 1);
 
-  const presProb = isPulledOut ? 0 : p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
+  const presProb = isPulledOut ? 0 : isRegularWindowLot(p.listSrNo) ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
   const condSaleProb =
     isPulledOut || active.length === 0
       ? 0
@@ -378,7 +378,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
     `Historical valuation model (2026 backtest): ₹${(mk.p50 / 100).toFixed(2)} Cr median, shown separately and not scaled by bidder count`,
     "Presentation and sale probabilities are scenario estimates, not empirically calibrated",
     v10Best != null ? `CricField Tactical Rank #${v10Best}` : "Not in the Tactical Role Rankings (reserve-anchored)",
-    p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot ? `Regular window (Set ${p.setNo}, lot #${p.listSrNo})` : `Accelerated window (Set ${p.setNo}, lot #${p.listSrNo})`,
+    isRegularWindowLot(p.listSrNo) ? `Regular window (Set ${p.setNo}, lot #${p.listSrNo})` : `Accelerated window (Set ${p.setNo}, lot #${p.listSrNo})`,
   ];
 
   return {
@@ -446,7 +446,7 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
     const valueCeilingLakh = Math.min(strategicCeilingLakh, Math.max(p.reservePriceLakh, Math.round(expected * 0.85)));
 
     const isUnsold = st.status.get(p.listSrNo) === "unsold";
-    const isReg = p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot;
+    const isReg = isRegularWindowLot(p.listSrNo);
 
     let decision: FranchiseCandidateRanking["decision"] = "Conditional bid";
     let decisionReason = `Fits ${targetReq.role} (score ${Math.round(fit.score)}); strategic cap ₹${(strategicCeilingLakh / 100).toFixed(2)} Cr.`;

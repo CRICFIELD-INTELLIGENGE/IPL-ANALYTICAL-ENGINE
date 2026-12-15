@@ -29,8 +29,8 @@ export const KKR_STRATEGY: FranchiseStrategyProfile = {
   preferredXI: rawTeam("KKR")?.preferredXI ?? [],
   impactOptions: rawTeam("KKR")?.impactOptions ?? [],
   budgetPools: [
-    { id: "KKR-01", label: "Premium frontline pacer", initialLakh: 1200, stretchLakh: 1400, essential: true, minFloorLakh: 200 },
-    { id: "KKR-02", label: "Complementary frontline pacer", initialLakh: 800, stretchLakh: 1000, essential: true, minFloorLakh: 150 },
+    { id: "KKR-01", label: "Premium overseas frontline pacer", initialLakh: 1200, stretchLakh: 1400, essential: true, minFloorLakh: 200 },
+    { id: "KKR-02", label: "Indian death / dual-phase frontline pacer", initialLakh: 800, stretchLakh: 1000, essential: true, minFloorLakh: 150 },
     { id: "KKR-03", label: "Indian middle-order starter (No. 4–5)", initialLakh: 800, stretchLakh: 950, essential: true, minFloorLakh: 100 },
     { id: "KKR-04", label: "Fourth major acquisition (pace AR / insurance)", initialLakh: 400, stretchLakh: 550, essential: false, minFloorLakh: 75 },
     { id: "KKR-05", label: "Four flexible depth & WK/spin acquisitions", initialLakh: 900, stretchLakh: 1000, essential: false, minFloorLakh: 120 },
@@ -101,7 +101,7 @@ export const MI_STRATEGY: FranchiseStrategyProfile = {
   ],
   paceRoutes: null,
   roadmap: [
-    { setNo: 2, setCode: "AL1", stance: "primary", headline: "Hardik replacement routes (Stokes ~₹12 Cr / Forrester ~₹3 Cr / Hasaranga)", targets: ["Ben Stokes", "Dian Forrester", "Wanindu Hasaranga", "Nathan Smith", "Duan Jansen"], notes: "Route A batting-first pace AR, Route B bowling-first AR, Route C attacking OS spin." },
+    { setNo: 2, setCode: "AL1", stance: "primary", headline: "Hardik replacement routes (Stokes ~₹12 Cr / Forrester ~₹3 Cr / spin routes)", targets: ["Ben Stokes", "Dian Forrester", "Wanindu Hasaranga", "Nathan Smith", "Duan Jansen"], notes: "Route A batting-first pace AR, Route B bowling-first AR, Route C attacking OS spin." },
     { setNo: 6, setCode: "UBA1", stance: "bargain", headline: "Affordable Indian batting depth", targets: ["Himmat Singh", "Sahil Parakh"], notes: "Fill domestic depth slots cheaply for 9-vacancy assurance." },
     { setNo: 7, setCode: "UAL1", stance: "primary", headline: "Indian pace AR priority", targets: ["Manvanth Kumar", "Sukhdeep Singh Bajwa"], notes: "Core domestic finishing/dual-skill seam AR." },
     { setNo: 8, setCode: "UWK1", stance: "primary", headline: "Indian wicketkeeper succession", targets: ["Abishek Porel", "Mohammed Azharuddeen", "Siddharth Joon"], notes: "Lock WK depth before acceleration." },
@@ -154,7 +154,7 @@ export const RCB_STRATEGY: FranchiseStrategyProfile = {
   ],
   nominationCards: [
     { id: "card_rcb_spin", department: "Attacking Indian spinner", candidates: ["Vignesh Puthur", "Mohit Rathee", "Kumar Kartikeya"], condition: "Activate if Set 10 spinner missed." },
-    { id: "card_rcb_krunal", department: "Krunal insurance (LA orthodox AR)", candidates: ["Shubhang Hegde", "Atharva Ankolekar", "Tanush Kotian", "Harsh Tyagi"], condition: "Activate if Set 7 spin AR missed." },
+    { id: "card_rcb_krunal", department: "Krunal insurance (LA orthodox AR)", candidates: ["Ajay Kookana", "Shubhang Hegde", "Atharva Ankolekar", "Tanush Kotian", "Harsh Tyagi"], condition: "Activate if Set 7 spin AR missed." },
     { id: "card_rcb_pace", department: "Complementary Indian pace", candidates: ["Chetan Sakariya", "Deepesh Devendran"], condition: "Activate if Set 9 pace missed." },
   ],
   playerCapsLakh: {},
@@ -175,7 +175,7 @@ export function buildDcStrategy(contingencies: BaselineContingencies = {}): Fran
     scoutingEntriesCount: 0,
     philosophy: millerAvail
       ? "Miller available: bowling-first reconstruction targeting frontline pace (OS + IND), Indian opener, attacking spin, and complementary batting depth across 5–6 regular-window buys."
-      : "Miller unavailable: hybrid batting + bowling reconstruction — promote overseas middle-order finishing (Set 1 Jacobs/Hetmyer) while protecting frontline pace.",
+      : "Miller unavailable: hybrid batting + bowling reconstruction — promote overseas middle-order finishing (Set 1 Hetmyer) while protecting frontline pace.",
     signatureTactic: millerAvail
       ? "High-assurance 5–6 regular-window buys (Sets 4–10, 12) with ₹30 Cr regular envelope and 4 OS slots."
       : "Miller-unavailable pivot: elevate Set 1 overseas middle-order finishing while preserving Set 4/9/12 pace.",
@@ -191,16 +191,16 @@ export function buildDcStrategy(contingencies: BaselineContingencies = {}): Fran
     preferredXI: rawTeam("DC")?.preferredXI ?? [],
     impactOptions: rawTeam("DC")?.impactOptions ?? [],
     budgetPools: [
-      { id: "DC-01", label: millerAvail ? "Indian / OS opener" : "Overseas middle-order finisher (Miller pivot)", initialLakh: 800, stretchLakh: 1000, essential: true, minFloorLakh: 100 },
+      { id: "DC-01", label: millerAvail ? "Indian aggressive opener" : "Indian aggressive opener | Overseas middle-order finishing batter / batting AR (shared Miller-replacement money)", initialLakh: 800, stretchLakh: 1000, essential: true, minFloorLakh: 100 },
       { id: "DC-02", label: "Overseas multi-phase frontline pacer", initialLakh: 950, stretchLakh: 1150, essential: true, minFloorLakh: 150 },
       { id: "DC-03", label: "Indian death / dual-phase pacer", initialLakh: 700, stretchLakh: 900, essential: true, minFloorLakh: 100 },
       { id: "DC-04", label: "Complementary overseas death pacer", initialLakh: 500, stretchLakh: 650, essential: false, minFloorLakh: 75 },
       { id: "DC-05", label: "Attacking wrist / mystery spin", initialLakh: 450, stretchLakh: 600, essential: false, minFloorLakh: 50 },
-      { id: "DC-06", label: "Additional batting & WK depth", initialLakh: 450, stretchLakh: 600, essential: false, minFloorLakh: 90 },
+      { id: "DC-06", label: millerAvail ? "Additional batting & WK depth" : "Indian batting spin AR | Indian middle-order wicketkeeper batter | Overseas specialist spinner", initialLakh: 450, stretchLakh: 600, essential: false, minFloorLakh: 90 },
     ],
     paceRoutes: null,
     roadmap: [
-      { setNo: 1, setCode: "BA1", stance: millerAvail ? "conditional" : "primary", headline: millerAvail ? "Conditional OS opener" : "Overseas finishing pivot (Jacobs / Mitchell / Hetmyer)", targets: millerAvail ? ["Pathum Nissanka"] : ["Bevon Jacobs", "Daryl Mitchell", "Shimron Hetmyer"], notes: millerAvail ? "Only at value." : "Miller unavailable elevates Set 1 overseas finishing." },
+      { setNo: 1, setCode: "BA1", stance: "primary", headline: millerAvail ? "Indian aggressive opener" : "Overseas finishing pivot (Hetmyer)", targets: millerAvail ? ["Pathum Nissanka"] : ["Bevon Jacobs", "Daryl Mitchell", "Shimron Hetmyer"], notes: millerAvail ? "Only at value." : "Miller unavailable elevates Set 1 overseas finishing." },
       { setNo: 4, setCode: "FA1", stance: "primary", headline: "Critical frontline pace", targets: ["Avesh Khan", "Trent Boult", "Matheesha Pathirana", "Tushar Deshpande"], notes: "Anchor both Indian death and overseas multi-phase pace." },
       { setNo: 6, setCode: "UBA1", stance: "primary", headline: "Indian opener / batting insurance", targets: ["Sahil Parakh", "Yash Dhull"], notes: "Broad Indian opening market preserves overseas finishing budget." },
       { setNo: 8, setCode: "UWK1", stance: "bargain", headline: "Indian WK / top-order depth", targets: ["Abishek Porel", "Mohammed Azharuddeen"], notes: "High-assurance domestic WK cover." },
@@ -283,7 +283,7 @@ export const RR_STRATEGY: FranchiseStrategyProfile = {
   strategyDepth: "reference_deck",
   scoutingEntriesCount: 0,
   philosophy: "Overseas batting-first recruitment in Sets 1–2 (₹13 Cr shared bracket), selective specialist bowling insurance (OS frontline + Indian PP), and affordable Jadeja succession.",
-  signatureTactic: "Jacobs + Forrester is the preferred value route; Hetmyer and Stokes are conditional premium opportunities, not compulsory simultaneous buys.",
+  signatureTactic: "A full-season overseas power hitter or one genuine overseas all-rounder plus an Indian batter; Hetmyer and Stokes are conditional premium opportunities.",
   startingPurseLakh: 2705,
   vacancies: 6,
   overseasVacancies: 3,
@@ -305,7 +305,7 @@ export const RR_STRATEGY: FranchiseStrategyProfile = {
   ],
   paceRoutes: null,
   roadmap: [
-    { setNo: 1, setCode: "BA1", stance: "primary", headline: "Overseas middle-order power hitter", targets: ["Bevon Jacobs", "Shimron Hetmyer", "Daryl Mitchell"], notes: "Cheap Jacobs buy transfers genuine savings to finishing pace AR and bowling." },
+    { setNo: 1, setCode: "BA1", stance: "primary", headline: "Overseas middle-order power hitter", targets: ["Bevon Jacobs", "Shimron Hetmyer", "Daryl Mitchell"], notes: "Full-season middle-order options; do not build the route on a limited-availability batter." },
     { setNo: 2, setCode: "AL1", stance: "primary", headline: "Overseas finishing pace AR", targets: ["Dian Forrester", "Ben Stokes"], notes: "If Hetmyer bought at premium, reduce Stokes ceiling." },
     { setNo: 4, setCode: "FA1", stance: "conditional", headline: "Overseas frontline pace check", targets: ["Trent Boult", "Anrich Nortje"], notes: "Preserve ₹5 Cr OS pace bracket unless value aligns." },
     { setNo: 7, setCode: "UAL1", stance: "scarcity", headline: "Jadeja succession at value", targets: ["Khilan Patel", "Prashant Veer"], notes: "Compare against accelerated LA-orthodox options." },
@@ -314,7 +314,7 @@ export const RR_STRATEGY: FranchiseStrategyProfile = {
   ],
   nominationCards: [
     { id: "card_rr_os_fin", department: "OS middle-order / finishing AR", candidates: ["Wiaan Mulder", "Will Sutherland", "Daniel Sams"], condition: "Recovery if Set 1/2 missed." },
-    { id: "card_rr_jadeja", department: "Jadeja succession", candidates: ["Atharva Ankolekar", "Shubhang Hegde", "Harsh Tyagi"], condition: "Activate if Set 7 spin AR missed." },
+    { id: "card_rr_jadeja", department: "Jadeja succession", candidates: ["Ajay Kookana", "Atharva Ankolekar", "Shubhang Hegde", "Harsh Tyagi"], condition: "Activate if Set 7 spin AR missed." },
   ],
   playerCapsLakh: {},
   departmentExclusions: {},
@@ -334,14 +334,14 @@ export const PBKS_STRATEGY: FranchiseStrategyProfile = {
   regularWindowMaxSet: AUCTION_PROCEDURE.regularThroughSet,
   regularWindowMaxLot: AUCTION_PROCEDURE.regularThroughLot,
   regularEnvelopeLakh: 1850,
-  acceleratedReserveLakh: 710,
-  unallocatedReserveLakh: 60,
+  acceleratedReserveLakh: 610,
+  unallocatedReserveLakh: 10,
   preferredXI: rawTeam("PBKS")?.preferredXI ?? [],
   impactOptions: rawTeam("PBKS")?.impactOptions ?? [],
   budgetPools: [
     { id: "PBKS-01", label: "Overseas Jansen replacement (bowling-first pace AR)", initialLakh: 650, stretchLakh: 800, essential: true, minFloorLakh: 100 },
     { id: "PBKS-02", label: "Overseas frontline pace or attacking spin", initialLakh: 500, stretchLakh: 650, essential: true, minFloorLakh: 75 },
-    { id: "PBKS-03", label: "Overseas complementary spin AR", initialLakh: 450, stretchLakh: 550, essential: false, minFloorLakh: 75 },
+    { id: "PBKS-03", label: "Overseas complementary spin AR", initialLakh: 400, stretchLakh: 500, essential: false, minFloorLakh: 75 },
     { id: "PBKS-04", label: "Indian death / dual-phase frontline pace", initialLakh: 300, stretchLakh: 400, essential: true, minFloorLakh: 30 },
     { id: "PBKS-05", label: "Indian finishing batter", initialLakh: 250, stretchLakh: 350, essential: false, minFloorLakh: 30 },
     { id: "PBKS-06", label: "Indian complementary spin / spin AR (off-spin preferred)", initialLakh: 200, stretchLakh: 300, essential: false, minFloorLakh: 30 },
@@ -356,7 +356,7 @@ export const PBKS_STRATEGY: FranchiseStrategyProfile = {
     { setNo: 11, setCode: "AL2", stance: "recovery", headline: "All-rounder recovery pathways", targets: ["Daniel Sams", "Matthew Forde", "Wiaan Mulder", "Will Sutherland"], notes: "Activate if Set 2 Jansen replacement missed." },
   ],
   nominationCards: [
-    { id: "card_pbks_os", department: "Overseas bowling / spin AR", candidates: ["Ottneil Baartman", "Blessing Muzarabani", "Dilshan Madushanka", "Michael Bracewell"], condition: "Protect 3 OS slots." },
+    { id: "card_pbks_os", department: "Overseas bowling / spin AR", candidates: ["George Linde", "Ottneil Baartman", "Blessing Muzarabani", "Dilshan Madushanka"], condition: "Protect 3 OS slots." },
     { id: "card_pbks_ind", department: "Indian death pace & off-spin AR", candidates: ["Chetan Sakariya", "Pugazhendi Akash", "Aman Bhadoriya"], condition: "Chahal/Brar/Connolly exist; off-spin preferred." },
   ],
   playerCapsLakh: {},
@@ -377,8 +377,8 @@ export const GT_STRATEGY: FranchiseStrategyProfile = {
   regularWindowMaxSet: AUCTION_PROCEDURE.regularThroughSet,
   regularWindowMaxLot: AUCTION_PROCEDURE.regularThroughLot,
   regularEnvelopeLakh: 550,
-  acceleratedReserveLakh: 325,
-  unallocatedReserveLakh: 75,
+  acceleratedReserveLakh: 355,
+  unallocatedReserveLakh: 105,
   preferredXI: rawTeam("GT")?.preferredXI ?? [],
   impactOptions: rawTeam("GT")?.impactOptions ?? [],
   budgetPools: [
@@ -388,7 +388,7 @@ export const GT_STRATEGY: FranchiseStrategyProfile = {
   ],
   paceRoutes: null,
   roadmap: [
-    { setNo: 1, setCode: "BA1", stance: "conditional", headline: "Opportunistic Jacobs check", targets: ["Bevon Jacobs"], notes: "If Jacobs bought around ₹2.50 Cr, evaluate affordable Holder insurance." },
+    { setNo: 1, setCode: "BA1", stance: "conditional", headline: "Opportunistic batting check", targets: ["Bevon Jacobs"], notes: "Value batting only; keep Holder insurance affordable." },
     { setNo: 2, setCode: "AL1", stance: "primary", headline: "Overseas finishing AR (Forrester / Nathan / Duan / Springer)", targets: ["Dian Forrester", "Nathan Smith", "Duan Jansen", "Shamar Springer"], notes: "Forrester at ~₹3 Cr promotes Indian finishing upgrade." },
     { setNo: 6, setCode: "UBA1", stance: "primary", headline: "Indian No. 5–7 finisher", targets: ["Himmat Singh", "Kushal Hebbar", "Mahipal Lomror"], notes: "Complement Tewatia, Washington & Kushagra." },
     { setNo: 11, setCode: "AL2", stance: "recovery", headline: "Overseas AR recovery", targets: ["Wiaan Mulder", "Will Sutherland"], notes: "Activate if Sets 1–2 missed." },

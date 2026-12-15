@@ -29,6 +29,8 @@ const exactRole = (a: Requirement, b: Requirement) =>
 
 /** The requirement(s) a department stands for: one real mandate if one matches by content, else a requirement parsed from its label. */
 export function departmentRequirements(team: Team, id: string, label: string, priority = "P1"): Requirement[] {
+  // One money line shared by several distinct roles ("A | B"): each role is matched on its own.
+  if (label.includes(" | ")) return label.split(" | ").flatMap((l) => departmentRequirements(team, id, l, priority));
   // No recognisable role ("flexible overseas acquisition", "four flexible depth & WK/spin acquisitions"): not a board-mappable department.
   if (!/bat|open|finish|middle|order|starter|keeper|\bwk\b|all-rounder|\bar\b|pac|fast|seam|spin|bowler|hitter|krunal|jadeja|hardik|jansen|holder/i.test(label) || (/acquisitions?\b/i.test(label) && !/all-rounder|\bar\b/i.test(label))) return [];
   const named = /\boverseas\b|\bos\b/i.test(label), indian = /\bindian\b|\bind\b|\blhb\b/i.test(label);

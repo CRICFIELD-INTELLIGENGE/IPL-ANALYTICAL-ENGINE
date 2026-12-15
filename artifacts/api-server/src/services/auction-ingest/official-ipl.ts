@@ -6,6 +6,7 @@
 //   price (read in whichever unit makes the numbers agree) equals the drop in that team's official purse.
 // Anything else is reported as a discrepancy for the operator; nothing is guessed and nothing is silently dropped.
 import { getRegistry } from "../auction-2027/registry";
+import { aliasesOf } from "../auction-2027/late-additions";
 import { normName } from "../intelligence/identity";
 import { buildState, TEAMS, type Team } from "../auction-plan/plan";
 import { RateLimited, registerProvider, providerIds, type FeedProvider } from "./hub";
@@ -51,8 +52,8 @@ export function parseOfficialPage(html: string): OfficialSnapshot | null {
   const teams: OfficialTeamRow[] = [];
   for (const t of rawTeams as Record<string, unknown>[]) {
     const short = String(t["shortName"] ?? "");
-    const purse = Number(t["purseRemaining"]);
-    if (!(TEAMS as readonly string[]).includes(short) || !Number.isFinite(purse)) continue;
+    const purse = Number(t["purseRemaining"] ?? NaN); // Number(null) would read as an empty purse
+    if (!(TEAMS as readonly string[]).includes(short) || !Number.isFinite(purse) || purse < 0 || teams.some((x) => x.team === short)) continue;
     teams.push({ team: short as Team, purseRemainingLakh: Math.round(purse * 100), totalPlayers: Number(t["totalPlayers"]) || 0, playersBought: Number(t["playersBought"]) || 0, overseas: Number(t["overseas"]) || 0 });
   }
   if (teams.length !== TEAMS.length) return null;
@@ -88,7 +89,7 @@ function teamOf(r: Record<string, unknown>): Team | null {
 export function eventsFromSnapshot(snap: OfficialSnapshot, now = new Date()): unknown[] {
   const reg = getRegistry()?.players ?? [];
   const byName = new Map<string, number[]>();
-  for (const p of reg) { const k = normName(p.displayName); byName.set(k, [...(byName.get(k) ?? []), p.listSrNo]); }
+  for (const p of reg) for (const n of [p.displayName, ...aliasesOf(p.listSrNo)]) { const k = normName(n); byName.set(k, [...new Set([...(byName.get(k) ?? []), p.listSrNo])]); }
   const st = buildState([]);
 
   recon.checkedAt = now.toISOString();
@@ -98,7 +99,8 @@ export function eventsFromSnapshot(snap: OfficialSnapshot, now = new Date()): un
   for (const o of snap.teams) recon.purseDeltaLakh[o.team] = o.purseRemainingLakh - st.teams[o.team].purse;
 
   type Row = { srNo: number; name: string; team: Team; prices: number[] };
-  const fresh: Row[] = [];
+  const rows: Row[] = [];
+  const overseasLot = new Map(reg.map((p) => [p.listSrNo, p.overseas]));
   for (const r of snap.soldPlayers) {
     const name = str(pick(r, "playerName", "name", "fullName")) || str((r["player"] as Record<string, unknown> | undefined)?.["name"]);
     const team = teamOf(r);
@@ -106,8 +108,18 @@ export function eventsFromSnapshot(snap: OfficialSnapshot, now = new Date()): un
     if (!name || !team) { recon.unresolved.push({ name: name || "(unnamed row)", reason: "team_or_name_unreadable" }); continue; }
     if (ids.length !== 1) { recon.unresolved.push({ name, reason: ids.length ? "ambiguous_name" : "not_in_registry" }); continue; }
     const srNo = ids[0]!;
-    if (st.status.get(srNo) === "sold") continue; // already in the ledger
-    fresh.push({ srNo, name, team, prices: priceCandidates(r) });
+    rows.push({ srNo, name, team, prices: priceCandidates(r) });
+  }
+
+  // one row per lot: identical repeats collapse, contradicting repeats are held for the operator
+  const fresh: Row[] = [];
+  for (const srNo of new Set(rows.map((x) => x.srNo))) {
+    const same = rows.filter((x) => x.srNo === srNo), first = same[0]!;
+    if (same.some((x) => x.team !== first.team || x.prices.join() !== first.prices.join())) { recon.unresolved.push({ name: first.name, reason: "conflicting_duplicate_rows" }); continue; }
+    if (st.status.get(srNo) !== "sold") { fresh.push(first); continue; }
+    const held = TEAMS.flatMap((t) => st.teams[t].bought.map((b) => ({ ...b, team: t }))).find((b) => b.srNo === srNo);
+    if (held && (held.team !== first.team || (first.prices.length > 0 && !first.prices.includes(held.priceLakh))))
+      recon.unresolved.push({ name: first.name, reason: `conflicts_with_ledger(${held.team})` });
   }
 
   const out: unknown[] = [];
@@ -123,8 +135,16 @@ export function eventsFromSnapshot(snap: OfficialSnapshot, now = new Date()): un
       if (prices.reduce((a, b) => a + b, 0) === drop) { chosen = prices; break; }
     }
     if (!chosen) { for (const x of rows) recon.unresolved.push({ name: x.name, reason: `price_does_not_match_purse_drop(${team})` }); continue; }
+    // squad and overseas counts must have grown by exactly these rows (25-man squad, 8 overseas)
+    const official = snap.teams.find((o) => o.team === team)!;
+    const addedSquad = official.totalPlayers - (25 - st.teams[team].slots);
+    const addedOverseas = official.overseas - (8 - st.teams[team].overseasSlots);
+    if (addedSquad !== rows.length || addedOverseas !== rows.filter((x) => overseasLot.get(x.srNo)).length) {
+      for (const x of rows) recon.unresolved.push({ name: x.name, reason: `squad_count_does_not_match(${team})` });
+      continue;
+    }
     rows.forEach((x, i) => out.push({
-      eventId: `sold:${x.srNo}`, eventType: "PLAYER_SOLD", srNo: x.srNo, player: x.name, team, priceLakh: chosen![i]!,
+      eventId: `sold:${x.srNo}:${team}:${chosen![i]}`, eventType: "PLAYER_SOLD", srNo: x.srNo, player: x.name, team, priceLakh: chosen![i]!,
       observedAt: now.toISOString(), note: "Official IPL auction page (price agrees with the team's official purse)",
     }));
   }

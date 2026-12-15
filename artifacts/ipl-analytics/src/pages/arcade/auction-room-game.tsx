@@ -555,7 +555,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
           </div>
           <div className="aw-mode-grid" role="radiogroup" aria-label="Select auction mode">
             {([
-              ["ipl-2027", "IPL 2027 Mock", "Official 282-player shortlist in list order with official reserve prices, real retained cores & purses. Bids are simulated"],
+              ["ipl-2027", "IPL 2027 Mock", "Official revised auction list in set order with official reserve prices, real retained cores & purses. Bids are simulated"],
               ["mega", "Mega Auction", "Equal ₹120 Cr purse, fresh pool, 2 RTM cards per franchise"],
               ["quick", "Quick Auction", "Curated 75-player fast draft for 15-minute sessions"],
               ["mystery", "Mystery Auction", "Hidden identities during bidding — scout by stats alone"],

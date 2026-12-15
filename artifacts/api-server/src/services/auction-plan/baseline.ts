@@ -3,6 +3,7 @@
 // accelerated reserves, and independent LSG (Mitchell Marsh) / DC (David Miller) / Fraser-McGurk toggles.
 import briefing from "../../../data/auction-2027/pre-auction-briefing.json";
 import type { Team } from "./plan";
+import { LATE_ADDITIONS } from "../auction-2027/late-additions";
 
 export interface TeamBaseline {
   team: Team;
@@ -182,7 +183,7 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     teams,
     totals,
     contingencies,
-    activePoolCount: 282 - unavailablePlayers.length,
+    activePoolCount: 282 + LATE_ADDITIONS.length - unavailablePlayers.length,
     unavailablePlayers,
     pendingLotAssignments: briefing.additions,
     founderAssumptions: FOUNDER_ASSUMPTIONS,

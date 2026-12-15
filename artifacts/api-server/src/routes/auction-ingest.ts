@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { requireAdmin, adminEnabled } from "../lib/admin-auth";
-import { feedStatus, ingest, liveFeedView, pollOnce, providerIds } from "../services/auction-ingest/hub";
+import { feedStatus, ingest, ledgerLotUpdates, liveFeedView, pollOnce, providerIds } from "../services/auction-ingest/hub";
 import { registerEnvProviders } from "../services/auction-ingest/providers";
 import { discoverNews } from "../services/auction-ingest/news-discovery";
 import { OFFICIAL_ID, officialReconciliation, registerOfficialProvider } from "../services/auction-ingest/official-ipl";
@@ -14,6 +14,8 @@ import { getRegistry } from "../services/auction-2027/registry";
 //   POST /api/auction-plan/ingest/events    admin: operator entries, validated exactly like feed events
 //   POST /api/auction-plan/ingest/poll      admin: poll configured feeds once (for a cron on serverless hosts)
 const router: IRouter = Router();
+/** Lots that already have a hammer result in the ledger. */
+const liveFeedSettled = () => ledgerLotUpdates().filter((x) => x.status === "sold" || x.status === "unsold").map((x) => x.lot);
 
 // Read-through refresh: no visitor ever calls the upstream site itself. At most one poll per provider interval (15 s) per server
 // instance, and every result goes through the same validated, idempotent ledger, so several instances cannot double-count a sale.
@@ -27,7 +29,7 @@ function refreshSources(): Promise<void> {
 router.get("/auction-plan/live-feed", async (_req, res) => {
   await refreshLedger();
   await refreshSources();
-  await refreshLedger(0);
+  await refreshLedger(); // a poll that wrote something already refreshed the cache, so no forced second read
   // Asks the CDN for a 2 s shared copy. Measured on production this is NOT honoured behind the /api rewrite (MISS), so do not rely on it; the 2 s ledger refresh cache is what protects the store.
   res.setHeader("Cache-Control", "public, s-maxage=2, stale-while-revalidate=4");
   res.json({ ...liveFeedView(), officialSource: officialReconciliation(), operatorFallback: adminEnabled() });
@@ -46,6 +48,15 @@ router.get("/auction-plan/operator/session", requireAdmin, async (_req, res) => 
   // The lot list lets the console show names for lot numbers (operator-only, so the public feed stays small).
   const lots = (getRegistry()?.players ?? []).map((p) => ({ srNo: p.listSrNo, name: p.displayName, setCode: p.setCode, reserveLakh: p.reservePriceLakh, overseas: p.overseas }));
   res.json({ ok: true, serverTime: new Date().toISOString(), view: liveFeedView(), lots });
+});
+
+// One-click confirmation list: media-reported results not yet in the ledger. Confirming goes through /ingest/events.
+router.get("/auction-plan/operator/suggestions", requireAdmin, async (_req, res) => {
+  await refreshLedger();
+  const { candidates, fetchedAt, errors } = await discoverNews();
+  const done = new Set(liveFeedSettled());
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ suggestions: candidates.filter((c) => !done.has(c.srNo)), fetchedAt, errors, officialSource: officialReconciliation() });
 });
 
 router.post("/auction-plan/ingest/events", requireAdmin, async (req, res) => {

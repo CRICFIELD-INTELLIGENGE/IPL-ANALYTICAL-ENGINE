@@ -1,3 +1,4 @@
+import { isRegularWindowLot } from "./auction-procedure";
 // Complementary Pace-Pair Selection Engine (Section 5)
 // Evaluates Route A (Indian Powerplay + Overseas Death) vs Route B (Indian Death + Overseas Powerplay)
 // continuously against live auction state, partner budget, tactical master profiles, and market depth.
@@ -137,7 +138,7 @@ function evaluateCandidate(
     chepaukSuitability: chepauk,
     battingDepthBonus: batBonus,
     fitnessRisk,
-    window: p.listSrNo <= regularMaxLot ? "regular" : "accelerated",
+    window: isRegularWindowLot(p.listSrNo, regularMaxLot) ? "regular" : "accelerated",
     overallScore: overall,
     notes: tac?.tacticalSkillset.slice(0, 2).join("; ") || p.bowlingStyle || "Pace option",
   };

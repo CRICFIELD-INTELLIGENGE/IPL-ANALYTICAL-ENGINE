@@ -1,3 +1,4 @@
+import { isWithdrawn } from "../auction-2027/late-additions";
 import {
   loadLiveState,
   saveLiveState,
@@ -162,7 +163,8 @@ export function official2027Pool(visibility?: A.VisibilityMode) {
   const reg = getRegistry();
   if (!reg) fail("official_pool_unavailable");
   const known = new Map(pool(visibility).map((p) => [p.id, p]));
-  return reg!.players.map((rp) => {
+  // Revised list: withdrawn lots are gone and set order, not serial, is the auction order.
+  return reg!.players.filter((p) => !isWithdrawn(p.listSrNo)).sort((a, b) => a.setNo - b.setNo || a.listSrNo - b.listSrNo).map((rp) => {
     const role = ROLE_OF[rp.specialism];
     const baseCr = rp.reservePriceLakh / 100;
     const official = {

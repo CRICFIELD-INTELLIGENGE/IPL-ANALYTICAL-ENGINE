@@ -30,6 +30,7 @@ import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectivePr
 //   GET  /api/auction-plan/sets/:code            franchise x player demand matrix for one set
 //   POST /api/auction-plan/scenario              what-if: { events, team?, strategy? } → plan + ripple. Never touches official state.
 //   POST /api/auction-plan/order                 nomination-order what-if: { team, setOrder?, early?, late? } → price ranges vs official order
+import { franchiseSetOpportunities, playerAssessments } from "../services/auction-plan/set-opportunities";
 const router: IRouter = Router();
 // Official-state reads must reflect live auction updates within seconds without stale CDN caching.
 router.use("/auction-plan", (req, res, next) => {
@@ -374,6 +375,27 @@ const liveAdvisorBody = z.object({
   options: warRoomOptions.optional(),
 });
 
+const opportunityBody = z.object({
+  team: z.enum(TEAMS),
+  setNo: z.number().int().positive().optional(),
+  srNo: sr.optional(),
+  events: z.array(event).max(300).default([]),
+  options: warRoomOptions.optional(),
+});
+// Set-by-set buy / wait / pass for one franchise; with srNo, all ten franchises on that player. Loaded one set at a time.
+router.post("/auction-plan/opportunities", (req, res) => {
+  const p = opportunityBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid opportunities request" });
+  try {
+    const st = buildState(p.data.events as AuctionEvent[], p.data.options?.contingencies);
+    const body = p.data.srNo != null ? { assessments: playerAssessments(st, p.data.srNo) } : franchiseSetOpportunities(p.data.team, st, p.data.setNo);
+    return res.json({ ...body, stateMeta: buildStateVersionMeta(st) });
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
 router.post("/auction-plan/live/advisor", (req, res) => {
   const p = liveAdvisorBody.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Invalid live advisor request" });
@@ -419,6 +441,11 @@ router.post("/auction-plan/live/advisor", (req, res) => {
         `For ${team} on ${matchedPlayer.displayName} at ${crFmt(bidLakh)}: ${withdrawal.recommendedAction} (walk-away ceiling ${crFmt(withdrawal.recommendedWithdrawalThresholdLakh)}, model p50 ${crFmt(priceProfile.centralEstimateLakh)}).`,
       );
       parts.push(withdrawal.explanation);
+      const all = playerAssessments(st, matchedPlayer.listSrNo);
+      const mine = all.find((a) => a.team === team)!;
+      const keen = all.filter((a) => a.team !== team && a.maxBidLakh > 0).map((a) => `${a.team} (${a.action.toLowerCase()})`);
+      facts.push({ label: "Set call", value: mine.action });
+      parts.push(`Recruitment call: ${mine.action}. ${mine.reason}${keen.length ? ` Also interested: ${keen.join(", ")}.` : ""}`);
       if (qLower.includes("rival") || qLower.includes("compet") || qLower.includes("who")) {
         const rivals = priceProfile.bidders
           .filter((r) => r.team !== team && (r.demandLevel === "active_bidding" || r.demandLevel === "feasible_bidding"))

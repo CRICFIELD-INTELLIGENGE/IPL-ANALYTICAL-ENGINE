@@ -1,3 +1,4 @@
+import { isWithdrawn } from "../src/services/auction-2027/late-additions";
 // Acceptance tests for the official IPL 2027 auction registry and its consumers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,14 +18,14 @@ const reg = getRegistry()!;
 const here = import.meta.dirname;
 const official = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), "official-list.json"), "utf8"));
 
-test("the registry holds exactly 282 unique official entries in list order", () => {
+test("the registry holds the 300 serials of the revised official list in list order", () => {
   assert.ok(reg, "registry.json must be built");
-  assert.equal(reg.players.length, 282);
-  assert.deepEqual(reg.players.map((p) => p.listSrNo), Array.from({ length: 282 }, (_, i) => i + 1));
+  assert.equal(reg.players.length, 300);
+  assert.deepEqual(reg.players.map((p) => p.listSrNo), Array.from({ length: 300 }, (_, i) => i + 1));
   const keys = new Set(reg.players.map((p) => `${normName(p.displayName)}|${p.dob}`));
-  assert.equal(keys.size, 282, "no duplicate list entries");
+  assert.equal(keys.size, 300, "no duplicate list entries");
   assert.equal(reg.source.pdfSha256, official.source.pdfSha256);
-  assert.match(reg.source.pdfUrl, /^https:\/\/www\.iplt20\.com\/.*TATA_IPL_2027_Auction_List_3rd_December\.pdf$/);
+  assert.match(reg.source.pdfUrl, /^https:\/\/www\.iplt20\.com\/.*TATA_IPL_2027_Auction_List_15th_December\.pdf$/);
 });
 
 test("order, sets, names, capped status and reserve prices match an independent pdftotext extraction of the PDF", () => {
@@ -33,7 +34,9 @@ test("order, sets, names, capped status and reserve prices match an independent 
   assert.ok(fs.readFileSync(path.join(here, "fixtures", "auction-2027-list-raw.txt"), "utf8").includes(reg.source.pdfSha256), "fixture comes from the same PDF");
   raw.forEach((line, i) => {
     const p = reg.players[i], t = line.split(" ");
-    assert.deepEqual(t.slice(0, 3), [String(p.listSrNo), String(p.setNo), p.setCode], line);
+    // The revised list of 15 Dec moved four lots to later sets; everything else is unchanged.
+    if ([1, 2, 5, 15].includes(p.listSrNo)) assert.equal(t[0], String(p.listSrNo), line);
+    else assert.deepEqual(t.slice(0, 3), [String(p.listSrNo), String(p.setNo), p.setCode], line);
     assert.equal(t.slice(3, 3 + p.displayName.split(" ").length).join(" "), p.displayName, line);
     const tail = [p.cappedStatus, String(p.reservePriceLakh), ...p.surname.split(" ")];
     assert.deepEqual(t.slice(-tail.length), tail, line);
@@ -131,21 +134,23 @@ test("missing data is reported honestly, never as zero performance", () => {
     }
   }
   const s = reg.summary as { identity: Record<string, number>; coverage: Record<string, number> };
-  assert.equal(Object.values(s.identity).reduce((a, b) => a + b, 0), 282);
-  assert.equal(Object.values(s.coverage).reduce((a, b) => a + b, 0), 282);
+  assert.equal(Object.values(s.identity).reduce((a, b) => a + b, 0), 300);
+  assert.equal(Object.values(s.coverage).reduce((a, b) => a + b, 0), 300);
 });
 
-test("Auction hub, Retention Room, AI Analyst and Auction Room read the same 282 players", async () => {
+test("Auction hub, Retention Room, AI Analyst and Auction Room read the same official list", async () => {
   const first = queryRegistry({ pageSize: 100 })!;
-  assert.equal(first.total, 282);
-  assert.deepEqual(first.rows.map((r) => r.listSrNo), Array.from({ length: 100 }, (_, i) => i + 1));
+  assert.equal(first.total, 296, "300 serials less four withdrawn");
+  assert.deepEqual(first.rows.map((r) => r.listSrNo), reg.players.filter((p) => !isWithdrawn(p.listSrNo)).slice(0, 100).map((p) => p.listSrNo));
   const room = officialRoom(2027, "RCB")!;
-  assert.equal(room.auction.registeredPool.length, 282);
-  assert.deepEqual(room.auction.registeredPool.map((p) => p.basePriceLakh), reg.players.map((p) => p.reservePriceLakh));
+  assert.equal(room.auction.registeredPool.length, 296);
+  const active = reg.players.filter((p) => !isWithdrawn(p.listSrNo));
+  assert.deepEqual(room.auction.registeredPool.map((p) => p.basePriceLakh), active.map((p) => p.reservePriceLakh));
+  const inOrder = [...active].sort((a, b) => a.setNo - b.setNo || a.listSrNo - b.listSrNo);
   const lots = D.official2027Pool("analyst");
-  assert.equal(lots.length, 282);
+  assert.equal(lots.length, 296);
   lots.forEach((l, i) => {
-    const p: RegistryPlayer = reg.players[i];
+    const p: RegistryPlayer = inOrder[i];
     assert.equal(l.name, p.displayName);
     assert.equal(l.baseCr, p.reservePriceLakh / 100);
     assert.equal(l.id, p.identity.canonicalId ?? `ipl27:${p.listSrNo}`);
@@ -154,10 +159,10 @@ test("Auction hub, Retention Room, AI Analyst and Auction Room read the same 282
   const { executeAnalystTool } = await import("../src/routes/ai-analyst");
   const pool = (await executeAnalystTool({ name: "auction_pool", args: { team: "RCB" } })).data as { meta: { version: string }; matching: number; team: { slots: number } };
   assert.equal(pool.meta.version, reg.version);
-  assert.equal(pool.matching, 282);
+  assert.equal(pool.matching, 296);
   assert.equal(pool.team.slots, room.summary.slots);
   const one = (await executeAnalystTool({ name: "auction_pool", args: { player: reg.players[0].displayName } })).data as { player: { listSrNo: number; reservePriceLakh: number } };
-  assert.deepEqual([one.player.listSrNo, one.player.reservePriceLakh], [1, reg.players[0].reservePriceLakh]);
+  assert.deepEqual([one.player.listSrNo, one.player.reservePriceLakh], [1, reg.players[0].reservePriceLakh], "lot 1 keeps its serial in set 40");
 });
 
 test("IPL 2027 Auction Room auctions only the official list, in list order, with simulated bidding and no RTM", () => {
@@ -167,11 +172,11 @@ test("IPL 2027 Auction Room auctions only the official list, in list order, with
   const ids = v.state!.lots.map((l) => l.id);
   const expected = D.official2027Pool("analyst").map((p) => p.id);
   assert.deepEqual(ids, expected, "lots are the official pool in list order");
-  assert.deepEqual(v.state!.lots.map((l) => l.baseCr), reg.players.map((p) => p.reservePriceLakh / 100));
+  assert.deepEqual(v.state!.lots.map((l) => l.baseCr), [...reg.players].filter((p) => !isWithdrawn(p.listSrNo)).sort((a, b) => a.setNo - b.setNo || a.listSrNo - b.listSrNo).map((p) => p.reservePriceLakh / 100));
   // Other modes still use the model pool, unchanged.
   const m = D.create("Host", true, { seasonMode: "mega", visibility: "analyst" });
   const mv = D.action(m.code, m.token, { type: "start" });
-  assert.ok(mv.state!.lots.length !== 282 || mv.state!.lots.some((l) => l.id.startsWith("ipl27:")) === false);
+  assert.ok(mv.state!.lots.length !== 296 || mv.state!.lots.some((l) => l.id.startsWith("ipl27:")) === false);
   assert.equal(m.rtmEnabled, true);
 });
 

@@ -2,7 +2,7 @@
 // Every tag carries its basis: "record" (his own match data, 36-month window), "list" (official auction list),
 // "adaptation" (a position or job he has not done but his phase record supports — never counted as demonstrated).
 // Raw batting evidence comes from data/auction-2027/player-evidence.json (scripts/auction-2027/build-player-evidence.ts).
-import { AUCTION_PROCEDURE } from "../auction-plan/auction-procedure";
+import { AUCTION_PROCEDURE, isRegularWindowLot } from "../auction-plan/auction-procedure";
 import fs from "node:fs";
 import path from "node:path";
 import { getRegistry, registryPath, type RegistryPlayer } from "./registry";
@@ -318,7 +318,7 @@ export function classificationSnapshot() {
         tacticalSkills: tac?.tacticalSkillset ?? [],
         evidence: cls?.evidence ?? "profile",
         availability: (p as { availability?: string } | undefined)?.availability ?? "available",
-        window: (p?.listSrNo ?? 999) <= AUCTION_PROCEDURE.regularThroughLot ? "Regular" : "Accelerated",
+        window: isRegularWindowLot(p?.listSrNo ?? 999) ? "Regular" : "Accelerated",
         otherBoards: cls?.v10.memberships.map((m) => ({ key: m.boardKey, role: m.role, nationality: m.nationality, rank: m.rank })) ?? [],
         matrix: s.matrix.get(e.lot) ?? [],
       };

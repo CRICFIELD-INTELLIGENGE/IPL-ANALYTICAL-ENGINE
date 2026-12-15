@@ -1,3 +1,4 @@
+import { isWithdrawn } from "../src/services/auction-2027/late-additions";
 // Cross-page consistency: every auction surface shows one price range and one sale chance per player.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +18,8 @@ const site = JSON.parse(fs.readFileSync(path.join(path.dirname(registryPath()), 
 test("Nexus file, its static copy, Strategy, Scout Lab and the registry agree for every listed player", () => {
   const c = scoutCtx()!;
   const byId = new Map(nexus.players.map((p) => [p.id, p])), siteById = new Map(site.players.map((p) => [p.id, p]));
-  for (const p of reg.players) {
+  // Lots the revised list withdrew are not simulated.
+  for (const p of reg.players.filter((x) => !isWithdrawn(x.listSrNo))) {
     const m = marketFor(p), n = byId.get(p.listSrNo)!;
     assert.deepEqual(marketOf(p), m, `${p.displayName}: Strategy market`);
     assert.equal(m.sold, n.sold, `${p.displayName}: sale chance`);

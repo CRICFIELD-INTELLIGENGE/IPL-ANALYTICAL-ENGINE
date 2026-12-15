@@ -100,7 +100,7 @@ export default function MockAuctionPanel({ team, players, events, setEvents, srN
 
   async function advance(evs: MockEv[] = live.current.events): Promise<void> {
     if (cutoff.current == null) return;
-    const nx = nextLot(lots, evs, cutoff.current);
+    const nx = nextLot(lots, evs, new Set(players.filter((p) => p.setNo <= 12).map((p) => p.id)));
     if ("srNo" in nx) { if (nx.recall) say(`Recall: ${byId.get(nx.srNo)?.name}`); present(nx.srNo); return; }
     if (nx.advanceTo === "accelerated") {
       const withPhase: MockEv[] = [...evs, { type: "phase", phase: "accelerated" }];

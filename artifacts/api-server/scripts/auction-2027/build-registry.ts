@@ -1,3 +1,4 @@
+import { writeWebList } from "./write-web-list";
 // IPL 2027 auction registry + Recent Form Engine — build step.
 //
 //   node --import tsx scripts/auction-2027/build-registry.ts [--cutoff YYYY-MM-DD]
@@ -421,9 +422,6 @@ fs.writeFileSync(path.join(API, "data", "auction-2027", "identity-review.csv"), 
     p.identity.candidates.map((c) => `${c.registerName} [${c.cricsheetId}] +${c.supports}/-${c.conflicts}`).join("; "),
     p.identity.evidence.map((e) => `${e.supports === true ? "+" : e.supports === false ? "-" : "~"} ${e.detail}`).join("; "), p.identity.note].map(csv).join(",")),
 ].join("\n") + "\n");
-// Compact copy for client-only pages (Pulse) that must show the official pool even when the API is offline.
-fs.writeFileSync(path.join(ROOT, "artifacts", "ipl-analytics", "src", "data", "auction-2027-official-list.json"), JSON.stringify({
-  version, source: { title: official.source.title, pdfUrl: official.source.pdfUrl, articleUrl: official.source.articleUrl },
-  players: official.players.map((r) => ({ listSrNo: r.listSrNo, setNo: r.setNo, setCode: r.setCode, name: r.displayName, country: r.country, age: r.age, specialism: r.specialism, cappedStatus: r.cappedStatus, reservePriceLakh: r.reservePriceLakh, team2026: r.team2026 })),
-}, null, 1) + "\n");
+// Compact copy for client-only pages (Pulse): the served pool, i.e. with the official revision applied.
+writeWebList();
 console.log(version, JSON.stringify(body.summary));

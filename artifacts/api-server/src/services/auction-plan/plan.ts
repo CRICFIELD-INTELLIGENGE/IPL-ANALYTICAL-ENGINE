@@ -875,7 +875,7 @@ export function setBudgets(mandates: MandatePlan[], sets: { setNo: number; code:
 export function whyFor(plans: Candidate[], purse: number, othersMinimum: number, othersOpen: number): string[] {
   const cr = (l: number) => `₹${(l / 100).toFixed(l % 100 ? 2 : 0)} Cr`;
   const top = plans.filter((x) => x.score >= 50).slice(0, 3);
-  if (!top.length) return ["No player in the 282-player pool fits this role on his record, so it cannot be filled at this auction. Plan for it another way, or relax the role."];
+  if (!top.length) return ["No player in the auction pool fits this role on his record, so it cannot be filled at this auction. Plan for it another way, or relax the role."];
   if (top.length < 2) return top.length ? [`${top[0].name} is the only player in the pool who fits this role (fit ${top[0].score}); there is no like-for-like alternative.`] : [];
   const [a, ...rest] = top;
   const out: string[] = [];

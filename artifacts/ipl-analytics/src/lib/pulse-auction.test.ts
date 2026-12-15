@@ -27,13 +27,14 @@ test("USD archive spending is conserved across historical franchise boards", () 
 test("2027 Player Pool is the official shortlist in list order, with recorded desk results overlaid", () => {
   const list = JSON.parse(fs.readFileSync(new URL("../data/auction-2027-official-list.json", import.meta.url), "utf8")) as { players: { listSrNo: number; name: string; reservePriceLakh: number }[] };
   const empty = buildPulseModel(2027, [], {}, {});
-  assert.equal(empty.rows.length, 282);
+  assert.equal(empty.rows.length, 300);
+  assert.equal(empty.rows.filter((r) => r.status === "withdrawn").length, 4);
   assert.deepEqual(empty.rows.map(r => r.lot), list.players.map(p => p.listSrNo));
   assert.deepEqual(empty.rows.map(r => r.base), list.players.map(p => p.reservePriceLakh));
-  assert.ok(empty.rows.every(r => r.status === "shortlisted"), "nobody is shown as registered, sold or unsold without a record");
+  assert.ok(empty.rows.every(r => r.status === "shortlisted" || r.status === "withdrawn"), "nobody is shown as registered, sold or unsold without a record");
   const desk = { lots: [{ lot: 1, player: list.players[0].name, status: "sold", team: "RCB", priceLakhs: 450, recordedAt: "2026-12-16T10:00:00Z", sourceUrl: "https://www.iplt20.com/x" }], teams: [], announcements: [], retentions: [], updatedAt: null, updates: 1 };
   const withDesk = buildPulseModel(2027, [], {}, {}, desk as never);
-  assert.equal(withDesk.rows.length, 282);
+  assert.equal(withDesk.rows.length, 300);
   assert.equal(withDesk.rows[0].status, "sold");
   assert.equal(withDesk.rows[0].price, 450);
 });
@@ -51,7 +52,7 @@ test("2027 Pulse follows the canonical ledger: withdrawn is never shortlisted, u
   assert.equal(at(2).team, "CSK");
   assert.equal(at(4).status, "unsold");
   assert.equal(m.sold, 1);
-  assert.equal(m.upcoming.length, 279, "282 lots minus one withdrawn, one sold, one unsold");
+  assert.equal(m.upcoming.length, 294, "300 serials minus four withdrawn, one sold, one unsold");
   assert.equal(m.pending, m.upcoming.length);
   assert.ok(!m.upcoming.some(r => r.lot === 3));
 });

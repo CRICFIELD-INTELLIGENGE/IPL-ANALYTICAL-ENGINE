@@ -64,7 +64,7 @@ const STATUS_FILL = {
   Uncapped: (c: string) => ({ background: `${c}66` }),
 } as const;
 const STATUSES = ["Capped", "Associate", "Uncapped"] as const;
-/** The 39 official sets in auction order, stacked by official status then role; a gold tick marks sets holding this team's plan targets. */
+/** The official sets in auction order, stacked by official status then role; a gold tick marks sets holding this team's plan targets. */
 export function SetRoadmap({ sets, players, marked, active, onSet }: { sets: SetInfo[]; players: number; marked: Set<string>; active?: string; onSet: (s: string) => void }) {
   const max = Math.max(...sets.map((s) => s.players));
   return (

@@ -8,7 +8,7 @@ import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
  *  (the end of set 12); after that, accelerated rounds where franchises nominate who comes back. */
 export const FORMAT = {
   regularThroughSet: AUCTION_PROCEDURE.regularThroughSet, regularThroughPlayer: AUCTION_PROCEDURE.regularThroughLot, basis: AUCTION_PROCEDURE.basis,
-  note: `Reported by auction previews, not yet confirmed by an official rules document: regular rounds run through player ${AUCTION_PROCEDURE.regularThroughLot} (end of set ${AUCTION_PROCEDURE.regularThroughSet}); later players and unsold players return only if franchises nominate them in accelerated rounds.`,
+  note: `Reported by auction previews, not yet confirmed by an official rules document: regular rounds run through set ${AUCTION_PROCEDURE.regularThroughSet}; later players and unsold players return only if franchises nominate them in accelerated rounds.`,
   sources: ["https://ipl2027.com.in/auction/", "https://www.auctionroom.in/guides/how-the-ipl-auction-works"],
 };
 export type Outlook = "Scheduled" | "Likely shortlisted" | "Possible" | "Unlikely" | "Gone";

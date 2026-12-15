@@ -78,21 +78,32 @@ test("repeat reports merge, list publishers, and never become verified", () => {
 const okFetch = (calls: string[], body = rss(item("Headline one"), item("Headline two"))) =>
   (async (url: string | URL | Request) => { calls.push(String(url)); return new Response(body, { status: 200 }); }) as typeof fetch;
 
-test("fetches four queries, dedupes by link, caches, and sends the user agent", async () => {
+test("unsold is a suggestion without team or price; historical headlines are ignored", () => {
+  const n = P1!.displayName;
+  const [c] = cands([`${n} goes unsold in IPL 2027 auction`]);
+  assert.deepEqual([c!.kind, c!.team, c!.priceLakh, c!.label], ["unsold", null, null, "Awaiting confirmation"]);
+  assert.deepEqual(cands([`${n} sold to CSK for ₹2 crore in 2025`, `${n} went unsold last year`]), []);
+});
+
+test("publisher feeds without a source tag are named by the feed", () => {
+  assert.equal(parseGoogleNewsRss(rss(`<item><title>x</title><link>https://x.test/1</link></item>`), "Sportstar")[0]!.source, "Sportstar");
+});
+
+test("fetches every source, dedupes by link, caches, and sends the user agent", async () => {
   resetNewsDiscovery();
   const calls: string[] = [], heads: string[] = [];
   const f = (async (url: string, init?: RequestInit) => { heads.push((init!.headers as Record<string, string>)["user-agent"]!); return okFetch(calls)(url, init); }) as unknown as typeof fetch;
   const a = await discoverNews({ fetchImpl: f, now: 1_000_000 });
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 7);
   assert.ok(calls[0]!.startsWith("https://news.google.com/rss/search?q=IPL%202027%20auction&hl=en-IN&gl=IN&ceid=IN%3Aen"));
   assert.ok(heads.every((h) => h === "CricField-auction-tracker/1.0 (+https://www.cricfield.in)"));
   assert.equal(a.items.length, 2);
   assert.equal(a.cached, false);
   const b = await discoverNews({ fetchImpl: f, now: 1_050_000 });
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 7);
   assert.deepEqual([b.cached, b.items.length, b.fetchedAt], [true, 2, a.fetchedAt]);
   assert.equal((await discoverNews({ fetchImpl: f, now: 1_100_000 })).cached, false); // ttl (90 s) elapsed
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 14);
 });
 
 test("a failing query does not fail the others; a failed refresh keeps the last good result", async () => {
@@ -100,13 +111,13 @@ test("a failing query does not fail the others; a failed refresh keeps the last 
   let n = 0;
   const partial = (async () => { if (++n === 2) throw new Error("boom"); return new Response(rss(item(`Story ${n}`)), { status: 200 }); }) as typeof fetch;
   const a = await discoverNews({ fetchImpl: partial, now: 5_000_000 });
-  assert.equal(a.items.length, 3);
+  assert.equal(a.items.length, 6);
   assert.equal(a.errors.length, 1);
   const dead = (async () => { throw new Error("offline"); }) as typeof fetch;
   const b = await discoverNews({ fetchImpl: dead, now: 6_000_000 });
-  assert.equal(b.items.length, 3);
+  assert.equal(b.items.length, 6);
   assert.equal(b.cached, true);
-  assert.equal(b.errors.length, 4);
+  assert.equal(b.errors.length, 7);
 });
 
 test("HTTP 429 stops querying and backs off for 120 s", async () => {

@@ -227,7 +227,7 @@ const registryQuery = z.object({
   maxExpected: z.coerce.number().int().positive().max(5000).optional(),
   fitTeam: z.enum(["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"]).optional(),
   page: z.coerce.number().int().min(1).max(100).optional(),
-  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+  pageSize: z.coerce.number().int().min(1).max(400).optional(),
 }).strict();
 
 /** Desk results for list entries: a lot counts only when its number and player name both match the list. */

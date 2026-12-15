@@ -1,5 +1,6 @@
 // Live War Room: pick the nominated player and the current bid, get a call for all ten franchises, then record the
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
+import { PlayerAssessments } from "./set-opportunities";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bot, ChevronDown, ChevronRight, Filter, Radio, RotateCcw, Send, Trash2 } from "lucide-react";
@@ -413,6 +414,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
               {events.filter((e): e is Extract<Ev, { srNo: number }> => "srNo" in e).map((e, i) => <li key={i} className="rounded border border-slate-200 dark:border-white/10 px-1.5 py-0.5">{i + 1}. {byId.get(e.srNo)?.name ?? `#${e.srNo}`}: {e.type === "sold" ? `${e.team} ${cr(e.priceLakh)}` : "unsold"}</li>)}
             </ol>
           )}
+          <div className="mt-3"><PlayerAssessments team={team} srNo={r.player.srNo} events={activeEvents} /></div>
           <ul className="mt-3 list-disc pl-4 text-[11px] text-slate-500 space-y-0.5">
             {r.notes.map((n) => <li key={n}>{n}</li>)}
             {r.baseline.stale && <li>Role budgets were set before the latest official results; purse and slot limits are still live.</li>}

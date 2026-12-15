@@ -3,6 +3,7 @@
 // Pool status follows auction procedure: lots after the regular-window cutoff that were never presented are fresh accelerated
 // candidates; regular-window lots not yet presented are not nominable (they will be presented anyway); unsold players are
 // recall candidates; deferred players are listed separately. Requests are then allocated jointly across departments.
+import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import { ctx, marketOf, TEAMS, type State, type Team } from "./plan";
 
@@ -57,7 +58,7 @@ export function poolStatusOf(st: State, p: RegistryPlayer, regularCutoffLot: num
   if (p.tactical?.identitySafeguard.quarantined) return "unavailable";
   if (s === "unsold") return "unsold_recall";
   if (s === "deferred") return "deferred";
-  if (s === "not_presented" && p.listSrNo > regularCutoffLot) return "fresh_accelerated";
+  if (s === "not_presented" && !isRegularWindowLot(p.listSrNo, regularCutoffLot)) return "fresh_accelerated";
   return "unavailable"; // sold, withdrawn, or a regular-window lot still to be presented
 }
 

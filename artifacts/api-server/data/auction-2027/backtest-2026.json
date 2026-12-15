@@ -12,32 +12,32 @@
   "priorRatioAuc": 0.514,
   "players": 156,
   "actualSold": 77,
-  "expectedSold": 73,
-  "auc": 0.511,
-  "brier": 0.298,
-  "baselineBrier": 0.251
+  "expectedSold": 74,
+  "auc": 0.509,
+  "brier": 0.296,
+  "baselineBrier": 0.25
  },
  "price": {
   "players": 77,
-  "maeLakh": 193,
+  "maeLakh": 185,
   "reserveMaeLakh": 189,
-  "coverage80": 0.71
+  "coverage80": 0.65
  },
  "range": {
   "widenLow": 1,
-  "widenHigh": 1.4,
-  "widenHighCheap": 2.6,
+  "widenHigh": 1.95,
+  "widenHighCheap": 3.2,
   "cheapBelowLakh": 200,
-  "cheapLots": 52,
-  "dearLots": 25,
-  "coverageBefore": 0.71,
+  "cheapLots": 53,
+  "dearLots": 24,
+  "coverageBefore": 0.65,
   "coverageAfter": 0.84,
   "missBelow": 0.06,
   "missAbove": 0.09
  },
  "buyer": {
   "players": 77,
-  "topBuyerHit": 0.143,
+  "topBuyerHit": 0.169,
   "baselineHit": 0.169
  },
  "spend": {
@@ -45,75 +45,75 @@
    {
     "team": "CSK",
     "actualLakh": 4100,
-    "p10": 1945,
-    "p50": 3000,
-    "p90": 4161
+    "p10": 1835,
+    "p50": 2735,
+    "p90": 3920
    },
    {
     "team": "DC",
     "actualLakh": 2145,
-    "p10": 1485,
-    "p50": 2038,
+    "p10": 1405,
+    "p50": 1955,
     "p90": 2175
    },
    {
     "team": "GT",
     "actualLakh": 1095,
-    "p10": 915,
-    "p50": 1215,
-    "p90": 1285
+    "p10": 805,
+    "p50": 1130,
+    "p90": 1280
    },
    {
     "team": "KKR",
     "actualLakh": 6385,
-    "p10": 2955,
-    "p50": 4250,
-    "p90": 6026
+    "p10": 2175,
+    "p50": 3040,
+    "p90": 4270
    },
    {
     "team": "LSG",
     "actualLakh": 1840,
-    "p10": 1350,
-    "p50": 1990,
-    "p90": 2285
+    "p10": 995,
+    "p50": 1440,
+    "p90": 2005
    },
    {
     "team": "MI",
     "actualLakh": 220,
-    "p10": 180,
+    "p10": 195,
     "p50": 260,
     "p90": 270
    },
    {
     "team": "PBKS",
     "actualLakh": 800,
-    "p10": 565,
-    "p50": 905,
+    "p10": 490,
+    "p50": 885,
     "p90": 1135
    },
    {
     "team": "RCB",
     "actualLakh": 1615,
-    "p10": 765,
-    "p50": 1195,
-    "p90": 1630
+    "p10": 590,
+    "p50": 845,
+    "p90": 1246
    },
    {
     "team": "RR",
     "actualLakh": 1340,
-    "p10": 580,
-    "p50": 950,
-    "p90": 1580
+    "p10": 575,
+    "p50": 910,
+    "p90": 1465
    },
    {
     "team": "SRH",
     "actualLakh": 2005,
-    "p10": 940,
-    "p50": 1555,
-    "p90": 2490
+    "p10": 960,
+    "p50": 1540,
+    "p90": 2395
    }
   ],
-  "within80": 9
+  "within80": 7
  },
  "methods": {
   "note": "Sold players only. simMedian = the Nexus simulated median (unsold-in-simulation players fall back to reserve, as the site does); priorMedian = the value prior the agents start from; reserve = the list price.",
@@ -121,8 +121,8 @@
   "all": {
    "simMedian": {
     "n": 77,
-    "maeLakh": 193,
-    "medianAeLakh": 55
+    "maeLakh": 185,
+    "medianAeLakh": 35
    },
    "revised": {
     "n": 77,
@@ -140,7 +140,7 @@
     "medianAeLakh": 0
    },
    "coverage80": {
-    "sim": 0.71,
+    "sim": 0.65,
     "revised": 0.83,
     "prior": 0.82
    }
@@ -149,13 +149,13 @@
    "under ₹1 Cr": {
     "simMedian": {
      "n": 38,
-     "maeLakh": 24,
+     "maeLakh": 22,
      "medianAeLakh": 15
     },
     "revised": {
      "n": 38,
      "maeLakh": 22,
-     "medianAeLakh": 12
+     "medianAeLakh": 11
     },
     "priorMedian": {
      "n": 38,
@@ -168,7 +168,7 @@
      "medianAeLakh": 0
     },
     "coverage80": {
-     "sim": 0.89,
+     "sim": 0.87,
      "revised": 0.97,
      "prior": 0.97
     }
@@ -176,8 +176,8 @@
    "₹1–5 Cr": {
     "simMedian": {
      "n": 26,
-     "maeLakh": 132,
-     "medianAeLakh": 90
+     "maeLakh": 114,
+     "medianAeLakh": 75
     },
     "revised": {
      "n": 26,
@@ -195,7 +195,7 @@
      "medianAeLakh": 0
     },
     "coverage80": {
-     "sim": 0.62,
+     "sim": 0.54,
      "revised": 0.73,
      "prior": 0.69
     }
@@ -203,7 +203,7 @@
    "over ₹5 Cr": {
     "simMedian": {
      "n": 13,
-     "maeLakh": 810,
+     "maeLakh": 806,
      "medianAeLakh": 640
     },
     "revised": {
@@ -222,7 +222,7 @@
      "medianAeLakh": 720
     },
     "coverage80": {
-     "sim": 0.38,
+     "sim": 0.23,
      "revised": 0.62,
      "prior": 0.62
     }
@@ -231,8 +231,8 @@
   "withModelPrior": {
    "simMedian": {
     "n": 70,
-    "maeLakh": 199,
-    "medianAeLakh": 60
+    "maeLakh": 190,
+    "medianAeLakh": 35
    },
    "revised": {
     "n": 70,
@@ -250,7 +250,7 @@
     "medianAeLakh": 0
    },
    "coverage80": {
-    "sim": 0.7,
+    "sim": 0.63,
     "revised": 0.83,
     "prior": 0.83
    }
@@ -258,13 +258,13 @@
   "historyPriorOnly": {
    "simMedian": {
     "n": 7,
-    "maeLakh": 135,
-    "medianAeLakh": 15
+    "maeLakh": 134,
+    "medianAeLakh": 10
    },
    "revised": {
     "n": 7,
-    "maeLakh": 135,
-    "medianAeLakh": 15
+    "maeLakh": 134,
+    "medianAeLakh": 10
    },
    "priorMedian": {
     "n": 7,
@@ -282,11 +282,11 @@
     "prior": 0.71
    }
   },
-  "simOverPrior": 1.08
+  "simOverPrior": 1
  },
  "gates": {
   "saleChance": false,
-  "pricePoint": false,
+  "pricePoint": true,
   "priceRange": true,
   "likelyBuyer": false,
   "teamSpendRange": true
