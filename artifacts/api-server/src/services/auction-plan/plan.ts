@@ -805,7 +805,8 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
       // worth to this franchise (acquisition value, or his price if sold when that is higher), on the bid ladder.
       const ceil = floorToLadder(Math.min(maximum * Math.max(0.6, Math.min(1, x.score / a.score)), Math.max(x.acquisitionValueLakh, x.market.p50)));
       const sharedCap = bidCeiling(st, team, x.srNo, c);
-      const stop = floorToLadder(Math.min(ceil, sharedCap ?? 0));
+      // A fallback below the 50 fit line has no shared ceiling: stop at his reserve rather than show none.
+      const stop = floorToLadder(Math.min(ceil, sharedCap ?? (x.score < 50 ? x.reserveLakh : 0)));
       x.maxBidLakh = stop >= x.reserveLakh ? stop : null;
       x.reasons = [...x.reasons, `${team} strategic assumption: ${HANDBOOKS[team].objective}. ${HANDBOOKS[team].venue}.`,
         `Set ${x.setNo}: ${setReason(team,x.setNo)}. Order within this set is unknown.`,
@@ -875,7 +876,7 @@ export function setBudgets(mandates: MandatePlan[], sets: { setNo: number; code:
 export function whyFor(plans: Candidate[], purse: number, othersMinimum: number, othersOpen: number): string[] {
   const cr = (l: number) => `₹${(l / 100).toFixed(l % 100 ? 2 : 0)} Cr`;
   const top = plans.filter((x) => x.score >= 50).slice(0, 3);
-  if (!top.length) return ["No player in the 282-player pool fits this role on his record, so it cannot be filled at this auction. Plan for it another way, or relax the role."];
+  if (!top.length) return ["No player in the auction pool fits this role on his record, so it cannot be filled at this auction. Plan for it another way, or relax the role."];
   if (top.length < 2) return top.length ? [`${top[0].name} is the only player in the pool who fits this role (fit ${top[0].score}); there is no like-for-like alternative.`] : [];
   const [a, ...rest] = top;
   const out: string[] = [];

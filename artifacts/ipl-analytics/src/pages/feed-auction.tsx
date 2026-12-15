@@ -101,7 +101,7 @@ function AuctionDesk({ team }: { team: HubTeam }) {
         <EngineCard number="01" title="LIVE AUCTION ARENA" description="Enter the real-time multiplayer IPL auction room against 9 AI franchises or friends." image="/auction-gavel.jpg" color="yellow" href={`/arcade/auction-room?team=${team}`} action="Play Auction Arena" icon={<Gavel size={72} />} />
         <EngineCard number="02" title="AUCTION STRATEGIST" description="Set priorities. Inspect Buy, Hold and Avoid signals. Find a defensible bid ceiling." image="/star-watch.jpg" color="blue" href={engine("/ai-analyst/auction-war-room")} action="Plan strategy" icon={<Network size={72} />} />
         <EngineCard number="03" title="PLAYING XI TACTICS" description="Test balanced combinations and assess squad balance." image="/assets/auction-war-room-hero.png" color="purple" href={engine("/ai-analyst/playing-xi")} action="Tactics simulator" icon={<Users size={72} />} />
-        <EngineCard number="04" title="SCOUT THE 2027 POOL" description="All 282 official auction players with recent form, coverage and your team's needs." image="/assets/scouts-notebook-hero.png" color="green" href={`/scout?team=${team}`} action="Open Scout Lab" icon={<Search size={72} />} />
+        <EngineCard number="04" title="SCOUT THE 2027 POOL" description="Every official auction player with recent form, coverage and your team's needs." image="/assets/scouts-notebook-hero.png" color="green" href={`/scout?team=${team}`} action="Open Scout Lab" icon={<Search size={72} />} />
       </section>
 
       <div className="ah-market-grid">

@@ -25,6 +25,7 @@ import { inkOn, vivid } from "@/lib/squad-hq-model";
 import { isTeamCode, useTeamTheme, type TeamCode } from "@/lib/team-context";
 import { useScenarioEvents } from "@/lib/scenario-events";
 import { apiPost } from "@/lib/discovery-api";
+import { SetOpportunities } from "@/components/auction/set-opportunities";
 
 const StrategyOverview = lazy(() => import("@/components/auction/strategy-overview"));
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
@@ -323,6 +324,7 @@ function Sets({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numbe
           </table>
         </div>
       </Card>
+      {team && <SetOpportunities team={team} setNo={sn} onOpen={open} />}
     </div>
   );
 }

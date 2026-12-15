@@ -35,7 +35,8 @@ export function useLiveFeed(enabled = true) {
     queryKey: ["live-feed"],
     queryFn: () => apiGet<LiveFeedView>("/api/auction-plan/live-feed"),
     enabled,
-    refetchInterval: 3_000,
+    // Slow while nothing has started, so idle visitors do not spend store reads.
+    refetchInterval: (q) => (q.state.data && (!q.state.data.auctionStarted || q.state.data.auctionCompleted) ? 10_000 : 3_000),
     refetchIntervalInBackground: false,
     staleTime: 1_500,
     placeholderData: (prev) => prev,

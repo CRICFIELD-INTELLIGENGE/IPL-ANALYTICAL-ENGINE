@@ -17,8 +17,13 @@ const { buildState, ctx, TEAMS } = await import("../src/services/auction-plan/pl
 
 const NAMES: Record<string, string> = { CSK: "Chennai Super Kings", DC: "Delhi Capitals", GT: "Gujarat Titans", KKR: "Kolkata Knight Riders", LSG: "Lucknow Super Giants", MI: "Mumbai Indians", PBKS: "Punjab Kings", RR: "Rajasthan Royals", RCB: "Royal Challengers Bengaluru", SRH: "Sunrisers Hyderabad" };
 /** Page HTML in the same escaped form the real page uses (state embedded in a JS string). */
-function page(purseLakhByTeam: Record<string, number>, soldPlayers: unknown[] = []): string {
-  const teams = TEAMS.map((t) => ({ id: "1", name: NAMES[t], shortName: t, purseRemaining: purseLakhByTeam[t]! / 100, totalPlayers: 18, playersBought: 0, overseas: 5 }));
+function page(purseLakhByTeam: Record<string, number>, soldPlayers: unknown[] = [], added: Record<string, number> = {}): string {
+  const teams = TEAMS.map((t) => {
+    const s = buildState([]).teams[t], held = new Set(s.bought.map((b) => ctx().bySr.get(b.srNo)!.name));
+    const fresh = new Set((soldPlayers as { playerName?: string; teamShortName?: string }[]).filter((r) => r.teamShortName === t && r.playerName && !held.has(r.playerName)).map((r) => r.playerName));
+    const extra = added[t] ?? fresh.size;
+    return { id: "1", name: NAMES[t], shortName: t, purseRemaining: purseLakhByTeam[t]! / 100, totalPlayers: 25 - s.slots + extra, playersBought: 0, overseas: 8 - s.overseasSlots };
+  });
   const json = JSON.stringify({ soldPlayers, topBuys: [], teams, seasonYear: 2027 });
   return `<html><script>self.__next_f.push([1,"${json.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"])</script></html>`;
 }
@@ -72,7 +77,7 @@ test("provider -> ledger: the sale lands once, repeats are idempotent, the purse
   // the same page again (and from "another instance") must not deduct twice
   await pollOnce("ipl-official", Date.now() + 10);
   assert.equal(buildState([]).teams.CSK.purse, start - 200);
-  assert.equal((await ingest({ eventId: `sold:${A.listSrNo}`, eventType: "PLAYER_SOLD", srNo: A.listSrNo, team: "CSK", priceLakh: 200 }, { via: "ipl-official", provenance: "verified" })).status, "duplicate");
+  assert.equal((await ingest({ eventId: `sold:${A.listSrNo}:CSK:200`, eventType: "PLAYER_SOLD", srNo: A.listSrNo, team: "CSK", priceLakh: 200 }, { via: "ipl-official", provenance: "verified" })).status, "duplicate");
 });
 
 test("source failure backs off and recovers by itself; rate limits are honoured", async () => {
@@ -92,4 +97,21 @@ test("source failure backs off and recovers by itself; rate limits are honoured"
   assert.equal(feedStatus(t0 + 200_000).providers[0]!.failures, 0);
   assert.ok(feedStatus(t0 + 200_000).providers[0]!.lastOkAt);
   void B;
+});
+
+test("duplicate, contradicting and incomplete rows are held, never double counted", () => {
+  const base = buildState([]).teams.MI.purse;
+  const row = { playerName: B.displayName, teamShortName: "MI", priceDisplay: "₹1 Cr" };
+  const p = purses(); p["MI"] = base - 100;
+  assert.equal(eventsFromSnapshot(parseOfficialPage(page(p, [row, row], { MI: 1 }))!).length, 1);
+  assert.deepEqual(eventsFromSnapshot(parseOfficialPage(page(p, [row, { ...row, priceDisplay: "₹2 Cr" }], { MI: 1 }))!), []);
+  assert.equal(officialReconciliation().unresolved[0]!.reason, "conflicting_duplicate_rows");
+  assert.deepEqual(eventsFromSnapshot(parseOfficialPage(page(p, [row], { MI: 2 }))!), []); // a second buy is missing from the list
+  assert.match(officialReconciliation().unresolved[0]!.reason, /squad_count_does_not_match/);
+});
+
+test("an official row that contradicts the ledger is flagged; a blank purse is unreadable", () => {
+  assert.deepEqual(eventsFromSnapshot(parseOfficialPage(page(purses(), [{ playerName: A.displayName, teamShortName: "DC", priceDisplay: "₹2 Cr" }], { DC: 0 }))!), []);
+  assert.match(officialReconciliation().unresolved[0]!.reason, /conflicts_with_ledger\(CSK\)/);
+  assert.equal(parseOfficialPage(page(purses()).replace(/purseRemaining\\":[\d.]+/, 'purseRemaining\\":null')), null);
 });

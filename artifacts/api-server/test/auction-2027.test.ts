@@ -113,7 +113,7 @@ test("a lot must name the player the official list has at that number", async ()
 
 test("registry endpoints page, filter and merge recorded results", async () => {
   const page = await (await fetch(`${base}/api/auction-2027/registry?pageSize=10&page=2`)).json();
-  assert.equal(page.total, 282);
+  assert.equal(page.total, 296);
   assert.deepEqual(page.rows.map((r: { listSrNo: number }) => r.listSrNo), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
   const first = await (await fetch(`${base}/api/auction-2027/registry?q=bevon`)).json();
   assert.equal(first.rows[0].auction.status, "sold"); // recorded by the corrections test above

@@ -12,7 +12,7 @@ const EXCLUDED = ["Jake Fraser-McGurk", "Kusal Mendis", "Daryl Mitchell", "Micha
 
 test("excluded auction players keep their identity but are not available or actionable", () => {
   const st = buildState();
-  assert.equal(ctx().players.length, 282, "identities preserved");
+  assert.equal(ctx().players.length, 300, "identities preserved");
   for (const n of EXCLUDED) {
     const p = byName(n);
     assert.ok(p, `${n} stays in the registry`);

@@ -57,7 +57,7 @@ test("Scout handoffs use the existing team's role, discipline and phase contract
 });
 test("auction eligibility comes only from the official 2027 list, never from release, retirement or a historical contract",()=>{
   const listed=new Set(getRegistry()!.players.map(p=>p.identity.canonicalId).filter(Boolean));
-  for(const team of TEAMS){const r=room(team);assert.equal(r.auction.registeredPool.length,278);
+  for(const team of TEAMS){const r=room(team);assert.equal(r.auction.registeredPool.length,296);
     for (const srNo of [3,17,75,129]) assert.ok(!r.auction.registeredPool.some(p => "listSrNo" in p && p.listSrNo === srNo));
     for(const p of r.players){
       if(p.decision==="retained"||p.decision==="traded_in")assert.notEqual(p.auctionEligibility,"shortlisted",p.name);

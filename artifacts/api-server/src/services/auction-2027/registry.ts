@@ -13,6 +13,7 @@ import { marketFor } from "../auction-nexus/market";
 import { getPlayerV10Profile, getV10Meta } from "./v10-rankings";
 import { buildTacticalProfile, type TacticalProfile } from "./tactical-master";
 import { attachSourced, type SourcedEvidence } from "./sourced-evidence";
+import { aliasesOf, applyOfficialRevision, isWithdrawn, type LateAddition } from "./late-additions";
 import { SHOWCASE_SORTS, resolutions, listParam, showcaseComparator, showcaseCounts, showcaseMatch, showcaseRow, type ShowcaseSort } from "./showcase";
 
 export type CoverageStatus = "current" | "partial" | "no_records" | "identity_review" | "unavailable";
@@ -39,6 +40,8 @@ export interface RegistryPlayer {
   tactical?: TacticalProfile;
   /** Owner-supplied sourced evidence for players outside Cricsheet (external/player-evidence-17). Display only. */
   sourced?: SourcedEvidence | null;
+  /** Present when added by the official revised list (serials 283+). */
+  late?: LateAddition;
 }
 type Form = NonNullable<RegistryPlayer["form"]>;
 export type ExternalForm = {
@@ -119,6 +122,8 @@ export interface Registry {
 }
 
 let cache: { mtime: number; registry: Registry; byCanonical: Map<string, RegistryPlayer>; byName: Map<string, RegistryPlayer[]> } | null = null;
+// getRegistry runs per player inside plan builds, so the file is re-checked at most every 2 s, not on every call.
+let checked: { env: string | undefined; at: number } | null = null;
 export function registryPath(): string {
   if (process.env.AUCTION_REGISTRY_PATH) return path.resolve(process.env.AUCTION_REGISTRY_PATH);
   const fp = path.join(getProjectRoot(), "artifacts", "api-server", "data", "auction-2027", "registry.json");
@@ -126,6 +131,9 @@ export function registryPath(): string {
 }
 /** The published registry, or null when it has not been built (callers must say so, never substitute another pool). */
 export function getRegistry(): Registry | null {
+  const env = process.env.AUCTION_REGISTRY_PATH;
+  if (cache && checked?.env === env && Date.now() - checked!.at < 2000) return cache.registry;
+  checked = { env, at: Date.now() };
   const fp = registryPath();
   let mtime: number;
   try { mtime = fs.statSync(fp).mtimeMs; } catch { return (cache = null); }
@@ -141,11 +149,13 @@ export function getRegistry(): Registry | null {
     p.bowlingStyle = r.tactical_bowling_style;
   }
   for (const p of registry.players) p.tactical = buildTacticalProfile(p);
+  // After the 282-row tactical master and form attachments, which only cover the first register.
+  applyOfficialRevision(registry);
   // The audit can move players to "current" coverage: recount so the summary matches the players.
   const cov = registry.summary.coverage as Record<string, number> | undefined;
   if (cov) { for (const k of Object.keys(cov)) cov[k] = 0; for (const p of registry.players) cov[p.coverage.status] = (cov[p.coverage.status] ?? 0) + 1; }
   const byName = new Map<string, RegistryPlayer[]>();
-  for (const p of registry.players) { const k = normName(p.displayName); byName.set(k, [...(byName.get(k) ?? []), p]); }
+  for (const p of registry.players) for (const n of [p.displayName, ...aliasesOf(p.listSrNo)]) { const k = normName(n); byName.set(k, [...(byName.get(k) ?? []), p]); }
   cache = { mtime, registry, byCanonical: new Map(registry.players.filter((p) => p.identity.canonicalId).map((p) => [p.identity.canonicalId!, p])), byName };
   return registry;
 }
@@ -245,7 +255,7 @@ export interface RegistryQuery {
 export function filterPlayers(players: RegistryPlayer[], query: RegistryQuery) {
   const q = query.q ? normName(query.q) : "";
   return players.filter((p) =>
-    !/^jake fraser-mcgurk$/i.test(p.displayName) &&
+    !isWithdrawn(p.listSrNo) &&
     (!q || normName(p.displayName).includes(q)) &&
     (!query.set || p.setCode === query.set || String(p.setNo) === query.set) &&
     (!query.role || ROLE_OF[p.specialism] === query.role || p.specialism === query.role) &&
@@ -286,7 +296,7 @@ export function queryRegistry(query: RegistryQuery) {
   if (sort in SHOWCASE_SORTS) { const cmp = showcaseComparator(sort as ShowcaseSort, listParam(query.roles)); rows = [...rows].sort((a, b) => cmp(a.listSrNo, b.listSrNo)); }
   else rows = [...rows].sort(sorters[sort] ?? sorters.list);
   const showcaseFacets = showcaseCounts({ forRoles: filterPlayers(r.players, { ...query, roles: undefined }).map((p) => p.listSrNo), forCohorts: filterPlayers(r.players, { ...query, cohort: undefined }).map((p) => p.listSrNo) });
-  const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 50)), page = Math.max(1, query.page ?? 1);
+  const pageSize = Math.min(400, Math.max(1, query.pageSize ?? 50)), page = Math.max(1, query.page ?? 1);
   const facet = (f: (p: RegistryPlayer) => string) => Object.entries(r.players.reduce<Record<string, number>>((m, p) => ((m[f(p)] = (m[f(p)] ?? 0) + 1), m), {})).map(([value, count]) => ({ value, count }));
   return {
     meta: meta(r),

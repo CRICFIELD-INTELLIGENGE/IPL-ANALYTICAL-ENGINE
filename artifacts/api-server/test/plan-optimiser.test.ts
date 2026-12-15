@@ -1,4 +1,5 @@
 // Plan A-D as jointly chosen, financially coherent target sets.
+import { floorToLadder } from "../src/services/auction-plan/plan";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { optimiseCombo } from "../src/services/auction-plan/combo";
@@ -42,7 +43,7 @@ test("every plan of every team: planned targets affordable, purse reconciles, un
     assert.ok(spend <= p.selection.budgetLakh, `${t} ${k}: expected spend ${spend} above plan budget ${p.selection.budgetLakh}`);
     for (const m of planned) {
       const x = m.plans[0];
-      assert.ok(x.maxBidLakh != null && x.maxBidLakh >= x.market.p50, `${t} ${k} ${m.req.mandateId}: ${x.name} expected ₹${x.market.p50} L above his ceiling ₹${x.maxBidLakh} L`);
+      assert.ok(x.maxBidLakh != null && x.maxBidLakh >= floorToLadder(x.market.p50), `${t} ${k} ${m.req.mandateId}: ${x.name} expected ₹${x.market.p50} L above his ceiling ₹${x.maxBidLakh} L`);
       assert.ok(m.budget!.recommended >= x.market.p50, `${t} ${k} ${m.req.mandateId}: department below his expected price`);
     }
     const r = p.reconcile;

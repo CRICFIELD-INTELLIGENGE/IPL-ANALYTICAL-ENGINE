@@ -31,7 +31,7 @@ export function RecruitmentAssurance({team:controlled,onTeamChange,events=[],cur
     {!live&&<>
     <p className="assurance-note">{r.rules.cutoffStatus}. Initial window: list numbers 1–{config.regularCutoff}. <a href={r.rules.cutoffSource} target="_blank" rel="noreferrer">Procedure source ↗</a> Targets guide decisions; they never require exceeding a safe bid ceiling.</p>
     <details className="assurance-settings"><summary>Strategy settings &amp; evidence</summary><div className="assurance-settings-grid"><label>Completed set (private what-if)<input type="number" min="0" max="39" value={completedSet} onChange={e=>{const v=Number(e.target.value);if(Number.isInteger(v)&&v>=0&&v<=39)setCompletedSet(v);}} /></label>
-      <label>Initial window ends at<input type="number" min="0" max="282" value={config.regularCutoff} onChange={e=>update("regularCutoff",Number(e.target.value))}/></label>
+      <label>Initial window ends at<input type="number" min="0" max="300" value={config.regularCutoff} onChange={e=>update("regularCutoff",Number(e.target.value))}/></label>
       <label>Essential coverage aim (%)<input type="number" min="0" max="100" value={Math.round(config.essentialTarget*100)} onChange={e=>update("essentialTarget",Number(e.target.value)/100)}/></label>
       <label>Plan A success aim (%)<input type="number" min="0" max="100" value={Math.round(config.planATarget*100)} onChange={e=>update("planATarget",Number(e.target.value)/100)}/></label>
       <label>Maximum scarcity premium (%)<input type="number" min="0" max="100" value={Math.round(config.scarcityPremium*100)} onChange={e=>update("scarcityPremium",Number(e.target.value)/100)}/></label>

@@ -6,7 +6,7 @@ export const PRIORITY_LABEL: Record<string, string> = { P0: "Must-have", P1: "Im
 
 const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
   { title: "1 · Start here", tabs: [
-    ["pool", "Player pool", "All 282 players: what they really do, recent form and likely price"],
+    ["pool", "Player pool", "All 300 listed players: what they really do, recent form and likely price"],
     ["strategy", "Auction Strategy", "What does the team need, and how much should each need cost?"],
     ["playbook", "Playbook", "When does each target come up, and who is the backup if we lose him?"],
   ] },

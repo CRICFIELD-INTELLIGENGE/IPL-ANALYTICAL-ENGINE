@@ -19,6 +19,7 @@ import {
   type PlanKey,
   type WarRoomState,
 } from "@/lib/auction-plan-api";
+import { AcceleratedViews, SetOpportunities } from "./set-opportunities";
 import { fetchClassification, type V10BoardEntryClient } from "@/lib/auction-classification";
 import { fetchRegistry, type RegistryRow } from "@/lib/auction-2027-registry";
 import { apiPost } from "@/lib/discovery-api";
@@ -80,7 +81,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
   const wrBaseQ = useWarRoomState(team, { playerSrNo: selectedSrNo ?? undefined });
   const wrScen = useWarRoomScenario();
   const classQ = useQuery({ queryKey: ["auction-classification"], queryFn: fetchClassification, staleTime: 5 * 60_000 });
-  const regQ = useQuery({ queryKey: ["auction27-all-282"], queryFn: () => fetchRegistry({ pageSize: 282, sort: "list" }), staleTime: 5 * 60_000 });
+  const regQ = useQuery({ queryKey: ["auction27-all"], queryFn: () => fetchRegistry({ pageSize: 400, sort: "list" }), staleTime: 5 * 60_000 });
 
   useEffect(() => {
     if (globalEvents.length > 0) {
@@ -474,7 +475,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
             }`}
           >
             <div className="text-[11px] font-bold">Accelerated</div>
-            <div className="text-[10px] text-slate-500">Sets 13–39</div>
+            <div className="text-[10px] text-slate-500">Sets 13–40</div>
           </button>
         </div>
       </section>
@@ -776,6 +777,9 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
           </section>
         </div>
       </div>
+
+      <SetOpportunities team={team} />
+      <AcceleratedViews team={team} />
 
       {/* Row 6: AI Execution Insight */}
       <section className="rounded-xl border border-amber-400/30 bg-amber-400/[0.04] p-3.5 flex flex-wrap items-center justify-between gap-3">

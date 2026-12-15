@@ -63,7 +63,7 @@ test("V10 Provenance, Unranked Players, Removals & Name Disambiguation", () => {
 
 test("V10 Cross-Module Integration: Registry, Role Matrix, Navigator & 10-Team Competition", () => {
   const rq = queryRegistry({ sort: "list", pageSize: 5 })!;
-  assert.equal(rq.total, 281);
+  assert.equal(rq.total, 296);
 
   const cl = classificationSnapshot()!;
   assert.equal(cl.v10Boards?.length, 24);

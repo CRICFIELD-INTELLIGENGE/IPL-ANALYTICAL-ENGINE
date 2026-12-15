@@ -21,7 +21,7 @@ const rawEvent = z.object({
   eventId: z.string().trim().min(1).max(100),
   eventType: z.enum([...LOT_EVENTS, "AUCTION_STARTED", "ROUND_CHANGED", "AUCTION_COMPLETED", "EVENT_VOIDED"]),
   /** Official list number: the stable player key. */
-  srNo: z.number().int().min(1).max(282).optional(),
+  srNo: z.number().int().min(1).max(300).optional(), // loose bound; the registry lookup is the real check
   /** Optional cross-check against the lot; never used to find the player. */
   player: z.string().trim().max(80).optional(),
   team: z.enum(TEAMS).optional(),

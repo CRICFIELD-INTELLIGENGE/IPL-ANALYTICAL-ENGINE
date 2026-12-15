@@ -25,7 +25,7 @@ const weight = { P0: 4, P1: 3, P2: 2, P3: 1 };
 const pct = (n: number, d: number) => d ? Math.round(n / d * 1000) / 10 : null;
 export function settings(patch: Partial<Config> = {}): Config {
   const c = { ...DEFAULT_CONFIG, ...patch };
-  if (!Number.isInteger(c.regularCutoff) || c.regularCutoff < 0 || c.regularCutoff > 282) throw new AssuranceError("Initial window must be 0–282");
+  if (!Number.isInteger(c.regularCutoff) || c.regularCutoff < 0 || c.regularCutoff > 300) throw new AssuranceError("Initial window must be 0–300");
   for (const key of ["essentialTarget","planATarget","scarcityPremium"] as const) if (!Number.isFinite(c[key]) || c[key] < 0 || c[key] > 1) throw new AssuranceError("Strategic targets and premium must be 0–1");
   if (!Number.isFinite(c.comparableGap) || c.comparableGap < 0 || c.comparableGap > 100 || !Number.isFinite(c.minBidLakh) || c.minBidLakh <= 0 || !Number.isInteger(c.minSquad) || c.minSquad < 0 || c.minSquad > 25) throw new AssuranceError("Invalid assurance settings");
   return c;
@@ -41,7 +41,7 @@ export function evaluate(input: Input, selected: string, scenario: Event[] = [],
   const targets = (d: Department) => d.targets.map(t => ({ ...t, player: players.get(t.id)! })).filter(t => t.player);
   for (const e of [...input.officialEvents, ...scenario]) {
     if (e.type === "phase") { phase = e.phase; continue; }
-    if (e.type === "set_closed") { if (!Number.isInteger(e.setNo) || e.setNo < closedSet || e.setNo > 39) throw new AssuranceError("Invalid completed set"); closedSet = e.setNo; continue; }
+    if (e.type === "set_closed") { if (!Number.isInteger(e.setNo) || e.setNo < closedSet || e.setNo > 40) throw new AssuranceError("Invalid completed set"); closedSet = e.setNo; continue; }
     if (e.type === "nominated") { for (const id of e.ids) { if (!players.has(id)) throw new AssuranceError("Unknown nominated player"); nominated.add(id); } continue; }
     const p = players.get(e.id); if (!p) throw new AssuranceError("Player is outside the official pool");
     if (["sold","withdrawn"].includes(status.get(e.id)!)) throw new AssuranceError("Result would overwrite a sold or withdrawn player");

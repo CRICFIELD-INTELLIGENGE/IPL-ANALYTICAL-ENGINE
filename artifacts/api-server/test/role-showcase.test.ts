@@ -9,8 +9,8 @@ const all = (q: Parameters<typeof queryRegistry>[0]) => queryRegistry({ ...q, pa
 
 test("balanced mode follows the file's rank; unassessed last, by scouting rating then list order", () => {
   const rows = [1, 2, 3].flatMap((page) => queryRegistry({ sort: "showcase", pageSize: 100, page })!.rows);
-  assert.equal(rows.length, 282);
-  const ranked = rows.filter((r) => !r.showcase!.unassessed), tail = rows.filter((r) => r.showcase!.unassessed);
+  assert.equal(rows.length, 296);
+  const ranked = rows.filter((r) => r.showcase && !r.showcase.unassessed), tail = rows.filter((r) => !r.showcase || r.showcase.unassessed);
   assert.deepEqual(rows.slice(-tail.length).map((r) => r.listSrNo), tail.map((r) => r.listSrNo));
   const rated = (sr: number) => { const x = scouting().get(sr); return x && !x.hold ? x.best : null; };
   const k = tail.findIndex((r) => rated(r.listSrNo) == null);
@@ -29,7 +29,7 @@ test("role and category filters narrow; counts ignore their own filter", () => {
   const iu = all({ sort: "showcase", roles: "Leg-spin / wrist spin", cohort: "Indian Uncapped" });
   assert.ok(iu.total < leg.total && iu.rows.every((r) => r.showcase!.cohort === "Indian Uncapped"));
   assert.equal(iu.facets.showcase.cohorts.find((c) => c.value === "Overseas Capped")?.count, leg.rows.filter((r) => r.showcase!.cohort === "Overseas Capped").length);
-  assert.equal(all({ cohort: "Overseas Capped" }).total, 64);
+  assert.equal(all({ cohort: "Overseas Capped" }).total, 60, "64 on the first register less four withdrawn");
 });
 
 test("owner evidence fills a missing record; prices (owner: false) never see it; projected roles never count", () => {

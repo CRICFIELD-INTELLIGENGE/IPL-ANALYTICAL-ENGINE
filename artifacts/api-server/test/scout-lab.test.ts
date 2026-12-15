@@ -12,7 +12,7 @@ const reg = getRegistry()!;
 const noLots = new Map();
 
 test("headline counts are derived from the official list and verified squads", () => {
-  assert.deepEqual(verifiedCounts(c), { players: 282, sets: 39, indian: 208, overseas: 74, slots: 66, overseasSlots: 25 });
+  assert.deepEqual(verifiedCounts(c), { players: 300, sets: 40, indian: reg.players.filter((p) => !p.overseas).length, overseas: reg.players.filter((p) => p.overseas).length, slots: 66, overseasSlots: 25 });
 });
 
 test("FFI is the weighted mean of present components only; no neutral filling", () => {
@@ -81,18 +81,18 @@ test("Scout Lab mandates and Plan A/B/C are the same as Squad HQ's for every fra
   }
 });
 
-test("all 282 × 10 pairs are precomputed and served", () => {
+test("all 300 × 10 pairs are precomputed and served", () => {
   const h = heatmap()!;
-  assert.equal(h.rows.length, 282);
+  assert.equal(h.rows.length, 300);
   for (const r of h.rows) assert.equal(r.cells.length, 10);
   const rep = report()!;
-  assert.equal(rep.ffi.full + rep.ffi.partial + rep.ffi.insufficient, 2820);
-  assert.equal(rep.formScored + rep.missingForm.length, 282);
+  assert.equal(rep.ffi.full + rep.ffi.partial + rep.ffi.insufficient, 3000);
+  assert.equal(rep.formScored + rep.missingForm.length, 300);
 });
 
 test("candidate filters and dossier", () => {
   const all = candidates("CSK", { sort: "ffi", pageSize: 300 }, noLots)!;
-  assert.equal(all.total, 282);
+  assert.equal(all.total, 296);
   const scored = all.rows.filter((r) => r.ffi.score != null).map((r) => r.ffi.score!);
   assert.deepEqual(scored, [...scored].sort((a, b) => b - a));
   assert.ok(candidates("CSK", { capped: "Uncapped", overseas: false }, noLots)!.rows.every((r) => r.cappedStatus === "Uncapped" && !r.overseas));

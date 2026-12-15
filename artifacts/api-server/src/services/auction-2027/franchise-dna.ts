@@ -62,7 +62,10 @@ function build(dna: DnaFile, plans: ReturnType<typeof teamPlans>) {
   const bids = read<BidsFile>("auction-bids.json");
   const reg = getRegistry()!;
   const name = new Map(reg.players.map((p) => [p.listSrNo, p.displayName]));
-  const players = dna.players.map((p) => ({ listSrNo: p.listSrNo, linked: p.linked, connections: connectionsOf(p, links?.links ?? []) }));
+  // Players added after the DNA file was built have no recorded connections yet; they still get an entry.
+  const known = new Set(dna.players.map((p) => p.listSrNo));
+  const players = [...dna.players.map((p) => ({ listSrNo: p.listSrNo, linked: p.linked, connections: connectionsOf(p, links?.links ?? []) })),
+    ...reg.players.filter((p) => !known.has(p.listSrNo)).map((p) => ({ listSrNo: p.listSrNo, linked: false, connections: [] as ReturnType<typeof connectionsOf> }))];
   const conBy = new Map(players.map((p) => [p.listSrNo, p.connections]));
 
   const teams = Object.entries(plans.byTeam).map(([team, plan]) => {

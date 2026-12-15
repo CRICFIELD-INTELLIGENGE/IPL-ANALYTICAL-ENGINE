@@ -8,6 +8,8 @@ const TEAMS = ["CSK", "MI", "RCB", "KKR", "SRH", "DC", "PBKS", "RR", "GT", "LSG"
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 const TOKEN_KEY = "cf-operator-token";
 type Lot = { srNo: number; name: string; setCode: string; reserveLakh: number; overseas: boolean };
+type Suggestion = { kind: "sold" | "unsold"; srNo: number; player: string; team: string | null; priceLakh: number | null; link: string; source: string | null; corroboratingSources: string[]; label: string };
+type Suggestions = { suggestions: Suggestion[]; errors: string[]; officialSource?: LiveFeedView["officialSource"] };
 type Result = { eventId: string; status: string; reason?: string; warnings?: string[] };
 const cr = (l: number) => `₹${(l / 100).toFixed(2).replace(/\.?0+$/, "")} Cr`;
 
@@ -29,6 +31,7 @@ export default function AdminAuctionOperator() {
   const [log, setLog] = useState<string[]>([]);
   const [conn, setConn] = useState<"idle" | "ok" | "error" | "unauthorised">("idle");
   const [busy, setBusy] = useState(false);
+  const [media, setMedia] = useState<Suggestions | null>(null);
   const [lastPublished, setLastPublished] = useState<string | null>(null);
   const seq = useRef(0);
   const sessionId = useRef(Math.random().toString(36).slice(2, 8));
@@ -48,6 +51,15 @@ export default function AdminAuctionOperator() {
     } catch { setConn("error"); }
   }, [token, call]);
   useEffect(() => { void refresh(); const t = setInterval(() => void refresh(), 3000); return () => clearInterval(t); }, [refresh]);
+
+  // Slower than the ledger poll: the server caches the feeds for 90 s anyway.
+  useEffect(() => {
+    if (!token) return;
+    const load = () => void call("operator/suggestions").then(async (r) => { if (r.ok) setMedia((await r.json()) as Suggestions); }).catch(() => {});
+    load();
+    const t = setInterval(load, 30_000);
+    return () => clearInterval(t);
+  }, [token, call]);
 
   const lotNo = Number(lotInput) || view?.onBlock?.srNo || null;
   const lot = useMemo(() => lots.find((l) => l.srNo === lotNo) ?? null, [lots, lotNo]);
@@ -82,6 +94,11 @@ export default function AdminAuctionOperator() {
   };
   const lotEvent = (eventType: string, extra: Record<string, unknown> = {}) => lotNo && void send({ eventType, srNo: lotNo, ...extra }, `${eventType.replace("PLAYER_", "").toLowerCase()} · lot ${lotNo}`);
   const sold = () => leader && onBlock?.currentBidLakh != null && lotEvent("PLAYER_SOLD", { team: leader, priceLakh: onBlock.currentBidLakh });
+  const confirmSuggestion = (s: Suggestion) => {
+    const what = s.kind === "sold" ? `${s.player} → ${s.team} ${cr(s.priceLakh!)}` : `${s.player} unsold`;
+    if (!window.confirm(`Record ${what}? Check the source first.`)) return;
+    void send({ eventType: s.kind === "sold" ? "PLAYER_SOLD" : "PLAYER_UNSOLD", srNo: s.srNo, ...(s.kind === "sold" ? { team: s.team, priceLakh: s.priceLakh } : {}), note: `Confirmed from ${s.source ?? "media report"}: ${s.link}`.slice(0, 280) }, what);
+  };
   const undo = () => { const e = view?.recentEvents.find((x) => !x.voided && x.type !== "EVENT_VOIDED"); if (e) void send({ eventType: "EVENT_VOIDED", targetEventId: e.eventId }, `undo ${e.type} ${e.team ?? ""}`); };
 
   useEffect(() => {
@@ -176,6 +193,26 @@ export default function AdminAuctionOperator() {
               {view.discrepancies.map((d) => <div key={d.srNo}>Lot {d.srNo} → {d.team} {cr(d.priceLakh)}: {d.issues.join(", ")}</div>)}
             </div>
           )}
+          {!!media?.officialSource?.unresolved.length && (
+            <div className="rounded-xl border border-amber-400/50 p-3 text-xs">
+              <b>Official page rows not applied</b>
+              {media.officialSource.unresolved.map((u, i) => <div key={i}>{u.name}: {u.reason.replace(/_/g, " ")}</div>)}
+            </div>
+          )}
+          <div className="rounded-2xl border border-white/10 bg-[#0B1020] p-4">
+            <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-amber-400">Media reports to check</div>
+            <div className="max-h-56 space-y-2 overflow-y-auto text-xs">
+              {media?.suggestions.map((s) => (
+                <div key={`${s.srNo}-${s.team}-${s.priceLakh}`} className="flex items-start justify-between gap-2">
+                  <span><b>{s.player}</b> {s.kind === "sold" ? `${s.team} ${cr(s.priceLakh!)}` : "unsold"}
+                    <span className="block text-white/50">{s.label} · <a href={s.link} target="_blank" rel="noreferrer noopener" className="underline">{s.corroboratingSources.join(", ") || "source"}</a></span></span>
+                  <button disabled={busy} onClick={() => confirmSuggestion(s)} className="rounded-lg border border-amber-400 px-2 py-1 font-bold text-amber-400 disabled:opacity-40">Confirm</button>
+                </div>
+              ))}
+              {!media?.suggestions.length && <div className="text-white/50">{media ? "No completed results found in headlines." : "Loading…"}</div>}
+              {!!media?.errors.length && <div className="text-amber-400">Some feeds failed: {media.errors.join("; ")}</div>}
+            </div>
+          </div>
           <div className="rounded-2xl border border-white/10 bg-[#0B1020] p-4">
             <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-amber-400">Bid history (this lot)</div>
             {onBlock?.bids.length ? [...onBlock.bids].reverse().map((b, i) => <div key={i} className="flex justify-between text-sm"><span>{b.team}</span><span>{cr(b.priceLakh)}</span></div>) : <div className="text-sm text-white/50">No bids recorded. Gaps in the feed stay gaps.</div>}

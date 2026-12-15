@@ -33,10 +33,11 @@ export function canPresent(events: MockEv[], srNo: number, phase: Phase): boolea
 export type NextLot = { srNo: number; recall: boolean } | { advanceTo: "accelerated" | "complete" };
 
 /** Regular window: lots up to the cutoff in order. Accelerated: the nominated queue, fresh lots and recalls alike. */
-export function nextLot(lotsInOrder: number[], events: MockEv[], regularThroughLot: number): NextLot {
+export function nextLot(lotsInOrder: number[], events: MockEv[], regular: number | ReadonlySet<number>): NextLot {
+  const inRegular = (id: number) => (typeof regular === "number" ? id <= regular : regular.has(id));
   const phase = phaseOf(events);
   if (phase === "regular") {
-    const n = lotsInOrder.find((id) => id <= regularThroughLot && results(events, id).length === 0);
+    const n = lotsInOrder.find((id) => inRegular(id) && results(events, id).length === 0);
     return n != null ? { srNo: n, recall: false } : { advanceTo: "accelerated" };
   }
   if (phase === "accelerated") {

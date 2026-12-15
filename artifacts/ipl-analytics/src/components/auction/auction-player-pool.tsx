@@ -219,7 +219,7 @@ function TeamRankGrid({ name, rs, team }: { name?: string; rs: Ranked; team?: st
   if (!rs.length) return null;
   return (
     <Card>
-      <SectionTitle icon={<Target className="w-4 h-4 text-amber-400" />} title={`Where ${name ?? "he"} sits on each franchise's table`} sub="Every team ranks all 282 players: its own targets first (by priority), then everyone else by role fit or the owner's showcase, then the unassessed watchlist in list order" />
+      <SectionTitle icon={<Target className="w-4 h-4 text-amber-400" />} title={`Where ${name ?? "he"} sits on each franchise's table`} sub="Every team ranks every listed player: its own targets first (by priority), then everyone else by role fit or the owner's showcase, then the unassessed watchlist in list order" />
       <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {rs.map(([t, x]) => (
           <div key={t} className={`rounded-lg border px-2.5 py-2 text-xs ${t === team ? "border-amber-400/60 bg-amber-400/5" : "border-slate-200 dark:border-white/10"}`}>

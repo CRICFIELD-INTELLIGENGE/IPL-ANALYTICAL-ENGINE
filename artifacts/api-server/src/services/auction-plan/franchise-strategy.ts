@@ -8,6 +8,7 @@ import { AUCTION_PROCEDURE } from "./auction-procedure";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import type { Team } from "./plan";
 import type { BaselineContingencies } from "./baseline";
+import { SET_EXECUTION } from "./mandate-ids";
 import {
   buildDcStrategy,
   buildLsgStrategy,
@@ -187,7 +188,7 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
     {
       id: "card_spin_ar",
       department: "Indian Spin All-Rounder",
-      candidates: ["Aman Bhadoriya", "Emanjot Singh Chahal", "Aryaman Singh", "Shubhang Hegde", "Atharva Ankolekar", "Tanush Kotian", "Harsh Tyagi"],
+      candidates: ["Ajay Kookana", "Aman Bhadoriya", "Emanjot Singh Chahal", "Aryaman Singh", "Shubhang Hegde", "Atharva Ankolekar", "Tanush Kotian", "Harsh Tyagi"],
       condition: "Use if Khilan/Veer missed or bowling cover is inadequate.",
     },
     {
@@ -279,14 +280,14 @@ export const SRH_STRATEGY: FranchiseStrategyProfile = {
   ],
   paceRoutes: null,
   roadmap: [
-    { setNo: 1, setCode: "BA1", stance: "primary", headline: "Secure overseas aggressive opener (SRH-01)", targets: [], notes: "Budget ₹14 Cr ceiling. If secured cheaply, protect recovery floors and shift surplus to finisher / spin AR." },
+    { setNo: 1, setCode: "BA1", stance: "primary", headline: "Secure overseas aggressive opener (SRH-01)", targets: ["Devon Conway"], notes: "Budget ₹14 Cr ceiling. If secured cheaply, protect recovery floors and shift surplus to finisher / spin AR." },
     { setNo: 2, setCode: "AL1", stance: "conditional", headline: "Evaluate overseas finishing pace AR (SRH-04)", targets: [], notes: "Priority increases if Brydon Carse or Pat Cummins availability is constrained." },
     { setNo: 6, setCode: "UBA1", stance: "primary", headline: "Attack Indian middle-order / finisher cover", targets: [], notes: "Protect ₹8 Cr finisher bracket (SRH-02) and ₹4 Cr backup opener (SRH-05)." },
     { setNo: 7, setCode: "UAL1", stance: "scarcity", headline: "Indian spin AR & seam finisher scarcity", targets: [], notes: "Acquire SRH-02 / SRH-03 before accelerated pool; avoid overpaying if cheaper recall options exist." },
     { setNo: 10, setCode: "USP1", stance: "conditional", headline: "Spin depth check (e.g. Bailapudi Yeswanth)", targets: [], notes: "Bailapudi Yeswanth is a specialist leg-spinner (not a batting AR) — only stretch if genuine spin gap exists." },
   ],
   nominationCards: [
-    { id: "card_SRH-01", department: "Overseas aggressive opener", candidates: [], condition: "Activate if SRH-01 remains open after Set 12 (lot 87)." },
+    { id: "card_SRH-01", department: "Overseas aggressive opener", candidates: ["Devon Conway", "Rahmanullah Gurbaz", "Sam Harper", "Tim Robinson", "Jordan Hermann", "Joshua Brown"], condition: "Activate if SRH-01 remains open after Set 12 (lot 87)." },
     { id: "card_SRH-02", department: "Indian proven finisher / pace AR", candidates: [], condition: "Activate if SRH-02 remains open entering acceleration." },
     { id: "card_SRH-03", department: "Indian spin all-rounder", candidates: [], condition: "Activate if SRH-03 remains open." },
     { id: "card_SRH-04", department: "Overseas finishing pace AR", candidates: [], condition: "Priority rises if Brydon Carse is unavailable." },
@@ -422,9 +423,57 @@ function buildCskStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
   };
 }
 
+/** Scenario only (Cummins marked unavailable): ₹14 / 8 / 6 / 6 / 4 / 1.05 / 1.10 Cr. By default the plan above stands. */
+function buildSrhStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
+  if (c.cumminsAvailable ?? true) return SRH_STRATEGY;
+  const pool = (id: string, label: string, initialLakh: number, essential: boolean, minFloorLakh: number): BudgetPoolConfig =>
+    ({ id, label, initialLakh, stretchLakh: Math.round(initialLakh * 1.25), essential, minFloorLakh });
+  const budgetPools = [
+    pool("SRH-01", "Overseas aggressive opener", 1400, true, 200),
+    pool("SRH-08", "Indian frontline powerplay pacer", 800, true, 100),
+    pool("SRH-02", "Indian middle-order batting AR (No. 6-7)", 600, true, 75),
+    pool("SRH-09", "Overseas frontline powerplay / multi-phase pacer", 600, true, 100),
+    pool("SRH-10", "Indian attacking specialist spinner", 400, false, 30),
+    pool("SRH-05", "Indian backup opener / flexible batter", 105, false, 30),
+    pool("SRH-07", "Overseas spin AR / pace AR", 110, false, 75),
+  ];
+  return {
+    ...SRH_STRATEGY,
+    unallocatedReserveLakh: 0,
+    budgetPools,
+    nominationCards: budgetPools.map((p) => ({ id: `card_${p.id}`, department: p.label, candidates: [], condition: `Activate if ${p.label} remains open entering the accelerated round.` })),
+  };
+}
+
+const SET_CODES = ["BA1", "AL1", "WK1", "FA1", "SP1", "UBA1", "UAL1", "UWK1", "UFA1", "USP1", "AL2", "FA2"];
+/** Adds the founder's set execution to sets a profile says nothing about, and drops excluded players from target lists. */
+function withSetExecution(s: FranchiseStrategyProfile, c: BaselineContingencies): FranchiseStrategyProfile {
+  const out = new Set([
+    ...(c.rileyMeredithAvailable ? [] : ["Riley Meredith"]), ...(c.darylMitchellAvailable ? [] : ["Daryl Mitchell"]),
+    ...(c.fraserMcGurkAvailable ? [] : ["Jake Fraser-McGurk"]), ...(c.kusalMendisIncluded ? [] : ["Kusal Mendis"]),
+    "Michael Bracewell", "David Wiese",
+  ]);
+  // Limited-availability players now sit in later sets, so they are no longer targets of a regular-window set.
+  const moved = new Set(["Bevon Jacobs", "Pathum Nissanka", "Wanindu Hasaranga"]);
+  const keep = (names: string[]) => names.filter((n) => !out.has(n));
+  const extra: SetRoadmapRule[] = Object.entries(SET_EXECUTION[s.team])
+    .filter(([n]) => Number(n) <= s.regularWindowMaxSet && !s.roadmap.some((r) => r.setNo === Number(n)))
+    .map(([n, text]) => ({ setNo: Number(n), setCode: SET_CODES[Number(n) - 1]!, stance: "conditional", headline: text, targets: [], notes: text }));
+  return {
+    ...s,
+    roadmap: [...s.roadmap.map((r) => ({ ...r, targets: keep(r.targets).filter((n) => !moved.has(n)) })), ...extra].sort((a, b) => a.setNo - b.setNo),
+    nominationCards: s.nominationCards.map((n) => ({ ...n, candidates: keep(n.candidates) })),
+    paceRoutes: s.paceRoutes && (s.paceRoutes.map((r) => ({ ...r, indianCandidates: keep(r.indianCandidates), overseasCandidates: keep(r.overseasCandidates) })) as [PaceRouteConfig, PaceRouteConfig]),
+  };
+}
+
 export function getFranchiseStrategy(team: Team, contingencies: BaselineContingencies = {}): FranchiseStrategyProfile {
+  return withSetExecution(profileFor(team, contingencies), contingencies);
+}
+
+function profileFor(team: Team, contingencies: BaselineContingencies): FranchiseStrategyProfile {
   if (team === "CSK") return buildCskStrategy(contingencies);
-  if (team === "SRH") return SRH_STRATEGY;
+  if (team === "SRH") return buildSrhStrategy(contingencies);
   if (team === "KKR") return KKR_STRATEGY;
   if (team === "MI") return MI_STRATEGY;
   if (team === "RCB") return RCB_STRATEGY;

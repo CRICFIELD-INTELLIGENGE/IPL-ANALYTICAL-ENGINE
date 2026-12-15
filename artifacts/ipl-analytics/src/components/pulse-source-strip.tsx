@@ -28,13 +28,14 @@ export function PulseSourceStrip() {
   const verified = data.recentEvents.find((e) => e.provenance === "verified" && !e.voided);
   const last = data.lastEvent;
   const unresolved = data.officialSource?.unresolved.length ?? 0;
+  const purseGaps = Object.values(data.officialSource?.purseDeltaLakh ?? {}).filter((d) => d !== 0).length;
   const tone = officialState === "Connected" ? "text-emerald-400" : officialState === "Delayed" ? "text-amber-400" : "text-white/60";
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#081222] px-3 py-2 text-[11px] text-white/70 space-y-1" data-testid="pulse-source-strip" aria-label="Live source status">
       <div className="flex flex-wrap gap-x-4 gap-y-0.5">
         <span>Official IPL source: <b className={tone}>{officialState}</b></span>
-        <span>Secondary reporting: <b className="text-white/60">Not connected</b></span>
+        <span>Secondary reporting: <b className="text-white/60">Operator-checked only</b></span>
         <span>
           Last refresh: <b className="text-white">{age == null ? "unknown" : ago(age)}</b>
           {stale && <b className="ml-1.5 text-amber-400">Data may be stale</b>}
@@ -54,6 +55,9 @@ export function PulseSourceStrip() {
       </div>
       {unresolved > 0 && (
         <div className="text-amber-400 font-bold">{unresolved} official result{unresolved === 1 ? "" : "s"} need reconciliation</div>
+      )}
+      {purseGaps > 0 && (
+        <div className="text-amber-400">Official purse differs from confirmed results for {purseGaps} team{purseGaps === 1 ? "" : "s"}</div>
       )}
       <div className="text-white/40">Projections are marked CricField prediction.</div>
     </div>

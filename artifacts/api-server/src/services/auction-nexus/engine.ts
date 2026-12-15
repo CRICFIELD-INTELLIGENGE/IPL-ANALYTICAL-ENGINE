@@ -1,3 +1,4 @@
+import { isRegularWindowLot } from "../auction-plan/auction-procedure";
 import { recruitmentCap } from "../auction-plan/handbook";
 // Auction Nexus — multi-agent Monte Carlo auction simulator. Pure: no I/O, so tests can build small markets.
 // Ten rule-based franchise agents bid in an English auction on the official set sequence.
@@ -149,7 +150,7 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       if (md && !accelerated) {
         let wait = 0;
         for (const c of candidatesOf(lots).get(`${t}|${md.id}`) ?? []) {
-          if ((cfg.regularThrough != null && c.id > cfg.regularThrough) || c.id === l.id || !remaining.has(c.id) || (c.overseas && s.overseas + 1 >= cfg.maxOverseas)) continue;
+          if ((cfg.regularThrough != null && !isRegularWindowLot(c.id, cfg.regularThrough)) || c.id === l.id || !remaining.has(c.id) || (c.overseas && s.overseas + 1 >= cfg.maxOverseas)) continue;
           const cw = c.mandate![t]!.find((x) => x.id === md.id)!.w;
           const surplus = c.prior.median * MANDATE_PULL * cw; // public prior, never a hidden future valuation draw
           if (surplus <= wait) continue;
@@ -174,7 +175,7 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
     const inSet = open.filter((l) => l.setNo === sn);
     const mixed = cfg.shuffleWithinSet ? shuffle(inSet, r) : inSet;
     const order = [...mixed.filter((l) => early.has(l.id)), ...mixed.filter((l) => !early.has(l.id) && !late.has(l.id)), ...mixed.filter((l) => late.has(l.id))];
-    const called = cfg.regularThrough == null ? order : order.filter((l) => l.id <= cfg.regularThrough!);
+    const called = cfg.regularThrough == null ? order : order.filter((l) => isRegularWindowLot(l.id, cfg.regularThrough!));
     called.forEach((l, i) => auctionLot(l, pos++, i, called.length, "main"));
   }
   if (cfg.regularThrough != null && cfg.nominationRounds) {
@@ -186,7 +187,7 @@ export function runOnce(lots: Lot[], start: TeamStart[], cfg: Config, r: () => n
       }
       const pool = lots.filter((lot) => {
         const result = sales.find((sale) => sale.id === lot.id);
-        if (round.pool === "fresh") return lot.id > cfg.regularThrough! && remaining.has(lot.id);
+        if (round.pool === "fresh") return !isRegularWindowLot(lot.id, cfg.regularThrough!) && remaining.has(lot.id);
         return remaining.has(lot.id) || result?.team === null;
       });
       const estimates = pool.map((lot) => ({ lot, ceilings: values(lot, true) }));
@@ -334,7 +335,7 @@ export function presentationOdds(lots: Lot[], start: TeamStart[], cfg: Config, o
   const q = (n: number) => Math.round((n / Math.max(1, valid)) * 1000) / 1000;
   const players = lots.map((l) => {
     const a = acc.get(l.id)!, presented = valid - a.unpresented;
-    return { srNo: l.id, accelerated: l.id > cfg.regularThrough!, presented: q(presented), notPresented: q(a.unpresented), sold: q(a.sold), presentedUnsold: q(a.unsold),
+    return { srNo: l.id, accelerated: !isRegularWindowLot(l.id, cfg.regularThrough!), presented: q(presented), notPresented: q(a.unpresented), sold: q(a.sold), presentedUnsold: q(a.unsold),
       soldIfPresented: presented ? Math.round((a.sold / presented) * 1000) / 1000 : null, recalled: q(a.recalled),
       nominationIntent: Object.fromEntries(Object.entries(a.intent).map(([t, n]) => [t, q(n ?? 0)])) as Partial<Record<TeamCode, number>> };
   });

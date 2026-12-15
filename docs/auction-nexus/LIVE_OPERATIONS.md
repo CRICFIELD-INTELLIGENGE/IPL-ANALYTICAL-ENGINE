@@ -48,3 +48,21 @@ first hammer: `teams[]` populated and equal to our baseline to the lakh (all ten
   loading it. `AUCTION_OFFICIAL_SOURCE=off` disables it.
 - Players outside the 282-lot registry (the 17 late additions) cannot be mapped and are reported as `not_in_registry`.
 - Unsold, on-the-block and bid data are **not** available from this page; keep using the operator console for those.
+
+## Parser checks, media suggestions and source health (16 Dec 2026)
+
+**Official page.** A sold row is applied only when the name maps to one registry lot, the team is known, the prices sum to the
+team's official purse drop, and the squad and overseas counts grew by exactly those rows. Repeated identical rows collapse;
+contradicting rows, rows that disagree with the ledger and failed checks are listed under "Official page rows not applied".
+The sold-row layout has not been seen on the real page yet (the list was empty), so watch the first sale. No unsold field has
+been seen on the page, so unsold results come from the operator.
+
+**Media reports.** Sources: Google News RSS, Sportstar, Times of India, Indian Express (headlines and links only).
+ESPNcricinfo and NDTV refuse automated requests and are not fetched. A headline that states a completed sale or unsold result
+appears in the operator console under "Media reports to check". Nothing is written until the operator presses Confirm, and it
+is then recorded as CricField-observed. "Media-reported" means two differently named publishers carried the same facts; they
+may still share one original report. Intermediate bids and accelerated nominations are not extracted from headlines.
+Feeds are read only when the console or `/api/auction-plan/news-discovery` is requested, cached 90 s per server instance.
+
+**Store reads.** The public feed reads the ledger at most once per 2 s per instance. Browsers poll every 3 s during the
+auction and every 10 s before it starts or after it ends; hidden tabs do not poll.

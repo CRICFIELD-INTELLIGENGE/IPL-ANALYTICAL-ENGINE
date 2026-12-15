@@ -1,4 +1,4 @@
-// Scout Lab 3.0 — IPL 2027 recruitment workspace at /scout. One registry (the official 282), eight modes,
+// Scout Lab 3.0 — IPL 2027 recruitment workspace at /scout. One registry (the official list), eight modes,
 // shared URL-synced filters, a shared candidate table and one dossier. Desktop layout; the mobile shell
 // renders the same component with `mobile` (stacked, filters and dossier in bottom sheets).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -146,7 +146,7 @@ export default function ScoutLabWorkspace({ mobile = false }: { mobile?: boolean
             <div className="flex items-center gap-3 px-2 pb-2 pt-1">
               <Users className="h-4 w-4 text-slate-300" />
               <h2 className="text-[15px] font-bold">Candidate Pool</h2>
-              <span className="text-[11px] text-slate-400">{cand.isLoading ? "Loading…" : `${rows.length} of ${ov.data?.counts.players ?? 282} players`}{u.full ? " · full FFI only" : ""}{u.set ? ` · set ${u.set}` : ""}</span>
+              <span className="text-[11px] text-slate-400">{cand.isLoading ? "Loading…" : `${rows.length} of ${ov.data?.counts.players ?? "all"} players`}{u.full ? " · full FFI only" : ""}{u.set ? ` · set ${u.set}` : ""}</span>
               {cand.isError && <span className="text-[11px] text-rose-300">Candidates unavailable: {(cand.error as Error).message}</span>}
             </div>
             {cards ? <Cards rows={rows} team={team} pick={pick} selected={selected} /> : <Table rows={rows} team={team} mode={mode} analyst={analyst} pick={pick} selected={selected} mobile={mobile} accent={accent} shortlist={shortlist} onStar={toggleShort} />}
