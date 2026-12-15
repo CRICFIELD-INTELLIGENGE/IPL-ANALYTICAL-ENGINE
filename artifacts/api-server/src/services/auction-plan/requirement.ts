@@ -3,7 +3,7 @@
 import { benchmarkFor, notPreferred } from "../auction-2027/benchmark";
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
 import { ownerRoleScore } from "../auction-2027/showcase";
-import { boardKeysForRequirement, getV10Board, getV10Rank, isV10Added, isV10Removed } from "../auction-2027/v10-rankings";
+import { boardKeysForRequirement, boardSplitForRequirement, getV10Board, getV10Rank, isV10Added, isV10Removed } from "../auction-2027/v10-rankings";
 
 type Season = { batting?: { runs: number; balls: number } | null; bowling?: { balls: number; runs: number; wickets: number } | null } | null | undefined;
 /** Pooled whole-match benchmarks of the owner's 122-player audit (same competitions), built once per registry. */
@@ -36,6 +36,8 @@ export interface Requirement {
   bowl: "pace" | "spin" | null;
   spin: "leg" | "wrist" | "off" | "left" | null;
   leftArm: boolean;
+  /** "left-handed" batting requirement: the batter must bat left-handed. */
+  leftHand?: boolean;
   phase: "pp" | "mid" | "death" | "multi" | null;
   phaseFlexible: boolean;     // "death or all-phase": the named phase is preferred, any other is acceptable
   bat: "opener" | "top" | "middle" | "finisher" | null;
@@ -63,7 +65,7 @@ export function parseMandate(m: Mandate, team: string): Requirement {
   const bat = /opener|opening/.test(r) ? "opener" : /finish|lower-order/.test(r) || (/power hitter/.test(r) && !/middle-order/.test(r)) ? "finisher" : /no\. 3\/4|top\/middle|no\. 1/.test(r) ? "top" : /middle-order|no\. 4|batter/.test(r) && discipline !== "bowl" ? "middle" : null;
   return {
     mandateId: m.id, team, priority: (["P0", "P1", "P2", "P3"].includes(m.priority) ? m.priority : "P2") as Priority, role: m.role, deployment: m.deployment, gapType: m.gapType,
-    overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
+    overseas: m.nationality === "OS", discipline, bowl, spin, leftArm: /left-arm/.test(r), leftHand: /left-hand|left hand|\blhb\b/.test(r), phase, phaseFlexible, bat, wkCapable, young: /young/.test(r),
     startingXi: /starting xi|no\. ?\d/.test(d) && !/backup|cover|rotation|competition/.test(d),
     specialist: discipline === "bowl" && r.includes("specialist") && !r.includes("/bat"),
     either: isAr && /\//.test(r) && batWords && r.split("/").some((part) => /batter|opener|finisher|hitter/.test(part) && !/all-rounder|\bar\b/.test(part)),
@@ -125,11 +127,14 @@ export function playingSpecialism(p: RegistryPlayer): string {
 /** Hard eligibility: wrong nationality slot, discipline or bowling type means the player cannot fill the mandate. */
 export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   if (p.overseas !== q.overseas || p.retentionConflict) return false;
+  if (q.leftHand && !/^l/i.test(p.battingHand ?? "")) return false;
   const bKeys = boardKeysForRequirement(q);
   if (bKeys.length > 0 && bKeys.every((k) => isV10Removed(p.listSrNo, k))) return false;
   // A user addition to the mandate's approved board is a classification override (e.g. a listed batter approved as a
   // pacer): it lifts only the playing-specialism gate. Arm, bowling/spin type, keeping, age and "specialist" still apply.
-  const added = bKeys.some((k) => isV10Added(p.listSrNo, k));
+  // Membership of any approved board for this mandate is the founder's classification (it is how a listed batter is approved
+  // as a pace all-rounder), so it lifts the playing-specialism gate. It never lifts nationality, arm, bowling type, keeping or age.
+  const added = bKeys.some((k) => getV10Rank(p.listSrNo, k) != null);
   const s = playingSpecialism(p);
   const bowlsRightType = () => {
     if (q.bowl === "pace" && !isPace(p)) return false;
@@ -221,7 +226,9 @@ export const rankKey = (s: Suitability) => s.score + (s.bench ?? 0);
 /** opts.owner false: ignore the owner's showcase evidence (the price simulation does, so valuations are not moved by it). */
 /** The owner's role corrections remove a role; the owner's benchmark adds a bounded sort bonus (`bench`), never to the fit. */
 export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
-  if (opts.owner !== false && notPreferred(p.listSrNo, q)) return null;
+  // A scouting caution ("not automatically a proven finisher") never removes a player the approved board ranks for this mandate.
+  const approved = boardKeysForRequirement(q).some((k) => getV10Rank(p.listSrNo, k) != null);
+  if (opts.owner !== false && !approved && notPreferred(p.listSrNo, q)) return null;
   const s = fitCore(p, q, opts);
   const b = s && opts.owner !== false ? benchmarkFor(p.listSrNo, q) : null;
   const out = b ? { ...s!, bench: b.bonus, reasons: [b.label, ...s!.reasons] } : s;
@@ -232,6 +239,8 @@ export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: b
     if (rk != null) {
       const v10Bonus = Math.max(0, 14 - Math.floor((rk - 1) / 3));
       const b = getV10Board(k), addedNote = isV10Added(p.listSrNo, k) ? " · Alternative Role" : "";
+      // Board membership decides the pool (mandate-pool.ts); the fit score keeps its meaning as evidence strength, so demand and
+      // competition (which treat 50+ as a credible, actionable fit) are not inflated by thin-evidence board members.
       return {
         ...out,
         bench: (out.bench ?? 0) + v10Bonus,

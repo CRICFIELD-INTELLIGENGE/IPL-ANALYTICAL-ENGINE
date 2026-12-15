@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Calendar, Check, ChevronDown, Gavel, Search } from "lucide-react";
 import { Link } from "wouter";
 import { Sheet } from "@/mobile/shell";
+import { PulseSourceStrip } from "@/components/pulse-source-strip";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { PULSE_TABS, usePulseAuction, type PulseTab } from "@/lib/pulse-auction";
 import { auctionPhase } from "@/lib/pulse-helpers";
@@ -212,6 +213,7 @@ export default function MobilePulse() {
           </div>
           <Link href="/auction-arena" className="mp-upcoming-cta">Play Mock Auction</Link>
         </div>
+        {active === 2027 && <PulseSourceStrip />}
       </header>
 
       {/* Sticky Two-Level Navigation System */}

@@ -443,7 +443,12 @@ export default function StrategyOverview({
                     <button
                       key={`${step.setNo}-${step.setCode}`}
                       type="button"
-                      onClick={() => onRole("", "opener")}
+                      onClick={() => {
+                        // Open the Navigator on the unresolved department this set actually serves, not always the openers.
+                        const d = ar.departments.find((x) => x.status !== "Filled" && x.pool.some((c) => c.setNo === step.setNo))
+                          ?? ar.departments.find((x) => x.status !== "Filled") ?? ar.departments[0];
+                        onRole(d?.departmentId ?? "", d ? navPosForDept(d.departmentId, d.departmentLabel) : "middle");
+                      }}
                       className={`group text-left rounded-lg border p-2.5 transition-colors hover:border-amber-400/60 ${
                         idx === 0 ? "border-amber-400/50 bg-amber-500/[0.06]" : "border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]"
                       }`}

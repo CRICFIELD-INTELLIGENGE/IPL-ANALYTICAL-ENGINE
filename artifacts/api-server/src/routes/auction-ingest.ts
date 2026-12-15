@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireAdmin, adminEnabled } from "../lib/admin-auth";
 import { feedStatus, ingest, liveFeedView, pollOnce, providerIds } from "../services/auction-ingest/hub";
 import { registerEnvProviders } from "../services/auction-ingest/providers";
+import { discoverNews } from "../services/auction-ingest/news-discovery";
+import { OFFICIAL_ID, officialReconciliation, registerOfficialProvider } from "../services/auction-ingest/official-ipl";
 import { refreshLedger } from "../services/auction-ingest/store";
 import { getRegistry } from "../services/auction-2027/registry";
 
@@ -13,11 +15,29 @@ import { getRegistry } from "../services/auction-2027/registry";
 //   POST /api/auction-plan/ingest/poll      admin: poll configured feeds once (for a cron on serverless hosts)
 const router: IRouter = Router();
 
+// Read-through refresh: no visitor ever calls the upstream site itself. At most one poll per provider interval (15 s) per server
+// instance, and every result goes through the same validated, idempotent ledger, so several instances cannot double-count a sale.
+let polling: Promise<void> | null = null;
+function refreshSources(): Promise<void> {
+  registerOfficialProvider();
+  polling ??= pollOnce(OFFICIAL_ID).catch(() => undefined).finally(() => { polling = null; });
+  return polling;
+}
+
 router.get("/auction-plan/live-feed", async (_req, res) => {
   await refreshLedger();
+  await refreshSources();
+  await refreshLedger(0);
   // Asks the CDN for a 2 s shared copy. Measured on production this is NOT honoured behind the /api rewrite (MISS), so do not rely on it; the 2 s ledger refresh cache is what protects the store.
   res.setHeader("Cache-Control", "public, s-maxage=2, stale-while-revalidate=4");
-  res.json({ ...liveFeedView(), operatorFallback: adminEnabled() });
+  res.json({ ...liveFeedView(), officialSource: officialReconciliation(), operatorFallback: adminEnabled() });
+});
+
+// Article discovery only (Tier 3). Candidates are suggestions for the operator; nothing here writes to the ledger.
+router.get("/auction-plan/news-discovery", async (_req, res) => {
+  const out = await discoverNews();
+  res.setHeader("Cache-Control", "public, max-age=30");
+  res.json({ ...out, label: "Media reports: not official results" });
 });
 
 router.get("/auction-plan/operator/session", requireAdmin, async (_req, res) => {
@@ -40,6 +60,7 @@ router.post("/auction-plan/ingest/events", requireAdmin, async (req, res) => {
 
 router.post("/auction-plan/ingest/poll", requireAdmin, async (_req, res) => {
   registerEnvProviders();
+  registerOfficialProvider();
   for (const id of providerIds()) await pollOnce(id);
   res.setHeader("Cache-Control", "no-store");
   res.json({ feed: feedStatus() });

@@ -283,6 +283,12 @@ const warRoomOptions = z.object({
     fraserMcGurkAvailable: z.boolean().optional(),
     darylMitchellAvailable: z.boolean().optional(),
     kusalMendisIncluded: z.boolean().optional(),
+    livingstoneAvailable: z.boolean().optional(),
+    livingstoneRefundApproved: z.boolean().optional(),
+    livingstoneSlotReleased: z.boolean().optional(),
+    cumminsAvailable: z.boolean().optional(),
+    jansenAvailable: z.boolean().optional(),
+    rileyMeredithAvailable: z.boolean().optional(),
   }).optional(),
 });
 

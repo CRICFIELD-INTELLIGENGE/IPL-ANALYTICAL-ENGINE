@@ -203,7 +203,31 @@ export function isV10Added(lot: number, key: V10BoardKey): boolean {
 }
 
 /** Maps a franchise Recruitment Requirement to its primary V10 universal ranking board(s). */
-export function boardKeysForRequirement(q: Pick<Requirement, "overseas" | "discipline" | "bat" | "bowl" | "phase" | "role">): V10BoardKey[] {
+type BoardQ = Pick<Requirement, "overseas" | "discipline" | "bat" | "bowl" | "phase" | "role">;
+/**
+ * The boards a mandate draws from. For all-rounder mandates the board of the lean the mandate names is PRIMARY and the
+ * other lean's board of the same bowling type is SECONDARY (an acceptable alternative, never mixed into the primary order).
+ * Every other mandate has one primary board and no secondary.
+ */
+export function boardSplitForRequirement(q: BoardQ): { primary: V10BoardKey[]; secondary: V10BoardKey[] } {
+  if (q.discipline === "ar") {
+    const nat = q.overseas ? "OS" : "IND";
+    const low = q.role.toLowerCase();
+    const bowlFirst = /bowling[- ]first|jansen|holder|death|pp|powerplay/.test(low) && !/batting[- ]first|finish/.test(low);
+    const batFirst = !bowlFirst && /batting|batter|finish/.test(low);
+    const types = q.bowl === "pace" ? ["p"] : q.bowl === "spin" ? ["s"] : ["p", "s"];
+    const mk = (kinds: string[]) => kinds.flatMap((kd) => types.map((t) => `${t}${kd}-${nat}` as V10BoardKey));
+    if (bowlFirst) return { primary: mk(["bowl"]), secondary: mk(["bat"]) };
+    if (batFirst) return { primary: mk(["bat"]), secondary: mk(["bowl"]) };
+    return { primary: mk(["bat", "bowl"]), secondary: [] };
+  }
+  return { primary: singleBoardKeys(q), secondary: [] };
+}
+export function boardKeysForRequirement(q: BoardQ): V10BoardKey[] {
+  const s = boardSplitForRequirement(q);
+  return [...s.primary, ...s.secondary];
+}
+function singleBoardKeys(q: BoardQ): V10BoardKey[] {
   const nat = q.overseas ? "OS" : "IND";
   if (q.discipline === "bat" || q.discipline === "wk") {
     if (q.bat === "opener") return [`open-${nat}` as V10BoardKey];
@@ -211,15 +235,6 @@ export function boardKeysForRequirement(q: Pick<Requirement, "overseas" | "disci
     if (q.bat === "middle") return [`middle-${nat}` as V10BoardKey];
     if (q.bat === "finisher") return [`finish-${nat}` as V10BoardKey];
     return [`middle-${nat}` as V10BoardKey, `open-${nat}` as V10BoardKey];
-  }
-  if (q.discipline === "ar") {
-    const low = q.role.toLowerCase();
-    const bowlFirst = /bowling[- ]first|jansen|holder|death|pp|powerplay/.test(low) && !/batting[- ]first|finish/.test(low);
-    const batFirst = !bowlFirst && /batting|batter|finish/.test(low);
-    // A mandate that names its lean is judged on that board only; an unstated lean accepts both approved boards.
-    const kinds = bowlFirst ? ["bowl"] : batFirst ? ["bat"] : ["bat", "bowl"];
-    const types = q.bowl === "pace" ? ["p"] : q.bowl === "spin" ? ["s"] : ["p", "s"];
-    return kinds.flatMap((kd) => types.map((t) => `${t}${kd}-${nat}` as V10BoardKey));
   }
   if (q.bowl === "spin") return [`spin-${nat}` as V10BoardKey];
   if (q.phase === "pp") return [`pp-${nat}` as V10BoardKey];
