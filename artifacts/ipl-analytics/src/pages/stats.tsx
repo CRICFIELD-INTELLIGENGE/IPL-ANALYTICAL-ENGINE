@@ -34,6 +34,7 @@ import { getV2ForFranchise, STORY_TYPE_LABEL } from "@/lib/editorial-v2";
 import { EDITORIAL_ASPECTS, type EditorialAspectId } from "@/data/editorial/schema";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { useQuery } from "@tanstack/react-query";
+import { combinedRunRate } from "@/lib/run-rate";
 import { Link, useLocation } from "wouter";
 import {
   useOverview, useSeasons, useTeams, useVenues,
@@ -511,23 +512,15 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
       const venue = normalizeVenueName(match.venue);
       const record = records.get(venue) ?? { venue, matches: 0, runs: 0, balls: 0, avgRunRate: 0 };
       record.matches += 1;
-      if (mobilePresentation) {
-        record.avgRunRate = (Number.parseInt(match.team1Score ?? "0", 10) + Number.parseInt(match.team2Score ?? "0", 10)) / 20;
-      } else {
-        for (const score of [match.team1Score, match.team2Score]) {
-          const innings = /^(\d+)(?:\/\d+)?\s+\((\d+)(?:\.([0-5]))?\)$/.exec(score ?? "");
-          if (!innings) continue;
-          const balls = Number(innings[2]) * 6 + Number(innings[3] ?? 0);
-          if (!balls) continue;
-          record.runs += Number(innings[1]);
-          record.balls += balls;
-        }
-        record.avgRunRate = record.balls ? record.runs * 6 / record.balls : 0;
-      }
+      // Same calculation on mobile and desktop: runs × 6 ÷ legal balls (innings without an overs figure are skipped).
+      const r = combinedRunRate([match.team1Score, match.team2Score]);
+      record.runs += r.runs;
+      record.balls += r.balls;
+      record.avgRunRate = record.balls ? record.runs * 6 / record.balls : 0;
       records.set(venue, record);
     });
     return Array.from(records.values()).sort((a, b) => b.matches - a.matches || a.venue.localeCompare(b.venue));
-  }, [activeMatches, mobilePresentation]);
+  }, [activeMatches]);
 
   const isVenueFiltered = useMemo(() => {
     return filters.season !== "All Seasons" || filters.team !== "All Teams" || filters.opposition !== "All Opponents" || filters.venue !== "All Venues" || filters.match_context !== "All Matches" ||
@@ -539,41 +532,6 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
     for (const v of venues.data ?? []) {
       const vName = getVenueName(v);
       byVenueName.set(vName.toLowerCase(), v);
-    }
-
-    if (!isVenueFiltered && mobilePresentation) {
-      const grouped = new Map<string, { venueName: string; cityName: string; matches: number; runWeighted: number; weight: number }>();
-      for (const v of venues.data ?? []) {
-        const venueName = normalizeVenueName(getVenueName(v));
-        if (!venueName) continue;
-        const mCount = Number(v.matches ?? 0);
-        const avg1st = Number(v.avg1stInn ?? (v as any).avgFirstInnings ?? 0);
-        const avg2nd = Number(v.avg2ndInn ?? (v as any).avgSecondInnings ?? 0);
-        const rr = avg1st && avg2nd ? (avg1st + avg2nd) / 40 : 0;
-        const prev = grouped.get(venueName) ?? {
-          venueName,
-          cityName: getVenueCity(v),
-          matches: 0,
-          runWeighted: 0,
-          weight: 0,
-        };
-        prev.matches += mCount;
-        if (rr > 0 && mCount > 0) {
-          prev.runWeighted += rr * mCount;
-          prev.weight += mCount;
-        }
-        if (!prev.cityName && getVenueCity(v)) prev.cityName = getVenueCity(v);
-        grouped.set(venueName, prev);
-      }
-      return Array.from(grouped.values())
-        .map(g => ({
-          venueName: g.venueName,
-          cityName: g.cityName,
-          matches: g.matches,
-          avgRunRate: g.weight > 0 ? g.runWeighted / g.weight : 8.24,
-          isSliced: false,
-        }))
-        .sort((a, b) => b.matches - a.matches || a.venueName.localeCompare(b.venueName));
     }
 
     let filteredSliced = slicedVenues;
@@ -589,11 +547,11 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
         venueName: sv.venue,
         cityName,
         matches: sv.matches,
-        avgRunRate: mobilePresentation ? sv.avgRunRate || 8.24 : sv.balls ? sv.avgRunRate : null,
+        avgRunRate: sv.balls ? sv.avgRunRate : null, // no overs figures → no rate, never a default
         isSliced: isVenueFiltered,
       };
     });
-  }, [venues.data, slicedVenues, isVenueFiltered, filters.venue, mobilePresentation]);
+  }, [venues.data, slicedVenues, isVenueFiltered, filters.venue]);
   const sliceKeys = (Object.keys(defaultAnalyticsFilters) as (keyof AnalyticsFilters)[])
     .filter(key => filters[key] !== defaultAnalyticsFilters[key]);
   const chasePreset = false; // desktop "Chasing 200+" now sets 2nd innings + Target ≥ 200 through the shared filters
@@ -3131,41 +3089,20 @@ function RecordBookView({ activeData, playerImages, matches, isSliced, fixtureRe
   const latestTeamResolver = usePlayerLatestTeamResolver();
   const displayNames = usePlayerDisplayNames();
 
+  /** Exact fixture only: an explicit match ID, or the single match of that season between both named teams
+   * (narrowed by date when the record gives one). Ambiguous or one-team text gets no link rather than a wrong one. */
   const findMatchId = (row: any): string | null => {
-    if (!matches || matches.length === 0) return null;
     if (row.matchId) return String(row.matchId);
+    if (!matches || matches.length === 0) return null;
     const text = ((row.innings || '') + ' ' + (row.context || '') + ' ' + (row.player || '')).toLowerCase();
-    
-    const yearMatch = text.match(/\b(20\d\d|200\d)\b/);
-    const year = yearMatch ? yearMatch[1] : null;
-
-    const pool = year ? matches.filter((m: any) => m.season === year) : matches;
-
-    for (const m of pool) {
-      const short1 = teamShort(m.team1).toLowerCase();
-      const short2 = teamShort(m.team2).toLowerCase();
-
-      if (
-        (text.includes(short1) || text.includes(m.team1.toLowerCase())) &&
-        (text.includes(short2) || text.includes(m.team2.toLowerCase()))
-      ) {
-        return m.id;
-      }
-    }
-
-    const vsMatch = text.match(/vs\s+([a-z0-9\s]+?)(?:,|\d|$)/);
-    if (vsMatch && vsMatch[1]) {
-      const opp = vsMatch[1].trim();
-      for (const m of pool) {
-        const short1 = teamShort(m.team1).toLowerCase();
-        const short2 = teamShort(m.team2).toLowerCase();
-        if (short1 === opp || short2 === opp || m.team1.toLowerCase().includes(opp) || m.team2.toLowerCase().includes(opp)) {
-          return m.id;
-        }
-      }
-    }
-
-    return null;
+    const year = text.match(/\b(20\d\d)\b/)?.[1];
+    if (!year) return null;
+    const names = (t: string) => [teamShort(t).toLowerCase(), t.toLowerCase()];
+    const named = (t: string) => names(t).some((n) => n.length > 1 && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text));
+    let pool = matches.filter((m: any) => String(m.season) === year && named(m.team1) && named(m.team2));
+    const day = text.match(/\b(20\d\d-\d\d-\d\d)\b/)?.[1];
+    if (day) pool = pool.filter((m: any) => String(m.date ?? "").startsWith(day));
+    return pool.length === 1 ? String(pool[0].id) : null;
   };
 
   const RECORD_CATEGORIES = [
