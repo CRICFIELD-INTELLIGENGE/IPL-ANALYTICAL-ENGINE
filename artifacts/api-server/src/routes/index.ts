@@ -16,6 +16,7 @@ import auction2027Router from "./auction-2027";
 import auctionNexusRouter from "./auction-nexus";
 import auctionPlanRouter from "./auction-plan";
 import auctionIngestRouter from "./auction-ingest";
+import { refreshLedger } from "../services/auction-ingest/store";
 import aiCommentaryRouter from "./ai-commentary";
 import intelligenceRouter from "./intelligence";
 import retentionRouter from "./retention";
@@ -23,6 +24,8 @@ import fieldingRouter from "./fielding";
 
 const router: IRouter = Router();
 
+// Every auction route reads the durable ledger synchronously; fill this instance's cache first (a no-op without a store).
+router.use((req, _res, next) => { if (req.path.startsWith("/auction")) void refreshLedger().finally(() => next()); else next(); });
 router.use(healthRouter);
 router.use(platformRouter);
 router.use(clipRouter);
