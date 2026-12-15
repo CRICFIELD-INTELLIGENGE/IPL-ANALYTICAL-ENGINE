@@ -401,8 +401,29 @@ function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConf
   }));
 }
 
+/**
+ * Livingstone-unavailable founder scenario. Baseline purse (6 slots): the replacement is a conditional route with no money of its own.
+ * Expanded branch (refund AND slot release entered): +₹6 Cr, 7 slots, 3 OS and a funded overseas middle-order power slot.
+ */
+function buildCskStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
+  if (c.livingstoneAvailable ?? false) return CSK_STRATEGY;
+  const refund = c.livingstoneRefundApproved ?? false, slot = c.livingstoneSlotReleased ?? false;
+  const funded = refund && slot;
+  return {
+    ...CSK_STRATEGY,
+    startingPurseLakh: CSK_STRATEGY.startingPurseLakh + (refund ? 600 : 0),
+    regularEnvelopeLakh: CSK_STRATEGY.regularEnvelopeLakh + (refund ? 600 : 0),
+    vacancies: slot ? 7 : CSK_STRATEGY.vacancies,
+    overseasVacancies: slot ? 3 : CSK_STRATEGY.overseasVacancies,
+    budgetPools: [
+      ...CSK_STRATEGY.budgetPools,
+      { id: "os_middle_power", label: "Overseas middle-order power hitter / batting AR (Livingstone replacement)", initialLakh: funded ? 600 : 0, stretchLakh: 600, essential: funded, minFloorLakh: funded ? 75 : 0 },
+    ],
+  };
+}
+
 export function getFranchiseStrategy(team: Team, contingencies: BaselineContingencies = {}): FranchiseStrategyProfile {
-  if (team === "CSK") return CSK_STRATEGY;
+  if (team === "CSK") return buildCskStrategy(contingencies);
   if (team === "SRH") return SRH_STRATEGY;
   if (team === "KKR") return KKR_STRATEGY;
   if (team === "MI") return MI_STRATEGY;

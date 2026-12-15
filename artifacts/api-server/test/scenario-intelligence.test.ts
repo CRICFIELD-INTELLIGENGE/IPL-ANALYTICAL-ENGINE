@@ -88,7 +88,7 @@ test("6. no slot, no overseas slot or no purse: no credible demand", () => {
   const broke = buildState([{ type: "sold", srNo: big.listSrNo, team: "MI", priceLakh: mi.purse - 10 }]);
   for (const p of c.players) { const b = bidderAt(broke, "MI", p.listSrNo); assert.ok(b.afford == null || b.afford === "blocked" || b.afford === "inaccessible", `${p.displayName}: ${b.afford}`); }
   // Fill MI's overseas slots: overseas players become blocked for MI.
-  const fos = c.players.filter((p) => p.overseas && p.listSrNo !== os!.listSrNo).slice(0, mi.overseasSlots);
+  const fos = c.players.filter((p) => p.overseas && p.listSrNo !== os!.listSrNo && st0.status.get(p.listSrNo) === "not_presented").slice(0, mi.overseasSlots);
   const full = buildState(fos.map((p) => ({ type: "sold" as const, srNo: p.listSrNo, team: "MI" as const, priceLakh: p.reservePriceLakh })));
   assert.equal(bidderAt(full, "MI", os!.listSrNo).afford, "blocked");
 });
@@ -98,7 +98,7 @@ test("7-8. scenario prices move bidder affordability both ways", () => {
   const up = buildState(miss);
   const down = buildState([
     { type: "sold", srNo: sr("Nissanka"), team: "SRH", priceLakh: 400 },
-    { type: "sold", srNo: sr("Daryl Mitchell"), team: "DC", priceLakh: 300 },
+    { type: "sold", srNo: sr("Hetmyer"), team: "DC", priceLakh: 300 },
   ]);
   let movedPrices = 0;
   for (const st of [up, down]) for (const p of c.players) {

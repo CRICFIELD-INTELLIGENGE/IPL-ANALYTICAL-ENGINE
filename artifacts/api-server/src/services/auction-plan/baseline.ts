@@ -23,7 +23,35 @@ export interface BaselineContingencies {
   fraserMcGurkAvailable?: boolean;
   darylMitchellAvailable?: boolean;
   kusalMendisIncluded?: boolean;
+  // Founder planning scenario (not official IPL statements): retained players and pool entries treated as unavailable.
+  livingstoneAvailable?: boolean;
+  livingstoneRefundApproved?: boolean;
+  livingstoneSlotReleased?: boolean;
+  cumminsAvailable?: boolean;
+  jansenAvailable?: boolean;
+  rileyMeredithAvailable?: boolean;
 }
+
+export interface FounderAssumption {
+  player: string;
+  team: Team | null;
+  kind: "retained_unavailable" | "pool_excluded" | "limited_availability" | "conditional";
+  basis: "founder_assumption";
+  note: string;
+}
+
+/** Founder-confirmed strategic availability. Always labelled as such: none of these is an official BCCI/IPL announcement. */
+export const FOUNDER_ASSUMPTIONS: FounderAssumption[] = [
+  { player: "Liam Livingstone", team: "CSK", kind: "retained_unavailable", basis: "founder_assumption", note: "Treated as unavailable; refund and slot release not recorded as official." },
+  { player: "Mitchell Marsh", team: "LSG", kind: "retained_unavailable", basis: "founder_assumption", note: "Treated as unavailable; the baseline purse already includes the reported refund." },
+  { player: "Marco Jansen", team: "PBKS", kind: "retained_unavailable", basis: "founder_assumption", note: "Treated as unavailable; the baseline purse already includes the reported refund." },
+  { player: "Brydon Carse", team: "SRH", kind: "conditional", basis: "founder_assumption", note: "Kept as a conditional availability option." },
+  { player: "Daryl Mitchell", team: null, kind: "pool_excluded", basis: "founder_assumption", note: "Excluded from actionable recommendations." },
+  { player: "Riley Meredith", team: null, kind: "pool_excluded", basis: "founder_assumption", note: "PSL commitment treated as sufficient to exclude him from working forecasts." },
+  { player: "Bevon Jacobs", team: null, kind: "limited_availability", basis: "founder_assumption", note: "Not a full-season starter; late-season or conditional opportunity only." },
+  { player: "Pathum Nissanka", team: null, kind: "limited_availability", basis: "founder_assumption", note: "Not a full-season starter; late-season or conditional opportunity only." },
+  { player: "Wanindu Hasaranga", team: null, kind: "limited_availability", basis: "founder_assumption", note: "Not a full-season starter; availability window not verified from a public source." },
+];
 
 export const AUCTION_AVAILABILITY_OVERRIDES: Record<number, { factor: number; status: "available" | "partial" | "pulled_out"; note: string }> = {
   1: { factor: 0.10, status: "partial", note: "10% availability" },
@@ -31,6 +59,8 @@ export const AUCTION_AVAILABILITY_OVERRIDES: Record<number, { factor: number; st
   4: { factor: 1.0, status: "available", note: "Available" },
   5: { factor: 0.55, status: "partial", note: "Available after 2nd May" },
   6: { factor: 1.0, status: "available", note: "Available" },
+  // Founder planning flag: window unverified, so 0.5 is a placeholder that keeps him out of full-season starter roles.
+  15: { factor: 0.5, status: "partial", note: "Limited availability (founder assumption; window not verified)" },
   7: { factor: 1.0, status: "available", note: "Available" },
 };
 
@@ -77,6 +107,7 @@ export interface ResolvedBaseline {
   activePoolCount: number;
   pendingLotAssignments: typeof briefing.additions;
   unavailablePlayers: string[];
+  founderAssumptions: FounderAssumption[];
 }
 
 export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBaseline {
@@ -88,8 +119,14 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     millerRefundApproved: input.millerRefundApproved ?? false,
     millerSlotReleased: input.millerSlotReleased ?? false,
     fraserMcGurkAvailable: input.fraserMcGurkAvailable ?? false,
-    darylMitchellAvailable: input.darylMitchellAvailable ?? true,
+    darylMitchellAvailable: input.darylMitchellAvailable ?? false,
     kusalMendisIncluded: input.kusalMendisIncluded ?? false,
+    livingstoneAvailable: input.livingstoneAvailable ?? false,
+    livingstoneRefundApproved: input.livingstoneRefundApproved ?? false,
+    livingstoneSlotReleased: input.livingstoneSlotReleased ?? false,
+    cumminsAvailable: input.cumminsAvailable ?? true,
+    jansenAvailable: input.jansenAvailable ?? false,
+    rileyMeredithAvailable: input.rileyMeredithAvailable ?? false,
   };
 
   const teams = Object.fromEntries(
@@ -114,6 +151,16 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     teams.DC.overseasSlots = 5;
   }
 
+  // CSK — Livingstone (₹6 Cr). The expanded branch needs both the refund and the slot release to be entered explicitly.
+  if (contingencies.livingstoneRefundApproved) {
+    teams.CSK.purseLakh += 600;
+    teams.CSK.regularEnvelopeLakh += 600;
+  }
+  if (contingencies.livingstoneSlotReleased) {
+    teams.CSK.slots = 7;
+    teams.CSK.overseasSlots = 3;
+  }
+
   const vals = Object.values(teams);
   const totals = {
     purseLakh: vals.reduce((a, b) => a + b.purseLakh, 0),
@@ -127,6 +174,7 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
   if (!contingencies.fraserMcGurkAvailable) unavailablePlayers.push("Jake Fraser-McGurk");
   if (!contingencies.darylMitchellAvailable) unavailablePlayers.push("Daryl Mitchell");
   if (!contingencies.kusalMendisIncluded) unavailablePlayers.push("Kusal Mendis");
+  if (!contingencies.rileyMeredithAvailable) unavailablePlayers.push("Riley Meredith");
 
   return {
     sourceDate: briefing.date,
@@ -137,5 +185,6 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     activePoolCount: 282 - unavailablePlayers.length,
     unavailablePlayers,
     pendingLotAssignments: briefing.additions,
+    founderAssumptions: FOUNDER_ASSUMPTIONS,
   };
 }

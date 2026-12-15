@@ -261,7 +261,7 @@ export function buildAssuranceStrategyReport(
   const nominationAllowance = opts.nominationAllowance ?? strategy.nominationAllowance;
 
   const withCarse = opts.withCarse ?? true;
-  const cumminsAvailable = opts.cumminsAvailable ?? true;
+  const cumminsAvailable = opts.cumminsAvailable ?? st.baseline?.contingencies.cumminsAvailable ?? true;
   const ellisAvailable = opts.ellisAvailable ?? true;
   const malingaAvailable = opts.malingaAvailable ?? true;
 

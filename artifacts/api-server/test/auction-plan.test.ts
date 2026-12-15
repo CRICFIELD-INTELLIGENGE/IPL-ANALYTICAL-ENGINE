@@ -96,7 +96,8 @@ test("scenario validation rejects impossible events", () => {
 test("unpresented is never unsold; unsold players return only in accelerated rounds", () => {
   const p = ctx().players[0];
   const st = buildState([{ type: "unsold", srNo: p.listSrNo }]);
-  assert.equal(st.status.get(ctx().players[1].listSrNo), "not_presented");
+  const other = ctx().players.find((x) => x.listSrNo !== p.listSrNo && buildState().status.get(x.listSrNo) === "not_presented")!; // skips players withdrawn in the baseline
+  assert.equal(st.status.get(other.listSrNo), "not_presented");
   assert.equal(available(st, p.listSrNo), false);
   const acc = buildState([{ type: "unsold", srNo: p.listSrNo }, { type: "phase", phase: "accelerated" }]);
   assert.equal(available(acc, p.listSrNo), true);
