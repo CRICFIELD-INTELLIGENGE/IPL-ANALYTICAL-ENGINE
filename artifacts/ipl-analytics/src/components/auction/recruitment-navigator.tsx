@@ -61,7 +61,6 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const [minForm, setMinForm] = useState("");
   const [set, setSet] = useState("");
   const [advice, setAdvice] = useState("");
-  const [depth, setDepth] = useState(false);
   // Off by default: the headline counts every credible fit, so the table shows them all; ticking it keeps the team's Plan A/B targets.
   const [onlyTeam, setOnlyTeam] = useState(false);
   const ledgerQ = useTargetLedger();
@@ -86,10 +85,10 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const sets = useMemo(() => [...new Map(Object.values(q.data?.players ?? {}).map((p) => [p.setNo, p.set])).entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c), [q.data]);
   const keep = useMemo(() => (c: Snap["positions"][number]["candidates"][number]) => {
     const p = q.data!.players[c.listSrNo];
-    // Unscored players (owner showcase roles) always show; form and advice filters then work on what they have.
-    return (c.fit == null || depth || c.fit >= 50) && (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
+    // Show all candidates for the position every time (no fit-depth hiding).
+    return (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
-  }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, depth, teamOrder]);
+  }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, teamOrder]);
   const v10RankForPos = useMemo(() => {
     const m = new Map<number, { rank: number; nat: "IND" | "OS"; label: string }>();
     const keys = V10_BOARDS_FOR_POS[pos] ?? [];
@@ -163,7 +162,6 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
             <Select label="Min form" value={minForm} onChange={setMinForm} options={[{ value: "", label: "Any" }, { value: "50", label: "50+" }, { value: "70", label: "70+" }, { value: "85", label: "85+" }]} />
             <Select label="Set" value={set} onChange={setSet} options={[{ value: "", label: "All" }, ...sets.map((s) => ({ value: s, label: s }))]} />
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
-            <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={depth} onChange={(e) => setDepth(e.target.checked)} /> Include depth (fit 45–49)</label>
             {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s list for this role</label>}
             <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} players{position?.unscored ? ` (${position.unscored} unscored, from the owner's showcase, listed after the scored ones)` : ""}{team && onlyTeam ? ` · ${team}'s list, in its plan order` : ""}</span>
           </div>
@@ -194,13 +192,11 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                   );
                 })}
                 {!focusRole && rows.map((c, idx) => {
-                  const p = d.players[c.listSrNo], isOpen = expanded === c.listSrNo, v10 = v10RankForPos.get(c.listSrNo);
+                  const p = d.players[c.listSrNo], isOpen = expanded === c.listSrNo;
                   return (
                     <Fragment key={c.listSrNo}>
                       <tr className="cursor-pointer align-top hover:bg-amber-400/5" onClick={() => setExpanded(isOpen ? null : c.listSrNo)} aria-expanded={isOpen}>
-                        <td className="px-2 py-1.5 whitespace-nowrap text-slate-500">
-                          {v10 ? <span className="font-bold text-cyan-600 dark:text-cyan-300" title={`Approved V10 rank (${v10.label}, ${v10.nat})`}>V10 #{v10.rank}</span> : (idx + 1)}
-                        </td>
+                        <td className="px-2 py-1.5 whitespace-nowrap text-slate-500">{idx + 1}</td>
                         <td className="px-2 py-1.5 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-white">{isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}{p.name}</span>
                           <span className="ml-1 text-[10px] text-slate-500">{p.overseas ? p.country : "IND"}{p.age != null ? ` · ${p.age}` : ""}</span>

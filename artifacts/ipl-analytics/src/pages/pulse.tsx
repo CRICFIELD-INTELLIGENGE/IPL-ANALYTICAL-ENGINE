@@ -11,6 +11,7 @@ import { paletteForCode } from "@/lib/team-palette";
 import { isTeamCode, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 import { AdVessel } from "@/components/ad-vessel";
 import { usePulseAuction, pulseMoney, lotValue, PULSE_TABS, type PulseTab, type PulseLot, type PulseModel, type PulseTeam, type PulseStatus } from "@/lib/pulse-auction";
+import { PulseCanonicalCoverage } from "@/components/pulse-canonical-coverage";
 import { TransferFlowSankey } from "@/components/visualizations/sankey-diagram";
 import { KnowledgeGraphSimple } from "@/components/visualizations/knowledge-graph";
 import {
@@ -218,8 +219,8 @@ export default function PulsePage() {
             <Empty>Auction records are unavailable right now. Try again shortly.</Empty>
           ) : (
             <>
-              {tab === "Overview" && <Overview model={model} pulse={pulse} phase={phase.name} go={setTab} />}
-              {tab === "Live Auction" && <LiveAuction key={active} model={model} pulse={pulse} active={active} />}
+              {tab === "Overview" && <><PulseCanonicalCoverage /><Overview model={model} pulse={pulse} phase={phase.name} go={setTab} /></>}
+              {tab === "Live Auction" && <><PulseCanonicalCoverage /><LiveAuction key={active} model={model} pulse={pulse} active={active} /></>}
               {tab === "Player Pool" && <PlayerPool model={model} />}
               {tab === "Franchises" && <Franchises model={model} />}
               {tab === "Retentions" && <Retentions model={model} pulse={pulse} />}

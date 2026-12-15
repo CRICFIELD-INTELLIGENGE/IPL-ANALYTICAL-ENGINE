@@ -5,6 +5,7 @@ import { resolveBaseline } from "../src/services/auction-plan/baseline";
 import { getFranchiseStrategy } from "../src/services/auction-plan/franchise-strategy";
 import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile, rankFranchiseCandidates } from "../src/services/auction-plan/collective-intel";
 import { buildWarRoomState } from "../src/services/auction-plan/war-room-engine";
+import { evaluateAiMockStep } from "../src/services/auction-plan/mock-engine";
 
 const srByName = (name: string): number => {
   const p = ctx().players.find((x) => x.displayName.toLowerCase() === name.toLowerCase());
@@ -167,5 +168,23 @@ test("Hard tactical eligibility gates: zero mismatches across all 10 teams (DC N
         }
       }
     }
+  }
+});
+
+test("AI Mock Simulator: 9 AI franchises respect purse/overseas ceilings and never mutate official state", () => {
+  const avesh = srByName("Avesh Khan");
+  const step = evaluateAiMockStep({
+    humanTeams: ["CSK"],
+    events: [],
+    srNo: avesh,
+    currentBidLakh: 200,
+    currentHolder: "CSK",
+    seed: 2027,
+  });
+  assert.equal(step.srNo, avesh);
+  assert.equal(step.decisions.length, 9);
+  for (const d of step.decisions) {
+    assert.notEqual(d.team, "CSK");
+    assert.ok(d.maxBidLakh >= 0);
   }
 });

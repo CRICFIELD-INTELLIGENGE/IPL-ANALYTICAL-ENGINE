@@ -9,6 +9,7 @@ import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 import { buildWarRoomState } from "../services/auction-plan/war-room-engine";
 import { evaluateWithdrawal } from "../services/auction-plan/withdrawal-engine";
+import { evaluateAiMockStep } from "../services/auction-plan/mock-engine";
 import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
 import { playbook } from "../services/auction-plan/playbook";
 import { assurance as Assurance } from "@workspace/arcade-rules";
@@ -434,6 +435,106 @@ router.post("/auction-plan/live/advisor", (req, res) => {
     if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
     throw e;
   }
+});
+
+const mockStepBody = z.object({
+  humanTeams: z.array(z.enum(TEAMS)).min(1).max(10),
+  srNo: sr,
+  currentBidLakh: z.number().int().min(0).max(5000).nullable().optional(),
+  currentHolder: z.enum(TEAMS).nullable().optional(),
+  seed: z.number().int().optional(),
+  events: z.array(event).max(300).default([]),
+});
+
+router.post("/auction-plan/mock/step", (req, res) => {
+  const p = mockStepBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid mock step request" });
+  try {
+    return res.json(evaluateAiMockStep({
+      humanTeams: p.data.humanTeams,
+      events: p.data.events as AuctionEvent[],
+      srNo: p.data.srNo,
+      currentBidLakh: p.data.currentBidLakh ?? null,
+      currentHolder: p.data.currentHolder ?? null,
+      seed: p.data.seed,
+    }));
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
+router.get("/auction-plan/pulse-coverage", (_req, res) => {
+  const st = buildState([]); // Canonical official state only — never mock/scenario events
+  const c = ctx();
+  const soldEvents = st.events.filter((e): e is Extract<AuctionEvent, { type: "sold" }> => e.type === "sold");
+  const unsoldEvents = st.events.filter((e): e is Extract<AuctionEvent, { type: "unsold" }> => e.type === "unsold");
+  const totalSpentLakh = soldEvents.reduce((a, e) => a + e.priceLakh, 0);
+  const totalRemainingPurseLakh = TEAMS.reduce((a, t) => a + st.teams[t].purse, 0);
+  const totalVacancies = TEAMS.reduce((a, t) => a + st.teams[t].slots, 0);
+
+  const franchises = TEAMS.map((t) => {
+    const ts = st.teams[t];
+    const reqs = c.reqs.get(t) ?? [];
+    const fulfilledRoles = reqs.filter((r) => ts.filled[r.mandateId] != null).map((r) => r.role);
+    const unresolvedRoles = reqs.filter((r) => ts.filled[r.mandateId] == null).map((r) => `${r.priority} ${r.role}`);
+    const spentLakh = ts.bought.reduce((a, b) => a + b.priceLakh, 0);
+    return {
+      team: t,
+      startingPurseLakh: ts.purse + spentLakh,
+      spentLakh,
+      remainingPurseLakh: ts.purse,
+      acquiredCount: ts.bought.length,
+      remainingSlots: ts.slots,
+      remainingOverseasSlots: ts.overseasSlots,
+      fulfilledRoles,
+      unresolvedRoles,
+    };
+  });
+
+  const feed = [...st.events].reverse().slice(0, 30).map((e, i) => {
+    const p = c.bySr.get(e.srNo);
+    return {
+      seq: st.events.length - i,
+      type: e.type,
+      srNo: e.srNo,
+      playerName: p?.displayName ?? `#${e.srNo}`,
+      setCode: p?.setCode ?? "",
+      team: e.type === "sold" ? e.team : null,
+      priceLakh: e.type === "sold" ? e.priceLakh : null,
+      source: "Official Canonical State",
+    };
+  });
+
+  const scarceTeams = franchises.filter((f) => f.remainingOverseasSlots === 0 || f.remainingPurseLakh < 500).map((f) => f.team);
+  const insights = [
+    {
+      label: "CricField Analysis · Collective Purse",
+      text: `${soldEvents.length} player${soldEvents.length === 1 ? "" : "s"} sold (${(totalSpentLakh / 100).toFixed(2)} Cr total spent). ${(totalRemainingPurseLakh / 100).toFixed(2)} Cr remains across ${totalVacancies} league vacancies.`,
+    },
+    {
+      label: "CricField Analysis · Purse & Slot Constraints",
+      text: scarceTeams.length ? `Tightest purse/overseas constraints right now: ${scarceTeams.join(", ")}.` : "All 10 franchises retain active purse and overseas flexibility.",
+    },
+  ];
+
+  return res.json({
+    status: st.events.length === 0 ? "Pre-Auction Ready" : st.phase === "accelerated" ? "Accelerated Round" : "Live Regular Window",
+    phase: st.phase,
+    lastConfirmedAt: st.baseline.builtAt,
+    sourceStatus: "Official Canonical Ledger",
+    totals: {
+      sold: soldEvents.length,
+      unsold: unsoldEvents.length,
+      totalSpentLakh,
+      totalRemainingPurseLakh,
+      totalVacancies,
+    },
+    franchises,
+    feed,
+    insights,
+    stateMeta: buildStateVersionMeta(st),
+  });
 });
 
 export default router;

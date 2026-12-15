@@ -1,139 +1,719 @@
-// Strategy playbook: WHEN to bid. Five answers, a Plan A–D switch, and every open role's target placed in auction order.
-import { useEffect, useState } from "react";
-import { assurance as A } from "@workspace/arcade-rules";
-import { PLANS, cr, useTeamAuctionPlan, type Candidate, type MandatePlan, type PlanKey } from "@/lib/auction-plan-api";
-const CUTOFF = A.DEFAULT_CONFIG.regularCutoff; // working assumption: players 1–87 are all called
+// Playbook Execution Dashboard: when to bid, which prospects to prioritise in each set,
+// conditional win/miss/overpriced decision trees, rival watch, accelerated nominations, and AI execution insight.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  AlertTriangle, Bot, CheckCircle2, ChevronLeft, ChevronRight, Clock,
+  Compass, GitBranch, Info, Layers, ShieldAlert, Sparkles, Users, XCircle,
+} from "lucide-react";
+import { PlayerAvatar } from "@/components/player-avatar";
+import { TeamLogo } from "@/components/team-logo";
+import {
+  PLANS,
+  cr,
+  useTeamAuctionPlan,
+  useWarRoomScenario,
+  useWarRoomState,
+  type Candidate,
+  type PlanKey,
+  type WarRoomState,
+} from "@/lib/auction-plan-api";
+import { fetchClassification, type V10BoardEntryClient } from "@/lib/auction-classification";
+import { apiPost } from "@/lib/discovery-api";
+import { useScenarioEvents } from "@/lib/scenario-events";
 
-type Card = { m: MandatePlan; c: Candidate; next?: Candidate; kind: "target" | "backup"; nominate: boolean };
+type ExecAction = "BUY" | "CONDITIONAL BID" | "VALUE BID" | "WAIT" | "PASS" | "NOMINATE";
+
+interface CarouselProspect {
+  srNo: number;
+  name: string;
+  setCode: string;
+  setNo: number;
+  overseas: boolean;
+  country: string;
+  primaryRole: string;
+  skills: string[];
+  v10Rank: number | null;
+  v10Nat: string | null;
+  mandateRole: string;
+  priority: string;
+  entryLakh: number;
+  valueLakh: number;
+  stretchLakh: number;
+  action: ExecAction;
+  reason: string;
+  fit: number;
+  competingTeams: string[];
+  backupName: string | null;
+  backupSet: string | null;
+}
+
+const ACTION_STYLE: Record<ExecAction, string> = {
+  BUY: "border-emerald-500/50 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
+  "CONDITIONAL BID": "border-amber-400/50 bg-amber-400/15 text-amber-700 dark:text-amber-300",
+  "VALUE BID": "border-sky-500/50 bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  WAIT: "border-slate-400/40 bg-slate-500/10 text-slate-600 dark:text-slate-300",
+  PASS: "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300",
+  NOMINATE: "border-violet-500/50 bg-violet-500/15 text-violet-700 dark:text-violet-300",
+};
 
 export default function PlaybookTimeline({ team, teamName }: { team: string; teamName: string }) {
   const [pk, setPk] = useState<PlanKey>("A");
-  useEffect(() => setPk("A"), [team]);
-  // Each plan is its own strategy from the planner: plans[0] is that plan's target, plans[1] the fallback if missed.
-  const { data, error } = useTeamAuctionPlan(team, "balanced", "", pk);
-  const info = PLANS.find((p) => p.key === pk)!;
-  if (!data) return <section className="strategy-card"><p className="strategy-muted">{error ? "The playbook is unavailable right now." : `Loading ${team} playbook…`}</p></section>;
+  const [showAboutPlans, setShowAboutPlans] = useState(false);
+  const [selectedSetNo, setSelectedSetNo] = useState<number | "ACCEL">("ACCEL");
+  const [selectedSrNo, setSelectedSrNo] = useState<number | null>(null);
+  const [expandedCardSr, setExpandedCardSr] = useState<number | null>(null);
+  const [checkpointOutcome, setCheckpointOutcome] = useState<"pending" | "won" | "missed">("pending");
+  const carouselRef = useRef<HTMLDivElement>(null);
 
-  const { plan } = data;
-  const setNo = new Map(data.roadmap.map((s) => [s.code, s.setNo]));
-  const setLabel = (c: Candidate) => `Set ${setNo.get(c.set) ?? "?"} · ${c.set}`;
-  // The plan target's price comes from that plan's budget (same numbers as Auction Strategy); fallbacks use their own estimate.
-  const price = (m: MandatePlan, c: Candidate) => c === m.plans[0] && m.budget
-    ? `Plan ${cr(m.budget.recommended)} · stop ${cr(c.maxBidLakh ?? m.budget.maximum)}`
-    : `Expected ${cr(c.market.p50)}${c.maxBidLakh ? ` · stop ${cr(c.maxBidLakh)}` : ""}`;
-  const cardPrice = (x: Card) => x.kind === "backup" ? `Buy here if ${x.next!.name}'s nomination looks unlikely` : price(x.m, x.c);
+  useEffect(() => {
+    setPk("A");
+    setSelectedSrNo(null);
+    setExpandedCardSr(null);
+    setCheckpointOutcome("pending");
+  }, [team]);
 
-  const open = plan.mandates.filter((m) => m.status === "open");
-  const filled = plan.mandates.filter((m) => m.status === "filled");
-  const cards: Card[] = [];
-  const missing: MandatePlan[] = [];
-  for (const m of open) {
-    const c = m.plans[0];
-    if (!c) { missing.push(m); continue; }
-    const next = m.plans[1];
-    const late = c.srNo > CUTOFF;
-    cards.push({ m, c, next, kind: "target", nominate: late });
-    // A late target whose backup is sold earlier: the backup is the real decision point.
-    if (late && next && next.srNo < c.srNo) cards.push({ m, c: next, next: c, kind: "backup", nominate: false });
+  const globalEvents = useScenarioEvents();
+  const planQ = useTeamAuctionPlan(team, "balanced", "", pk);
+  const wrBaseQ = useWarRoomState(team, { playerSrNo: selectedSrNo ?? undefined });
+  const wrScen = useWarRoomScenario();
+  const classQ = useQuery({ queryKey: ["auction-classification"], queryFn: fetchClassification, staleTime: 5 * 60_000 });
+
+  useEffect(() => {
+    if (globalEvents.length > 0) {
+      wrScen.mutate({ team, events: globalEvents, options: { playerSrNo: selectedSrNo ?? undefined } } as never);
+    } else {
+      wrScen.reset();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [team, globalEvents.length, selectedSrNo]);
+
+  const wr: WarRoomState | undefined = globalEvents.length > 0 && wrScen.data ? wrScen.data : wrBaseQ.data;
+  const pb = planQ.data;
+
+  // Map V10 universal ranks + entry details by lot
+  const v10ByLot = useMemo(() => {
+    const m = new Map<number, { bestRank: number; nat: string; entry: V10BoardEntryClient }>();
+    for (const b of classQ.data?.v10Boards ?? []) {
+      for (const e of b.entries) {
+        const prev = m.get(e.lot);
+        if (!prev || e.rank < prev.bestRank) {
+          m.set(e.lot, { bestRank: e.rank, nat: b.nationality, entry: e });
+        }
+      }
+    }
+    return m;
+  }, [classQ.data]);
+
+  const regularSets = useMemo(() => {
+    if (!pb) return [];
+    const byNo = new Map<number, { setNo: number; code: string; demandCount: number; status: "primary" | "conditional" | "wait" }>();
+    for (const s of pb.roadmap) {
+      if (s.setNo <= 12) {
+        byNo.set(s.setNo, { setNo: s.setNo, code: s.code, demandCount: 0, status: "wait" });
+      }
+    }
+    for (const m of pb.plan.mandates) {
+      if (m.status !== "open") continue;
+      m.plans.forEach((c, idx) => {
+        const setEntry = pb.roadmap.find((r) => r.code === c.set);
+        if (!setEntry || setEntry.setNo > 12) return;
+        const cur = byNo.get(setEntry.setNo);
+        if (!cur) return;
+        cur.demandCount += 1;
+        if (idx === 0 && m.req.priority === "P0") cur.status = "primary";
+        else if (cur.status !== "primary") cur.status = "conditional";
+      });
+    }
+    return [...byNo.values()].sort((a, b) => a.setNo - b.setNo);
+  }, [pb]);
+
+  // Default selected set to the first primary regular set
+  useEffect(() => {
+    if (!regularSets.length) return;
+    const firstPrimary = regularSets.find((s) => s.status === "primary") ?? regularSets.find((s) => s.demandCount > 0) ?? regularSets[0];
+    if (firstPrimary) setSelectedSetNo(firstPrimary.setNo);
+  }, [team, regularSets.length]);
+
+  const setProspects = useMemo((): CarouselProspect[] => {
+    if (!pb || !wr) return [];
+    const setMap = new Map(pb.roadmap.map((r) => [r.code, r.setNo]));
+    const openMandates = pb.plan.mandates.filter((m) => m.status === "open");
+    const seen = new Set<number>();
+    const out: CarouselProspect[] = [];
+
+    for (const m of openMandates) {
+      m.plans.forEach((c: Candidate, idx: number) => {
+        const sNo = setMap.get(c.set) ?? 99;
+        const inWindow = selectedSetNo === "ACCEL" ? sNo > 12 : sNo === selectedSetNo;
+        if (!inWindow || seen.has(c.srNo)) return;
+        seen.add(c.srNo);
+
+        const v10 = v10ByLot.get(c.srNo);
+        const entry = v10?.entry;
+        const wrRank = wr.rankings.find((r) => r.srNo === c.srNo);
+        const stretchLakh = c.maxBidLakh ?? m.budget?.maximum ?? wrRank?.maxFeasibleBidLakh ?? c.market.p90;
+        const valueLakh = c.market.p50;
+        const entryLakh = entry?.reservePriceLakh ?? c.market.p10;
+        const action: ExecAction =
+          selectedSetNo === "ACCEL"
+            ? "NOMINATE"
+            : idx === 0 && m.req.priority === "P0"
+              ? "BUY"
+              : idx === 0
+                ? "CONDITIONAL BID"
+                : valueLakh <= stretchLakh
+                  ? "VALUE BID"
+                  : "WAIT";
+
+        const nextAlt = m.plans[idx + 1] ?? m.plans[0];
+        out.push({
+          srNo: c.srNo,
+          name: c.name,
+          setCode: c.set,
+          setNo: sNo,
+          overseas: entry?.overseas ?? false,
+          country: entry?.country ?? (entry?.overseas ? "OS" : "IND"),
+          primaryRole: entry?.primaryTacticalRole || m.req.role,
+          skills: [
+            ...(entry?.bowlingPhases ?? []).slice(0, 2),
+            ...(entry?.tacticalSkills ?? []).slice(0, 2),
+            ...(entry?.battingHand ? [entry.battingHand] : []),
+          ].filter(Boolean).slice(0, 3),
+          v10Rank: v10?.bestRank ?? null,
+          v10Nat: v10?.nat ?? null,
+          mandateRole: m.req.role,
+          priority: m.req.priority,
+          entryLakh,
+          valueLakh,
+          stretchLakh,
+          action,
+          reason:
+            action === "BUY"
+              ? `Primary ${m.req.priority} target in Plan ${pk}; fulfils ${m.req.role}.`
+              : action === "NOMINATE"
+                ? `Accelerated option if ${m.req.role} remains open after Set 12.`
+                : `Plan ${pk} alternative for ${m.req.role}; stop strictly at ${cr(stretchLakh)}.`,
+          fit: Math.round(c.score),
+          competingTeams: wrRank?.competingFranchises.map((cf: { team: string }) => cf.team) ?? c.rivals.map((rv) => rv.team),
+          backupName: nextAlt && nextAlt.srNo !== c.srNo ? nextAlt.name : null,
+          backupSet: nextAlt && nextAlt.srNo !== c.srNo ? nextAlt.set : null,
+        });
+      });
+    }
+    return out.sort((a, b) => (a.v10Rank ?? 999) - (b.v10Rank ?? 999) || b.fit - a.fit);
+  }, [pb, wr, selectedSetNo, v10ByLot, pk]);
+
+  const activeProspect = setProspects.find((p) => p.srNo === selectedSrNo) ?? setProspects[0] ?? null;
+
+  useEffect(() => {
+    if (setProspects.length && !setProspects.some((p) => p.srNo === selectedSrNo)) {
+      setSelectedSrNo(setProspects[0].srNo);
+    }
+  }, [setProspects, selectedSrNo]);
+
+  const advisorMut = useMutation({
+    mutationFn: (question: string) =>
+      apiPost<{ answer: string; action: string }>("/api/auction-plan/live/advisor", {
+        team,
+        srNo: activeProspect?.srNo,
+        currentBidLakh: activeProspect?.valueLakh,
+        question,
+        events: globalEvents,
+      }),
+  });
+
+  if (planQ.isError || wrBaseQ.isError) {
+    return (
+      <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-5 text-xs text-rose-500">
+        Playbook execution engine is unavailable right now.
+      </section>
+    );
   }
-  cards.sort((a, b) => a.c.srNo - b.c.srNo);
-  const early = cards.filter((x) => x.c.srNo <= CUTOFF), lateCards = cards.filter((x) => x.c.srNo > CUTOFF);
-  const lateTargets = cards.filter((x) => x.kind === "target" && x.nominate);
+  if (!pb || !wr) {
+    return (
+      <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-5 text-xs text-slate-500">
+        Loading {teamName} execution playbook…
+      </section>
+    );
+  }
 
-  // Five-second answers: the most expensive open must-have (else any open role).
-  const top = [...open].filter((m) => m.plans[0]).sort((a, b) => (a.req.priority === "P0" ? 0 : 1) - (b.req.priority === "P0" ? 0 : 1) || (b.budget?.recommended ?? 0) - (a.budget?.recommended ?? 0))[0];
-  const tc = top?.plans[0], tn = top?.plans[1];
-  const flexible = plan.budgetPolicy?.selected.flexibilityLakh ?? plan.purse.alternativesReserveLakh;
+  const info = PLANS.find((p) => p.key === pk)!;
+  const openMandates = wr.assuranceReport.mandates.filter((m) => m.status === "Open");
+  const nextCriticalSet = regularSets.find((s) => s.status === "primary") ?? regularSets.find((s) => s.demandCount > 0);
+  const unsoldRecalls = globalEvents.filter((e) => e.type === "unsold");
+
+  // Unresolved accelerated nominations from WarRoomState + V10 ranks
+  const accelNoms = wr.nominations.filter((n) => n.priority !== "Fulfilled").slice(0, 6);
+
+  const scrollCarousel = (dir: -1 | 1) => {
+    carouselRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
+  };
 
   return (
-    <div className="strategy-overview playbook space-y-4">
-      <header className="playbook-head">
-        <p className="strategy-eyebrow">Playbook · {teamName}</p>
-        <h3>When to bid, and what to do if we lose a target</h3>
-        <p className="strategy-muted">Auction Strategy says what to buy and how much. This page says when, in auction order.</p>
-      </header>
-
-      <section className="strategy-card playbook-guide" aria-label="How Plan A to D work">
-        <h3>Plan A, B, C and D are four strategies, not a price ladder</h3>
-        <ul>
-          {PLANS.map((p) => <li key={p.key}><b>Plan {p.key} · {p.name}</b> <span className="strategy-muted">({p.split})</span><br />{p.text}</li>)}
-        </ul>
-        <p className="strategy-muted">All four run side by side, against the plans of the other nine franchises. Every purchase, price rise or missed target re-checks each plan's purse, squad slots and which roles depend on which players.</p>
-        <p className="strategy-muted"><b>P0–P3 is not Plan A–D.</b> The priority says what {teamName} needs; the plan says how it fills that need. The aim is the strongest squad {teamName} can afford, not the cheapest one.</p>
+    <div className="space-y-4">
+      {/* Row 1: Compact Playbook Header & Status Strip */}
+      <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <TeamLogo team={team} size="w-9 h-9" />
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Playbook · {teamName}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Auction execution — when to bid, when to wait, and what comes next.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <div className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5">
+              <div className="text-[9px] uppercase tracking-wider text-slate-500">Purse</div>
+              <div className="font-bold text-slate-900 dark:text-white">{cr(wr.budget.actualRemainingPurseLakh)}</div>
+            </div>
+            <div className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5">
+              <div className="text-[9px] uppercase tracking-wider text-slate-500">Slots</div>
+              <div className="font-bold text-slate-900 dark:text-white">{wr.budget.remainingVacancies} ({wr.budget.remainingOverseasVacancies} OS)</div>
+            </div>
+            <div className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5">
+              <div className="text-[9px] uppercase tracking-wider text-slate-500">Next Critical</div>
+              <div className="font-bold text-amber-500">{nextCriticalSet ? `Set ${nextCriticalSet.setNo} (${nextCriticalSet.code})` : "Accelerated"}</div>
+            </div>
+            <div className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5">
+              <div className="text-[9px] uppercase tracking-wider text-slate-500">Open Roles</div>
+              <div className="font-bold text-slate-900 dark:text-white">{openMandates.length}</div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {top && tc && (
-        <dl className="playbook-five" aria-label="Five-second answers">
-          <div><dt>Biggest need</dt><dd>{top.req.role}</dd><small>{top.req.priority}</small></div>
-          <div><dt>Plan {pk} target</dt><dd>{tc.name}</dd><small>{setLabel(tc)}</small></div>
-          <div><dt>Can spend</dt><dd>{price(top, tc).split(" · ")[0]}</dd><small className="strategy-stop">{price(top, tc).split(" · ")[1] ?? ""}</small></div>
-          <div><dt>When</dt><dd>{tc.srNo <= CUTOFF ? `Set ${setNo.get(tc.set) ?? "?"}` : "Accelerated round"}</dd><small>{tc.srNo <= CUTOFF ? `Player ${tc.srNo} of the first ${CUTOFF}, always called` : `Player ${tc.srNo}: only if a team nominates him`}</small></div>
-          <div><dt>If we lose him</dt><dd>{tn?.name ?? "No backup listed"}</dd><small>{tn ? (tn.set === tc.set ? "Same set" : setLabel(tn)) : "Rethink the role"}</small></div>
-        </dl>
-      )}
-
-      <div className="playbook-plans">
-        <div className="strategy-seg" role="group" aria-label="Plan">
-          {PLANS.map((p) => (
-            <button key={p.key} type="button" aria-pressed={p.key === pk} onClick={() => setPk(p.key)}>Plan {p.key}<small>{p.name}</small></button>
-          ))}
+      {/* Row 2: Horizontal Plan A–D Selector */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 flex-1">
+            {PLANS.map((p) => {
+              const active = p.key === pk;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setPk(p.key)}
+                  className={`min-w-[210px] flex-1 rounded-xl border px-3 py-2 text-left transition-colors ${
+                    active
+                      ? "border-amber-400 bg-amber-400 text-black shadow-sm"
+                      : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] text-slate-800 dark:text-slate-200 hover:border-amber-400/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 text-xs font-bold">
+                    <span>Plan {p.key} — {p.name}</span>
+                    <span className={`text-[10px] font-semibold ${active ? "text-black/75" : "text-slate-500"}`}>({p.split})</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAboutPlans((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-2 text-xs text-slate-600 dark:text-slate-300 hover:border-amber-400 shrink-0"
+          >
+            <Info className="w-3.5 h-3.5" /> About Plans
+          </button>
         </div>
-        <span className="strategy-muted">{info.text} Budget split {info.split}.</span>
+        {showAboutPlans && (
+          <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-3 text-xs text-slate-600 dark:text-slate-300 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {PLANS.map((p) => (
+              <div key={p.key} className="rounded-lg border border-slate-100 dark:border-white/5 p-2">
+                <div className="font-bold text-slate-900 dark:text-white">Plan {p.key} · {p.name} ({p.split})</div>
+                <p className="mt-1 text-[11px]">{p.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Row 3: Interactive Auction Execution Timeline */}
+      <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-3">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+            <Clock className="w-4 h-4 text-amber-400" />
+            <span>Auction Timeline <span className="font-normal text-slate-500">(Sets 1–12 regular assumption: Lots 1–87)</span></span>
+          </div>
+          <div className="hidden sm:flex items-center gap-3 text-[10px] text-slate-500">
+            <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400" />Primary</span>
+            <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-400" />Conditional</span>
+            <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-400" />Wait / Selective</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {regularSets.map((s) => {
+            const active = selectedSetNo === s.setNo;
+            const dot = s.status === "primary" ? "bg-amber-400" : s.status === "conditional" ? "bg-sky-400" : "bg-slate-400";
+            return (
+              <button
+                key={s.setNo}
+                type="button"
+                onClick={() => setSelectedSetNo(s.setNo)}
+                className={`min-w-[68px] rounded-lg border px-2 py-1.5 text-center transition-colors shrink-0 ${
+                  active
+                    ? "border-amber-400 bg-amber-400/15 text-slate-900 dark:text-white"
+                    : "border-slate-200 dark:border-white/10 hover:border-amber-400/40 text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                <div className="flex items-center justify-center gap-1 text-[11px] font-bold">
+                  <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
+                  S{s.setNo}
+                </div>
+                <div className="text-[10px] text-slate-500">{s.code}</div>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setSelectedSetNo("ACCEL")}
+            className={`min-w-[120px] rounded-lg border px-3 py-1.5 text-center transition-colors shrink-0 ${
+              selectedSetNo === "ACCEL"
+                ? "border-violet-400 bg-violet-500/15 text-slate-900 dark:text-white"
+                : "border-slate-200 dark:border-white/10 hover:border-violet-400/40 text-slate-600 dark:text-slate-300"
+            }`}
+          >
+            <div className="text-[11px] font-bold">Accelerated</div>
+            <div className="text-[10px] text-slate-500">Sets 13–39</div>
+          </button>
+        </div>
+      </section>
+
+      {/* Row 4: Main 2-Column Execution Workspace (65% Carousel / 35% Decision Tree + Rival Watch) */}
+      <div className="grid gap-4 lg:grid-cols-[1.85fr_1fr]">
+        {/* Left: Player Prospect Carousel */}
+        <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4 min-w-0">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {selectedSetNo === "ACCEL" ? "Accelerated Window" : `Set ${selectedSetNo}`} · Execution Focus
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {setProspects.length} {team} Plan {pk} prospect{setProspects.length === 1 ? "" : "s"} in this window · Click a card for Decision Tree &amp; details
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => scrollCarousel(-1)} aria-label="Previous prospects" className="rounded-lg border border-slate-200 dark:border-white/10 p-1.5 hover:border-amber-400">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={() => scrollCarousel(1)} aria-label="Next prospects" className="rounded-lg border border-slate-200 dark:border-white/10 p-1.5 hover:border-amber-400">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {setProspects.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-200 dark:border-white/10 p-6 text-center text-xs text-slate-500">
+              No unresolved Plan {pk} priority targets appear in {selectedSetNo === "ACCEL" ? "the Accelerated window" : `Set ${selectedSetNo}`}. Select another set in the timeline above to inspect active execution targets.
+            </div>
+          ) : (
+            <div ref={carouselRef} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2">
+              {setProspects.map((p) => {
+                const isSelected = activeProspect?.srNo === p.srNo;
+                const isExpanded = expandedCardSr === p.srNo;
+                return (
+                  <div
+                    key={p.srNo}
+                    onClick={() => { setSelectedSrNo(p.srNo); setExpandedCardSr(isExpanded ? null : p.srNo); }}
+                    className={`min-w-[250px] sm:min-w-[260px] max-w-[280px] snap-start rounded-xl border p-3 cursor-pointer transition-all shrink-0 flex flex-col justify-between ${
+                      isSelected
+                        ? "border-amber-400 bg-amber-400/[0.04] ring-1 ring-amber-400/30"
+                        : "border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] hover:border-amber-400/50"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <PlayerAvatar
+                            name={p.name}
+                            className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-white/10"
+                            imgClassName="w-full h-full object-cover object-top"
+                            disableHover
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-slate-900 dark:text-white truncate">{p.name}</div>
+                            <div className="text-[10px] text-slate-500 truncate">{p.country} · #{p.srNo} · {p.setCode}</div>
+                            <div className="text-[10px] font-medium text-amber-500 truncate">{p.primaryRole}</div>
+                          </div>
+                        </div>
+                        {p.v10Rank != null && (
+                          <div className="text-right shrink-0">
+                            <div className="text-sm font-extrabold text-slate-900 dark:text-white">#{p.v10Rank}</div>
+                            <div className="text-[9px] uppercase text-slate-500">V10 {p.v10Nat}</div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {p.skills.map((sk) => (
+                          <span key={sk} className="rounded border border-slate-200 dark:border-white/10 px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-lg border border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-[#0b1220] p-2 text-center tabular-nums">
+                        <div>
+                          <div className="text-[9px] uppercase text-slate-500">Entry</div>
+                          <div className="text-[11px] font-bold text-slate-900 dark:text-white">{cr(p.entryLakh)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] uppercase text-slate-500">Value</div>
+                          <div className="text-[11px] font-bold text-slate-900 dark:text-white">{cr(p.valueLakh)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[9px] uppercase text-slate-500">Stretch</div>
+                          <div className="text-[11px] font-bold text-amber-500">≤ {cr(p.stretchLakh)}</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 space-y-1.5">
+                      <div className={`rounded-lg border px-2 py-1 text-center text-[11px] font-bold ${ACTION_STYLE[p.action]}`}>
+                        {p.action} · {p.priority}
+                      </div>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2">{p.reason}</p>
+                      {isExpanded && (
+                        <div className="pt-2 border-t border-slate-200 dark:border-white/10 text-[10px] space-y-1 text-slate-600 dark:text-slate-300">
+                          <div><b>Mandate:</b> {p.mandateRole} (Fit {p.fit})</div>
+                          <div><b>Rivals:</b> {p.competingTeams.length ? p.competingTeams.join(", ") : "Low / selective"}</div>
+                          {p.backupName && <div><b>If missed:</b> {p.backupName} ({p.backupSet})</div>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Right: Conditional Decision Tree + Rival Watch */}
+        <div className="space-y-4">
+          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4 space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <GitBranch className="w-4 h-4 text-amber-400" />
+              <span>Conditional Decision Tree</span>
+            </div>
+            {activeProspect ? (
+              <div className="space-y-2 text-xs">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2.5">
+                  <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-300">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> If Won ({activeProspect.name})
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+                    Fulfils {activeProspect.priority} {activeProspect.mandateRole}. Purse drops by ~{cr(activeProspect.valueLakh)} and shifts focus to remaining open mandates.
+                  </p>
+                </div>
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-2.5">
+                  <div className="flex items-center gap-1.5 font-bold text-rose-600 dark:text-rose-300">
+                    <XCircle className="w-3.5 h-3.5" /> If Missed
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+                    {activeProspect.backupName
+                      ? `Pivot to ${activeProspect.backupName} (${activeProspect.backupSet}) and protect remaining departmental recovery floor.`
+                      : `Preserve ${cr(activeProspect.stretchLakh)} allocation and escalate accelerated nomination priority.`}
+                  </p>
+                </div>
+                {wr.activeWithdrawal && (
+                  <div className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-2.5">
+                    <div className="flex items-center gap-1.5 font-bold text-amber-600 dark:text-amber-300">
+                      <AlertTriangle className="w-3.5 h-3.5" /> If Overpriced (&gt; {cr(wr.activeWithdrawal.recommendedWithdrawalThresholdLakh)})
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+                      {wr.activeWithdrawal.recommendedAction}. {wr.activeWithdrawal.revisedRecruitmentRoute}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">Select a set with active prospects to inspect win/miss branches.</p>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Users className="w-4 h-4 text-amber-400" />
+                <span>Rival Watch</span>
+              </div>
+              <span className="text-[10px] text-slate-500">Qualitative demand</span>
+            </div>
+            <div className="space-y-1.5 text-xs">
+              {(() => {
+                const wrCand = activeProspect ? wr.rankings.find((r) => r.srNo === activeProspect.srNo) : null;
+                const rivals = (wrCand?.competingFranchises ?? []).filter((r) => r.team !== team);
+                if (!rivals.length) {
+                  return (
+                    <p className="text-[11px] text-slate-500">
+                      Low rival contention projected for {activeProspect?.name ?? "this window"} under current franchise purses.
+                    </p>
+                  );
+                }
+                return rivals.slice(0, 5).map((r) => {
+                  const intensity = /P0|Primary|High/i.test(r.demandType) ? "High" : /P1|Moderate/i.test(r.demandType) ? "Medium" : "Conditional";
+                  return (
+                    <div key={r.team} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-white/5 px-2.5 py-1.5">
+                      <span className="inline-flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                        <TeamLogo team={r.team} size="w-4 h-4" />
+                        {r.team}
+                      </span>
+                      <span className="text-[11px] text-slate-500">{cr(r.remainingPurseLakh)} · {r.demandType}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        intensity === "High" ? "bg-rose-500/15 text-rose-500" : intensity === "Medium" ? "bg-amber-400/15 text-amber-500" : "bg-slate-500/10 text-slate-400"
+                      }`}>
+                        {intensity}
+                      </span>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          </section>
+        </div>
       </div>
 
-      {lateTargets.length > 0 && (
-        <p className="playbook-warn" role="note">
-          {lateTargets.length} of {open.length} Plan {pk} targets ({lateTargets.map((x) => x.c.name).join(", ")}) come after player {CUTOFF}. They only come up if a team nominates them, so {team} must nominate them or buy the backup that comes earlier.
-        </p>
-      )}
+      {/* Row 5: Supporting Intelligence Grid (Accelerated Nominations, Recall Intelligence, Set Exit Checkpoint) */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4 lg:col-span-2">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>Accelerated Nominations</span>
+            </div>
+            <span className="text-[10px] text-slate-500">{wr.nominationRequestsRemaining} requests available</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs tabular-nums">
+              <thead className="text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-white/10">
+                <tr>
+                  <th className="py-1.5 text-left">Player</th>
+                  <th className="py-1.5 text-left">Department</th>
+                  <th className="py-1.5 text-left">Set · Lot</th>
+                  <th className="py-1.5 text-left">Base</th>
+                  <th className="py-1.5 text-left">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                {accelNoms.map((nom) => {
+                  const cand = nom.candidates.find((c) => c.poolStatus !== "unavailable" && c.baseFeasible) ?? nom.candidates[0];
+                  if (!cand) return null;
+                  const v10 = v10ByLot.get(cand.srNo);
+                  return (
+                    <tr key={nom.id}>
+                      <td className="py-1.5 pr-2">
+                        <div className="flex items-center gap-2">
+                          <PlayerAvatar name={cand.name} className="w-6 h-6 rounded-full overflow-hidden shrink-0" imgClassName="w-full h-full object-cover object-top" disableHover />
+                          <span className="font-semibold text-slate-900 dark:text-white">{cand.name}</span>
+                          {v10 && <span className="text-[10px] font-bold text-cyan-500">#{v10.bestRank}</span>}
+                        </div>
+                      </td>
+                      <td className="py-1.5 pr-2 text-slate-600 dark:text-slate-300">{nom.department}</td>
+                      <td className="py-1.5 pr-2 text-slate-500">#{cand.srNo} · {cand.set}</td>
+                      <td className="py-1.5 pr-2">{cr(cand.reserveLakh)}</td>
+                      <td className="py-1.5">
+                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${ACTION_STYLE[nom.priority === "High" ? "NOMINATE" : "WAIT"]}`}>
+                          {nom.priority === "High" ? "Nominate" : "Conditional"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <div className="playbook-timeline">
-        <Phase no="01" title="Regular window" sub={`Players 1–${CUTOFF} · every player is called (working assumption)`}>
-          {early.map((x) => <Event key={x.kind + x.c.srNo + x.m.req.mandateId} x={x} label={setLabel(x.c)} price={cardPrice(x)} lostLabel={x.next ? `${x.next.name} (${x.next.set === x.c.set ? "same set" : setLabel(x.next)})` : undefined} />)}
-          {!early.length && <p className="strategy-muted">No Plan {pk} target comes up here.</p>}
-        </Phase>
-        <Phase no="02" title="Accelerated round" sub={`Players ${CUTOFF + 1}–282 · only players a team nominates`}>
-          {lateCards.map((x) => <Event key={x.kind + x.c.srNo + x.m.req.mandateId} x={x} label={setLabel(x.c)} price={cardPrice(x)} lostLabel={x.kind === "target" && x.next && x.next.srNo > x.c.srNo ? `${x.next.name} (${setLabel(x.next)})` : undefined} />)}
-          {!lateCards.length && <p className="strategy-muted">Nothing to chase here: every Plan {pk} target comes up earlier.</p>}
-        </Phase>
-        <Phase no="03" title="Unsold recalls" sub="Players no one bought, brought back at the end">
-          <p className="playbook-note">Use the {cr(flexible)} kept free for any role still empty, then fill the squad with the cheapest players who fit.</p>
-        </Phase>
+        <div className="space-y-4">
+          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white mb-2">
+              <ShieldAlert className="w-4 h-4 text-amber-400" />
+              <span>Recall Intelligence</span>
+            </div>
+            {unsoldRecalls.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No confirmed unsold players yet. Recall recommendations will appear as eligible players become available.
+              </p>
+            ) : (
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {unsoldRecalls.length} unsold player{unsoldRecalls.length === 1 ? "" : "s"} eligible for end-of-auction recall evaluation.
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Layers className="w-4 h-4 text-amber-400" />
+                <span>Set Exit Checkpoint</span>
+              </div>
+              <span className="text-[10px] text-amber-500 font-semibold">Scenario</span>
+            </div>
+            <div className="flex gap-1 text-[10px]">
+              {(["pending", "won", "missed"] as const).map((o) => (
+                <button key={o} type="button" onClick={() => setCheckpointOutcome(o)}
+                  className={`rounded border px-2 py-0.5 font-semibold capitalize ${checkpointOutcome === o ? "border-amber-400 bg-amber-400/15 text-amber-500" : "border-slate-200 dark:border-white/10 text-slate-500"}`}>
+                  {o}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div className="rounded border border-slate-100 dark:border-white/5 p-2">
+                <div className="text-[9px] uppercase text-slate-500">Projected Purse</div>
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {cr(
+                    checkpointOutcome === "won" && activeProspect
+                      ? Math.max(0, wr.budget.actualRemainingPurseLakh - activeProspect.valueLakh)
+                      : wr.budget.actualRemainingPurseLakh,
+                  )}
+                </div>
+              </div>
+              <div className="rounded border border-slate-100 dark:border-white/5 p-2">
+                <div className="text-[9px] uppercase text-slate-500">Vacancies After</div>
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {checkpointOutcome === "won" && activeProspect ? Math.max(0, wr.budget.remainingVacancies - 1) : wr.budget.remainingVacancies}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
 
-      {(filled.length > 0 || missing.length > 0) && (
-        <p className="strategy-muted">
-          {filled.length > 0 && <>Already filled: {filled.map((m) => `${m.req.role} (${m.filledBy?.name})`).join(", ")}. </>}
-          {missing.length > 0 && <>No Plan {pk} for: {missing.map((m) => m.req.role).join(", ")}.</>}
-        </p>
-      )}
+      {/* Row 6: AI Execution Insight */}
+      <section className="rounded-xl border border-amber-400/30 bg-amber-400/[0.04] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 flex-1 min-w-[260px]">
+          <Bot className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+          <div className="text-xs text-slate-700 dark:text-slate-200">
+            <span className="font-bold text-amber-500 mr-1.5">AI Execution Insight:</span>
+            {advisorMut.data?.answer ??
+              (activeProspect
+                ? `${selectedSetNo === "ACCEL" ? "Accelerated Window" : `Set ${selectedSetNo}`} centres on ${activeProspect.name} (${activeProspect.mandateRole}, stop at ${cr(activeProspect.stretchLakh)}). ${info.text}`
+                : `${teamName} holds ${cr(wr.budget.actualRemainingPurseLakh)} across ${wr.budget.remainingVacancies} vacancies. Focus on ${nextCriticalSet ? `Set ${nextCriticalSet.setNo} (${nextCriticalSet.code})` : "Accelerated nominations"}.`)}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            disabled={advisorMut.isPending}
+            onClick={() => advisorMut.mutate("Should we bid or withdraw at this price?")}
+            className="rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-600 dark:text-amber-300 hover:bg-amber-400/25 disabled:opacity-50"
+          >
+            {advisorMut.isPending ? "Analysing…" : "Explain bid ceiling"}
+          </button>
+          <button
+            type="button"
+            disabled={advisorMut.isPending}
+            onClick={() => advisorMut.mutate("What is Plan B if missed?")}
+            className="rounded-lg border border-slate-300 dark:border-white/15 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-amber-400 disabled:opacity-50"
+          >
+            Compare alternatives
+          </button>
+        </div>
+      </section>
     </div>
-  );
-}
-
-function Phase({ no, title, sub, children }: { no: string; title: string; sub: string; children: React.ReactNode }) {
-  return (
-    <section className="playbook-phase" aria-label={title}>
-      <h4><span>{no}</span>{title}</h4>
-      <p className="strategy-muted">{sub}</p>
-      {children}
-    </section>
-  );
-}
-
-function Event({ x, label, price, lostLabel }: { x: Card; label: string; price: string; lostLabel?: string }) {
-  return (
-    <article className="playbook-event">
-      <p>
-        <span className="strategy-muted">{label}</span>
-        <span className={`strategy-pill p-${x.m.req.priority}`}>{x.m.req.priority}</span>
-        {x.kind === "backup" && <span className="strategy-pill p-P1">Backup comes first</span>}
-        {x.nominate && <span className="strategy-pill p-P2">Nominate</span>}
-      </p>
-      <b>{x.c.name}</b>
-      <span className="strategy-muted">{x.kind === "backup" ? `Backup for: ${x.m.req.role}` : x.m.req.role}</span>
-      <span className="strategy-stop">{price}</span>
-      {lostLabel && <span>If lost → {lostLabel}</span>}
-    </article>
   );
 }
