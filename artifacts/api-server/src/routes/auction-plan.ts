@@ -18,7 +18,7 @@ import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assu
 import { ledger } from "../services/auction-plan/target-ledger";
 import { getTacticalMasterVersion } from "../services/auction-2027/tactical-master";
 import { requireAdmin } from "../lib/admin-auth";
-import { appendOfficialEvent, type OfficialEventType } from "../services/auction-plan/official-state";
+import { ingest } from "../services/auction-ingest/hub";
 import { buildPulseIntelligence, createEngineContext, queryTacticalMatches } from "../services/auction-plan/intelligence-engine";
 import { matchTacticalCandidates, type TacticalTag } from "../services/auction-plan/tactical-matcher";
 import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile, rankFranchiseCandidates } from "../services/auction-plan/collective-intel";
@@ -430,7 +430,7 @@ router.post("/auction-plan/live/advisor", (req, res) => {
       const noms = wr.nominations.flatMap((n) => n.candidates.filter((c2) => c2.requested)).slice(0, 6);
       parts.push(
         noms.length
-          ? `Recommended accelerated nominations for ${team} (${noms.length}): ${noms.map((x) => `${x.name} (${x.setCode}, reserve ${crFmt(x.reserveLakh)})`).join(", ")}.`
+          ? `Recommended accelerated nominations for ${team} (${noms.length}): ${noms.map((x) => `${x.name} (${x.set}, reserve ${crFmt(x.reserveLakh)})`).join(", ")}.`
           : `No accelerated nominations needed for ${team} at current mandate coverage.`,
       );
     } else if (qLower.includes("left") || qLower.includes("middle") || qLower.includes("opener") || qLower.includes("pace") || qLower.includes("spin") || qLower.includes("keeper") || qLower.includes("finisher") || qLower.includes("indian") || qLower.includes("overseas")) {
@@ -655,8 +655,10 @@ const officialEventBody = z.object({
     "PLAYER_RECALLED",
     "ROUND_CHANGED",
     "RESULT_CORRECTED",
+    "EVENT_VOIDED",
     "AUCTION_COMPLETED",
   ]),
+  targetEventId: z.string().max(140).optional(),
   srNo: sr.optional(),
   srNos: z.array(sr).max(500).optional(),
   team: z.enum(TEAMS).optional(),
@@ -667,22 +669,16 @@ const officialEventBody = z.object({
   note: z.string().max(300).optional(),
 });
 
-router.post("/auction-plan/official/event", requireAdmin, (req, res) => {
+// Kept for existing callers: it no longer writes on its own, it goes through the same validated pipeline as
+// /auction-plan/ingest/events (operator provenance, validation, durable store).
+router.post("/auction-plan/official/event", requireAdmin, async (req, res) => {
   const p = officialEventBody.safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Invalid official event" });
-  const snap = appendOfficialEvent({
-    kind: "official_event",
-    ...p.data,
-    eventType: p.data.eventType as OfficialEventType,
-    timestamp: new Date().toISOString(),
-  });
+  const { source: _source, confirmed: _confirmed, ...raw } = p.data;
+  const out = await ingest(raw, { via: "operator", provenance: "observed" });
+  if (out.status === "rejected") return res.status(out.reason === "ledger_not_writable" || out.reason === "ledger_unavailable" ? 503 : 409).json({ error: out.reason, result: out });
   const st = buildState([]);
-  return res.status(201).json({
-    ok: true,
-    officialHash: snap.officialHash,
-    lastConfirmedUpdate: snap.lastConfirmedUpdate,
-    stateMeta: buildStateVersionMeta(st),
-  });
+  return res.status(out.status === "accepted" ? 201 : 200).json({ ok: true, result: out, officialHash: st.officialHash, lastConfirmedUpdate: st.lastConfirmedUpdate, stateMeta: buildStateVersionMeta(st) });
 });
 
 export default router;

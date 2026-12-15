@@ -9,6 +9,7 @@ import { valuationFor } from "../auction-2027/valuation";
 import { PRIO_W, type Requirement } from "./requirement";
 import { entryWindows, outlookOf, RELIABLE, FORMAT } from "./timing";
 import { buildState, ctx, marketOf, rankedFor, resolvedPlanA, TEAMS, type AuctionEvent, type State, type Team } from "./plan";
+import type { Priority } from "./requirement";
 
 export const TIERS = [
   { id: "T1", label: "Marquee", min: 1000 }, { id: "T2", label: "Premium", min: 600 }, { id: "T3", label: "Established value", min: 300 },
@@ -25,7 +26,7 @@ const CREDIBLE = 50, PER_TIER = 3, BEAM = 300, FILLER = 30, PREMIUM = 300;
 export const WEIGHTS = { quality: 0.4, completion: 0.2, budget: 0.15, availability: 0.1, timing: 0.1, future: 0.05 };
 
 interface Option { rank: number; plan: "A" | "B" | "C" | null; srNo: number; name: string; set: string; setNo: number; fit: number; ability: number | null; quality: number; p50: number; p90: number; tier: TierId; active: boolean; young: boolean; reliable: boolean }
-interface Role { id: string; role: string; priority: "P0" | "P1" | "P2"; family: Family; overseas: boolean; ladder: Option[]; options: Option[] }
+interface Role { id: string; role: string; priority: Priority; family: Family; overseas: boolean; ladder: Option[]; options: Option[] }
 interface Pick { roleId: string; opt: Option | null }
 export interface Strategy {
   archetype: string; picks: { roleId: string; srNo: number | null; name: string | null; set: string | null; tier: TierId | null; p50: number; fit: number | null; quality: number | null }[];

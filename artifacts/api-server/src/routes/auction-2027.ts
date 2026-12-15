@@ -12,6 +12,7 @@ import path from "node:path";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../lib/admin-auth";
+import { ingest, ledgerLotUpdates } from "../services/auction-ingest/hub";
 import { dossier, getRegistry, queryRegistry, registryBySrNo } from "../services/auction-2027/registry";
 import { normName } from "../services/intelligence/identity";
 import * as scoutLab from "../services/scout-lab/service";
@@ -99,6 +100,9 @@ function readLog(): Update[] {
   }
 }
 
+/** The log file also holds ledger events (kind "official_event") in file mode; the desk summary only wants desk entries. */
+const readDesk = (): Update[] => readLog().filter((u) => ["lot", "purse", "announcement", "retention"].includes(u.kind));
+
 function appendLog(u: Update): void {
   const file = logPath();
   const tmp = `${file}.tmp`;
@@ -147,7 +151,7 @@ const briefingLotUpdates: Update[] = briefing.withdrawnLots.map(({ lot, name }) 
 }));
 
 export function getAuctionDeskSnapshot() {
-  return summarise([...briefingLotUpdates, ...readLog()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)));
+  return summarise([...briefingLotUpdates, ...readDesk(), ...ledgerLotUpdates()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)));
 }
 
 const router: IRouter = Router();
@@ -194,7 +198,7 @@ router.get("/auction-2027", (_req, res) => {
     context: "Out: Jake Fraser-McGurk, Kusal Mendis, Michael Bracewell, David Wiese, Mitchell Marsh and Marco Jansen. In: Mayank Agarwal, Rahmanullah Gurbaz and Devon Conway.",
     publishedOn: briefing.date, verification: "Credible Report", sourceUrl: briefing.sourceUrl, recordedAt: briefingAt,
   });
-  const updates = [...baseline, ...readLog()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+  const updates = [...baseline, ...readDesk(), ...ledgerLotUpdates()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   res.set("cache-control", "no-store").json({ ...summarise(updates), retentionVersion: officialRelease.version, briefing });
 });
 
@@ -334,7 +338,7 @@ router.get("/auction-2027/scout/player/:listSrNo", (req, res) => {
   scoutSend(res, d);
 });
 
-router.post("/auction-2027/updates", requireAdmin, (req, res) => {
+router.post("/auction-2027/updates", requireAdmin, async (req, res) => {
   const parsed = updateSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_request", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
@@ -363,6 +367,15 @@ router.post("/auction-2027/updates", requireAdmin, (req, res) => {
       res.status(400).json({ error: "sale_below_official_reserve" });
       return;
     }
+  }
+  if (parsed.data.kind === "lot") {
+    // Auction results share the one validated pipeline; this file only keeps editorial entries (announcements, purses, retentions).
+    const map = { sold: "PLAYER_SOLD", unsold: "PLAYER_UNSOLD", withdrawn: "PLAYER_WITHDRAWN", "on-block": "PLAYER_ON_BLOCK" } as const;
+    const eventType = map[parsed.data.status as keyof typeof map];
+    if (!eventType) return void res.status(400).json({ error: "lot_status_not_an_auction_event" });
+    const out = await ingest({ eventId: `desk-${parsed.data.lot}-${parsed.data.status}-${Date.now()}`, eventType, srNo: parsed.data.lot, player: parsed.data.player, team: parsed.data.team, priceLakh: parsed.data.priceLakhs }, { via: "operator", provenance: "observed" });
+    if (out.status === "rejected") return void res.status(out.reason === "ledger_not_writable" || out.reason === "ledger_unavailable" ? 503 : 409).json({ error: out.reason });
+    return void res.status(201).json({ ...parsed.data, recordedAt: new Date().toISOString(), result: out });
   }
   const update: Update = { ...parsed.data, recordedAt: new Date().toISOString() };
   appendLog(update);

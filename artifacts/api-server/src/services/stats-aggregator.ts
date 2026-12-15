@@ -20,7 +20,9 @@ import {
   playerCareerStatsTable,
   batterBowlerMatchupStatsTable,
 } from "@workspace/db";
-import { sql, eq, and, type SQL } from "drizzle-orm";
+import { sql, eq as eqRaw, and, type SQL } from "drizzle-orm";
+// Two drizzle-orm copies are installed, so api-server's `eq` rejects lib/db's columns at the type level only; same function at runtime.
+const eq = eqRaw as unknown as (column: unknown, value: unknown) => SQL;
 import defaultMatches from "../../data/matches.json";
 import defaultBios from "../../data/player-bio.json";
 import defaultSquads from "../../data/current-squads.json";

@@ -11,7 +11,9 @@ import {
   dismissalsTable,
   batterBowlerMatchupStatsTable
 } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { eq as eqRaw, sql, type SQL } from "drizzle-orm";
+// Two drizzle-orm copies are installed, so api-server's `eq` rejects lib/db's columns at the type level only; same function at runtime.
+const eq = eqRaw as unknown as (column: unknown, value: unknown) => SQL;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, "..", "..", "..", "..");

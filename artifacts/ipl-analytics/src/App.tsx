@@ -8,6 +8,7 @@ import TermsPage from "@/pages/terms";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { Switch, Route, Router as WouterRouter, Redirect, useSearch, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LiveAuctionSync } from "@/lib/live-auction-sync";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
@@ -80,6 +81,7 @@ const AuctionNexusPage = lazy(() => import("./pages/ai-analyst-auction-nexus"));
 const DugoutPage = lazy(() => import("./pages/dugout"));
 const ArticleDetailPage = lazy(() => import("./pages/article-detail"));
 const PhotoPipelineDashboard = lazy(() => import("./pages/photo-pipeline-dashboard"));
+const AuctionOperatorPage = lazy(() => import("./pages/admin-auction-operator"));
 const EditorialImageReviewPage = lazy(() => import("./pages/editorial-image-review"));
 const AdminAnalytics = lazy(() => import("./pages/admin-analytics"));
 const AccountPage = lazy(() => import("./pages/account"));
@@ -129,6 +131,8 @@ function Router() {
       <Route path="/articles/:slug" component={ArticleDetailPage} />
       <Route path="/dugout" component={DugoutPage} />
       <Route path="/dugout/:team" component={DugoutPage} />
+      {/* The operator console is always routed: it shows nothing without the admin token, and every write is checked server-side. */}
+      <Route path="/admin/auction-operator" component={AuctionOperatorPage} />
       {/* Internal tooling: only routed in dev builds, or when explicitly enabled. */}
       {ADMIN_PAGES_ENABLED && <Route path="/admin/photo-pipeline" component={PhotoPipelineDashboard} />}
       {ADMIN_PAGES_ENABLED && <Route path="/photo-pipeline" component={PhotoPipelineDashboard} />}
@@ -313,6 +317,7 @@ function App() {
                   route change, so page views are sent per navigation instead. */}
               <RouteHistoryTracker /><AnalyticsRouteTracker /><UsageTracker />
               <RouteMetadata />
+              <LiveAuctionSync />
               <ScrollToTop />
               <ViewportExperience />
               <CricfieldSplash />

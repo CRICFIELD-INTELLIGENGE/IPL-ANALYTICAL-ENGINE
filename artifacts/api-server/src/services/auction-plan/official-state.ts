@@ -25,6 +25,8 @@ export type OfficialEventType =
   | "PLAYER_RECALLED"
   | "ROUND_CHANGED"
   | "RESULT_CORRECTED"
+  /** Undo: cancels the event named in targetEventId on replay. The original stays in the ledger as an audit trail. */
+  | "EVENT_VOIDED"
   | "AUCTION_COMPLETED";
 
 export interface OfficialEventRecord {
@@ -46,6 +48,8 @@ export interface OfficialEventRecord {
   via?: string;
   /** When the source says it happened; `timestamp` is when we recorded it. */
   observedAt?: string;
+  /** For EVENT_VOIDED: the event being undone. */
+  targetEventId?: string;
 }
 
 interface DeskLotUpdate {
@@ -104,6 +108,15 @@ function liveResultsPath(): string {
   return path.join(path.dirname(registryPath()), "live-results.json");
 }
 
+/**
+ * Events held in a durable remote store (auction-ingest/store.ts). Production reads them from here; the committed
+ * desk file stays for editorial entries. The cache is filled asynchronously before a request is handled, so the
+ * rest of the engine can keep reading state synchronously.
+ */
+let remoteLedger: OfficialEventRecord[] = [];
+export const setRemoteLedger = (events: OfficialEventRecord[]) => { remoteLedger = events; };
+export const getRemoteLedger = () => remoteLedger;
+
 function readJsonSafe<T>(fp: string, fallback: T): T {
   try {
     if (!fs.existsSync(fp)) return fallback;
@@ -128,7 +141,9 @@ export function appendOfficialEvent(record: OfficialEventRecord): OfficialStateS
 }
 
 export function loadOfficialAuctionState(): OfficialStateSnapshot {
-  const logEntries = readJsonSafe<AnyOfficialLogEntry[]>(officialLogPath(), []);
+  const logEntries: AnyOfficialLogEntry[] = [...readJsonSafe<AnyOfficialLogEntry[]>(officialLogPath(), []), ...remoteLedger];
+  const voided = new Set<string>();
+  for (const e of logEntries) if (e.kind === "official_event" && e.confirmed && e.eventType === "EVENT_VOIDED" && e.targetEventId) voided.add(e.targetEventId);
   const liveRaw = readJsonSafe<{
     phase?: "regular" | "accelerated" | "complete";
     updatedAt?: string;
@@ -219,6 +234,7 @@ export function loadOfficialAuctionState(): OfficialStateSnapshot {
     if (seenIds.has(entry.eventId)) continue;
     seenIds.add(entry.eventId);
     bumpTimestamp(entry.timestamp);
+    if (entry.eventType === "EVENT_VOIDED" || voided.has(entry.eventId)) continue;
     recentLog.push({
       eventId: entry.eventId,
       eventType: entry.eventType,

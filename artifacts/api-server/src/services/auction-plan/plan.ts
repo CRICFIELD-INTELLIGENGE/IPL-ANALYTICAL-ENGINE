@@ -166,7 +166,7 @@ export function scenarioIntel(st: State): ScenarioIntel {
   let iterations = 0, converged = true;
   if (st.events.length) {
     const hasScenario = scenarioOnly(st).length > 0;
-    const ref = hasScenario ? buildState() : ({ ...st, events: [], phase: "regular" as const, status: new Map(c.players.map((p) => [p.listSrNo, "not_presented" as PlayerStatus])), nominated: new Set<number>(), teams: Object.fromEntries(TEAMS.map((t) => { const b = st.baseline.teams[t]; return [t, { purse: b.purseLakh, slots: b.slots, overseasSlots: b.overseasSlots, bought: [], filled: {} }]; })) as Record<Team, TeamState> });
+    const ref = hasScenario ? buildState() : ({ ...st, events: [], phase: "regular" as const, status: new Map(c.players.map((p) => [p.listSrNo, "not_presented" as PlayerStatus])), nominated: new Set<number>(), teams: Object.fromEntries(TEAMS.map((t) => { const b = st.baseline.teams[t]; return [t, { purse: b.purseLakh, slots: b.slots, overseasSlots: b.overseasSlots, bought: [], filled: {} }]; })) as unknown as Record<Team, TeamState> });
     const okey = hasScenario ? `${c.version}|${ref.officialHash}|${ref.events.length}` : `${c.version}|baseline`;
     if (officialDemand?.key !== okey) officialDemand = { key: okey, m: new Map(c.players.map((p) => [p.listSrNo, effectiveDemand(ref, p.listSrNo, c)])) };
     const live = c.players.filter((p) => available(st, p.listSrNo));
@@ -279,6 +279,8 @@ export interface State {
   lastConfirmedUpdate: string | null;
   auctionStarted: boolean;
   auctionCompleted: boolean;
+  /** Confirmed real-world results our stored purse/squad could not hold: applied as far as possible and listed here for reconciliation. */
+  discrepancies: { srNo: number; team: Team; priceLakh: number; issues: string[] }[];
 }
 
 /** Verified results only (canonical official event stream: live-results, desk updates, official events). Never simulated bids. */
@@ -304,6 +306,7 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
     lastConfirmedUpdate: official.lastConfirmedUpdate,
     auctionStarted: official.auctionStarted,
     auctionCompleted: official.auctionCompleted,
+    discrepancies: [],
   };
   const seenEventIds = new Set<string>();
   const apply = (e: AuctionEvent, source: "official" | "scenario") => {
@@ -317,12 +320,19 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
       const p = c.bySr.get(e.srNo)!, t = st.teams[e.team];
       if (!t) throw new ScenarioError(`${at}: unknown team ${e.team}`);
       const s = st.status.get(e.srNo);
-      if (s === "sold" || s === "withdrawn") throw new ScenarioError(`${at}: ${p.displayName} is already ${s}`);
-      if (e.priceLakh < p.reservePriceLakh) throw new ScenarioError(`${at}: ₹${e.priceLakh}L is below ${p.displayName}'s reserve ₹${p.reservePriceLakh}L`);
-      if (e.priceLakh > t.purse) throw new ScenarioError(`${at}: ${e.team} has only ₹${t.purse}L left`);
-      if (t.slots < 1) throw new ScenarioError(`${at}: ${e.team} has no squad slot left`);
-      if (p.overseas && t.overseasSlots < 1) throw new ScenarioError(`${at}: ${e.team} has no overseas slot left`);
-      t.purse -= e.priceLakh; t.slots -= 1; if (p.overseas) t.overseasSlots -= 1;
+      const issues: string[] = [];
+      if (s === "sold" || s === "withdrawn") issues.push(`${p.displayName} is already ${s}`);
+      if (e.priceLakh < p.reservePriceLakh) issues.push(`₹${e.priceLakh}L is below ${p.displayName}'s reserve ₹${p.reservePriceLakh}L`);
+      if (e.priceLakh > t.purse) issues.push(`${e.team} has only ₹${t.purse}L left`);
+      if (t.slots < 1) issues.push(`${e.team} has no squad slot left`);
+      if (p.overseas && t.overseasSlots < 1) issues.push(`${e.team} has no overseas slot left`);
+      if (issues.length) {
+        // A scenario must be sound. A confirmed real-world result is a fact: keep it, clamp our model to it, and flag the gap.
+        if (source !== "official") throw new ScenarioError(`${at}: ${issues[0]}`);
+        st.discrepancies.push({ srNo: e.srNo, team: e.team, priceLakh: e.priceLakh, issues });
+        if (s === "sold" || s === "withdrawn") return;
+      }
+      t.purse = Math.max(0, t.purse - e.priceLakh); t.slots = Math.max(0, t.slots - 1); if (p.overseas) t.overseasSlots = Math.max(0, t.overseasSlots - 1);
       // The purchase fills the open mandate he suits best (one player, one requirement).
       const open = (c.reqs.get(e.team) ?? []).filter((q) => t.filled[q.mandateId] == null);
       let best: { id: string; score: number } | null = null;
