@@ -70,3 +70,26 @@ test("Audit: all 24 V10 boards match the submitted JSON order exactly", () => {
     assert.deepEqual(b.entries.map((e) => e.rank), expected.map((_, i) => i + 1), `${b.key} ranks contiguous`);
   }
 });
+
+test("Tactical Rank is the approved board rank; contextual ranks are separate and nomination covers only accelerated/recall", async () => {
+  const { buildState, TEAMS } = await import("../src/services/auction-plan/plan");
+  const { rankFranchiseCandidates, classifyTenTeamCompetition } = await import("../src/services/auction-plan/collective-intel");
+  const { getV10Rank } = await import("../src/services/auction-2027/v10-rankings");
+  const st = buildState();
+  const c = ctx();
+  for (const t of TEAMS) {
+    const rows = rankFranchiseCandidates(t, st);
+    const q = c.reqs.get(t)!.find((r) => st.teams[t].filled[r.mandateId] == null)!;
+    const keys = boardKeysForRequirement(q);
+    for (const r of rows) {
+      const expected = keys.map((k) => getV10Rank(r.srNo, k)).find((x) => x != null) ?? null;
+      assert.equal(r.tacticalRank, expected, `${t} #${r.srNo} tactical rank must be the approved board rank`);
+      if (r.nominationPriority != null) assert.ok(r.decision === "Nominate later" || r.decision === "Recall");
+    }
+    assert.deepEqual(rows.map((r) => r.acquisitionPriority), rows.map((_, i) => i + 1));
+  }
+  // Competition: no franchise shows active demand from a below-credible (<50) or structural match.
+  for (const p of c.players.slice(0, 120)) for (const e of classifyTenTeamCompetition(st, p.listSrNo)) {
+    if (e.demandLevel === "active_bidding" || e.demandLevel === "feasible_bidding") assert.ok(e.suitabilityScore >= 50, `${e.team} active on #${p.listSrNo} at fit ${e.suitabilityScore}`);
+  }
+});

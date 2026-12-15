@@ -1,11 +1,11 @@
 // Collective 10-Franchise Competition, 4-Layer Price Lab Calibration, 6-Axis Acquisition Rankings,
 // Buy-Now vs Wait Opportunity Engine & Shared State Versioning.
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
-import { boardKeysForRequirement, getPlayerV10Profile, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
+import { boardKeysForRequirement, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
 import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
 import { SET1_AVAILABILITY_OVERRIDES } from "./baseline";
 import { getFranchiseStrategy } from "./franchise-strategy";
-import type { Requirement } from "./requirement";
+import { candidateGroup, type Requirement } from "./requirement";
 
 export type BidderClassification =
   | "primary_bidder"
@@ -80,6 +80,14 @@ export interface FranchiseCandidateRanking {
   setOpportunityRank: number;
   valueRank: number;
   dynamicAcquisitionRank: number;
+  /** Original approved Tactical Rank on this mandate's board. Never recalculated. */
+  tacticalRank: number | null;
+  /** Suitability for this franchise requirement (fit), 1 = best. */
+  recruitmentRank: number;
+  /** Price, budget, set timing and availability, 1 = act first. */
+  acquisitionPriority: number;
+  /** Accelerated-round nomination order for this unresolved requirement; null for regular-window players. */
+  nominationPriority: number | null;
   tacticalFitScore: number;
   expectedMarketLakh: number;
   valueCeilingLakh: number;
@@ -190,8 +198,9 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
     const openReqs = reqs.filter((q) => ts.filled[q.mandateId] == null);
     const matchedReqs: { q: Requirement; score: number }[] = [];
     for (const q of openReqs) {
-      const s = c.suit.get(q.mandateId)?.get(srNo)?.score ?? 0;
-      if (s >= 40) matchedReqs.push({ q, score: s });
+      const su = c.suit.get(q.mandateId)?.get(srNo);
+      // A structural alternative does a different job: it never counts as demand for this mandate.
+      if (su && su.score >= 40 && candidateGroup(p, q, su).group !== "structural") matchedReqs.push({ q, score: su.score });
     }
     matchedReqs.sort((a, b) => b.score - a.score);
     const bestMatch = matchedReqs[0] ?? null;
@@ -262,7 +271,7 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
     } else if ((bestMatch.q.priority === "P0" || bestMatch.q.priority === "P1") && bestMatch.score >= 55) {
       classification = "strong_secondary";
       demandLevel = strategicCeilingLakh >= p.reservePriceLakh ? "feasible_bidding" : "genuine_priority";
-    } else if (bestMatch.score >= 48) {
+    } else if (bestMatch.score >= 50) { // 50 = credible fit line; unproven records sit at 48 and are not actionable demand
       classification = "conditional";
       demandLevel = "feasible_bidding";
     } else {
@@ -292,7 +301,7 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
 
   const active = entries.filter((e) => e.demandLevel === "active_bidding" || e.demandLevel === "feasible_bidding");
   const presProb = p.listSrNo <= 87 ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
-  const v10Best = getPlayerV10Profile(srNo).bestRank;
+  const v10Best = demandRank(srNo, active);
   const condSaleProb =
     active.length === 0
       ? 0
@@ -313,6 +322,13 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
   return entries;
 }
 
+/** Best Tactical Rank on the boards of the mandates actually bidding for him: never his best rank on an unrelated board. */
+function demandRank(srNo: number, bidders: { department: string | null }[]): number | null {
+  const c = ctx();
+  const ranks = bidders.flatMap((b) => { const r = b.department ? c.suit.get(b.department.split(":")[0])?.get(srNo)?.v10?.rank : null; return r == null ? [] : [r]; });
+  return ranks.length ? Math.min(...ranks) : null;
+}
+
 export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabCollectiveProfile | null {
   const c = ctx();
   const p = c.bySr.get(srNo);
@@ -322,8 +338,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
   const active = bidders.filter((b) => b.demandLevel === "active_bidding" || b.demandLevel === "feasible_bidding");
   const primaryCount = active.filter((b) => b.classification === "primary_bidder").length;
 
-  const v10Prof = getPlayerV10Profile(srNo);
-  const v10Best = v10Prof.bestRank;
+  const v10Best = demandRank(srNo, active);
 
   const availOv = SET1_AVAILABILITY_OVERRIDES[srNo];
   const isPulledOut = !available(st, srNo) || availOv?.status === "pulled_out";
@@ -392,7 +407,7 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
 
   const raw: Omit<
     FranchiseCandidateRanking,
-    "tacticalFitRank" | "recruitmentPreferenceRank" | "setOpportunityRank" | "valueRank" | "dynamicAcquisitionRank"
+    "tacticalFitRank" | "recruitmentPreferenceRank" | "setOpportunityRank" | "valueRank" | "dynamicAcquisitionRank" | "tacticalRank" | "recruitmentRank" | "acquisitionPriority" | "nominationPriority"
   >[] = [];
 
   for (const p of c.players) {
@@ -478,6 +493,8 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
 
   const rankMap = (arr: typeof raw) => new Map(arr.map((x, i) => [x.srNo, i + 1]));
   const fitR = rankMap(byFit), prefR = rankMap(byPref), setR = rankMap(bySet), valR = rankMap(byValue), dynR = rankMap(byDyn);
+  // Nomination: only accelerated or recalled players the team can still afford, best fit first, cheaper reserve breaks ties.
+  const nomR = rankMap(raw.filter((x) => (x.decision === "Nominate later" || x.decision === "Recall")).sort((a, b) => b.tacticalFitScore - a.tacticalFitScore || a.basePriceLakh - b.basePriceLakh));
 
   return byDyn.map((x) => ({
     ...x,
@@ -486,5 +503,9 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
     setOpportunityRank: setR.get(x.srNo)!,
     valueRank: valR.get(x.srNo)!,
     dynamicAcquisitionRank: dynR.get(x.srNo)!,
+    tacticalRank: x.universalRank,
+    recruitmentRank: fitR.get(x.srNo)!,
+    acquisitionPriority: dynR.get(x.srNo)!,
+    nominationPriority: nomR.get(x.srNo) ?? null,
   }));
 }

@@ -1,6 +1,6 @@
 // Live War Room: pick the nominated player and the current bid, get a call for all ten franchises, then record the
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bot, ChevronDown, ChevronRight, Radio, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
@@ -83,6 +83,11 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
   const [mockLog, setMockLog] = useState<string[]>([]);
   const [mockSeed, setMockSeed] = useState<number>(2027);
   const bid = bidText ? Math.round(Number(bidText)) : null;
+  const srRef = useRef(srNo);
+  srRef.current = srNo;
+  /** Every bid-level field belongs to one player: cleared on player, mode or session change and after each result. */
+  const resetBidding = () => { setBidText(""); setWinner(""); setExpanded(null); setMockHolder(null); setMockLog([]); };
+  const choose = (id: number) => { setSrNo(id); resetBidding(); };
 
   const activeEvents = mode === "live" ? [] : events;
   const q = useQuery({
@@ -111,6 +116,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
         events,
       }),
     onSuccess: (res) => {
+      if (res.srNo !== srRef.current) return; // late response for a player no longer on the block
       if (res.highestAiBidder) {
         setBidText(String(res.nextBidLakh));
         setMockHolder(res.highestAiBidder);
@@ -123,8 +129,10 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
   });
   const r = q.data;
   const calls = useMemo(() => [...(r?.calls ?? [])].sort((a, b) => ORDER[a.call] - ORDER[b.call] || (b.maxBidLakh ?? 0) - (a.maxBidLakh ?? 0)), [r]);
-  const next = () => { const i = order.findIndex((p) => p.id === srNo); const n = order.slice(i + 1).find((p) => !done.has(p.id)); if (n) { setSrNo(n.id); setBidText(""); setWinner(""); setExpanded(null); } };
+  const next = () => { const i = order.findIndex((p) => p.id === srNo); const n = order.slice(i + 1).find((p) => !done.has(p.id)); if (n) choose(n.id); else resetBidding(); };
   const record = (e: Ev) => { setEvents((xs) => [...xs, e]); next(); };
+  // The displayed calls may be the previous request (placeholderData) while a new one loads: never record from them.
+  const synced = !!r && r.player.srNo === srNo && r.bidLakh === Math.max(bid && bid > 0 ? bid : 0, r.player.reserveLakh) && !q.isFetching;
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
 
   return (
@@ -140,7 +148,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
             <button
               key={m.id}
               type="button"
-              onClick={() => setMode(m.id)}
+              onClick={() => { setMode(m.id); resetBidding(); }}
               className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${mode === m.id ? "bg-amber-400 text-black" : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"}`}
             >
               {m.label}
@@ -149,7 +157,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-3">
-        <Select label="Nominated player" value={srNo} onChange={(v) => { setSrNo(Number(v)); setExpanded(null); }} className="min-w-[260px]"
+        <Select label="Nominated player" value={srNo} onChange={(v) => choose(Number(v))} className="min-w-[260px]"
           options={order.map((p) => ({ value: p.id, label: `${p.set} · ${p.name}${done.has(p.id) ? " (entered)" : ""}` }))} />
         <label className="text-xs text-slate-500 dark:text-slate-300">Current bid (₹ lakh)
           <input inputMode="numeric" value={bidText} onChange={(e) => setBidText(e.target.value.replace(/\D/g, ""))} placeholder={r ? String(r.player.reserveLakh) : "reserve"}
@@ -284,7 +292,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                   <>
                     <button
                       type="button"
-                      disabled={mockStepMut.isPending}
+                      disabled={mockStepMut.isPending || !synced}
                       onClick={() => {
                         const base = bid && bid > 0 ? bid : r.player.reserveLakh;
                         const nextB = mockHolder ? base + (base < 100 ? 5 : base < 200 ? 10 : base < 500 ? 20 : 25) : base;
@@ -300,7 +308,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                     </button>
                     <button
                       type="button"
-                      disabled={mockStepMut.isPending}
+                      disabled={mockStepMut.isPending || !synced}
                       onClick={() => mockStepMut.mutate({ curBid: bid && bid > 0 ? bid : r.player.reserveLakh, holder: mockHolder })}
                       className="rounded-md border border-cyan-500/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-600 dark:text-cyan-300 disabled:opacity-40"
                     >
@@ -308,7 +316,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setMockHolder(null); setMockLog([]); setMockSeed((s) => s + 1); }}
+                      onClick={() => { resetBidding(); setMockSeed((s) => s + 1); }}
                       className="rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs"
                     >
                       New Seed
@@ -316,11 +324,11 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                   </>
                 )}
                 <Select label="Sold to" value={winner} onChange={setWinner} options={[{ value: "", label: "Team…" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
-                <button disabled={!winner} onClick={() => { setMockHolder(null); setMockLog([]); record({ type: "sold", srNo: r.player.srNo, team: winner, priceLakh: r.bidLakh }); }}
+                <button disabled={!winner || !synced} title={synced ? undefined : "Waiting for this player's figures"} onClick={() => record({ type: "sold", srNo: r.player.srNo, team: winner, priceLakh: r.bidLakh })}
                   className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-40">Sold at {cr(r.bidLakh)}</button>
-                <button onClick={() => { setMockHolder(null); setMockLog([]); record({ type: "unsold", srNo: r.player.srNo }); }} className="rounded-md border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs">Unsold</button>
+                <button disabled={!synced} onClick={() => record({ type: "unsold", srNo: r.player.srNo })} className="disabled:opacity-40 rounded-md border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs">Unsold</button>
                 <button disabled={!events.length} onClick={() => setEvents((xs) => xs.slice(0, -1))} className="ml-auto inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><RotateCcw className="w-3 h-3" />Undo</button>
-                <button disabled={!events.length} onClick={() => { if (confirm("Clear all events you entered?")) { setEvents([]); setMockHolder(null); setMockLog([]); } }} className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><Trash2 className="w-3 h-3" />Clear</button>
+                <button disabled={!events.length} onClick={() => { if (confirm("Clear all events you entered?")) { setEvents([]); resetBidding(); } }} className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><Trash2 className="w-3 h-3" />Clear</button>
               </>
             )}
           </div>

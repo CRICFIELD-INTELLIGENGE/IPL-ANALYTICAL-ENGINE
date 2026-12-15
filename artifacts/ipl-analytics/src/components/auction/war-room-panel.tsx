@@ -187,7 +187,10 @@ export function WarRoomPanel({ team }: { team: string }) {
                   <div className="mt-1 text-[11px] text-muted-foreground">{pr.explanation}</div>
                   <div className="mt-2 flex items-center justify-between text-[11px]">
                     <span>Combined exp: <b>{cr(pr.combinedExpectedLakh)}</b></span>
-                    <Pill tone={pr.fitsBudget ? "good" : "bad"}>{pr.fitsBudget ? "Feasible" : "Over Cap"}</Pill>
+                    {pr.competitiveAffordable ? <Pill tone="good">Affordable if contested</Pill>
+                      : pr.expectedAffordable ? <Pill tone="info">At expected price</Pill>
+                      : pr.fitsBudget ? <Pill tone="neutral">Only near reserve</Pill>
+                      : <Pill tone="bad">Over Cap</Pill>}
                   </div>
                 </div>
               ))}

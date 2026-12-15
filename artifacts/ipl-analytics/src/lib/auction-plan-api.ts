@@ -135,7 +135,7 @@ export interface WarRoomState {
     partnerBudgetLakh: number;
     routeA: { id: string; label: string; score: number; marketDepth: number; summary: string; indianPool: { srNo: number; name: string }[]; overseasPool: { srNo: number; name: string }[]; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
     routeB: { id: string; label: string; score: number; marketDepth: number; summary: string; indianPool: { srNo: number; name: string }[]; overseasPool: { srNo: number; name: string }[]; affordablePartners: { srNo: number; name: string; reserveLakh: number; expectedLakh: number }[] };
-    feasiblePairs: { route: string; indian: { name: string }; overseas: { name: string }; combinedExpectedLakh: number; fitsBudget: boolean; pairScore: number; explanation: string }[];
+    feasiblePairs: { route: string; indian: { name: string }; overseas: { name: string }; combinedExpectedLakh: number; fitsBudget: boolean; expectedAffordable?: boolean; competitiveAffordable?: boolean; pairScore: number; explanation: string }[];
   } | null;
   rankings: {
     srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; reserveLakh: number;

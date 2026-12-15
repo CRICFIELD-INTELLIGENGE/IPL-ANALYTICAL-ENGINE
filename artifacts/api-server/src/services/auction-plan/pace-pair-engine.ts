@@ -19,6 +19,8 @@ export interface PaceCandidateEval {
   p90Lakh: number;
   baseFeasible: boolean;
   expectedAffordable: boolean;
+  /** p90 (contested price) within the cap. */
+  competitiveAffordable: boolean;
   ppQuality: number;
   midCoverage: number;
   deathReliability: number;
@@ -36,7 +38,13 @@ export interface ComplementaryPair {
   overseas: PaceCandidateEval;
   combinedExpectedLakh: number;
   combinedReserveLakh: number;
+  combinedCompetitiveLakh: number;
+  /** Kept for callers: same as reserveAffordable. */
   fitsBudget: boolean;
+  /** Three separate tests: both at reserve, both at expected price, both at contested (p90) price. */
+  reserveAffordable: boolean;
+  expectedAffordable: boolean;
+  competitiveAffordable: boolean;
   varietyBonus: number; // left + right arm mix
   pairScore: number;
   explanation: string;
@@ -122,6 +130,7 @@ function evaluateCandidate(
     p90Lakh: mk.p90,
     baseFeasible: p.reservePriceLakh <= budgetCapLakh,
     expectedAffordable: mk.p50 <= budgetCapLakh,
+    competitiveAffordable: mk.p90 <= budgetCapLakh,
     ppQuality: ppQ,
     midCoverage: midC,
     deathReliability: deathR,
@@ -223,7 +232,11 @@ export function evaluatePacePairs(
       for (const os of r.overseasPool.slice(0, 6)) {
         const combinedExp = ind.expectedLakh + os.expectedLakh;
         const combinedRes = ind.reserveLakh + os.reserveLakh;
+        const combinedComp = ind.p90Lakh + os.p90Lakh;
         const fitsBudget = combinedRes <= remainingPaceBudgetLakh && (acquiredPacers.length === 0 || (os.baseFeasible && ind.baseFeasible));
+        const expectedAffordable = fitsBudget && combinedExp <= remainingPaceBudgetLakh;
+        const competitiveAffordable = expectedAffordable && combinedComp <= remainingPaceBudgetLakh;
+        const afford = competitiveAffordable ? "Affordable even if contested." : expectedAffordable ? "Affordable at expected prices, not if contested." : fitsBudget ? "Affordable only near reserve prices." : "Over budget even at reserve.";
         const varietyBonus = ind.bowlingArm !== os.bowlingArm ? 8 : 0;
         const pairScore = Math.round((ind.overallScore + os.overallScore) / 2 + varietyBonus + (combinedExp <= remainingPaceBudgetLakh ? 6 : -8));
         pairs.push({
@@ -232,17 +245,22 @@ export function evaluatePacePairs(
           overseas: os,
           combinedExpectedLakh: combinedExp,
           combinedReserveLakh: combinedRes,
+          combinedCompetitiveLakh: combinedComp,
           fitsBudget,
+          reserveAffordable: fitsBudget,
+          expectedAffordable,
+          competitiveAffordable,
           varietyBonus,
           pairScore,
-          explanation: `${ind.name} (${ind.bowlingArm}-arm, ₹${(ind.expectedLakh / 100).toFixed(2)} Cr) + ${os.name} (${os.bowlingArm}-arm, ₹${(os.expectedLakh / 100).toFixed(2)} Cr)${varietyBonus ? " — left/right-arm variety" : ""}.`,
+          explanation: `${ind.name} (${ind.bowlingArm}-arm, ₹${(ind.expectedLakh / 100).toFixed(2)} Cr) + ${os.name} (${os.bowlingArm}-arm, ₹${(os.expectedLakh / 100).toFixed(2)} Cr)${varietyBonus ? " — left/right-arm variety" : ""}. ${afford}`,
         });
       }
     }
   };
   if (activeRoute !== "route_b") addPairs(routeA);
   if (activeRoute !== "route_a") addPairs(routeB);
-  pairs.sort((a, b) => Number(b.fitsBudget) - Number(a.fitsBudget) || b.pairScore - a.pairScore);
+  const tier = (x: ComplementaryPair) => Number(x.reserveAffordable) + Number(x.expectedAffordable) + Number(x.competitiveAffordable);
+  pairs.sort((a, b) => tier(b) - tier(a) || b.pairScore - a.pairScore);
 
   const recommendedRoute: "route_a" | "route_b" =
     activeRoute === "route_a" ? "route_a"
