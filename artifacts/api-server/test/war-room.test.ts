@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { liveCalls } from "../src/services/auction-plan/war-room";
-import { ctx } from "../src/services/auction-plan/plan";
+import { ctx, buildState } from "../src/services/auction-plan/plan";
 
 const sr = (n: string) => [...ctx().bySr.values()].find((p) => p.displayName === n)!.listSrNo;
 
@@ -29,7 +29,8 @@ test("a recorded sale updates purse, slots and fills the role; the player can't 
 });
 
 test("a team with no overseas slot left skips an overseas player", () => {
-  const os = [...ctx().bySr.values()].filter((p) => p.overseas);
+  const st = buildState();
+  const os = [...ctx().bySr.values()].filter((p) => p.overseas && st.status.get(p.listSrNo) === "not_presented");
   const team = "GT";
   const before = liveCalls([], os[0].listSrNo, null).calls.find((c) => c.team === team)!;
   const fill = os.slice(1, 1 + before.state.overseasSlots).map((p) => ({ type: "sold" as const, srNo: p.listSrNo, team: team as "GT", priceLakh: p.reservePriceLakh }));

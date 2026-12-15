@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TeamLogo } from "@/components/team-logo";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
 import { Gavel, Radio, Search, ChevronDown, ChevronLeft, ChevronRight, Check, ExternalLink, Wallet, Users, History, Newspaper, Brain, Sparkles, TrendingUp, CheckCircle2, Activity, Shuffle, Network } from "lucide-react";
@@ -1071,16 +1072,61 @@ function Overview({ model, pulse, phase, go }: { model: PulseModel; pulse: Pulse
 
 function LiveAuction({ model, pulse, active }: { model: PulseModel; pulse: Pulse; active: number }) {
   const [i, setI] = useState(0);
+  const [selectedTeam, setSelectedTeam] = useState<string>("CSK");
   const historical = active !== 2027;
   const lot = historical ? model.rows[Math.min(i, model.rows.length - 1)] : model.onBlock ?? [...model.rows].filter(r => r.recordedAt).sort((a, b) => b.recordedAt!.localeCompare(a.recordedAt!))[0];
   const recent = historical ? model.purchases.slice(0, 10) : model.purchases.filter(p => p.recordedAt).sort((a, b) => b.recordedAt!.localeCompare(a.recordedAt!)).slice(0, 10);
   const done = model.rows.filter(r => ["sold", "unsold", "withdrawn", "recorded"].includes(r.status)).length;
+  const intel = !historical ? pulse.intel : undefined;
+  const onBlockIntel = intel?.onBlockIntel ?? null;
+  const activeFranchise = intel?.franchiseIntel.find((f) => f.team === selectedTeam) ?? intel?.franchiseIntel[0];
+
   return (
     <div className="space-y-4">
+      {!historical && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1020] px-3.5 py-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 font-bold ${pulse.isStale ? "text-amber-500" : "text-emerald-500"}`}>
+              <span className={`w-2 h-2 rounded-full ${pulse.isStale ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
+              {pulse.isStale ? "Stale snapshot (retrying)" : "Live official sync (10s)"}
+            </span>
+            {intel?.lastConfirmedUpdate && <span className="text-slate-500 dark:text-white/50">· Last confirmed: {stamp(intel.lastConfirmedUpdate)}</span>}
+            {intel?.stateMeta.officialHash && <span className="font-mono text-[10px] text-slate-400 dark:text-white/40">· rev {intel.stateMeta.officialHash}</span>}
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] uppercase tracking-wider text-slate-400 dark:text-white/40">Official results + CricField analysis</span>
+            <Link href="/ai-analyst/auction-nexus?tab=live" className="text-amber-500 hover:underline font-semibold">Open War Room →</Link>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Section icon={Gavel} title={historical ? "Result snapshot" : model.onBlock ? "Current lot" : "Latest recorded lot"} note={!historical ? undefined : model.rows.some(r => r.lot != null) ? "Sorted by published lot number; this is a result snapshot, not a timestamped replay" : "Archive order, not the verified auction sequence"}>
 
-          {lot ? <LotCard lot={lot} model={model} /> : <div className="text-sm text-slate-600 dark:text-white/60">No lots recorded yet. The tracker fills in as official results are entered.</div>}
+          {lot ? <LotCard lot={lot} model={model} onBlockIntel={onBlockIntel && lot.lot === onBlockIntel.srNo ? onBlockIntel : null} /> : onBlockIntel ? (
+            <div className="rounded-2xl border border-amber-400/30 p-4 space-y-3 bg-white dark:bg-[#0B1020]">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-200 dark:bg-white/10 shrink-0">
+                  <PlayerAvatar pool="auction-2027" name={onBlockIntel.name} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover />
+                </div>
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-500">Lot #{onBlockIntel.srNo} · {onBlockIntel.setCode} · {onBlockIntel.role}</div>
+                  <div className="text-xl font-black text-slate-900 dark:text-white">{onBlockIntel.name}</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Kpi k="Base price" v={pulseMoney(onBlockIntel.basePriceLakh)} />
+                <Kpi k="Current bid" v={onBlockIntel.currentBidLakh != null ? pulseMoney(onBlockIntel.currentBidLakh) : "Not provided"} tone="text-emerald-600 dark:text-emerald-400" />
+                <Kpi k="Est. hammer" v={`${pulseMoney(onBlockIntel.expectedRangeLakh[0])}–${pulseMoney(onBlockIntel.expectedRangeLakh[1])}`} />
+              </div>
+              {onBlockIntel.likelyBidders.length > 0 && (
+                <div className="text-xs text-slate-600 dark:text-white/70">
+                  <span className="font-semibold text-slate-900 dark:text-white">Likely contenders ({onBlockIntel.competitionIntensity}): </span>
+                  {onBlockIntel.likelyBidders.map((b) => `${b.team} (max ${pulseMoney(b.strategicCeilingLakh)})`).join(" · ")}
+                </div>
+              )}
+            </div>
+          ) : <div className="text-sm text-slate-600 dark:text-white/60">No lots recorded yet. The tracker fills in as official results are entered.</div>}
           {historical && model.rows.length > 1 && (
             <div className="flex items-center gap-2 text-xs">
               <button onClick={() => setI(Math.max(0, i - 1))} className="px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white">Previous</button>
@@ -1096,9 +1142,108 @@ function LiveAuction({ model, pulse, active }: { model: PulseModel; pulse: Pulse
             <Kpi k="Sold" v={model.sold} tone="text-emerald-600 dark:text-emerald-400" /><Kpi k="Unsold" v={unsoldText(model)} tone="text-rose-600 dark:text-rose-400" />
             <Kpi k="Confirmed spend" v={spendText(model)} /><Kpi k="Pending" v={model.pending} tone="text-amber-600 dark:text-amber-300" />
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-white/40">Bid history and participating teams appear only when an official source provides them.</div>
+          <div className="text-[10px] text-slate-500 dark:text-white/40">Official results come from verified logs; CricField estimates are clearly labelled.</div>
         </Section>
       </div>
+
+      {!historical && intel && (
+        <>
+          {intel.postSaleIntel.length > 0 && (
+            <Section icon={Brain} title="Post-Sale Intelligence" note="CricField analysis of latest confirmed official sales">
+              <div className="grid gap-3 md:grid-cols-2">
+                {intel.postSaleIntel.slice(0, 4).map((sale) => (
+                  <div key={sale.srNo} className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] p-3 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900 dark:text-white">{sale.name} → {sale.team} ({pulseMoney(sale.priceLakh)})</span>
+                      <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-300">{sale.assessment}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-600 dark:text-white/70">
+                      Est. {pulseMoney(sale.expectedMedianLakh)} ({pulseMoney(sale.expectedRangeLakh[0])}–{pulseMoney(sale.expectedRangeLakh[1])})
+                      {sale.mandateFulfilled && ` · Fills ${sale.mandateFulfilled}`}
+                      {` · ${sale.team} left: ${pulseMoney(sale.teamPurseAfterLakh)} (${sale.teamSlotsAfter} slots)`}
+                    </div>
+                    {sale.affectedRivals.length > 0 && (
+                      <div className="text-[11px] text-slate-500 dark:text-white/60">
+                        Affected rivals:{" "}
+                        {sale.affectedRivals.map((rv) => `${rv.team} → ${rv.nextBestAlternative ? `${rv.nextBestAlternative.name} (~${pulseMoney(rv.nextBestAlternative.expectedMarketLakh)})` : "re-evaluating"}`).join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {activeFranchise && (
+              <Section icon={Users} title="Franchise Intelligence" note="Select a franchise for live purse, unresolved gaps, and next targets">
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {intel.franchiseIntel.map((f) => (
+                    <button
+                      key={f.team}
+                      type="button"
+                      onClick={() => setSelectedTeam(f.team)}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${selectedTeam === f.team ? "bg-amber-400 text-black border-amber-400" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-white/70 hover:border-amber-400/50"}`}
+                    >
+                      {f.team}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <Kpi k="Purse left" v={pulseMoney(activeFranchise.remainingPurseLakh)} />
+                  <Kpi k="Slots left" v={`${activeFranchise.remainingSlots} (${activeFranchise.remainingOverseasSlots} OS)`} />
+                  <Kpi k="Next set" v={activeFranchise.nextRelevantSet ?? "—"} />
+                </div>
+                <div className="text-xs text-slate-700 dark:text-white/80 space-y-1">
+                  <p><b>Direction:</b> {activeFranchise.recruitmentDirection}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-white/60"><b>Accelerated outlook:</b> {activeFranchise.acceleratedOutlook}</p>
+                  {activeFranchise.unresolvedRoles.length > 0 && (
+                    <p className="text-[11px] text-slate-500 dark:text-white/60"><b>Open mandates:</b> {activeFranchise.unresolvedRoles.slice(0, 4).join(" · ")}</p>
+                  )}
+                </div>
+                {activeFranchise.topNextTargets.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Top Next Available Targets</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeFranchise.topNextTargets.map((t) => (
+                        <Link key={t.srNo} href={`/ai-analyst/auction-nexus?tab=players&team=${activeFranchise.team}&player=${t.srNo}`} className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1 text-[11px] hover:border-amber-400">
+                          <b>{t.name}</b> ({t.setCode}) · est {pulseMoney(t.expectedMarketLakh)} · {t.decision}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </Section>
+            )}
+
+            <Section icon={TrendingUp} title="Live Market Intelligence" note="Role scarcity and most contested upcoming regular-window players">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {intel.marketIntel.roleDemand.map((r) => (
+                  <div key={r.role} className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5 text-[11px]">
+                    <div className="font-bold text-slate-900 dark:text-white">{r.role}</div>
+                    <div className="text-slate-500 dark:text-white/60">{r.availableCount} avail · {r.openMandatesAcrossLeague} needs</div>
+                    <span className={`text-[10px] font-bold ${r.scarcityLevel === "Critical" ? "text-rose-500" : r.scarcityLevel === "Tight" ? "text-amber-500" : "text-emerald-500"}`}>{r.scarcityLevel} supply</span>
+                  </div>
+                ))}
+              </div>
+              {intel.marketIntel.mostContestedUpcoming.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Most Contested Upcoming</div>
+                  <div className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
+                    {intel.marketIntel.mostContestedUpcoming.slice(0, 4).map((p) => (
+                      <div key={p.srNo} className="py-1.5 flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">{p.name} <span className="text-[10px] text-slate-500">({p.setCode})</span></span>
+                        <span className="text-[11px] text-slate-500 shrink-0">{p.topBidders.join(", ")} · {pulseMoney(p.expectedRangeLakh[0])}–{pulseMoney(p.expectedRangeLakh[1])}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Section>
+          </div>
+        </>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Section icon={Gavel} title={historical ? "Confirmed purchases" : "Recently sold"}><LotList lots={recent} model={model} empty="No confirmed purchases yet." /></Section>
         <Section icon={Users} title="Up next">
@@ -1109,19 +1254,38 @@ function LiveAuction({ model, pulse, active }: { model: PulseModel; pulse: Pulse
   );
 }
 
-function LotCard({ lot, model }: { lot: PulseLot; model: PulseModel }) {
+function LotCard({ lot, model, onBlockIntel }: { lot: PulseLot; model: PulseModel; onBlockIntel?: NonNullable<Pulse["intel"]>["onBlockIntel"] }) {
   return (
     <div className="rounded-2xl border p-4 space-y-3 bg-white dark:bg-[#0B1020]" style={teamCard(lot.status === "sold" ? lot.team : null)}>
-      <div className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-white/40">
-        {[lot.lot != null && `Lot #${String(lot.lot).padStart(3, "0")}`, roleBand(lot.role), lot.country, lot.country && (lot.country === "India" ? "Indian" : "Overseas"), lot.age != null && `Age ${lot.age}`, lot.capped != null && (lot.capped ? "Capped" : "Uncapped")].filter(Boolean).join(" · ")}
-        {lot.set && <span className="block normal-case tracking-normal text-cyan-600 dark:text-cyan-300 font-semibold mt-0.5">{lot.set}</span>}
+      <div className="flex items-start gap-3">
+        <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-200 dark:bg-white/10 shrink-0">
+          <PlayerAvatar pool="auction-2027" name={lot.player} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-white/40">
+            {[lot.lot != null && `Lot #${String(lot.lot).padStart(3, "0")}`, roleBand(lot.role), lot.country, lot.country && (lot.country === "India" ? "Indian" : "Overseas"), lot.age != null && `Age ${lot.age}`, lot.capped != null && (lot.capped ? "Capped" : "Uncapped")].filter(Boolean).join(" · ")}
+            {lot.set && <span className="block normal-case tracking-normal text-cyan-600 dark:text-cyan-300 font-semibold mt-0.5">{lot.set}</span>}
+          </div>
+          <Link href={`/players/${playerSlug(lot.player)}`} className="block text-2xl sm:text-3xl font-black text-slate-900 dark:text-white hover:underline truncate">{lot.player}</Link>
+        </div>
       </div>
-      <Link href={`/players/${playerSlug(lot.player)}`} className="block text-2xl sm:text-3xl font-black text-slate-900 dark:text-white hover:underline">{lot.player}</Link>
       <div className="grid grid-cols-3 gap-2">
         <Kpi k="Base price" v={pulseMoney(lot.base, lot.baseUsd)} />
-        <Kpi k={lot.status === "sold" ? "Final price" : "Current bid"} v={lot.status === "sold" ? pulseMoney(lot.price, lot.usd) : "Not provided"} tone="text-emerald-600 dark:text-emerald-400" />
+        <Kpi k={lot.status === "sold" ? "Final price" : "Current bid"} v={lot.status === "sold" ? pulseMoney(lot.price, lot.usd) : onBlockIntel?.currentBidLakh != null ? pulseMoney(onBlockIntel.currentBidLakh) : "Not provided"} tone="text-emerald-600 dark:text-emerald-400" />
         <Kpi k={lot.status === "sold" ? "Bought by" : "Status"} v={lot.status === "sold" ? lot.team : STATUS_LABEL[lot.status]} tone={STATUS_TONE[lot.status]} />
       </div>
+      {onBlockIntel && lot.status !== "sold" && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-400/5 p-3 space-y-1 text-xs">
+          <div className="font-bold text-amber-600 dark:text-amber-300">
+            CricField Valuation · Est. {pulseMoney(onBlockIntel.expectedRangeLakh[0])}–{pulseMoney(onBlockIntel.expectedRangeLakh[1])} (median {pulseMoney(onBlockIntel.expectedMedianLakh)}) · {onBlockIntel.competitionIntensity} competition
+          </div>
+          {onBlockIntel.likelyBidders.length > 0 && (
+            <div className="text-[11px] text-slate-600 dark:text-white/75">
+              Interested franchises: {onBlockIntel.likelyBidders.map((b) => `${b.team} (max ${pulseMoney(b.strategicCeilingLakh)})`).join(" · ")}
+            </div>
+          )}
+        </div>
+      )}
       {lot.status === "sold" && <Insight lot={lot} model={model} />}
     </div>
   );

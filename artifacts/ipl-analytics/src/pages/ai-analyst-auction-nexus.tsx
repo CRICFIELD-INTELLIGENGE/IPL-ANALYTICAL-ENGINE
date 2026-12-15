@@ -55,9 +55,9 @@ export default function AuctionNexusPage() {
   // A role clicked on Auction Strategy: Navigator lists everyone for that team role, in list order.
   const [focus, setFocus] = useState<{ id: string; pos?: string } | null>(p.get("role") ? { id: p.get("role")! } : null);
   const [player, setPlayer] = useState<number | null>(p.get("player") ? Number(p.get("player")) : null);
-  const q = useQuery({ queryKey: ["auction-nexus"], queryFn: fetchNexus, staleTime: 5 * 60_000 });
+  const q = useQuery({ queryKey: ["auction-nexus"], queryFn: fetchNexus, staleTime: 15_000, refetchInterval: 30_000, placeholderData: (prev) => prev });
   const events = useScenarioEvents();
-  const scen = useQuery({ queryKey: ["auction-competition", events], queryFn: () => apiPost<{ players: { listSrNo: number; price: { p10: number; p50: number; p90: number; scenario: unknown } }[] }>("/api/auction-2027/competition", { events }), enabled: events.length > 0, staleTime: 5 * 60_000 });
+  const scen = useQuery({ queryKey: ["auction-competition", events], queryFn: () => apiPost<{ players: { listSrNo: number; price: { p10: number; p50: number; p90: number; scenario: unknown } }[] }>("/api/auction-2027/competition", { events }), enabled: events.length > 0, staleTime: 30_000, placeholderData: (prev) => prev });
   // Saved what-if scenario: prices that moved with demand replace the simulated range; the baseline file is untouched.
   const n = useMemo(() => {
     if (!q.data || !events.length || !scen.data) return q.data;

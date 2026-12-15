@@ -19,6 +19,7 @@ const laptopOrigin = process.env.CRICFIELD_ANALYTICS_ORIGIN?.trim();
 const laptopKey = process.env.CRICFIELD_ANALYTICS_KEY?.trim();
 const laptopEnabled = (mode === "laptop" || mode === "laptop-then-turso") && !!laptopOrigin && !!laptopKey;
 const LAPTOP_TIMEOUT_MS = 25_000;
+process.env.AUCTION_LOG_PATH ??= join(process.cwd(), "artifacts", "api-server", "data", "auction-2027-updates.json");
 
 const warehouseDirectory = mkdtempSync(join(tmpdir(), "cricfield-preview-"));
 const scoutPath = join(warehouseDirectory, "global.db");
@@ -127,9 +128,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
     // Published facts belong to this deployment. A laptop running an older checkout
     // must not override current roles, trades, purse verification or auction registry data.
-    if (path === "/api/auction-2027") {
-      process.env.AUCTION_LOG_PATH ??= join(process.cwd(), "artifacts", "api-server", "data", "auction-2027-updates.json");
-    }
     return app(req, res);
   }
   // Auction planning reads bundled JSON only (registry, Nexus snapshot, mandates); the router validates methods and bodies.

@@ -154,17 +154,125 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
   const spent = purchases.length && purchases.every(player => player.price != null) ? purchases.reduce((sum, player) => sum + player.price!, 0) : null;
   return { historical, season, rows, purchases, ranked, teams, spent, spentUsd: sumUsd(purchases), sold: purchases.length, unsold: rows.filter(row => row.status === "unsold").length, pending: rows.filter(isUpcoming).length, onBlock: rows.find(row => row.status === "on-block"), upcoming: rows.filter(isUpcoming).sort((a, b) => (a.lot ?? Infinity) - (b.lot ?? Infinity)), foundation: season === 2026 ? foundation : null };
 }
+export interface PulseIntelResponse {
+  mode: "official";
+  stateMeta: {
+    stateVersion: string;
+    officialHash: string;
+    lastConfirmedUpdate: string | null;
+    latestEventSeq: number;
+  };
+  auctionStarted: boolean;
+  auctionCompleted: boolean;
+  lastConfirmedUpdate: string | null;
+  onBlockIntel: {
+    srNo: number;
+    name: string;
+    setCode: string;
+    setNo: number;
+    country: string;
+    overseas: boolean;
+    role: string;
+    basePriceLakh: number;
+    status: string;
+    currentBidLakh: number | null;
+    currentBidder: string | null;
+    expectedRangeLakh: [number, number];
+    expectedMedianLakh: number;
+    competitionIntensity: "High" | "Moderate" | "Low" | "Minimal";
+    likelyBidders: { team: string; classification: string; demandLevel: string; strategicCeilingLakh: number; reason: string }[];
+    keyReasons: string[];
+  } | null;
+  postSaleIntel: {
+    srNo: number;
+    name: string;
+    setCode: string;
+    team: string;
+    priceLakh: number;
+    expectedMedianLakh: number;
+    expectedRangeLakh: [number, number];
+    priceDeltaLakh: number;
+    assessment: "Value Buy" | "Fair Market" | "Strategic Premium" | "Above Projection";
+    mandateFulfilled: string | null;
+    teamPurseAfterLakh: number;
+    teamSlotsAfter: number;
+    affectedRivals: {
+      team: string;
+      nextBestAlternative: { srNo: number; name: string; setCode: string; expectedMarketLakh: number } | null;
+    }[];
+  }[];
+  franchiseIntel: {
+    team: string;
+    startingPurseLakh: number;
+    spentLakh: number;
+    remainingPurseLakh: number;
+    acquiredCount: number;
+    remainingSlots: number;
+    remainingOverseasSlots: number;
+    fulfilledRoles: string[];
+    unresolvedRoles: string[];
+    activeRouteLabel: string;
+    nextRelevantSet: string | null;
+    recruitmentDirection: string;
+    acceleratedOutlook: string;
+    topNextTargets: {
+      srNo: number;
+      name: string;
+      setCode: string;
+      expectedMarketLakh: number;
+      strategicCeilingLakh: number;
+      decision: string;
+    }[];
+  }[];
+  marketIntel: {
+    roleDemand: { role: string; availableCount: number; openMandatesAcrossLeague: number; scarcityLevel: "Critical" | "Tight" | "Balanced" | "Deep" }[];
+    mostContestedUpcoming: {
+      srNo: number;
+      name: string;
+      setCode: string;
+      setNo: number;
+      expectedRangeLakh: [number, number];
+      expectedMedianLakh: number;
+      biddersCount: number;
+      topBidders: string[];
+      competitionIntensity: string;
+    }[];
+  };
+  recentLog: { eventId: string; eventType: string; srNo?: number; team?: string; priceLakh?: number; timestamp: string; source: string }[];
+}
+
 export function usePulseAuction(season: number) {
   const archive = usePlayerAuctions(), squads = useSquadsBySeason(), bios = usePlayerBios();
-  const desk = useIpl2027Desk(season === 2027 ? 30_000 : false);
+  const desk = useIpl2027Desk(season === 2027 ? 10_000 : false);
   const coverageQ = useQuery({
     queryKey: ["pulse-canonical-coverage"],
     queryFn: () => apiGet<CanonicalPulseCoverage>("/api/auction-plan/pulse-coverage"),
     enabled: season === 2027,
-    staleTime: 30_000,
-    refetchInterval: season === 2027 ? 60_000 : false,
+    staleTime: 5_000,
+    refetchInterval: season === 2027 ? 10_000 : false,
+    placeholderData: (prev) => prev,
+  });
+  const intelQ = useQuery({
+    queryKey: ["pulse-canonical-intel"],
+    queryFn: () => apiGet<PulseIntelResponse>("/api/auction-plan/pulse-intel"),
+    enabled: season === 2027,
+    staleTime: 5_000,
+    refetchInterval: season === 2027 ? 10_000 : false,
+    placeholderData: (prev) => prev,
   });
   const model = useMemo(() => buildPulseModel(season, archive.data ?? [], squads.data ?? {}, bios.data ?? {}, desk.data, coverageQ.data), [season, archive.data, squads.data, bios.data, desk.data, coverageQ.data]);
-  return { model, archive, squads, desk, loading: season === 2027 ? desk.isLoading : archive.isLoading, error: season === 2027 ? desk.isError : archive.isError, seasons: [...new Set((archive.data ?? []).map(row => row.season))].sort((a, b) => b - a) };
+  return {
+    model,
+    archive,
+    squads,
+    desk,
+    coverage: coverageQ.data,
+    intel: intelQ.data,
+    isStale: season === 2027 && (desk.isError || coverageQ.isError || intelQ.isError),
+    lastRefreshedAt: Math.max(desk.dataUpdatedAt || 0, coverageQ.dataUpdatedAt || 0, intelQ.dataUpdatedAt || 0) || null,
+    loading: season === 2027 ? desk.isLoading : archive.isLoading,
+    error: season === 2027 ? desk.isError : archive.isError,
+    seasons: [...new Set((archive.data ?? []).map(row => row.season))].sort((a, b) => b - a),
+  };
 }
 export type PulseModel = ReturnType<typeof buildPulseModel>;

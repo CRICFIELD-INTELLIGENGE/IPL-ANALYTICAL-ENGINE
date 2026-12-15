@@ -58,10 +58,10 @@ export function orderScenario(input: OrderInput) {
   const base = run(BASELINES.official, runs);
   const scen = run({ setOrder, early: input.early, late: input.late }, runs);
   const noiseRun = run(BASELINES.noise, runs); // same order, other seed: how much prices move by chance alone
-  const at = (s: Lite, sr: number) => s.players.find((p) => p.id === sr)!;
+  const at = (s: Lite, sr: number) => s.players.find((p) => p.id === sr);
   /** "up"/"down" only when the order moves the typical price by more than twice its run-to-run noise. */
   const shiftOf = (sr: number): "up" | "down" | null => {
-    const b = at(base, sr).price, a = at(scen, sr).price, n = at(noiseRun, sr).price;
+    const b = at(base, sr)?.price, a = at(scen, sr)?.price, n = at(noiseRun, sr)?.price;
     if (!b || !a || !n) return null;
     const noise = Math.max(Math.abs(b.p50 - n.p50), 0.5 * Math.abs(b.p90 - n.p90), 5);
     const d = a.p50 - b.p50;
@@ -70,8 +70,8 @@ export function orderScenario(input: OrderInput) {
   // Only what passed the 2026 replay is returned: calibrated price ranges and team spend ranges.
   // Sale chances and likely buyers failed it, so they stay internal.
   const view = (s: Lite, sr: number) => {
-    const p = at(s, sr), reserve = c.bySr.get(sr)!.reservePriceLakh;
-    return p.price ? widen(p.price.p50, p.price.p10, p.price.p90, reserve) : null;
+    const p = at(s, sr), reserve = c.bySr.get(sr)?.reservePriceLakh ?? 30;
+    return p?.price ? widen(p.price.p50, p.price.p10, p.price.p90, reserve) : null;
   };
 
   // The franchise's own targets: Plan A and B for every open role.
@@ -84,7 +84,7 @@ export function orderScenario(input: OrderInput) {
   // Biggest movers across the market: change in sale chance, then in typical price.
   const movers = c.players.map((p) => {
     const b = at(base, p.listSrNo), a = at(scen, p.listSrNo);
-    return { srNo: p.listSrNo, name: p.displayName, set: p.setCode, official: view(base, p.listSrNo)!, scenario: view(scen, p.listSrNo)!, direction: shiftOf(p.listSrNo), size: b.price && a.price ? Math.abs(a.price.p50 - b.price.p50) : 0 };
+    return { srNo: p.listSrNo, name: p.displayName, set: p.setCode, official: view(base, p.listSrNo)!, scenario: view(scen, p.listSrNo)!, direction: shiftOf(p.listSrNo), size: b?.price && a?.price ? Math.abs(a.price.p50 - b.price.p50) : 0 };
   }).filter((m) => m.direction).sort((x, y) => y.size - x.size).slice(0, 10).map(({ size, ...m }) => m);
   const spend = (s: Lite) => s.teams[input.team].spend;
   return {
