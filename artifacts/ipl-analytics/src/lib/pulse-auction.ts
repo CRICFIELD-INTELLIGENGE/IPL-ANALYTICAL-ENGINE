@@ -14,7 +14,7 @@ import officialList2027 from "@/data/auction-2027-official-list.json";
 
 export const PULSE_TABS = ["Overview", "Live Auction", "Player Pool", "Franchises", "Retentions", "Results", "Transfers", "Knowledge Graph", "Live Blog", "Archive"] as const;
 export type PulseTab = (typeof PULSE_TABS)[number];
-export type PulseStatus = "registered" | "shortlisted" | "pending" | "on-block" | "sold" | "unsold" | "withdrawn" | "recorded";
+export type PulseStatus = "registered" | "shortlisted" | "pending" | "on-block" | "sold" | "unsold" | "deferred" | "withdrawn" | "recorded";
 export interface PulseLot {
   id: string; player: string; season: number; team: string | null; teamName: string | null;
   role: string; country: string | null; age: number | null; statsName: string | null; price: number | null; usd: number | null;
@@ -52,7 +52,11 @@ export interface CanonicalPulseCoverage {
     remainingSlots: number;
     remainingOverseasSlots: number;
   }[];
+  /** Official canonical status for every player no longer "not presented" (withdrawals included). */
+  players?: { srNo: number; status: "sold" | "unsold" | "withdrawn" | "deferred"; team: string | null; priceLakh: number | null }[];
 }
+/** Still to come under the hammer: shortlisted lots not yet presented, desk "pending" lots and deferred lots. */
+const isUpcoming = (row: PulseLot) => row.status === "shortlisted" || row.status === "pending" || row.status === "deferred";
 export function buildPulseModel(season: number, records: AuctionRecord[], squads: SquadsBySeason, bios: Record<string, PlayerBio>, desk?: DeskSummary, coverage?: CanonicalPulseCoverage) {
   const historical = season !== 2027;
   const seasonSquads = squads[String(season)] ?? {};
@@ -101,6 +105,15 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
     };
     return desk ? { ...base, team: desk.team, teamName: desk.teamName, price: desk.price, status: desk.status, recordedAt: desk.recordedAt, sourceUrl: desk.sourceUrl ?? base.sourceUrl } : base;
   });
+  // The canonical ledger decides availability: a withdrawn player is never "shortlisted". A recorded desk result wins
+  // for sold/unsold detail; canonical sales fill in lots the desk hasn't recorded.
+  const canon = new Map((coverage?.players ?? []).map((x) => [x.srNo, x]));
+  for (const [i, row] of official2027.entries()) {
+    const c = row.lot != null ? canon.get(row.lot) : undefined;
+    if (!c) continue;
+    if (c.status === "withdrawn") official2027[i] = { ...row, status: "withdrawn" };
+    else if (row.status === "shortlisted") official2027[i] = { ...row, status: c.status, team: c.team, teamName: c.team, price: c.priceLakh };
+  }
   const officialLots = new Set(officialList2027.players.map((p) => p.listSrNo));
 
   const rows: PulseLot[] = historical
@@ -128,7 +141,7 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
     return { code, purchases: bought, core, retained, spent, spentUsd: sumUsd(bought), startingPurse, remaining, squad, overseas, slots };
   });
   const spent = purchases.length && purchases.every(player => player.price != null) ? purchases.reduce((sum, player) => sum + player.price!, 0) : null;
-  return { historical, season, rows, purchases, ranked, teams, spent, spentUsd: sumUsd(purchases), sold: purchases.length, unsold: rows.filter(row => row.status === "unsold").length, pending: rows.filter(row => row.status === "pending").length, onBlock: rows.find(row => row.status === "on-block"), upcoming: rows.filter(row => row.status === "pending").sort((a, b) => (a.lot ?? Infinity) - (b.lot ?? Infinity)), foundation: season === 2026 ? foundation : null };
+  return { historical, season, rows, purchases, ranked, teams, spent, spentUsd: sumUsd(purchases), sold: purchases.length, unsold: rows.filter(row => row.status === "unsold").length, pending: rows.filter(isUpcoming).length, onBlock: rows.find(row => row.status === "on-block"), upcoming: rows.filter(isUpcoming).sort((a, b) => (a.lot ?? Infinity) - (b.lot ?? Infinity)), foundation: season === 2026 ? foundation : null };
 }
 export function usePulseAuction(season: number) {
   const archive = usePlayerAuctions(), squads = useSquadsBySeason(), bios = usePlayerBios();

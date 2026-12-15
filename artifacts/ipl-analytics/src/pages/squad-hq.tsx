@@ -12,7 +12,7 @@ import { ArrowRight, BarChart3, Gavel, LayoutGrid, Plane, Search, ShieldCheck, U
 import { Layout } from "@/components/layout";
 import { TeamLogo } from "@/components/team-logo";
 import { HUB_EVENTS, HUB_TEAMS } from "@/lib/ipl-2027";
-import { usePulseAuction } from "@/lib/pulse-auction";
+import { usePulseAuction, type PulseTeam } from "@/lib/pulse-auction";
 import { isTeamCode, TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/team-context";
 import { fetchOfficialRoom, formatPurse, type OfficialRoom } from "@/lib/retention-official-api";
 import { publishedOfficialRoom } from "@/lib/retention-published";
@@ -116,7 +116,10 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const pulse = usePulseAuction(2027);
   const scenarios = useScenarioStore(team, officialSquadSnapshot(official.data));
   const theme = TEAM_REGISTRY[team];
-  const auctionBuys = pulse.model?.teams.find((t) => t.code === team)?.purchases.length ?? 0;
+  // One current state for purse, squad size and overseas: the canonical tracker Pulse also shows. The retention
+  // snapshot is only the fallback before that tracker loads.
+  const tracker = pulse.model?.teams.find((t) => t.code === team);
+  const auctionBuys = tracker?.purchases.length ?? 0;
   const auctionHeld = (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
 
   const switchTeam = (t: TeamCode) => go(`/squad-hq/${t}?tab=${url.tab}`);
@@ -137,7 +140,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const content = (
     <div className="squad-hq recruitment-workspace hq-workspace mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
       style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
-      <Header official={official.data} auctionHeld={auctionHeld} squadSize={(official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
+      <Header official={official.data} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
 
       <nav aria-label="Franchise" className="hq-franchises overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
         <div className="flex w-max items-center gap-2">
@@ -151,7 +154,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
         </div>
       </nav>
 
-      <Banner team={team} official={official.data} auctionBuys={auctionBuys} signatureTactic={intel.data?.team?.signatureTactic} />
+      <Banner team={team} official={official.data} auctionBuys={auctionBuys} tracker={tracker} signatureTactic={intel.data?.team?.signatureTactic} />
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
       <nav aria-label="Squad HQ sections" className={`hq-section-nav sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
@@ -215,16 +218,18 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
   );
 }
 
-function Banner({ team, official, auctionBuys, signatureTactic }: { team: TeamCode; official?: OfficialRoom; auctionBuys: number; signatureTactic?: string }) {
+function Banner({ team, official, auctionBuys, tracker, signatureTactic }: { team: TeamCode; official?: OfficialRoom; auctionBuys: number; tracker?: PulseTeam; signatureTactic?: string }) {
   const theme = TEAM_REGISTRY[team];
   const active = official?.players.filter(isActive) ?? [];
-  const size = active.length + auctionBuys;
-  const overseas = active.filter((p) => p.overseas).length;
+  const size = tracker?.squad ?? active.length + auctionBuys;
+  const purse = tracker?.remaining ?? official?.purse.valueLakh ?? null;
+  const overseasLeft = tracker?.overseas != null ? Math.max(0, 8 - tracker.overseas) : official ? official.summary.overseasSlots ?? Math.max(0, 8 - active.filter((p) => p.overseas).length) : null;
+  const known = !!official || tracker?.squad != null;
   const stats = [
-    { icon: Wallet, k: "Purse Remaining", v: official ? formatPurse(official.purse.valueLakh) : "—", note: official && official.purse.status !== "verified" ? official.purse.status : undefined },
-    { icon: Users, k: "Squad Size", v: official ? `${size} / 25` : "—" },
-    { icon: Layers, k: "Vacancies", v: official ? `${Math.max(0, 25 - size)}` : "—" },
-    { icon: Plane, k: "Overseas Slots", v: official ? `${official.summary.overseasSlots ?? Math.max(0, 8 - overseas)} / 8` : "—" },
+    { icon: Wallet, k: "Purse Remaining", v: purse != null ? formatPurse(purse) : "—", note: tracker?.remaining == null && official && official.purse.status !== "verified" ? official.purse.status : undefined },
+    { icon: Users, k: "Squad Size", v: known ? `${size} / 25` : "—" },
+    { icon: Layers, k: "Vacancies", v: known ? `${tracker?.slots ?? Math.max(0, 25 - size)}` : "—" },
+    { icon: Plane, k: "Overseas Slots", v: overseasLeft != null ? `${overseasLeft} / 8` : "—" },
   ];
   return (
     <section aria-label={`${theme.name} summary`} className="hq-team-summary relative overflow-hidden rounded-xl border border-[#1d3456] border-l-4 p-4 shadow-[0_10px_32px_rgba(0,0,0,0.4)] sm:p-5"

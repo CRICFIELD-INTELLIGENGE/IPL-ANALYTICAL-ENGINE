@@ -25,7 +25,7 @@ const card = "bg-white dark:bg-[#0B1020] rounded-[20px] border border-slate-200 
 const label = "text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 dark:text-white/50";
 const STATUS_LABEL: Record<PulseStatus, string> = {
   registered: "Registered", shortlisted: "Shortlisted", pending: "Not yet presented", "on-block": "On the block",
-  sold: "Sold", unsold: "Unsold", withdrawn: "Withdrawn", recorded: "Recorded, no sale",
+  sold: "Sold", unsold: "Unsold", deferred: "Deferred", withdrawn: "Withdrawn", recorded: "Recorded, no sale",
 };
 const STATUS_TONE: Partial<Record<PulseStatus, string>> = {
   sold: "text-emerald-600 dark:text-emerald-400 font-bold",

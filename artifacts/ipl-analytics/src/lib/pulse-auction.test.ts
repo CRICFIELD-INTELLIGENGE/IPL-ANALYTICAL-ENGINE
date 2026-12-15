@@ -37,3 +37,21 @@ test("2027 Player Pool is the official shortlist in list order, with recorded de
   assert.equal(withDesk.rows[0].status, "sold");
   assert.equal(withDesk.rows[0].price, 450);
 });
+
+test("2027 Pulse follows the canonical ledger: withdrawn is never shortlisted, upcoming counts every lot still to come", () => {
+  const coverage = { franchises: [], players: [
+    { srNo: 3, status: "withdrawn", team: null, priceLakh: null },
+    { srNo: 2, status: "sold", team: "CSK", priceLakh: 640 },
+    { srNo: 4, status: "unsold", team: null, priceLakh: null },
+  ] };
+  const m = buildPulseModel(2027, [], {}, {}, undefined, coverage as never);
+  const at = (lot: number) => m.rows.find(r => r.lot === lot)!;
+  assert.equal(at(3).status, "withdrawn");
+  assert.equal(at(2).status, "sold");
+  assert.equal(at(2).team, "CSK");
+  assert.equal(at(4).status, "unsold");
+  assert.equal(m.sold, 1);
+  assert.equal(m.upcoming.length, 279, "282 lots minus one withdrawn, one sold, one unsold");
+  assert.equal(m.pending, m.upcoming.length);
+  assert.ok(!m.upcoming.some(r => r.lot === 3));
+});

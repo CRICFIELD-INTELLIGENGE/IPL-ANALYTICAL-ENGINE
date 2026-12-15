@@ -21,7 +21,7 @@ export const STATUS_LABEL: Record<PulseStatus, string> = {
   "on-block": "On the block",
   sold: "Sold",
   unsold: "Unsold",
-  withdrawn: "Withdrawn",
+  deferred: "Deferred", withdrawn: "Withdrawn",
   recorded: "Recorded, no sale",
 };
 

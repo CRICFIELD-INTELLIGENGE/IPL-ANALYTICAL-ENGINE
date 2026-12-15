@@ -546,6 +546,12 @@ router.get("/auction-plan/pulse-coverage", (_req, res) => {
     franchises,
     feed,
     insights,
+    // Every player whose official state is no longer "not presented", keyed by lot (official list srNo).
+    players: (() => {
+      const sale = new Map<number, { team: string; priceLakh: number }>();
+      for (const e of st.events) if (e.type === "sold") sale.set(e.srNo, { team: e.team, priceLakh: e.priceLakh });
+      return [...st.status].filter(([, s]) => s !== "not_presented").map(([srNo, status]) => ({ srNo, status, team: sale.get(srNo)?.team ?? null, priceLakh: sale.get(srNo)?.priceLakh ?? null }));
+    })(),
     stateMeta: buildStateVersionMeta(st),
   });
 });
