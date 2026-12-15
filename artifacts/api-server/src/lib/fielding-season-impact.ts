@@ -29,7 +29,9 @@ export interface SeasonInputs {
   runsPerBall: number;  // league-stage batter runs per ball faced (replacement-batter baseline)
   quotaBalls?: number;
   onlyTeam?: string;
-  excludedFalsePositives?: number; // keyword incidents dropped by likelyFalseIncident (reported only)    // single-franchise scenario: only this team's errors are removed (both teams' NRR still move)
+  excludedFalsePositives?: number; // keyword incidents dropped by likelyFalseIncident (reported only)
+  /** Share of league deliveries with commentary, the only source of error records (reported only). */
+  commentary?: { avgCoveragePct: number; matchesBelow90: number };    // single-franchise scenario: only this team's errors are removed (both teams' NRR still move)
 }
 
 export interface TeamImpact {
@@ -63,6 +65,7 @@ export interface SeasonImpact {
     recordedResultsContradicted: number; // results kept, but adjusted totals would reverse this many
     errorBalls: number;
     excludedFalsePositives: number;
+    commentary: { avgCoveragePct: number; matchesBelow90: number } | null;
   };
   model: { observedCatchConversion: number; replacementRunsPerBall: number };
 }
@@ -180,6 +183,7 @@ export function computeSeasonImpact(input: SeasonInputs): SeasonImpact {
       recordedResultsContradicted: contradicted,
       errorBalls: removedByBall.size,
       excludedFalsePositives: input.excludedFalsePositives ?? 0,
+      commentary: input.commentary ?? null,
     },
     model: { observedCatchConversion: round(conversion), replacementRunsPerBall: round(input.runsPerBall) },
   };
@@ -252,6 +256,11 @@ export function loadSeasonInputs(db: SqlDb, year: string, official: OfficialRow[
     FROM deliveries d JOIN matches m ON m.match_id = d.match_id WHERE ${inSeason} GROUP BY d.match_id`).all(...ids) as any[]);
   const rpbRuns = rpb.reduce((s, r) => s + r.runs, 0), rpbBalls = rpb.reduce((s, r) => s + r.balls, 0);
 
-  return { season: year, official, matches, innings, errorBalls, drops, catchesTaken: catchRows.length, runsPerBall: rpbBalls ? rpbRuns / rpbBalls : 0,
+  const cov = league(db.prepare(`SELECT fc.match_id AS matchId, fc.coverage_pct AS pct FROM fielding_coverage fc JOIN matches m ON m.match_id = fc.match_id WHERE ${inSeason}`).all(...ids) as any[])
+    .filter((r) => matches.some((x) => x.matchId === String(r.matchId)));
+  const pcts = matches.map((x) => Number(cov.find((r) => String(r.matchId) === x.matchId)?.pct ?? 0)); // no row = no commentary
+  const commentary = { avgCoveragePct: pcts.length ? Math.round((pcts.reduce((a, b) => a + b, 0) / pcts.length) * 10) / 10 : 0, matchesBelow90: pcts.filter((p) => p < 90).length };
+
+  return { season: year, official, matches, innings, errorBalls, drops, commentary, catchesTaken: catchRows.length, runsPerBall: rpbBalls ? rpbRuns / rpbBalls : 0,
     excludedFalsePositives: errorRows.length - kept.length };
 }

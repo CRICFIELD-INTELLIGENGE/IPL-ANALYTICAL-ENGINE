@@ -12,7 +12,7 @@ interface TeamImpact {
 interface MatchImpact { matchId: string; date: string; opponent: string; runs: number; nrrGain: number; resultReversed: boolean }
 interface SeasonImpact {
   season: string; scenario: string; matches?: MatchImpact[]; teams: TeamImpact[]; seasons?: string[];
-  checks: { leagueMatches: number; noResults: number; maxComputedNrrGap: number; positionsReproduced: boolean; recordedResultsContradicted: number; errorBalls: number; excludedFalsePositives: number };
+  checks: { leagueMatches: number; noResults: number; maxComputedNrrGap: number; positionsReproduced: boolean; recordedResultsContradicted: number; errorBalls: number; excludedFalsePositives: number; commentary?: { avgCoveragePct: number; matchesBelow90: number } | null };
   model: { observedCatchConversion: number; replacementRunsPerBall: number };
 }
 interface StaticFile { generatedAt: string; seasons: Record<string, SeasonImpact>; singleTeam: Record<string, Record<string, SeasonImpact>> }
@@ -27,11 +27,23 @@ const ALL_SEASONS = Array.from({ length: 19 }, (_, i) => String(2026 - i));
 const signed = (n: number, d = 3) => `${n > 0 ? "+" : ""}${n.toFixed(d)}`;
 const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 
+class NotInSeason extends Error { constructor(team: string, season: string) { super(`${team} did not play in the ${season} season.`); } }
+// League seasons each current franchise played (GT/LSG from 2022, SRH from 2013; CSK and RR sat out 2016–17).
+const playedSeason = (team: string, y: string) => {
+  const n = Number(y);
+  if (team === "GT" || team === "LSG") return n >= 2022;
+  if (team === "SRH") return n >= 2013;
+  if (team === "CSK" || team === "RR") return n !== 2016 && n !== 2017;
+  return true;
+};
+
 async function loadImpact(season: string, team: string | null): Promise<SeasonImpact & { source: "live" | "snapshot"; generatedAt?: string }> {
   try {
     const res = await fetch(`/api/fielding/season-impact?season=${season}${team ? `&team=${encodeURIComponent(team)}` : ""}`);
     if (res.ok) return { ...(await res.json()), source: "live" };
-  } catch { /* fall through to the snapshot */ }
+    // A definite answer from the API (the franchise did not play that season) is not an outage: never mask it with the snapshot.
+    if (res.status === 404 && team && (await res.json().catch(() => null))?.error === "team_not_in_season") throw new NotInSeason(team, season);
+  } catch (e) { if (e instanceof NotInSeason) throw e; /* network failure: fall through to the labelled snapshot */ }
   const res = await fetch("/data/fielding-season-impact.json");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const file = (await res.json()) as StaticFile;
@@ -61,7 +73,7 @@ export function FieldingSeasonImpact({ team }: { team: string }) {
           right={
             <div className="flex flex-wrap items-center gap-2">
               <select className={sel} value={season} onChange={(e) => setSeason(e.target.value)} aria-label="Season">
-                {(data?.seasons ?? ALL_SEASONS).slice().sort().reverse().map((s) => <option key={s} value={s}>IPL {s}</option>)}
+                {(data?.seasons ?? ALL_SEASONS).filter((s) => playedSeason(team, s)).sort().reverse().map((s) => <option key={s} value={s}>IPL {s}</option>)}
               </select>
               <select className={sel} value={onlyTeam ? "team" : "all"} onChange={(e) => setOnlyTeam(e.target.value === "team")} aria-label="Scenario">
                 <option value="all">All franchises' errors removed</option>
@@ -254,6 +266,7 @@ export function FieldingSeasonImpact({ team }: { team: string }) {
                   <strong className="text-white">Checks for {data.season}.</strong> {data.checks.leagueMatches} league matches ({data.checks.noResults} no result).
                   NRR recomputed from ball data is within {data.checks.maxComputedNrrGap.toFixed(3)} of the official figure (rain-reduced matches count full overs here).
                   {data.checks.positionsReproduced ? " Official positions reproduced." : " Official positions NOT reproduced: treat positions with care."}
+                  {data.checks.commentary && ` Commentary covers ${data.checks.commentary.avgCoveragePct}% of deliveries on average (${data.checks.commentary.matchesBelow90} match${data.checks.commentary.matchesBelow90 === 1 ? "" : "es"} below 90%); an error the commentary did not mention is not counted, so a low count is not proof of clean fielding.`}
                   {" "}{data.checks.errorBalls} error balls used; {data.checks.excludedFalsePositives} keyword matches dropped as misreads. Removing runs would reverse {data.checks.recordedResultsContradicted} recorded results; results are kept as played.
                 </p>
                 <p>

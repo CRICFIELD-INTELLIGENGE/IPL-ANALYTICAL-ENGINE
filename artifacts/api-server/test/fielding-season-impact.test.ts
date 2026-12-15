@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { computeSeasonImpact, likelyFalseIncident, loadSeasonInputs, type OfficialRow, type SeasonInputs } from "../src/lib/fielding-season-impact";
 import { analystMethod } from "../src/lib/analytics-routes";
@@ -104,7 +105,8 @@ test("route is on the production allowlist", () => {
 });
 
 // Real warehouse checks, when the local sqlite.db is present.
-const dbPath = process.env.CRICFIELD_DB_PATH ?? new URL("../../../sqlite.db", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+// fileURLToPath decodes %20: URL.pathname kept it, so the check failed (and skipped) on any path with a space.
+const dbPath = process.env.CRICFIELD_DB_PATH ?? fileURLToPath(new URL("../../../sqlite.db", import.meta.url));
 test("IPL 2022-2026: official points and positions kept, league totals balance", { skip: !existsSync(dbPath) && "no local sqlite.db" }, () => {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   const pts = JSON.parse(readFileSync(new URL("../data/points-tables.json", import.meta.url), "utf8")) as Record<string, OfficialRow[]>;
@@ -132,4 +134,12 @@ test("single-team games add up to the team's debit and NRR change", () => {
   assert.deepEqual(r.matches!.map((m) => [m.opponent, m.runs]), [["B", 4], ["B", 6]]);
   assert.equal(r.matches!.reduce((s, m) => s + m.runs, 0), a.removedAgainst);
   assert.equal(Math.round(r.matches!.reduce((s, m) => s + m.nrrGain, 0) * 1000) / 1000, a.nrrChange);
+});
+
+test("season impact reports commentary coverage, the only source of error records", { skip: !existsSync(dbPath) && "no local sqlite.db" }, () => {
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const tables = JSON.parse(readFileSync(new URL("../data/points-tables.json", import.meta.url), "utf8")) as Record<string, OfficialRow[]>;
+  const r = computeSeasonImpact(loadSeasonInputs(db as never, "2024", tables["2024"], new Set()));
+  assert.ok(r.checks.commentary && r.checks.commentary.avgCoveragePct > 0 && r.checks.commentary.avgCoveragePct <= 100);
+  assert.ok(r.checks.commentary.matchesBelow90 >= 0 && r.checks.commentary.matchesBelow90 <= r.checks.leagueMatches);
 });
