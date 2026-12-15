@@ -4,7 +4,7 @@ import { AUCTION_PROCEDURE } from "./auction-procedure";
 import { nextBid } from "../auction-nexus/engine";
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
 import { boardKeysForRequirement, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
-import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
+import { available, ctx, marketAt, TEAMS, type State, type Team } from "./plan";
 import { AUCTION_AVAILABILITY_OVERRIDES } from "./baseline";
 import { getFranchiseStrategy } from "./franchise-strategy";
 import { candidateGroup, type Requirement } from "./requirement";
@@ -110,6 +110,8 @@ export interface FranchiseCandidateRanking {
 
 export interface SharedStateVersionMeta {
   stateVersion: string;
+  officialHash: string;
+  lastConfirmedUpdate: string | null;
   baselineVersion: string;
   tacticalMasterVersion: string;
   v10Version: string;
@@ -120,7 +122,9 @@ export interface SharedStateVersionMeta {
 
 export function buildStateVersionMeta(st: State): SharedStateVersionMeta {
   return {
-    stateVersion: `${st.version}|ev:${st.events.length}|${st.phase}`,
+    stateVersion: `${st.version}|${st.officialHash}|ev:${st.events.length}|${st.phase}`,
+    officialHash: st.officialHash,
+    lastConfirmedUpdate: st.lastConfirmedUpdate,
     baselineVersion: st.baseline.version,
     tacticalMasterVersion: getTacticalMasterVersion(),
     v10Version: getV10Meta().version,
@@ -147,7 +151,7 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
   const c = ctx();
   const p = c.bySr.get(srNo);
   if (!p) return [];
-  const mk = marketOf(p);
+  const mk = marketAt(st, p);
   const isAvail = available(st, srNo) && !p.tactical?.identitySafeguard.quarantined;
 
   const entries: FranchiseCompetitionEntry[] = TEAMS.map((team) => {
@@ -335,7 +339,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
   const c = ctx();
   const p = c.bySr.get(srNo);
   if (!p) return null;
-  const mk = marketOf(p);
+  const mk = marketAt(st, p);
   const bidders = classifyTenTeamCompetition(st, srNo);
   const active = bidders.filter((b) => b.demandLevel === "active_bidding" || b.demandLevel === "feasible_bidding");
   const primaryCount = active.filter((b) => b.classification === "primary_bidder").length;
@@ -435,7 +439,7 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
       }
     }
 
-    const mk = marketOf(p);
+    const mk = marketAt(st, p);
     const expected = Math.round(Math.max(p.reservePriceLakh, mk.p50));
     const stretchCeilingLakh = maxFeasible;
     const strategicCeilingLakh = Math.min(stretchCeilingLakh, Math.max(p.reservePriceLakh, Math.round(expected * 1.15)));

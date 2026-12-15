@@ -2,7 +2,7 @@
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Bot, ChevronDown, ChevronRight, Radio, RotateCcw, Send, Trash2 } from "lucide-react";
+import { Bot, ChevronDown, ChevronRight, Filter, Radio, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
 import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { TeamLogo } from "@/components/team-logo";
@@ -10,6 +10,7 @@ import { cr, type NexusPlayer } from "@/lib/auction-nexus";
 import { apiPost } from "@/lib/discovery-api";
 import { writeScenario } from "@/lib/scenario-events";
 import type { MockEv } from "@/lib/mock-auction";
+import { queryTacticalMatch, TACTICAL_TAG_GROUPS, type TacticalTag } from "@/lib/tactical-matcher";
 import MockAuctionPanel from "./mock-auction-panel";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
@@ -69,6 +70,11 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
   const [winner, setWinner] = useState<string>("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [question, setQuestion] = useState("Should we bid or withdraw at this price?");
+  const [showTacticalFinder, setShowTacticalFinder] = useState(false);
+  const [finderTags, setFinderTags] = useState<TacticalTag[]>(["middle_order"]);
+  const [finderNat, setFinderNat] = useState<"ALL" | "IND" | "OS">("ALL");
+  const [finderMaxCr, setFinderMaxCr] = useState<string>("");
+  const [finderOpenOnly, setFinderOpenOnly] = useState(true);
   const bid = bidText ? Math.round(Number(bidText)) : null;
   const srRef = useRef(srNo);
   srRef.current = srNo;
@@ -80,7 +86,29 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
   const q = useQuery({
     queryKey: ["war-room-live", mode, activeEvents, srNo, bid],
     queryFn: () => apiPost<LiveResult>("/api/auction-plan/live-call", { events: activeEvents, srNo, bidLakh: bid && bid > 0 ? bid : null }),
-    enabled: srNo != null, staleTime: 30_000, retry: 1, placeholderData: (prev) => prev,
+    enabled: srNo != null,
+    staleTime: mode === "live" ? 8_000 : 30_000,
+    refetchInterval: mode === "live" ? 10_000 : false,
+    retry: 1,
+    placeholderData: (prev) => prev,
+  });
+  const tacticalMatchQ = useQuery({
+    queryKey: ["war-room-tactical-match", mode, activeEvents, team, finderTags, finderNat, finderMaxCr, finderOpenOnly],
+    queryFn: () =>
+      queryTacticalMatch({
+        mode: mode === "live" ? "official" : "scenario",
+        events: activeEvents as any,
+        team,
+        tags: finderTags,
+        matchMode: "all",
+        nationality: finderNat,
+        maxExpectedLakh: finderMaxCr ? Math.round(Number(finderMaxCr) * 100) : undefined,
+        openMandatesOnly: finderOpenOnly,
+        availability: "available",
+        limit: 12,
+      }),
+    enabled: showTacticalFinder,
+    staleTime: 15_000,
   });
   const advisorMut = useMutation({
     mutationFn: (qText: string) =>
@@ -192,6 +220,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                     "Should we bid or withdraw at this price?",
                     "Who are our main rivals?",
                     "What is Plan B if missed?",
+                    "Which six players should we nominate?",
                   ].map((presetQ) => (
                     <button
                       key={presetQ}
@@ -237,10 +266,124 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
                       </span>
                     ))}
                   </div>
+                  {advisorMut.data.alternatives?.length > 0 && (
+                    <div className="pt-1.5 border-t border-slate-200 dark:border-white/10">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Top Next Alternatives: </span>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {advisorMut.data.alternatives.map((alt) => (
+                          <button
+                            key={alt.srNo}
+                            type="button"
+                            onClick={() => choose(alt.srNo)}
+                            className="rounded border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-400/20"
+                          >
+                            {alt.name} ({alt.setCode}) · max {cr(alt.maxBidLakh)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           )}
+
+          {/* Selected-Franchise Interactive Tactical Alternative Finder */}
+          <div className="mt-3 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowTacticalFinder((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-amber-500"
+              >
+                <Filter className="w-3.5 h-3.5 text-amber-400" />
+                {team} Tactical Alternative Finder
+                {showTacticalFinder ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              </button>
+              <span className="text-[11px] text-slate-500">Live-filtered from shared tactical matching engine</span>
+            </div>
+            {showTacticalFinder && (
+              <div className="mt-3 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <select
+                    value={finderNat}
+                    onChange={(e) => setFinderNat(e.target.value as "ALL" | "IND" | "OS")}
+                    className="rounded border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0b1220] px-2 py-1"
+                  >
+                    <option value="ALL">All nationalities</option>
+                    <option value="IND">Indian only</option>
+                    <option value="OS">Overseas only</option>
+                  </select>
+                  <label className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                    Max est. (Cr):
+                    <input
+                      type="number"
+                      min="0.3"
+                      step="0.5"
+                      value={finderMaxCr}
+                      onChange={(e) => setFinderMaxCr(e.target.value)}
+                      placeholder="Any"
+                      className="w-16 rounded border border-slate-300 dark:border-white/15 bg-white dark:bg-[#0b1220] px-1.5 py-0.5 tabular-nums"
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300">
+                    <input type="checkbox" checked={finderOpenOnly} onChange={(e) => setFinderOpenOnly(e.target.checked)} />
+                    Open mandates only
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {TACTICAL_TAG_GROUPS.flatMap((g) => g.tags).slice(0, 18).map((tg) => {
+                    const active = finderTags.includes(tg.id);
+                    return (
+                      <button
+                        key={tg.id}
+                        type="button"
+                        onClick={() => setFinderTags((prev) => (active ? prev.filter((x) => x !== tg.id) : [...prev, tg.id]))}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${active ? "border-amber-400 bg-amber-400/20 text-amber-700 dark:text-amber-300" : "border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-400 hover:border-amber-400/50"}`}
+                      >
+                        {tg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {tacticalMatchQ.isLoading && <p className="text-[11px] text-slate-500">Matching candidates…</p>}
+                {tacticalMatchQ.data && (
+                  <div className="overflow-x-auto rounded border border-slate-200 dark:border-white/10">
+                    <table className="w-full text-[11px] tabular-nums">
+                      <thead className="bg-slate-100/80 dark:bg-white/[0.04] text-left text-[10px] uppercase text-slate-500">
+                        <tr>
+                          <th className="px-2 py-1.5">Filtered</th>
+                          <th className="px-2 py-1.5">Tactical Rank</th>
+                          <th className="px-2 py-1.5">Player</th>
+                          <th className="px-2 py-1.5">Set</th>
+                          <th className="px-2 py-1.5">Est. Hammer</th>
+                          <th className="px-2 py-1.5">Max Bid</th>
+                          <th className="px-2 py-1.5">Rivals</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                        {tacticalMatchQ.data.results.length === 0 ? (
+                          <tr><td colSpan={7} className="px-2 py-3 text-center text-slate-500">No available candidates match all selected constraints for {team}.</td></tr>
+                        ) : (
+                          tacticalMatchQ.data.results.map((m) => (
+                            <tr key={m.srNo} className="hover:bg-amber-400/5 cursor-pointer" onClick={() => choose(m.srNo)}>
+                              <td className="px-2 py-1.5 font-bold">#{m.filteredRank}</td>
+                              <td className="px-2 py-1.5 text-slate-500">{m.approvedTacticalRank != null ? `#${m.approvedTacticalRank}` : "—"}</td>
+                              <td className="px-2 py-1.5 font-semibold text-slate-900 dark:text-white">{m.name} <span className="text-[10px] font-normal text-slate-500">({m.overseas ? m.country : "IND"})</span></td>
+                              <td className="px-2 py-1.5">{m.setCode}</td>
+                              <td className="px-2 py-1.5">{cr(m.expectedMarketLakh)} <span className="text-[10px] text-slate-500">({cr(m.expectedRangeLakh[0])}–{cr(m.expectedRangeLakh[1])})</span></td>
+                              <td className="px-2 py-1.5 font-medium">{m.maxFeasibleBidLakh != null ? cr(m.maxFeasibleBidLakh) : "—"}</td>
+                              <td className="px-2 py-1.5 text-slate-500">{m.competingTeams.slice(0, 3).map((r2) => r2.team).join(", ") || "Low"}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-2.5">
             {mode === "live" ? (

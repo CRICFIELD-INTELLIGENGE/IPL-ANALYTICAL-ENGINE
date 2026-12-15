@@ -17,6 +17,10 @@ import { assurance as Assurance } from "@workspace/arcade-rules";
 import { assuranceInput, toAssuranceEvents } from "../services/auction-plan/assurance";
 import { ledger } from "../services/auction-plan/target-ledger";
 import { getTacticalMasterVersion } from "../services/auction-2027/tactical-master";
+import { requireAdmin } from "../lib/admin-auth";
+import { appendOfficialEvent, type OfficialEventType } from "../services/auction-plan/official-state";
+import { buildPulseIntelligence, createEngineContext, queryTacticalMatches } from "../services/auction-plan/intelligence-engine";
+import { matchTacticalCandidates, type TacticalTag } from "../services/auction-plan/tactical-matcher";
 import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectiveProfile, rankFranchiseCandidates } from "../services/auction-plan/collective-intel";
 
 // Dynamic auction planning on top of the official 2027 registry, Nexus prices and franchise mandates.
@@ -27,8 +31,11 @@ import { buildStateVersionMeta, classifyTenTeamCompetition, priceLabCollectivePr
 //   POST /api/auction-plan/scenario              what-if: { events, team?, strategy? } → plan + ripple. Never touches official state.
 //   POST /api/auction-plan/order                 nomination-order what-if: { team, setOrder?, early?, late? } → price ranges vs official order
 const router: IRouter = Router();
-// Official-state reads change only when verified results are deployed, so the CDN can serve them.
-router.use("/auction-plan", (req, res, next) => { if (req.method === "GET") res.set("Cache-Control", "public, max-age=60, s-maxage=600, stale-while-revalidate=86400"); next(); });
+// Official-state reads must reflect live auction updates within seconds without stale CDN caching.
+router.use("/auction-plan", (req, res, next) => {
+  if (req.method === "GET") res.set("Cache-Control", "no-store");
+  next();
+});
 
 const strategyOf = (s: unknown): Strategy => ((STRATEGIES as readonly string[]).includes(String(s)) ? (s as Strategy) : "balanced");
 /** ?policy=90:10|80:20|70:30|custom&share=0.85 ; anything else = the recommended policy. */
@@ -49,7 +56,7 @@ const teamBody = (team: Team, st: ReturnType<typeof buildState>, strategy: Strat
 // Same pure input/evaluator powers official results, private scenarios and Arena replays.
 router.get("/auction-plan/assurance/input", (_req, res) => res.set("Cache-Control", "no-store").json(assuranceInput()));
 const assuranceConfig = z.object({
-  regularCutoff: z.number().int().min(0).max(282).optional(),
+  regularCutoff: z.number().int().min(0).max(1000).optional(),
   essentialTarget: z.number().min(0).max(1).optional(),
   planATarget: z.number().min(0).max(1).optional(),
   scarcityPremium: z.number().min(0).max(1).optional(),
@@ -63,8 +70,8 @@ router.post("/auction-plan/assurance", (req, res) => {
     const events = z.array(z.discriminatedUnion("type", [
       z.object({type:z.literal("sold"),id:z.number().int().positive(),team:z.enum(TEAMS),priceLakh:z.number().int().positive(),departmentId:z.string().optional()}),
       z.object({type:z.enum(["unsold","withdrawn","skipped"]),id:z.number().int().positive()}),
-      z.object({type:z.literal("nominated"),ids:z.array(z.number().int().positive()).max(282)}),
-      z.object({type:z.literal("set_closed"),setNo:z.number().int().min(0).max(39)}),
+      z.object({type:z.literal("nominated"),ids:z.array(z.number().int().positive()).max(1000)}),
+      z.object({type:z.literal("set_closed"),setNo:z.number().int().min(0).max(100)}),
       z.object({type:z.literal("phase"),phase:z.enum(["regular","accelerated","complete"])}),
     ])).parse(parsed.data.events);
     return res.json(Assurance.evaluate(assuranceInput(),parsed.data.team,events as Assurance.Event[],parsed.data.config));
@@ -77,7 +84,7 @@ router.get("/auction-plan/state", (_req, res) => {
 
 router.get("/auction-plan/collective/player/:srNo", (req, res) => {
   const srNo = Number(req.params.srNo);
-  if (!Number.isInteger(srNo) || srNo < 1 || srNo > 282) return res.status(400).json({ error: "Invalid player srNo" });
+  if (!Number.isInteger(srNo) || srNo < 1 || !ctx().bySr.has(srNo)) return res.status(400).json({ error: "Invalid player srNo" });
   const st = buildState();
   const profile = priceLabCollectiveProfile(st, srNo);
   if (!profile) return res.status(404).json({ error: `Player #${srNo} not found` });
@@ -86,7 +93,7 @@ router.get("/auction-plan/collective/player/:srNo", (req, res) => {
 
 router.post("/auction-plan/collective/player/:srNo", (req, res) => {
   const srNo = Number(req.params.srNo);
-  if (!Number.isInteger(srNo) || srNo < 1 || srNo > 282) return res.status(400).json({ error: "Invalid player srNo" });
+  if (!Number.isInteger(srNo) || srNo < 1 || !ctx().bySr.has(srNo)) return res.status(400).json({ error: "Invalid player srNo" });
   const parsed = z.object({
     events: z.array(event).max(300).default([]),
     contingencies: warRoomOptions.shape.contingencies,
@@ -192,11 +199,11 @@ router.post("/auction-plan/live-call", (req, res) => {
 
 // Strategy Playbook: feasible recruitment strategies per franchise. GET = official state (static copy at
 // /data/auction-playbook.json); POST re-plans after entered events, so infeasible strategies drop out.
-let pbMemo: { key: number; body: ReturnType<typeof playbook> } | null = null;
+let pbMemo: { key: string; body: ReturnType<typeof playbook> } | null = null;
 router.get("/auction-plan/playbook", (_req, res) => {
-  const st = buildState(), key = st.events.length;
+  const st = buildState(), key = buildStateVersionMeta(st).stateVersion;
   if (pbMemo?.key !== key) pbMemo = { key, body: playbook() };
-  res.set("cache-control", "public, max-age=120").json(pbMemo.body);
+  res.json(pbMemo.body);
 });
 const playbookBody = z.object({ events: z.array(event).max(400), team: z.enum(TEAMS).optional() });
 router.post("/auction-plan/playbook", (req, res) => {
@@ -208,11 +215,11 @@ router.post("/auction-plan/playbook", (req, res) => {
 
 // Target ledger: every player's place in every team's ranked lists (the ranking all auction tabs read).
 // GET = official state (static copy /data/auction-ledger.json); POST applies Live room events.
-let ldMemo: { key: number; body: ReturnType<typeof ledger> } | null = null;
+let ldMemo: { key: string; body: ReturnType<typeof ledger> } | null = null;
 router.get("/auction-plan/ledger", (_req, res) => {
-  const key = buildState().events.length;
+  const key = buildStateVersionMeta(buildState()).stateVersion;
   if (ldMemo?.key !== key) ldMemo = { key, body: ledger() };
-  res.set("cache-control", "public, max-age=120").json(ldMemo.body);
+  res.json(ldMemo.body);
 });
 router.post("/auction-plan/ledger", (req, res) => {
   const p = z.object({ events: z.array(event).max(400) }).safeParse(req.body);
@@ -259,13 +266,13 @@ const warRoomOptions = z.object({
   set4Missed: z.boolean().optional(),
   set6Missed: z.boolean().optional(),
   spinTargetsMissed: z.boolean().optional(),
-  regularCutoff: z.number().int().min(1).max(282).optional(),
+  regularCutoff: z.number().int().min(1).max(1000).optional(),
   nominationAllowance: z.number().int().min(0).max(20).optional(),
   withCarse: z.boolean().optional(),
   cumminsAvailable: z.boolean().optional(),
   ellisAvailable: z.boolean().optional(),
   malingaAvailable: z.boolean().optional(),
-  playerSrNo: z.number().int().min(1).max(282).optional(),
+  playerSrNo: z.number().int().min(1).max(1000).optional(),
   contingencies: z.object({
     marshAvailable: z.boolean().optional(),
     marshRefundApproved: z.boolean().optional(),
@@ -416,6 +423,33 @@ router.post("/auction-plan/live/advisor", (req, res) => {
       if (qLower.includes("alt") || qLower.includes("miss") || qLower.includes("plan b") || qLower.includes("lose")) {
         parts.push(`Fallback route: ${withdrawal.revisedRecruitmentRoute}`);
       }
+      if (qLower.includes("why") && qLower.includes("price")) {
+        parts.push(`Price drivers: ${priceProfile.principalFactors.slice(0, 3).join("; ") || "demand and set scarcity"}.`);
+      }
+    } else if (qLower.includes("nominat")) {
+      const noms = wr.nominations.flatMap((n) => n.candidates.filter((c2) => c2.requested)).slice(0, 6);
+      parts.push(
+        noms.length
+          ? `Recommended accelerated nominations for ${team} (${noms.length}): ${noms.map((x) => `${x.name} (${x.setCode}, reserve ${crFmt(x.reserveLakh)})`).join(", ")}.`
+          : `No accelerated nominations needed for ${team} at current mandate coverage.`,
+      );
+    } else if (qLower.includes("left") || qLower.includes("middle") || qLower.includes("opener") || qLower.includes("pace") || qLower.includes("spin") || qLower.includes("keeper") || qLower.includes("finisher") || qLower.includes("indian") || qLower.includes("overseas")) {
+      const tags: TacticalTag[] = [];
+      if (qLower.includes("left")) tags.push("left_handed");
+      if (qLower.includes("middle")) tags.push("middle_order");
+      if (qLower.includes("opener")) tags.push("opener");
+      if (qLower.includes("finisher")) tags.push("finisher");
+      if (qLower.includes("keeper") || qLower.includes("wk")) tags.push("wicketkeeper");
+      if (qLower.includes("powerplay") && qLower.includes("pace")) tags.push("powerplay_pace");
+      if (qLower.includes("death") && qLower.includes("pace")) tags.push("death_pace");
+      if (qLower.includes("spin")) tags.push("spin_all_rounder");
+      const nat = qLower.includes("indian") ? "IND" : qLower.includes("overseas") ? "OS" : "ALL";
+      const matched = matchTacticalCandidates(st, { team, tags, nationality: nat, availability: "available", matchMode: "any", limit: 5 });
+      parts.push(
+        matched.length
+          ? `Top matching available candidates for ${team}: ${matched.map((m) => `${m.name} (${m.setCode}, est ${crFmt(m.expectedMarketLakh)}, Tactical #${m.approvedTacticalRank ?? "—"})`).join("; ")}.`
+          : `No available candidates matched those constraints for ${team}.`,
+      );
     } else {
       const deptSummary = openDepts.slice(0, 3).map((d) => `${d.priority} ${d.departmentLabel} (${d.attainability}, alloc ${crFmt(d.currentAllocationLakh)})`).join("; ");
       parts.push(`${team} has ${crFmt(wr.budget.actualRemainingPurseLakh)} across ${wr.budget.remainingVacancies} slots (${wr.budget.remainingOverseasVacancies} OS). Priority open mandates: ${deptSummary || "All primary mandates filled"}.`);
@@ -533,9 +567,10 @@ router.get("/auction-plan/pulse-coverage", (_req, res) => {
   ];
 
   return res.json({
-    status: st.phase === "complete" ? "Complete" : st.phase === "accelerated" ? "Accelerated Round" : soldEvents.length || unsoldEvents.length ? "Live Regular Window" : "Pre-Auction Ready",
+    status: st.auctionCompleted || st.phase === "complete" ? "Complete" : st.phase === "accelerated" ? "Accelerated Round" : soldEvents.length || unsoldEvents.length || st.onBlock || st.auctionStarted ? "Live Regular Window" : "Pre-Auction Ready",
     phase: st.phase,
-    lastConfirmedAt: st.baseline.sourceDate,
+    lastConfirmedAt: st.lastConfirmedUpdate ?? st.baseline.sourceDate,
+    onBlock: st.onBlock,
     sourceStatus: "Official Canonical Ledger",
     totals: {
       sold: soldEvents.length,
@@ -553,6 +588,99 @@ router.get("/auction-plan/pulse-coverage", (_req, res) => {
       for (const e of st.events) if (e.type === "sold") sale.set(e.srNo, { team: e.team, priceLakh: e.priceLakh });
       return [...st.status].filter(([, s]) => s !== "not_presented").map(([srNo, status]) => ({ srNo, status, team: sale.get(srNo)?.team ?? null, priceLakh: sale.get(srNo)?.priceLakh ?? null }));
     })(),
+    stateMeta: buildStateVersionMeta(st),
+  });
+});
+
+// Public Auction Pulse Intelligence: strictly official mode, returns on-block analysis,
+// post-sale assessments, 10-franchise next targets, and live market scarcity.
+router.get("/auction-plan/pulse-intel", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json(buildPulseIntelligence());
+});
+
+// Shared Tactical Recruitment Matching endpoint (used by Live Room, Navigator, Role Matrix, Playbook).
+const tacticalMatchBody = z.object({
+  mode: z.enum(["official", "scenario"]).default("official"),
+  events: z.array(event).max(400).default([]),
+  tags: z.array(z.string()).max(20).optional(),
+  matchMode: z.enum(["all", "any"]).optional(),
+  nationality: z.enum(["IND", "OS", "ASSOC", "ALL"]).optional(),
+  capped: z.enum(["Capped", "Uncapped", "ALL"]).optional(),
+  minAge: z.number().int().min(14).max(60).optional(),
+  maxAge: z.number().int().min(14).max(60).optional(),
+  maxBaseLakh: z.number().int().min(0).max(5000).optional(),
+  maxExpectedLakh: z.number().int().min(0).max(5000).optional(),
+  withinTeamMaxBid: z.boolean().optional(),
+  team: z.enum(TEAMS).optional(),
+  mandateId: z.string().optional(),
+  openMandatesOnly: z.boolean().optional(),
+  availability: z.enum(["available", "regular_upcoming", "accelerated", "recall_eligible", "all"]).optional(),
+  setNo: z.number().int().min(1).max(100).optional(),
+  fitMode: z.enum(["primary", "secondary", "all"]).optional(),
+  evidenceQuality: z.enum(["record", "profile", "owner", "all"]).optional(),
+  search: z.string().max(80).optional(),
+  limit: z.number().int().min(1).max(500).optional(),
+  respectFranchiseConstraints: z.boolean().optional(),
+});
+
+router.post("/auction-plan/match", (req, res) => {
+  const p = tacticalMatchBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid tactical match query" });
+  try {
+    const engine = createEngineContext(p.data.mode, p.data.events as AuctionEvent[]);
+    return res.json(queryTacticalMatches(engine, {
+      ...p.data,
+      tags: p.data.tags as TacticalTag[] | undefined,
+    }));
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
+// Authenticated official auction event ingestion (writes to canonical official log).
+const officialEventBody = z.object({
+  eventId: z.string().trim().min(3).max(100),
+  eventType: z.enum([
+    "AUCTION_STARTED",
+    "PLAYER_ON_BLOCK",
+    "BID_UPDATED",
+    "PLAYER_SOLD",
+    "PLAYER_UNSOLD",
+    "PLAYER_WITHDRAWN",
+    "PLAYER_ADDED",
+    "PLAYER_DEFERRED",
+    "PLAYER_NOMINATED",
+    "PLAYER_RECALLED",
+    "ROUND_CHANGED",
+    "RESULT_CORRECTED",
+    "AUCTION_COMPLETED",
+  ]),
+  srNo: sr.optional(),
+  srNos: z.array(sr).max(500).optional(),
+  team: z.enum(TEAMS).optional(),
+  priceLakh: z.number().int().min(0).max(5000).optional(),
+  phase: z.enum(["regular", "accelerated", "complete"]).optional(),
+  source: z.string().trim().min(1).max(120),
+  confirmed: z.boolean().default(true),
+  note: z.string().max(300).optional(),
+});
+
+router.post("/auction-plan/official/event", requireAdmin, (req, res) => {
+  const p = officialEventBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid official event" });
+  const snap = appendOfficialEvent({
+    kind: "official_event",
+    ...p.data,
+    eventType: p.data.eventType as OfficialEventType,
+    timestamp: new Date().toISOString(),
+  });
+  const st = buildState([]);
+  return res.status(201).json({
+    ok: true,
+    officialHash: snap.officialHash,
+    lastConfirmedUpdate: snap.lastConfirmedUpdate,
     stateMeta: buildStateVersionMeta(st),
   });
 });

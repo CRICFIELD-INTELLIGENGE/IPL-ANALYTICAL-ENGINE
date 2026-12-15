@@ -21,6 +21,7 @@ import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidat
 import { computeDynamicBudget } from "./war-room-engine";
 import { getFranchiseStrategy } from "./franchise-strategy";
 import { resolveBaseline, type BaselineContingencies, type ResolvedBaseline } from "./baseline";
+import { loadOfficialAuctionState, type OfficialOnBlock } from "./official-state";
 export type { BaselineContingencies, ResolvedBaseline };
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
@@ -163,9 +164,11 @@ export function scenarioIntel(st: State): ScenarioIntel {
   const t0 = Date.now(), c = ctx();
   const price = new Map<number, ScenarioMarket>(), demand = new Map<number, number>();
   let iterations = 0, converged = true;
-  if (scenarioOnly(st).length) {
-    const off = buildState(), okey = `${c.version}|${off.events.length}`;
-    if (officialDemand?.key !== okey) officialDemand = { key: okey, m: new Map(c.players.map((p) => [p.listSrNo, effectiveDemand(off, p.listSrNo, c)])) };
+  if (st.events.length) {
+    const hasScenario = scenarioOnly(st).length > 0;
+    const ref = hasScenario ? buildState() : ({ ...st, events: [], phase: "regular" as const, status: new Map(c.players.map((p) => [p.listSrNo, "not_presented" as PlayerStatus])), nominated: new Set<number>(), teams: Object.fromEntries(TEAMS.map((t) => { const b = st.baseline.teams[t]; return [t, { purse: b.purseLakh, slots: b.slots, overseasSlots: b.overseasSlots, bought: [], filled: {} }]; })) as Record<Team, TeamState> });
+    const okey = hasScenario ? `${c.version}|${ref.officialHash}|${ref.events.length}` : `${c.version}|baseline`;
+    if (officialDemand?.key !== okey) officialDemand = { key: okey, m: new Map(c.players.map((p) => [p.listSrNo, effectiveDemand(ref, p.listSrNo, c)])) };
     const live = c.players.filter((p) => available(st, p.listSrNo));
     for (const p of live) price.set(p.listSrNo, marketOf(p));
     converged = false;
@@ -263,29 +266,44 @@ export function ctx(): Ctx {
 
 // ---- canonical state (event-sourced) --------------------------------------------------------------
 export interface TeamState { purse: number; slots: number; overseasSlots: number; bought: { srNo: number; priceLakh: number; mandateId: string | null; source: "official" | "scenario" }[]; filled: Record<string, number> }
-export interface State { version: string; phase: "regular" | "accelerated" | "complete"; status: Map<number, PlayerStatus>; nominated: Set<number>; teams: Record<Team, TeamState>; events: (AuctionEvent & { seq: number; source: "official" | "scenario" })[]; baseline: ResolvedBaseline }
+export interface State {
+  version: string;
+  officialHash: string;
+  phase: "regular" | "accelerated" | "complete";
+  status: Map<number, PlayerStatus>;
+  nominated: Set<number>;
+  teams: Record<Team, TeamState>;
+  events: (AuctionEvent & { seq: number; source: "official" | "scenario" })[];
+  baseline: ResolvedBaseline;
+  onBlock: OfficialOnBlock | null;
+  lastConfirmedUpdate: string | null;
+  auctionStarted: boolean;
+  auctionCompleted: boolean;
+}
 
-/** Verified results only (data/auction-2027/live-results.json, same file the Nexus uses). Never simulated bids. */
+/** Verified results only (canonical official event stream: live-results, desk updates, official events). Never simulated bids. */
 export function officialEvents(): AuctionEvent[] {
-  const fp = path.join(path.dirname(registryPath()), "live-results.json");
-  if (!fs.existsSync(fp)) return [];
-  const raw = JSON.parse(fs.readFileSync(fp, "utf8")) as { phase?: "regular" | "accelerated" | "complete"; results: { srNo: number; team: string | null; priceLakh: number | null }[] };
-  const results: AuctionEvent[] = raw.results.map((r) => (r.team && isTeam(r.team) && r.priceLakh != null ? { type: "sold", srNo: r.srNo, team: r.team, priceLakh: r.priceLakh } : { type: "unsold", srNo: r.srNo }));
-  if (raw.phase === "regular" || raw.phase === "accelerated" || raw.phase === "complete") results.push({ type: "phase", phase: raw.phase });
-  return results;
+  return loadOfficialAuctionState().events;
 }
 
 export function buildState(scenario: AuctionEvent[] = [], contingencies?: BaselineContingencies): State {
   const c = ctx();
   const base = resolveBaseline(contingencies);
+  const official = loadOfficialAuctionState();
   const unavailableSet = new Set(base.unavailablePlayers.map((n) => n.toLowerCase()));
   const st: State = {
-    version: `${c.version}|${base.version}`, phase: "regular",
+    version: `${c.version}|${base.version}`,
+    officialHash: official.officialHash,
+    phase: "regular",
     status: new Map(c.players.map((p) => [p.listSrNo, unavailableSet.has(p.displayName.toLowerCase()) ? ("withdrawn" as PlayerStatus) : ("not_presented" as PlayerStatus)])),
     nominated: new Set(),
     teams: Object.fromEntries(TEAMS.map((t) => { const b = base.teams[t]; return [t, { purse: b.purseLakh, slots: b.slots, overseasSlots: b.overseasSlots, bought: [] as TeamState["bought"], filled: {} as TeamState["filled"] }]; })) as Record<Team, TeamState>,
     events: [],
     baseline: base,
+    onBlock: official.onBlock,
+    lastConfirmedUpdate: official.lastConfirmedUpdate,
+    auctionStarted: official.auctionStarted,
+    auctionCompleted: official.auctionCompleted,
   };
   const seenEventIds = new Set<string>();
   const apply = (e: AuctionEvent, source: "official" | "scenario") => {
@@ -321,7 +339,7 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
     } else st.phase = e.phase;
     st.events.push({ ...e, seq: st.events.length + 1, source });
   };
-  for (const e of officialEvents()) apply(e, "official");
+  for (const e of official.events) apply(e, "official");
   for (const e of scenario) apply(e, "scenario");
   return st;
 }
