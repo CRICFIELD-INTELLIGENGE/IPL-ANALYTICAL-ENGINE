@@ -4,6 +4,7 @@
 // CSK is encoded from CricField_CSK_Strategy_Deck_10_Slides.html as the reference franchise;
 // the other 9 franchises derive configurable profiles from franchise-intelligence-2027.json.
 
+import { AUCTION_PROCEDURE } from "./auction-procedure";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import type { Team } from "./plan";
 import type { BaselineContingencies } from "./baseline";
@@ -92,8 +93,8 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   vacancies: 6,
   overseasVacancies: 2,
   nominationAllowance: 6,
-  regularWindowMaxSet: 12,
-  regularWindowMaxLot: 87,
+  regularWindowMaxSet: AUCTION_PROCEDURE.regularThroughSet,
+  regularWindowMaxLot: AUCTION_PROCEDURE.regularThroughLot,
   regularEnvelopeLakh: 2200,
   acceleratedReserveLakh: 605,
   unallocatedReserveLakh: 5,
@@ -243,8 +244,8 @@ export const SRH_STRATEGY: FranchiseStrategyProfile = {
   vacancies: 7,
   overseasVacancies: 3,
   nominationAllowance: 6,
-  regularWindowMaxSet: 12,
-  regularWindowMaxLot: 87,
+  regularWindowMaxSet: AUCTION_PROCEDURE.regularThroughSet,
+  regularWindowMaxLot: AUCTION_PROCEDURE.regularThroughLot,
   regularEnvelopeLakh: 2800,
   acceleratedReserveLakh: 1215,
   unallocatedReserveLakh: 105,
@@ -432,8 +433,8 @@ export function getFranchiseStrategy(team: Team, contingencies: BaselineContinge
     vacancies: raw?.vacancies ?? 6,
     overseasVacancies: raw?.overseasSlots ?? 2,
     nominationAllowance: 6,
-    regularWindowMaxSet: 12,
-    regularWindowMaxLot: 87,
+    regularWindowMaxSet: AUCTION_PROCEDURE.regularThroughSet,
+    regularWindowMaxLot: AUCTION_PROCEDURE.regularThroughLot,
     regularEnvelopeLakh: Math.round(purseLakh * 0.7),
     acceleratedReserveLakh: purseLakh - Math.round(purseLakh * 0.7),
     unallocatedReserveLakh: reserveLakh,

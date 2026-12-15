@@ -4,6 +4,7 @@ import { HANDBOOKS, HANDBOOK_VERSION, recruitmentCap, setReason, paceCombination
 // (market price ranges, likely buyers, order effect) and the curated franchise mandates. It adds the mandate layer:
 // who fits which requirement, budgets, set roadmaps, the demand matrix, ripple effects and accelerated shortlists.
 // Official state and scenario events are kept apart: a scenario never changes the official squads.
+import { AUCTION_PROCEDURE } from "./auction-procedure";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -200,7 +201,7 @@ export function presentationOf(sr: number): Presentation | null {
   }
   return presMemo?.get(sr) ?? null;
 }
-export const SCENARIO_SIM = { runs: 300, seed: 2027, regularThrough: 87 };
+export const SCENARIO_SIM = { runs: 300, seed: 2027, regularThrough: AUCTION_PROCEDURE.regularThroughLot };
 const presCache = new Map<string, { ms: number; valid: number; odds: Map<number, Presentation> }>();
 let inputsMemo: { v: string; inputs: ReturnType<typeof buildInputs> } | null = null;
 /**

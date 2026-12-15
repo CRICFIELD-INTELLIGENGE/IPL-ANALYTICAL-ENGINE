@@ -64,3 +64,22 @@ test("a nationality-flexible role closes on either route (DC opener: Indian DC-0
   assert.deepEqual(closed, ["DC-01", "DC-02"], `${p.displayName} closed ${closed}`);
   assert.equal(st.teams.DC.bought.length, 1, "one purchase, one spend");
 });
+
+test("Price Lab clears like an English auction among genuine bidders (no fixed bidder multipliers)", async () => {
+  const { priceLabCollectiveProfile } = await import("../src/services/auction-plan/collective-intel");
+  const { nextBid } = await import("../src/services/auction-nexus/engine");
+  const st = buildState([]);
+  let multi = 0;
+  for (const p of ctx().players.slice(0, 120)) {
+    const r = priceLabCollectiveProfile(st, p.listSrNo);
+    if (!r) continue;
+    const active = r.bidders.filter((b) => b.demandLevel === "active_bidding" || b.demandLevel === "feasible_bidding");
+    assert.ok(r.conservativeValuationLakh <= r.centralEstimateLakh && r.centralEstimateLakh <= r.competitiveUpsideLakh, p.displayName);
+    assert.ok(r.centralEstimateLakh >= p.reservePriceLakh, p.displayName);
+    const ceil = active.map((b) => b.strategicCeilingLakh).sort((a, b) => b - a);
+    if (ceil.length < 2) assert.equal(r.centralEstimateLakh, p.reservePriceLakh, `${p.displayName} alone clears at reserve`);
+    else { multi++; assert.equal(r.centralEstimateLakh, Math.max(p.reservePriceLakh, Math.min(ceil[0], nextBid(ceil[1]))), p.displayName); }
+    assert.equal(r.probabilityBasis, "scenario_based_estimate");
+  }
+  assert.ok(multi > 0, "some contested players");
+});

@@ -1,5 +1,7 @@
 // Collective 10-Franchise Competition, 4-Layer Price Lab Calibration, 6-Axis Acquisition Rankings,
 // Buy-Now vs Wait Opportunity Engine & Shared State Versioning.
+import { AUCTION_PROCEDURE } from "./auction-procedure";
+import { nextBid } from "../auction-nexus/engine";
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
 import { boardKeysForRequirement, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
 import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
@@ -300,7 +302,7 @@ export function classifyTenTeamCompetition(st: State, srNo: number): FranchiseCo
   });
 
   const active = entries.filter((e) => e.demandLevel === "active_bidding" || e.demandLevel === "feasible_bidding");
-  const presProb = p.listSrNo <= 87 ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
+  const presProb = p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
   const v10Best = demandRank(srNo, active);
   const condSaleProb =
     active.length === 0
@@ -344,30 +346,35 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
   const isPulledOut = !available(st, srNo) || availOv?.status === "pulled_out";
   const availFactor = isPulledOut ? 0 : (availOv?.factor ?? 1);
 
-  const presProb = isPulledOut ? 0 : p.listSrNo <= 87 ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
+  const presProb = isPulledOut ? 0 : p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
   const condSaleProb =
     isPulledOut || active.length === 0
       ? 0
       : Math.min(0.96, (0.42 + active.filter((b) => b.classification !== "conditional").length * 0.15 + (v10Best != null && v10Best <= 5 ? 0.06 : 0)) * (availFactor < 1 ? Math.max(0.12, availFactor * 1.15) : 1));
   const overallSale = Number((presProb * condSaleProb).toFixed(3));
 
-  const ceilings = active.map((b) => b.strategicCeilingLakh).sort((a, b) => b - a);
-  const secondHighest = ceilings[1] ?? ceilings[0] ?? p.reservePriceLakh;
-  const baseDemandScale = active.length === 0 ? 0.65 : primaryCount >= 3 ? 1.15 : primaryCount >= 2 ? 1.05 : active.length === 1 ? 0.88 : 0.96;
-  const demandScale = availFactor < 1 ? baseDemandScale * Math.max(0.25, availFactor + 0.25) : baseDemandScale;
-
-  const conservative = Math.round(Math.max(p.reservePriceLakh, Math.min(mk.p10, secondHighest)));
-  const central = Math.round(Math.max(conservative, Math.min(Math.max(p.reservePriceLakh, secondHighest), mk.p50 * demandScale)));
-  const competitive = Math.round(Math.max(central, Math.min(ceilings[0] ?? mk.p90, mk.p90 * demandScale)));
+  // English auction among the franchises with genuine, financially feasible demand (same rule as the mock engine):
+  // the winner pays one ladder step above the runner-up's ceiling, or the reserve if bidding alone.
+  // Each ceiling already reflects that franchise's mandate, fit, purse, protected budgets and player caps.
+  const clear = (vals: number[]) => {
+    const v = [...vals].sort((a, b) => b - a);
+    return v.length < 2 ? p.reservePriceLakh : Math.max(p.reservePriceLakh, Math.min(v[0], nextBid(v[1])));
+  };
+  const conservative = Math.round(clear(active.map((b) => b.valueCeilingLakh)));
+  const central = Math.round(Math.max(conservative, clear(active.map((b) => b.strategicCeilingLakh))));
+  // One modelled bidder clears at reserve; the upside shows what an unmodelled rival could push him to (up to the historical median).
+  const competitive = Math.round(Math.max(central, active.length === 1 ? Math.min(active[0].stretchCeilingLakh, mk.p50) : clear(active.map((b) => b.stretchCeilingLakh))));
 
   const competitionIntensity: PriceLabCollectiveProfile["competitionIntensity"] =
     primaryCount >= 3 || active.length >= 5 ? "High" : primaryCount >= 2 || active.length >= 3 ? "Moderate" : active.length >= 1 ? "Low" : "Minimal";
 
   const principalFactors: string[] = [
     ...(availOv && availOv.status !== "available" ? [`Availability adjustment: ${availOv.note}`] : []),
-    `${active.length} financially feasible bidder${active.length === 1 ? "" : "s"} (${primaryCount} primary)`,
+    `${active.length} financially feasible bidder${active.length === 1 ? "" : "s"} (${primaryCount} primary): price = runner-up's ceiling + one bid step${active.length < 2 ? ", or reserve when alone" : ""}`,
+    `Historical valuation model (2026 backtest): ₹${(mk.p50 / 100).toFixed(2)} Cr median, shown separately and not scaled by bidder count`,
+    "Presentation and sale probabilities are scenario estimates, not empirically calibrated",
     v10Best != null ? `CricField Tactical Rank #${v10Best}` : "Not in the Tactical Role Rankings (reserve-anchored)",
-    p.listSrNo <= 87 ? `Regular window (Set ${p.setNo}, lot #${p.listSrNo})` : `Accelerated window (Set ${p.setNo}, lot #${p.listSrNo})`,
+    p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot ? `Regular window (Set ${p.setNo}, lot #${p.listSrNo})` : `Accelerated window (Set ${p.setNo}, lot #${p.listSrNo})`,
   ];
 
   return {
@@ -435,7 +442,7 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
     const valueCeilingLakh = Math.min(strategicCeilingLakh, Math.max(p.reservePriceLakh, Math.round(expected * 0.85)));
 
     const isUnsold = st.status.get(p.listSrNo) === "unsold";
-    const isReg = p.listSrNo <= 87;
+    const isReg = p.listSrNo <= AUCTION_PROCEDURE.regularThroughLot;
 
     let decision: FranchiseCandidateRanking["decision"] = "Conditional bid";
     let decisionReason = `Fits ${targetReq.role} (score ${Math.round(fit.score)}); strategic cap ₹${(strategicCeilingLakh / 100).toFixed(2)} Cr.`;
@@ -448,7 +455,7 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
       decisionReason = `Previously unsold in regular window; eligible for accelerated recall within ₹${(strategicCeilingLakh / 100).toFixed(2)} Cr.`;
     } else if (!isReg) {
       decision = "Nominate later";
-      decisionReason = `Set ${p.setNo} accelerated candidate; preserve nomination slot if unresolved after lot 87.`;
+      decisionReason = `Set ${p.setNo} accelerated candidate; preserve nomination slot if unresolved after lot ${AUCTION_PROCEDURE.regularThroughLot}.`;
     } else if (expected > strategicCeilingLakh) {
       decision = "Wait for preferred alternative";
       decisionReason = `Expected market ₹${(expected / 100).toFixed(2)} Cr exceeds strategic ceiling ₹${(strategicCeilingLakh / 100).toFixed(2)} Cr; preserve purse.`;

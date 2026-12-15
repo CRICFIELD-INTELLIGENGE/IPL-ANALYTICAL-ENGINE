@@ -1,13 +1,14 @@
 // Auction timing: which players are certain to be called, and which depend on accelerated-round nominations.
 // Waiting for a later player is only a plan if that player is likely to come up at all.
+import { AUCTION_PROCEDURE } from "./auction-procedure";
 import { PRIO_W } from "./requirement";
 import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
 
 /** Reported format, not yet confirmed by an official BCCI/IPL rules document: regular rounds through player 87
  *  (the end of set 12); after that, accelerated rounds where franchises nominate who comes back. */
 export const FORMAT = {
-  regularThroughSet: 12, regularThroughPlayer: 87, basis: "reported" as const,
-  note: "Reported by auction previews, not yet confirmed by an official rules document: regular rounds run through player 87 (end of set 12); later players and unsold players return only if franchises nominate them in accelerated rounds.",
+  regularThroughSet: AUCTION_PROCEDURE.regularThroughSet, regularThroughPlayer: AUCTION_PROCEDURE.regularThroughLot, basis: AUCTION_PROCEDURE.basis,
+  note: `Reported by auction previews, not yet confirmed by an official rules document: regular rounds run through player ${AUCTION_PROCEDURE.regularThroughLot} (end of set ${AUCTION_PROCEDURE.regularThroughSet}); later players and unsold players return only if franchises nominate them in accelerated rounds.`,
   sources: ["https://ipl2027.com.in/auction/", "https://www.auctionroom.in/guides/how-the-ipl-auction-works"],
 };
 export type Outlook = "Scheduled" | "Likely shortlisted" | "Possible" | "Unlikely" | "Gone";
