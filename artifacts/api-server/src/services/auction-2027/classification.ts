@@ -289,17 +289,37 @@ export function classificationSnapshot() {
     nationality: b.nationality,
     entries: b.entries.map((e) => {
       const p = byLot.get(e.lot);
+      const cls = s.byId.get(e.lot);
+      const tac = p?.tactical;
       return {
         lot: e.lot,
         rank: e.rank,
         name: p?.displayName ?? `#${e.lot}`,
         set: p?.setCode ?? "",
+        setNo: p?.setNo ?? 99,
+        age: p?.age ?? null,
+        country: p?.country ?? "",
+        overseas: p?.overseas ?? false,
         reservePriceLakh: p?.reservePriceLakh ?? 30,
+        expectedPriceLakh: p?.valuation?.marketLakh ?? p?.reservePriceLakh ?? 30,
+        registeredRole: p?.specialism ?? "",
         battingHand: p?.battingHand ?? null,
         bowlingStyle: p?.bowlingStyle ?? null,
         cappedStatus: p?.cappedStatus ?? "",
         isUserAdded: e.isUserAdded,
         overrideLabel: e.overrideLabel,
+        primaryTacticalRole: tac?.primarySkill ?? cls?.allRounder?.tag ?? "",
+        altTacticalRoles: tac?.secondarySkill ? [tac.secondarySkill] : [],
+        wkCapability: tac?.wkCapability ?? (p?.specialism === "WICKETKEEPER" ? "Specialist WK" : null),
+        batPositions: cls?.batting.slots.map((x) => x.slot) ?? [],
+        bowlingPhases: tac ? [...tac.primaryBowlPhases, ...tac.altBowlPhases] : cls?.bowling.jobs.map((j) => j.tag) ?? [],
+        allRounderOrientation: tac?.allRounderOrientation ?? cls?.allRounder?.tag ?? null,
+        tacticalSkills: tac?.tacticalSkillset ?? [],
+        evidence: cls?.evidence ?? "profile",
+        availability: p?.availability ?? "available",
+        window: (p?.listSrNo ?? 999) <= 87 ? "Regular" : "Accelerated",
+        otherBoards: cls?.v10.memberships.map((m) => ({ key: m.boardKey, role: m.role, nationality: m.nationality, rank: m.rank })) ?? [],
+        matrix: s.matrix.get(e.lot) ?? [],
       };
     }),
   }));

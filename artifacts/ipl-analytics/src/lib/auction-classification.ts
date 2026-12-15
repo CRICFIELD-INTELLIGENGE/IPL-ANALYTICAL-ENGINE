@@ -25,12 +25,30 @@ export interface V10BoardEntryClient {
   rank: number;
   name: string;
   set: string;
+  setNo?: number;
+  age?: number | null;
+  country?: string;
+  overseas?: boolean;
   reservePriceLakh: number;
+  expectedPriceLakh?: number;
+  registeredRole?: string;
   battingHand: string | null;
   bowlingStyle: string | null;
   cappedStatus: string;
   isUserAdded: boolean;
   overrideLabel: string | null;
+  primaryTacticalRole?: string;
+  altTacticalRoles?: string[];
+  wkCapability?: string | null;
+  batPositions?: string[];
+  bowlingPhases?: string[];
+  allRounderOrientation?: string | null;
+  tacticalSkills?: string[];
+  evidence?: "record" | "profile" | "owner";
+  availability?: string;
+  window?: "Regular" | "Accelerated";
+  otherBoards?: { key: string; role: string; nationality: "IND" | "OS"; rank: number }[];
+  matrix?: MatrixCell[];
 }
 
 export interface V10BoardClient {

@@ -1,8 +1,9 @@
 // Player Tactical Role Matrix: detailed classification of all 282 candidates and where each fits for the ten franchises.
 import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Grid3x3 } from "lucide-react";
+import { ChevronDown, ChevronRight, Grid3x3, SlidersHorizontal } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { SLOTS, fetchClassification, type ClassifiedPlayer, type Tag } from "@/lib/auction-classification";
@@ -38,10 +39,27 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
   const [sort, setSort] = useState<Sort>("list");
   const [expanded, setExpanded] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<"matrix" | "v10">("v10");
-  const [boardKey, setBoardKey] = useState<string>("open-IND");
+  const [v10Nat, setV10Nat] = useState<"IND" | "OS" | "ALL">("IND");
+  const [v10Cat, setV10Cat] = useState<"bat" | "pace" | "spin" | "p_ar" | "s_ar">("bat");
+  const [v10Sub, setV10Sub] = useState<string>("open");
+  const [v10MatchMode, setV10MatchMode] = useState<"all" | "any">("all");
   const [v10Hand, setV10Hand] = useState<"" | "LHB" | "RHB">("");
+  const [v10Wk, setV10Wk] = useState<"" | "spec" | "any_wk" | "non_wk">("");
   const [v10Arm, setV10Arm] = useState<"" | "left" | "right">("");
-  const [v10Capped, setV10Capped] = useState<"" | "Capped" | "Uncapped">("");
+  const [v10Phase, setV10Phase] = useState<string>("");
+  const [v10SpinType, setV10SpinType] = useState<string>("");
+  const [v10Member, setV10Member] = useState<"" | "primary" | "added">("");
+  const [v10DualSkill, setV10DualSkill] = useState(false);
+  const [v10Capped, setV10Capped] = useState<string>("");
+  const [v10Age, setV10Age] = useState<string>("");
+  const [v10Ev, setV10Ev] = useState<string>("");
+  const [v10Win, setV10Win] = useState<string>("");
+  const [v10MaxBase, setV10MaxBase] = useState<string>("");
+  const [v10AvailOnly, setV10AvailOnly] = useState(true);
+  const [v10MandateTeam, setV10MandateTeam] = useState<string>(team || "");
+  const [v10ShowAdv, setV10ShowAdv] = useState(false);
+  const [v10Expanded, setV10Expanded] = useState<number | null>(null);
+  const [v10Search, setV10Search] = useState("");
   const franchise = useFranchiseRanks(), sc = useShowcase();
   // Every player's place within his role type for this team, even where the team has no open role for that type.
   const byType = useMemo(() => {
@@ -88,63 +106,276 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
           </div>
         )}
       </div>
-      {viewMode === "v10" && q.data.v10Boards ? (
-        <div className="mt-3 space-y-3">
-          <div className="flex flex-wrap items-end gap-2">
-            <Select
-              label="Approved Board (24)"
-              value={boardKey}
-              onChange={setBoardKey}
-              options={q.data.v10Boards.map((b) => ({ value: b.key, label: `${b.role} (${b.nationality}) · ${b.entries.length}` }))}
-            />
-            <Select label="Batting Hand" value={v10Hand} onChange={(v) => setV10Hand(v as "" | "LHB" | "RHB")} options={[{ value: "", label: "All" }, { value: "LHB", label: "Left-handed" }, { value: "RHB", label: "Right-handed" }]} />
-            <Select label="Bowling Arm" value={v10Arm} onChange={(v) => setV10Arm(v as "" | "left" | "right")} options={[{ value: "", label: "All" }, { value: "left", label: "Left-arm" }, { value: "right", label: "Right-arm" }]} />
-            <Select label="Status" value={v10Capped} onChange={(v) => setV10Capped(v as "" | "Capped" | "Uncapped")} options={[{ value: "", label: "All" }, { value: "Capped", label: "Capped" }, { value: "Uncapped", label: "Uncapped" }]} />
-          </div>
-          {(() => {
-            const b = q.data.v10Boards.find((x) => x.key === boardKey) ?? q.data.v10Boards[0];
-            const filtered = b.entries.filter((e) =>
-              (!v10Hand || (e.battingHand ?? "").toUpperCase().startsWith(v10Hand === "LHB" ? "L" : "R")) &&
-              (!v10Arm || (v10Arm === "left" ? /left/i.test(e.bowlingStyle ?? "") : !!e.bowlingStyle && !/left/i.test(e.bowlingStyle))) &&
-              (!v10Capped || e.cappedStatus === v10Capped),
-            );
-            return (
-              <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
-                <table className="w-full text-xs tabular-nums">
-                  <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
-                    <tr>
-                      <th className="px-2 py-2 text-left">V10 Rank</th>
-                      {filtered.length !== b.entries.length && <th className="px-2 py-2 text-left">Filtered</th>}
-                      <th className="px-2 py-2 text-left">Player</th>
-                      <th className="px-2 py-2 text-left">Set · Lot</th>
-                      <th className="px-2 py-2 text-left">Hand / Style</th>
-                      <th className="px-2 py-2 text-left">Base</th>
-                      <th className="px-2 py-2 text-left">Eligibility</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                    {filtered.map((e, i) => (
-                      <tr key={e.lot} onClick={() => open(e.lot)} className="cursor-pointer hover:bg-amber-400/5">
-                        <td className="px-2 py-1.5 font-bold text-cyan-600 dark:text-cyan-300">#{e.rank}</td>
-                        {filtered.length !== b.entries.length && <td className="px-2 py-1.5 text-slate-500">#{i + 1}</td>}
-                        <td className="px-2 py-1.5 font-semibold text-slate-900 dark:text-white">{e.name}</td>
-                        <td className="px-2 py-1.5 text-slate-500">#{e.lot} · {e.set}</td>
-                        <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300">{[e.battingHand, e.bowlingStyle].filter(Boolean).join(" · ") || "—"}</td>
-                        <td className="px-2 py-1.5">₹{e.reservePriceLakh >= 100 ? `${(e.reservePriceLakh / 100).toFixed(2)} Cr` : `${e.reservePriceLakh} L`}</td>
-                        <td className="px-2 py-1.5">
-                          <span className={`rounded border px-1.5 py-px text-[10px] ${e.isUserAdded ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"}`}>
-                            {e.overrideLabel ?? (e.isUserAdded ? "Added by you" : "Approved primary")}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+      {viewMode === "v10" && q.data.v10Boards ? (() => {
+        const CAT_SUBS: Record<typeof v10Cat, { id: string; label: string }[]> = {
+          bat: [
+            { id: "open", label: "Opener" },
+            { id: "three", label: "No. 3" },
+            { id: "middle", label: "Middle order" },
+            { id: "finish", label: "Finisher" },
+          ],
+          pace: [
+            { id: "pp", label: "Powerplay" },
+            { id: "midpace", label: "Middle overs" },
+            { id: "death", label: "Death" },
+          ],
+          spin: [{ id: "spin", label: "Specialist spin" }],
+          p_ar: [
+            { id: "pbat", label: "Batting-first" },
+            { id: "pbowl", label: "Bowling-first" },
+          ],
+          s_ar: [
+            { id: "sbat", label: "Batting-first" },
+            { id: "sbowl", label: "Bowling-first" },
+          ],
+        };
+        const subs = CAT_SUBS[v10Cat];
+        const activeSub = subs.some((s) => s.id === v10Sub) ? v10Sub : subs[0].id;
+        const targetKeys = v10Nat === "ALL" ? [`${activeSub}-IND`, `${activeSub}-OS`] : [`${activeSub}-${v10Nat}`];
+        const boards = q.data.v10Boards.filter((b) => targetKeys.includes(b.key));
+        const rawEntries = boards.flatMap((b) => b.entries.map((e) => ({ ...e, boardNat: b.nationality, boardRole: b.role })));
+
+        const qText = v10Search.trim().toLowerCase();
+        const filtered = rawEntries.filter((e) => {
+          if (qText && !e.name.toLowerCase().includes(qText) && !e.set.toLowerCase().includes(qText)) return false;
+          if (v10AvailOnly && (e.availability === "withdrawn" || e.availability === "unavailable")) return false;
+          if (v10Capped && e.cappedStatus !== v10Capped) return false;
+          if (v10Ev && e.evidence !== v10Ev) return false;
+          if (v10Win && e.window !== v10Win) return false;
+          if (v10MaxBase && e.reservePriceLakh > Number(v10MaxBase)) return false;
+          if (v10Age === "u23" && (e.age == null || e.age > 23)) return false;
+          if (v10Age === "24-29" && (e.age == null || e.age < 24 || e.age > 29)) return false;
+          if (v10Age === "30+" && (e.age == null || e.age < 30)) return false;
+
+          const checks: boolean[] = [];
+          if (v10Hand) checks.push((e.battingHand ?? "").toUpperCase().startsWith(v10Hand === "LHB" ? "L" : "R"));
+          if (v10Wk) {
+            const isSpec = e.registeredRole === "WICKETKEEPER" || /specialist/i.test(e.wkCapability ?? "");
+            const isAnyWk = isSpec || /wk|keeper|secondary|backup/i.test(e.wkCapability ?? "");
+            checks.push(v10Wk === "spec" ? isSpec : v10Wk === "any_wk" ? isAnyWk : !isAnyWk);
+          }
+          if (v10Arm) {
+            const bs = (e.bowlingStyle ?? "").toLowerCase();
+            checks.push(v10Arm === "left" ? /left/.test(bs) : !!bs && !/left/.test(bs));
+          }
+          if (v10Phase) {
+            const ph = (e.bowlingPhases ?? []).join(" ").toLowerCase();
+            if (v10Phase === "pp_mid") checks.push(/powerplay|pp/.test(ph) && /middle/.test(ph));
+            else if (v10Phase === "pp_death") checks.push(/powerplay|pp/.test(ph) && /death/.test(ph));
+            else if (v10Phase === "mid_death") checks.push(/middle/.test(ph) && /death/.test(ph));
+            else if (v10Phase === "all_phase") checks.push(/powerplay|pp/.test(ph) && /middle/.test(ph) && /death/.test(ph));
+            else checks.push(ph.includes(v10Phase));
+          }
+          if (v10SpinType) {
+            const bs = (e.bowlingStyle ?? "").toLowerCase();
+            if (v10SpinType === "leg") checks.push(/leg/.test(bs));
+            else if (v10SpinType === "off") checks.push(/off/.test(bs));
+            else if (v10SpinType === "la_ortho") checks.push(/orthodox|left arm orthodox/.test(bs));
+            else if (v10SpinType === "la_wrist") checks.push(/chinaman|wrist/.test(bs));
+          }
+          if (v10Member === "primary") checks.push(!e.isUserAdded);
+          if (v10Member === "added") checks.push(e.isUserAdded);
+          if (v10DualSkill) checks.push(/dual/i.test(e.allRounderOrientation ?? "") || /dual/i.test(e.primaryTacticalRole ?? ""));
+
+          if (!checks.length) return true;
+          return v10MatchMode === "all" ? checks.every(Boolean) : checks.some(Boolean);
+        });
+
+        const hasSub = Boolean(qText || v10Hand || v10Wk || v10Arm || v10Phase || v10SpinType || v10Member || v10DualSkill || v10Capped || v10Age || v10Ev || v10Win || v10MaxBase);
+        return (
+          <div className="mt-3 space-y-3">
+            {/* Nationality + 5 Main Tactical Categories */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+                {(["IND", "OS", "ALL"] as const).map((nat) => (
+                  <button key={nat} type="button" onClick={() => setV10Nat(nat)}
+                    className={`px-2.5 py-1 rounded-md font-semibold ${v10Nat === nat ? "bg-amber-400 text-black" : "text-slate-600 dark:text-slate-300"}`}>
+                    {nat === "IND" ? "Indian" : nat === "OS" ? "Overseas" : "All (IND + OS)"}
+                  </button>
+                ))}
               </div>
-            );
-          })()}
-        </div>
-      ) : (
+              <div className="inline-flex flex-wrap rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+                {([
+                  { id: "bat", label: "Batting" },
+                  { id: "pace", label: "Pace" },
+                  { id: "spin", label: "Spin" },
+                  { id: "p_ar", label: "Pace AR" },
+                  { id: "s_ar", label: "Spin AR" },
+                ] as const).map((catItem) => (
+                  <button key={catItem.id} type="button" onClick={() => { setV10Cat(catItem.id); setV10Sub(CAT_SUBS[catItem.id][0].id); }}
+                    className={`px-2.5 py-1 rounded-md font-semibold ${v10Cat === catItem.id ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300" : "text-slate-600 dark:text-slate-300"}`}>
+                    {catItem.label}
+                  </button>
+                ))}
+              </div>
+              {subs.length > 1 && (
+                <div className="inline-flex flex-wrap rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+                  {subs.map((s) => (
+                    <button key={s.id} type="button" onClick={() => setV10Sub(s.id)}
+                      className={`px-2 py-1 rounded-md font-semibold ${activeSub === s.id ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Contextual Subfilters + Match All/Any + Franchise Context */}
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">Search
+                <input value={v10Search} onChange={(e) => setV10Search(e.target.value)} placeholder="Name or set…" className="rounded-lg border border-slate-200 dark:border-white/10 bg-transparent px-2 py-1.5 text-xs normal-case text-slate-900 dark:text-white w-36" />
+              </label>
+              {(v10Cat === "bat" || v10Cat === "p_ar" || v10Cat === "s_ar") && (
+                <Select label="Hand" value={v10Hand} onChange={(v) => setV10Hand(v as "" | "LHB" | "RHB")} options={[{ value: "", label: "All" }, { value: "LHB", label: "Left-handed" }, { value: "RHB", label: "Right-handed" }]} />
+              )}
+              {v10Cat === "bat" && (
+                <Select label="Wicketkeeping" value={v10Wk} onChange={(v) => setV10Wk(v as "" | "spec" | "any_wk" | "non_wk")} options={[{ value: "", label: "All" }, { value: "spec", label: "Specialist WK" }, { value: "any_wk", label: "WK capable" }, { value: "non_wk", label: "Non-WK" }]} />
+              )}
+              {(v10Cat === "pace" || v10Cat === "p_ar") && (
+                <Select label="Bowling Arm" value={v10Arm} onChange={(v) => setV10Arm(v as "" | "left" | "right")} options={[{ value: "", label: "All" }, { value: "left", label: "Left-arm" }, { value: "right", label: "Right-arm" }]} />
+              )}
+              {(v10Cat === "pace" || v10Cat === "spin" || v10Cat === "p_ar" || v10Cat === "s_ar") && (
+                <Select label="Phase" value={v10Phase} onChange={setV10Phase} options={[
+                  { value: "", label: "All phases" }, { value: "powerplay", label: "Powerplay" }, { value: "middle", label: "Middle overs" }, { value: "death", label: "Death" },
+                  { value: "pp_mid", label: "PP + Middle" }, { value: "pp_death", label: "PP + Death" }, { value: "mid_death", label: "Middle + Death" }, { value: "all_phase", label: "All-phase" },
+                ]} />
+              )}
+              {(v10Cat === "spin" || v10Cat === "s_ar") && (
+                <Select label="Spin Type" value={v10SpinType} onChange={setV10SpinType} options={[
+                  { value: "", label: "All spin" }, { value: "leg", label: "Leg-spin" }, { value: "off", label: "Off-spin" }, { value: "la_ortho", label: "Left-arm orthodox" }, { value: "la_wrist", label: "Left-arm wrist-spin" },
+                ]} />
+              )}
+              <Select label="Membership" value={v10Member} onChange={(v) => setV10Member(v as "" | "primary" | "added")} options={[{ value: "", label: "All approved" }, { value: "primary", label: "Approved primary" }, { value: "added", label: "User-added" }]} />
+              <Select label="Multi-filter" value={v10MatchMode} onChange={(v) => setV10MatchMode(v as "all" | "any")} options={[{ value: "all", label: "Match All" }, { value: "any", label: "Match Any" }]} />
+              <Select label="Franchise" value={v10MandateTeam} onChange={setV10MandateTeam} options={[{ value: "", label: "All teams" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
+              {(v10Cat === "p_ar" || v10Cat === "s_ar") && (
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 pb-1.5 cursor-pointer">
+                  <input type="checkbox" checked={v10DualSkill} onChange={(e) => setV10DualSkill(e.target.checked)} className="accent-amber-400" />
+                  Dual-skill AR
+                </label>
+              )}
+              <button type="button" onClick={() => setV10ShowAdv((x) => !x)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:border-amber-400">
+                <SlidersHorizontal className="w-3.5 h-3.5" /> {v10ShowAdv ? "Hide advanced" : "Advanced"}
+              </button>
+              <span className="text-[11px] text-slate-500 ml-auto">{filtered.length} of {rawEntries.length} shown</span>
+            </div>
+
+            {v10ShowAdv && (
+              <div className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5">
+                <Select label="Status" value={v10Capped} onChange={setV10Capped} options={[{ value: "", label: "All" }, { value: "Capped", label: "Capped" }, { value: "Uncapped", label: "Uncapped" }, { value: "Associate", label: "Associate" }]} />
+                <Select label="Age" value={v10Age} onChange={setV10Age} options={[{ value: "", label: "Any age" }, { value: "u23", label: "≤23 yrs" }, { value: "24-29", label: "24–29 yrs" }, { value: "30+", label: "30+ yrs" }]} />
+                <Select label="Evidence" value={v10Ev} onChange={setV10Ev} options={[{ value: "", label: "All" }, { value: "record", label: "Has match data" }, { value: "owner", label: "Scouting / T20" }, { value: "profile", label: "Profile only" }]} />
+                <Select label="Window" value={v10Win} onChange={setV10Win} options={[{ value: "", label: "All sets" }, { value: "Regular", label: "Regular (Lots 1–87)" }, { value: "Accelerated", label: "Accelerated (88–282)" }]} />
+                <Select label="Max Base" value={v10MaxBase} onChange={setV10MaxBase} options={[{ value: "", label: "Any base" }, { value: "50", label: "≤ ₹50 L" }, { value: "100", label: "≤ ₹1 Cr" }, { value: "200", label: "≤ ₹2 Cr" }]} />
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 pb-1.5 cursor-pointer">
+                  <input type="checkbox" checked={v10AvailOnly} onChange={(e) => setV10AvailOnly(e.target.checked)} className="accent-amber-400" />
+                  Available only
+                </label>
+              </div>
+            )}
+
+            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+              <table className="w-full min-w-[980px] text-xs tabular-nums">
+                <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
+                  <tr>
+                    <th className="px-2 py-2 text-left">V10 Rank</th>
+                    {hasSub && <th className="px-2 py-2 text-left">Filtered</th>}
+                    <th className="px-2 py-2 text-left">Player</th>
+                    <th className="px-2 py-2 text-left">Role &amp; Tactical</th>
+                    <th className="px-2 py-2 text-left">Hand / WK / Bowling</th>
+                    <th className="px-2 py-2 text-left">Base → Est.</th>
+                    <th className="px-2 py-2 text-left">{v10MandateTeam ? `${v10MandateTeam} Fit` : "Demand"}</th>
+                    <th className="px-2 py-2 text-left">Evidence</th>
+                    <th className="px-2 py-2 text-left">Eligibility</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  {filtered.map((e, i) => {
+                    const isOpen = v10Expanded === e.lot;
+                    const mTeam = v10MandateTeam ? e.matrix?.find((m) => m.team === v10MandateTeam) : null;
+                    return (
+                      <Fragment key={`${e.boardNat}-${e.lot}`}>
+                        <tr onClick={() => setV10Expanded(isOpen ? null : e.lot)} className="cursor-pointer align-top hover:bg-amber-400/5">
+                          <td className="px-2 py-1.5 whitespace-nowrap">
+                            <span className="font-bold text-cyan-600 dark:text-cyan-300">#{e.rank}</span>
+                            <span className="ml-1 text-[9px] font-semibold uppercase text-slate-400">{e.boardNat}</span>
+                          </td>
+                          {hasSub && <td className="px-2 py-1.5 text-slate-500">#{i + 1}</td>}
+                          <td className="px-2 py-1.5 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <PlayerAvatar name={e.name} className="w-6 h-6 rounded-full shrink-0 overflow-hidden" imgClassName="w-full h-full object-cover object-top" disableHover />
+                              <div>
+                                <div className="font-semibold text-slate-900 dark:text-white inline-flex items-center gap-1">
+                                  {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                                  {e.name}
+                                </div>
+                                <div className="text-[10px] text-slate-500">#{e.lot} · {e.set} · {e.country || e.boardNat}{e.age != null ? ` · ${e.age}y` : ""}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <div className="font-medium text-slate-800 dark:text-slate-200">{e.primaryTacticalRole || e.registeredRole || "—"}</div>
+                            {e.altTacticalRoles && e.altTacticalRoles.length > 0 && <div className="text-[10px] text-slate-500">{e.altTacticalRoles.join(", ")}</div>}
+                          </td>
+                          <td className="px-2 py-1.5 text-slate-600 dark:text-slate-300">
+                            <div>{[e.battingHand, e.wkCapability, e.bowlingStyle].filter(Boolean).join(" · ") || "—"}</div>
+                            {e.bowlingPhases && e.bowlingPhases.length > 0 && <div className="text-[10px] text-slate-500">{e.bowlingPhases.join(" · ")}</div>}
+                          </td>
+                          <td className="px-2 py-1.5 whitespace-nowrap">
+                            <div>{cr(e.reservePriceLakh)} → <b>{cr(e.expectedPriceLakh ?? e.reservePriceLakh)}</b></div>
+                            <div className="text-[10px] text-slate-500">{e.window ?? "Regular"}</div>
+                          </td>
+                          <td className="px-2 py-1.5">
+                            {v10MandateTeam ? (
+                              mTeam ? <span><b className={P_CLS[mTeam.priority]}>{mTeam.priority}</b> {mTeam.role} · fit {mTeam.score}</span> : <span className="text-slate-400">No open fit</span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1">
+                                {(e.matrix ?? []).slice(0, 4).map((m) => (
+                                  <span key={m.team} className="inline-flex items-center gap-0.5 text-[10px]"><TeamLogo team={m.team} size="w-3.5 h-3.5" /><b className={P_CLS[m.priority]}>{m.priority}</b></span>
+                                ))}
+                                {!(e.matrix?.length) && <span className="text-slate-400">—</span>}
+                              </div>
+                            )}
+                          </td>
+                          <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[e.evidence ?? "profile"]}`}>{EVIDENCE_LABEL[e.evidence ?? "profile"]}</td>
+                          <td className="px-2 py-1.5">
+                            <span className={`rounded border px-1.5 py-px text-[10px] ${e.isUserAdded ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"}`}>
+                              {e.overrideLabel ?? (e.isUserAdded ? "Added by you" : "Approved primary")}
+                            </span>
+                          </td>
+                        </tr>
+                        {isOpen && (
+                          <tr>
+                            <td colSpan={hasSub ? 9 : 8} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-3 text-[11px] space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap gap-1.5">
+                                  <span className="font-semibold text-slate-900 dark:text-white">All Approved V10 Ranks:</span>
+                                  {(e.otherBoards ?? []).map((ob) => (
+                                    <span key={ob.key} className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
+                                      {ob.role} ({ob.nationality}) #{ob.rank}
+                                    </span>
+                                  ))}
+                                </div>
+                                <button type="button" onClick={(ev) => { ev.stopPropagation(); open(e.lot); }} className="text-amber-500 font-semibold hover:underline">
+                                  Open full scouting dossier &amp; Price Lab →
+                                </button>
+                              </div>
+                              {e.tacticalSkills && e.tacticalSkills.length > 0 && (
+                                <p className="text-slate-600 dark:text-slate-300"><b>Tactical strengths:</b> {e.tacticalSkills.join(" · ")}</p>
+                              )}
+                              <FranchiseConnections sr={e.lot} highlight={v10MandateTeam || undefined} />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })() : (
       <>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">Search

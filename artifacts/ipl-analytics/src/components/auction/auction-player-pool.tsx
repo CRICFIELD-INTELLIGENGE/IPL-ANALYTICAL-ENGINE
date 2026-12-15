@@ -29,9 +29,20 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
   const [wkTick, setWkTick] = useState(false);
   const dossierRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, q: q.trim() || undefined, page: 1 })), 250); return () => clearTimeout(t); }, [q]);
-  const apiFilters: RegistryFilters = wkTick && f.role === "BAT"
-    ? { ...f, role: undefined, roles: f.roles || "Wicketkeeper-batter" }
-    : f;
+  const apiFilters: RegistryFilters = (() => {
+    // When a tactical subfilter (e.g. Opener, Pace · powerplay, WK capable) is chosen under Batters/Bowlers,
+    // search across all 282 eligible players (including WKs and ARs) rather than locking to registered BAT/BOWL only.
+    if (f.role === "BAT" && wkTick) {
+      return { ...f, role: undefined, roles: f.roles || "Wicketkeeper-batter" };
+    }
+    if (f.role === "BAT" && f.roles) {
+      return { ...f, role: undefined };
+    }
+    if (f.role === "BOWL" && (f.bowling || f.roles)) {
+      return { ...f, role: undefined };
+    }
+    return f;
+  })();
   const list = useQuery({ queryKey: ["auction27-pool", apiFilters], queryFn: () => fetchRegistry(apiFilters), placeholderData: (p) => p, staleTime: 300_000, retry: 1 });
   const set = (patch: Partial<RegistryFilters>) => setF((x) => ({ ...x, ...patch, page: patch.page ?? 1 }));
   const onTypeChange = (nextRole: string) => {
@@ -101,9 +112,12 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
 
         {f.role === "AR" && (
           <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center gap-2">
-            <select aria-label="All-rounder type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined })}><option value="">Pace or spin AR</option><option value="pace">Pace all-rounder</option><option value="spin">Spin all-rounder</option></select>
+            <select aria-label="All-rounder type" className={sel} value={f.bowling ?? ""} onChange={(e) => set({ bowling: (e.target.value || undefined) as "pace" | "spin" | undefined, roles: undefined, bowlArm: undefined })}><option value="">Pace or spin AR</option><option value="pace">Pace all-rounder</option><option value="spin">Spin all-rounder</option></select>
             <select aria-label="Batting position" className={sel} value={f.roles ?? ""} onChange={(e) => set({ roles: e.target.value || undefined })}>{BAT_POS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             <select aria-label="Batting hand" className={sel} value={f.batHand ?? ""} onChange={(e) => set({ batHand: (e.target.value || undefined) as "LHB" | "RHB" | undefined })}><option value="">LHB & RHB</option><option value="LHB">Left-handed (LHB)</option><option value="RHB">Right-handed (RHB)</option></select>
+            {f.bowling === "pace" && (
+              <select aria-label="Bowling arm" className={sel} value={f.bowlArm ?? ""} onChange={(e) => set({ bowlArm: (e.target.value || undefined) as "left" | "right" | undefined })}><option value="">Left & Right arm</option><option value="left">Left-arm</option><option value="right">Right-arm</option></select>
+            )}
           </div>
         )}
         {f.fitTeam && d?.meta.teams2027?.[f.fitTeam] && <TeamNeeds team={f.fitTeam} t={d.meta.teams2027[f.fitTeam]} />}
