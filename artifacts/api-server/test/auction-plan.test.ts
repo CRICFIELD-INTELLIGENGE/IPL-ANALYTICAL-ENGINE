@@ -265,7 +265,7 @@ test("Priority–Flexibility policies: feasibility, a recommendation for every f
 
 test("Plan A clash check: a player is Plan A for more than MAX_PLAN_A teams only when the weaker claims have no close option", async () => {
   // The clash check works on each role's first preference (resolvedPlanA); the plan targets are chosen from it (plan-optimiser.test.ts).
-  const { teamPlans, MAX_PLAN_A, PLAN_A_MARGIN, resolvedPlanA, buildState } = await import("../src/services/auction-plan/plan");
+  const { teamPlans, MAX_PLAN_A, PLAN_A_MARGIN, resolvedPlanA, buildState, ctx, marketOf } = await import("../src/services/auction-plan/plan");
   const plans = teamPlans().byTeam, ra = resolvedPlanA(buildState());
   type M = (typeof plans)[keyof typeof plans]["mandates"][number];
   const claims = new Map<number, { team: string; m: M; a: M["plans"][number] }[]>();
@@ -274,9 +274,14 @@ test("Plan A clash check: a player is Plan A for more than MAX_PLAN_A teams only
     if (!a) continue;
     const l = claims.get(a.srNo) ?? []; l.push({ team, m, a }); claims.set(a.srNo, l);
   }
-  for (const [, list] of claims) if (list.length > MAX_PLAN_A) for (const { m, a } of list) {
-    const alt = m.plans.filter((x) => x.srNo !== a.srNo && x.score >= 50 && x.score >= a.score - PLAN_A_MARGIN && !list.some((o) => o.a.srNo === x.srNo));
-    assert.ok(alt.length === 0 || list.slice(0, MAX_PLAN_A).some((o) => o.m === m), `${m.req.mandateId} keeps contested Plan A ${a.name} despite ${alt.map((x) => x.name).join(", ")}`);
+  // The resolver keeps the MAX_PLAN_A strongest claimants and moves the rest to their next affordable credible option, so at most
+  // MAX_PLAN_A claimants of a contested player may still have such an option; every other claimant must have none.
+  for (const [, list] of claims) if (list.length > MAX_PLAN_A) {
+    const withAlt = list.filter(({ m, a }) => {
+      const curP = marketOf(ctx().bySr.get(a.srNo)!).p50;
+      return m.plans.some((x) => x.srNo !== a.srNo && x.score >= 50 && x.score >= a.score - PLAN_A_MARGIN && marketOf(ctx().bySr.get(x.srNo)!).p50 <= curP * 1.5 + 50 && !list.some((o) => o.a.srNo === x.srNo));
+    });
+    assert.ok(withAlt.length <= MAX_PLAN_A, `${list[0]!.a.name}: ${withAlt.map((x) => x.m.req.mandateId).join(", ")} all keep him despite a close option`);
   }
   const over = [...claims.values()].filter((l) => l.length > MAX_PLAN_A).length;
   assert.ok(over <= 2, `${over} players are Plan A for more than ${MAX_PLAN_A} teams`);

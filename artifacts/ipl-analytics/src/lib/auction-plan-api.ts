@@ -16,6 +16,13 @@ export const STRATEGIES = [
 export type Strategy = (typeof STRATEGIES)[number][0];
 
 /** Price if sold (one canonical estimate for every page). basis: model / editorial = value prior, simulation = Nexus, reserve = no estimate. */
+export interface NominationCandidateRow {
+  srNo: number; name: string; set: string; reserveLakh: number; expectedLakh: number; fit: number;
+  poolStatus: "fresh_accelerated" | "unsold_recall" | "deferred" | "unavailable"; baseFeasible: boolean; rivalDemand: number; requested: boolean; note: string;
+  tier: "exact" | "secondary" | "alternative"; board: string | null; approvedRank: number | null; availableRank: number;
+  lot: number; setNo: number; expectedLowLakh: number; expectedHighLakh: number; bidCapLakh: number;
+  nominationEligible: boolean; rivalNominationLikelihood: "low" | "medium" | "high"; reason: string; requestNote: string;
+}
 export interface Market { p10: number; p50: number; p90: number; source: "forecast" | "reserve"; basis?: "model" | "editorial" | "simulation" | "reserve"; upsideLakh?: number }
 export interface Candidate {
   /** direct | conditional | development | structural | thin: kept apart, never one mixed ranking. */
@@ -150,7 +157,11 @@ export interface WarRoomState {
   }[];
   nominations: {
     id: string; department: string; assignedRequests: number; priority: string; condition: string;
-    candidates: { srNo: number; name: string; set: string; reserveLakh: number; expectedLakh: number; fit: number; poolStatus: "fresh_accelerated" | "unsold_recall" | "deferred" | "unavailable"; baseFeasible: boolean; rivalDemand: number; requested: boolean; note: string }[];
+    candidates: NominationCandidateRow[];
+    /** The three views: A best available (approved order), B own requests, C rival-led and recalls. Each is a list of srNo into `candidates`. */
+    views: { bestAvailable: number[]; ownRequests: number[]; rivalLedAndRecalls: number[] };
+    /** True until the accelerated round starts: holds only while the department is still unresolved then. */
+    conditional: boolean;
   }[];
   nominationRequestsRemaining: number;
   assuranceReport: {
@@ -173,6 +184,14 @@ export interface WarRoomState {
         window: "Regular" | "Accelerated"; availabilityTag: string; replacementQuality: string;
         marketValuationRangeLakh: [number, number]; expectedAcquisitionLakh: number; departmentAllocationLakh: number; conditionalMaxBidLakh: number;
         basePriceLakh: number; baseFeasible: boolean; scoutingSummary: string;
+        tier: "exact" | "secondary" | "alternative" | null; board: string | null; approvedRank: number | null; availableRank: number;
+      }[];
+      /** Complete eligible pool in approved-board order (topFive is its display cut). */
+      pool: {
+        srNo: number; name: string; setCode: string; setNo: number; country: string; overseas: boolean;
+        tacticalFit: number; window: "Regular" | "Accelerated"; availabilityTag: string; expectedAcquisitionLakh: number; conditionalMaxBidLakh: number;
+        baseFeasible: boolean; tier: "exact" | "secondary" | "alternative" | null; board: string | null; approvedRank: number | null; availableRank: number;
+        competition: { team: string; demandType: string; remainingPurseLakh: number }[];
       }[];
     }[];
     conditionalRoadmap: {

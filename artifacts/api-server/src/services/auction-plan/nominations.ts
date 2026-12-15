@@ -20,6 +20,24 @@ export interface NominationCandidate {
   /** Rival franchises with an open mandate this player genuinely fits (score ≥ 55) and the purse/slots to bid. */
   rivalDemand: number;
   note: string;
+  // Approved-board context. The order of a pool is the founder's board order; none of these re-rank it.
+  /** exact = on the mandate's own approved board; secondary = on the other all-rounder orientation's board; alternative = off both. */
+  tier: "exact" | "secondary" | "alternative";
+  board: string | null;
+  /** The founder's original rank on that board (unchanged). */
+  approvedRank: number | null;
+  /** Position among players still available now, within this department. */
+  availableRank: number;
+  lot: number;
+  setNo: number;
+  expectedLowLakh: number;
+  expectedHighLakh: number;
+  bidCapLakh: number;
+  /** Can be called as a nomination now: in the accelerated pool and affordable. */
+  nominationEligible: boolean;
+  /** Likelihood a rival nominates him anyway, from how many rivals genuinely need him. */
+  rivalNominationLikelihood: "low" | "medium" | "high";
+  reason: string;
 }
 
 export interface NominationDepartmentInput {
@@ -31,7 +49,7 @@ export interface NominationDepartmentInput {
   /** Regular-window candidates still to be presented: the department may be resolved before acceleration. */
   regularSupplyLeft: number;
   maxBidLakh: number;
-  match: (p: RegistryPlayer) => { eligible: boolean; fitScore: number };
+  match: (p: RegistryPlayer) => { eligible: boolean; fitScore: number; tier?: "exact" | "secondary" | "alternative"; board?: string | null; approvedRank?: number | null };
 }
 
 export function poolStatusOf(st: State, p: RegistryPlayer, regularCutoffLot: number): NominationPoolStatus {
@@ -53,27 +71,40 @@ function rivalDemand(st: State, team: Team, p: RegistryPlayer): number {
   }).length;
 }
 
-/** Up to `limit` nominable prospects for one department, best fit first, affordable ahead of unaffordable. */
-export function nominationPool(team: Team, st: State, dept: NominationDepartmentInput, regularCutoffLot: number, limit = 4): NominationCandidate[] {
+const TIER_ORDER = { exact: 0, secondary: 1, alternative: 2 } as const;
+/**
+ * The complete nominable pool for one department, in the approved boards' order (his own board by rank, then the other
+ * orientation's board, then fit-ordered alternatives). Hard eligibility is applied before ordering. Affordability is an
+ * attribute (baseFeasible / nominationEligible), not a sort key: it can change what to request, never the approved order.
+ * No cut-off: callers decide how many rows to show.
+ */
+export function nominationPool(team: Team, st: State, dept: NominationDepartmentInput, regularCutoffLot: number, limit = Infinity): NominationCandidate[] {
   const ts = st.teams[team];
   const out: NominationCandidate[] = [];
   for (const p of ctx().players) {
     const poolStatus = poolStatusOf(st, p, regularCutoffLot);
     if (poolStatus === "unavailable") continue;
     if (p.overseas && ts.overseasSlots <= 0) continue;
-    const { eligible, fitScore } = dept.match(p);
+    const m = dept.match(p);
+    const { eligible, fitScore } = m;
     if (!eligible) continue;
     const baseFeasible = p.reservePriceLakh <= Math.min(dept.maxBidLakh, ts.purse);
     const rd = rivalDemand(st, team, p);
+    const mk = marketOf(p), cap = Math.min(dept.maxBidLakh, ts.purse);
     out.push({
-      srNo: p.listSrNo, name: p.displayName, set: p.setCode, reserveLakh: p.reservePriceLakh, expectedLakh: marketOf(p).p50,
+      srNo: p.listSrNo, name: p.displayName, set: p.setCode, reserveLakh: p.reservePriceLakh, expectedLakh: mk.p50,
+      tier: m.tier ?? "alternative", board: m.board ?? null, approvedRank: m.approvedRank ?? null, availableRank: 0,
+      lot: p.listSrNo, setNo: p.setNo, expectedLowLakh: mk.p10, expectedHighLakh: mk.p90, bidCapLakh: cap,
+      nominationEligible: baseFeasible && poolStatus !== "deferred", rivalNominationLikelihood: rd >= 2 ? "high" : rd === 1 ? "medium" : "low",
+      reason: `${m.tier === "exact" ? "Approved board" + (m.approvedRank != null ? ` rank ${m.approvedRank}` : "") : m.tier === "secondary" ? "Approved on the other all-rounder orientation's board" + (m.approvedRank != null ? ` (rank ${m.approvedRank})` : "") : "Credible fit off the approved boards"}; ${baseFeasible ? "affordable" : "above the department cap"}; ${poolStatus.replace("_", " ")}`,
       fit: fitScore, poolStatus, baseFeasible, rivalDemand: rd,
       note: !baseFeasible
         ? `Reserve ₹${(p.reservePriceLakh / 100).toFixed(2)} Cr exceeds the ₹${(Math.min(dept.maxBidLakh, ts.purse) / 100).toFixed(2)} Cr available`
         : `${poolStatus === "fresh_accelerated" ? "Fresh accelerated" : poolStatus === "unsold_recall" ? "Earlier unsold, recall-eligible" : "Deferred"} · fit ${fitScore}${rd ? ` · ${rd} rival${rd > 1 ? "s" : ""} with demand` : ""}`,
     });
   }
-  out.sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || b.fit - a.fit || a.expectedLakh - b.expectedLakh);
+  out.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || (a.approvedRank ?? 1e9) - (b.approvedRank ?? 1e9) || b.fit - a.fit || a.expectedLakh - b.expectedLakh);
+  out.forEach((c, i) => { c.availableRank = i + 1; });
   return out.slice(0, limit);
 }
 
@@ -92,8 +123,10 @@ export function allocateNominations(
 ): Map<string, NominationCandidate[]> {
   const picked = new Map<string, NominationCandidate[]>();
   const used = new Set<number>();
+  // Preference comes from the approved order (tier, then position in the department's pool), not from the generic fit score.
+  const TIER_W = { exact: 1, secondary: 0.75, alternative: 0.5 } as const;
   const value = (d: NominationDepartmentInput, c: NominationCandidate, k: number) =>
-    (PRIORITY_WEIGHT[d.priority] ?? 1) * (c.fit / 100) * (c.baseFeasible ? 1 : 0) *
+    (PRIORITY_WEIGHT[d.priority] ?? 1) * TIER_W[c.tier] / (1 + 0.15 * (c.availableRank - 1)) * (c.baseFeasible ? 1 : 0) *
     (1 / (1 + 0.25 * d.regularSupplyLeft)) * (c.rivalDemand >= 2 ? 0.6 : 1) * 0.5 ** k;
   for (let n = 0; n < allowance; n++) {
     let best: { id: string; c: NominationCandidate; v: number } | null = null;

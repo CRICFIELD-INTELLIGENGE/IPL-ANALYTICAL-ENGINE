@@ -6,6 +6,7 @@ import type { RegistryPlayer } from "../auction-2027/registry";
 import type { FranchiseStrategyProfile } from "./franchise-strategy";
 import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
 import { isPace, isSpin } from "./requirement";
+import { departmentEligibility, departmentRequirements } from "./mandate-pool";
 import type { DynamicBudgetSnapshot, RankedPlayerDecision, WarRoomOptions } from "./war-room-engine";
 
 export interface TopPreferenceCandidate {
@@ -28,6 +29,13 @@ export interface TopPreferenceCandidate {
   basePriceLakh: number;
   baseFeasible: boolean;
   scoutingSummary: string;
+  /** exact = on the department's own approved board; secondary = other orientation's board; alternative = off the boards; null = custom department matched by its label rules. */
+  tier: "exact" | "secondary" | "alternative" | null;
+  board: string | null;
+  /** The founder's original rank on that board. Never changed by fit, price or competition. */
+  approvedRank: number | null;
+  /** Position in this department's available pool. */
+  availableRank: number;
 }
 
 export interface DepartmentPreferenceGroup {
@@ -49,8 +57,10 @@ export interface DepartmentPreferenceGroup {
   credibleTotal: number;
   attainability: "High" | "Moderate" | "Scarce";
   dropOffNote: string;
-  // Section D top 5
+  // Section D top 5 (a display cut of `pool`)
   topFive: TopPreferenceCandidate[];
+  /** The complete eligible pool in approved-board order: the same list Playbook, Sets and nominations use. */
+  pool: TopPreferenceCandidate[];
 }
 
 export interface ConditionalRoadmapStep {
@@ -126,12 +136,20 @@ function mandateForPool(team: Team, poolId: string) {
   return reqs.find((q) => q.mandateId === poolId) ?? null;
 }
 
+export interface PoolMatch { eligible: boolean; fitScore: number; tier?: "exact" | "secondary" | "alternative"; board?: string | null; approvedRank?: number | null }
+/** Departments of the ten franchise profiles are matched through the approved boards; custom (CSK-style) departments keep the label rules below. */
+const MANDATE_STYLE_ID = /^[A-Z]{2,4}-\d{2}$/;
 export function poolMatchesPlayer(
   team: Team,
   poolId: string,
   poolLabel: string,
   p: RegistryPlayer,
-): { eligible: boolean; fitScore: number } {
+): PoolMatch {
+  if (MANDATE_STYLE_ID.test(poolId) && departmentRequirements(team, poolId, poolLabel).length > 0) {
+    if (p.tactical?.identitySafeguard.quarantined) return { eligible: false, fitScore: 0 };
+    const hit = departmentEligibility(team, poolId, poolLabel, ctx().reqs.get(team)?.find((x) => x.mandateId === poolId)?.priority ?? "P1", p.listSrNo);
+    return hit ? { eligible: true, fitScore: hit.fit, tier: hit.tier, board: hit.board, approvedRank: hit.approvedRank } : { eligible: false, fitScore: 0 };
+  }
   const c = ctx();
   const tac = p.tactical;
   if (tac?.identitySafeguard.quarantined) return { eligible: false, fitScore: 0 };
@@ -279,7 +297,8 @@ export function buildAssuranceStrategyReport(
       if (p.overseas && ts.overseasSlots <= 0) continue;
       if (strategy.departmentExclusions[dept.id]?.includes(p.displayName)) continue;
 
-      const { eligible, fitScore } = poolMatchesPlayer(team, dept.id, dept.label, p);
+      const match = poolMatchesPlayer(team, dept.id, dept.label, p);
+      const { eligible, fitScore } = match;
       if (!eligible) continue;
 
       const mk = marketOf(p);
@@ -333,10 +352,16 @@ export function buildAssuranceStrategyReport(
         basePriceLakh: p.reservePriceLakh,
         baseFeasible: p.reservePriceLakh <= conditionalMaxBid && p.reservePriceLakh <= ts.purse,
         scoutingSummary: p.tactical?.scoutingStrengths ?? p.tactical?.tacticalSkillset.slice(0, 2).join("; ") ?? p.specialism,
+        tier: match.tier ?? null, board: match.board ?? null, approvedRank: match.approvedRank ?? null, availableRank: 0,
       });
     }
 
-    candidates.sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || b.tacticalFit - a.tacticalFit || a.expectedAcquisitionLakh - b.expectedAcquisitionLakh);
+    // Approved board order first (own board by rank, then the other orientation's board); affordability and fit only order what the boards do not.
+    const TIER = { exact: 0, secondary: 1, alternative: 2 } as const;
+    candidates.sort((a, b) => a.tier && b.tier
+      ? TIER[a.tier] - TIER[b.tier] || (a.approvedRank ?? 1e9) - (b.approvedRank ?? 1e9) || b.tacticalFit - a.tacticalFit
+      : Number(b.baseFeasible) - Number(a.baseFeasible) || b.tacticalFit - a.tacticalFit || a.expectedAcquisitionLakh - b.expectedAcquisitionLakh);
+    candidates.forEach((cd, i) => { cd.availableRank = i + 1; });
 
     const topFive = candidates.slice(0, 5);
     const regCount = candidates.filter((x) => x.window === "Regular").length;
@@ -377,6 +402,7 @@ export function buildAssuranceStrategyReport(
       attainability,
       dropOffNote,
       topFive,
+      pool: candidates,
     };
   });
 

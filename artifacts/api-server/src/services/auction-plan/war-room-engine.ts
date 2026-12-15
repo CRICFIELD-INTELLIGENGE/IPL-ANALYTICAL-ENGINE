@@ -10,6 +10,7 @@ import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team }
 import { buildAssuranceStrategyReport, type AssuranceStrategyReport } from "./assurance-strategy";
 import { buildStateVersionMeta, type SharedStateVersionMeta } from "./collective-intel";
 import { poolMatchesPlayer } from "./assurance-strategy";
+import { departmentEligibility, departmentPool } from "./mandate-pool";
 import { allocateNominations, nominationPool, type NominationCandidate } from "./nominations";
 
 export interface DepartmentBudgetState {
@@ -92,8 +93,18 @@ export interface AcceleratedNominationStatus {
   assignedRequests: number;
   priority: "High" | "Medium" | "Standby" | "Fulfilled";
   condition: string;
-  /** Three to four strong prospects; `requested` marks those chosen for this franchise's own limited requests. */
-  candidates: (NominationCandidate & { requested: boolean })[];
+  /** The complete eligible pool in approved-board order; `requested` marks those chosen for this franchise's own limited requests. */
+  candidates: (NominationCandidate & { requested: boolean; requestNote: string })[];
+  /**
+   * Three views that must not be confused:
+   *  A bestAvailable: every suitable accelerated candidate in the approved order (not reordered by the optimiser).
+   *  B ownRequests: the few players this franchise should actively nominate (optimised across departments, price and rivals).
+   *  C rivalLedAndRecalls: players likely to be called through rivals' requests, plus eligible earlier-unsold / deferred players.
+   * A top-ranked player can sit in A without being in B; `requestNote` says why.
+   */
+  views: { bestAvailable: number[]; ownRequests: number[]; rivalLedAndRecalls: number[] };
+  /** True until the accelerated round starts: every recommendation holds only while the department is still unresolved then. */
+  conditional: boolean;
 }
 
 export interface FranchiseWarRoomState {
@@ -146,20 +157,19 @@ function classifyPurchaseDepartment(p: RegistryPlayer, strategy: FranchiseStrate
     if (p.overseas) return "flex_os";
     return "lhb_backup";
   }
-  // For the other 9 franchises, match against their open mandate suitability scores
-  const c = ctx();
-  const reqs = c.reqs.get(strategy.team) ?? [];
-  let bestId = strategy.budgetPools[0]?.id ?? "general";
-  let bestScore = -1;
-  for (const q of reqs) {
-    if (q.overseas !== p.overseas) continue;
-    const s = c.suit.get(q.mandateId)?.get(p.listSrNo)?.score ?? 0;
-    if (s > bestScore) {
-      bestScore = s;
-      bestId = q.mandateId;
-    }
+  // Other franchises: a purchase fills the first budget department (in the strategy's own order) whose approved board carries him —
+  // exact board before the other all-rounder orientation before an off-board credible fit. Matching by mandate id would credit
+  // a department that merely shares an id string with an unrelated mandate.
+  let best: { id: string; rank: number; fit: number } | null = null;
+  const TIER_RANK = { exact: 0, secondary: 1, alternative: 2 } as const;
+  for (const pool of strategy.budgetPools) {
+    const hit = departmentEligibility(strategy.team, pool.id, pool.label, "P1", p.listSrNo);
+    if (!hit) continue;
+    const rank = TIER_RANK[hit.tier];
+    if (!best || rank < best.rank || (rank === best.rank && hit.fit > best.fit + 15)) best = { id: pool.id, rank, fit: hit.fit };
+    if (rank === 0) break;
   }
-  return bestId;
+  return best?.id ?? strategy.budgetPools[0]?.id ?? "general";
 }
 
 export function computeDynamicBudget(
@@ -479,6 +489,8 @@ export function buildWarRoomState(
 
     const deptState = budget.departments.find((d) => d.id === deptId);
     if (!deptState) continue;
+    // Only players an approved board (or a credible fit) places in this department are ranked for it; the rest are not its candidates.
+    if (strategy.team !== "CSK" && !departmentEligibility(team, deptId, deptState.label, "P1", p.listSrNo)) continue;
     if (deptId === "pace_pair" && openPaceSlots <= 0) continue;
     if (deptId === "ind_spin_ar" && !openSpinAr) continue;
     if (deptId === "ind_flex_ar" && !openSeamAr) continue;
@@ -576,12 +588,17 @@ export function buildWarRoomState(
   }
 
   const rankings: RankedPlayerDecision[] = [];
-  for (const [, list] of byDeptEntries) {
+  for (const [deptKey, list] of byDeptEntries) {
     const sortRank = (fn: (x: (typeof list)[number]) => number) => {
       const sorted = [...list].sort((a, b) => fn(b) - fn(a));
       return new Map(sorted.map((x, idx) => [x.p.listSrNo, idx + 1]));
     };
-    const tacR = sortRank((x) => x.tacticalScore);
+    // Tactical rank is the department's approved-board order (own board by rank, then the other orientation, then fit), not a generic score.
+    const tacR = strategy.team === "CSK" ? sortRank((x) => x.tacticalScore) : (() => {
+      const order = new Map(departmentPool(team, st, deptKey, list[0]!.deptLabel, "P1").pool.map((e) => [e.srNo, e.availableRank]));
+      const sorted = [...list].sort((a, b) => (order.get(a.p.listSrNo) ?? 1e9) - (order.get(b.p.listSrNo) ?? 1e9));
+      return new Map(sorted.map((x, idx) => [x.p.listSrNo, idx + 1]));
+    })();
     const valR = sortRank((x) => x.valueScore);
     const exeR = sortRank((x) => x.executionScore);
     const cmpR = sortRank((x) => x.complementaryScore);
@@ -680,7 +697,22 @@ export function buildWarRoomState(
       assignedRequests: mine.length,
       priority: input.filled ? "Fulfilled" : mine.length ? (input.priority === "P0" ? "High" : "Medium") : "Standby",
       condition: conditionFor(input.id) ?? `Activate if ${input.label} remains open entering accelerated rounds.`,
-      candidates: pool.map((c) => ({ ...c, requested: mine.some((m) => m.srNo === c.srNo) })),
+      candidates: pool.map((c) => {
+        const requested = mine.some((m) => m.srNo === c.srNo);
+        const requestNote = requested
+          ? `Own request: ${c.tier === "exact" ? "approved board" : c.tier === "secondary" ? "other-orientation board" : "off-board"} #${c.availableRank} for ${input.label}, within the ₹${(c.bidCapLakh / 100).toFixed(2)} Cr cap`
+          : !c.baseFeasible ? "No request: reserve is above this department's cap"
+          : c.rivalNominationLikelihood === "high" ? "No own request needed: rivals with the same need will likely call him"
+          : c.poolStatus === "unsold_recall" ? "Recall option: earlier unsold, nominable on request"
+          : "Held: the limited requests went to higher-value departments or players";
+        return { ...c, requested, requestNote };
+      }),
+      views: {
+        bestAvailable: pool.map((c) => c.srNo),
+        ownRequests: mine.map((c) => c.srNo),
+        rivalLedAndRecalls: pool.filter((c) => !mine.some((m) => m.srNo === c.srNo) && (c.poolStatus === "unsold_recall" || c.poolStatus === "deferred" || c.rivalNominationLikelihood === "high")).map((c) => c.srNo),
+      },
+      conditional: st.phase !== "accelerated",
     };
   });
 

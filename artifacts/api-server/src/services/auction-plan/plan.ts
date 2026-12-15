@@ -18,6 +18,7 @@ import { evaluate as evaluatePolicy, POLICY_SHARES, recommendPolicy, type Policy
 import { optimiseCombo, type ComboCand, type ComboRole } from "./combo";
 import intelJson from "../../../data/retention/franchise-intelligence-2027.json";
 import { parseMandate, suitability, keyMetrics, battingSlots, slotText, candidateGroup, GROUP_ORDER, GROUP_LABEL, type Group, type Mandate, type Metric, type Requirement, type Suitability, nexusGroup } from "./requirement";
+import { boardSplitForRequirement } from "../auction-2027/v10-rankings";
 import { computeDynamicBudget } from "./war-room-engine";
 import { getFranchiseStrategy } from "./franchise-strategy";
 import { resolveBaseline, type BaselineContingencies, type ResolvedBaseline } from "./baseline";
@@ -407,12 +408,26 @@ export function rankedFor(st: State, q: Requirement) {
   if (!r) { r = computeRanked(st, q); m.set(q.mandateId, r); }
   return r;
 }
-function computeRanked(st: State, q: Requirement): [number, Suitability][] {
+/**
+ * The mandate's candidate order. Approved-board members come first and keep the founder's order (his own board by rank, then the
+ * other all-rounder orientation's board by rank); only players on no approved board are ordered by fit. Fit, price and
+ * competition never reorder the approved boards. Hard eligibility was already applied when the suitability map was built.
+ */
+function computeRanked(st: State, q: Requirement): [number, Suitability][] { return orderCandidates(st, q, ctx().suit.get(q.mandateId)!); }
+/** Same board-first order for any suitability map (a real mandate's, or a department's synthesised requirement). */
+export function orderCandidates(st: State, q: Requirement, suit: Map<number, Suitability>): [number, Suitability][] {
   const c = ctx();
+  const split = boardSplitForRequirement(q);
+  const tier = (s: Suitability) => (!s.v10 ? 2 : split.primary.includes(s.v10.board as never) ? 0 : 1);
   const rank = (sr: number, s: Suitability) => { const g = groupOf(sr, q, s).group; return g === "direct" ? 0 : g === "conditional" ? 1 : 2; };
-  return [...c.suit.get(q.mandateId)!.entries()]
-    .filter(([sr, s]) => s.score >= 35 && available(st, sr))
-    .sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]) || rankKey(b[1]) - rankKey(a[1]) || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50);
+  return [...suit.entries()]
+    .filter(([sr, s]) => (s.v10 || s.score >= 35) && available(st, sr))
+    .sort((a, b) => {
+      const ta = tier(a[1]), tb = tier(b[1]);
+      if (ta !== tb) return ta - tb;
+      if (ta < 2) return a[1].v10!.rank - b[1].v10!.rank || split.primary.indexOf(a[1].v10!.board as never) - split.primary.indexOf(b[1].v10!.board as never) || (a[0] - b[0]);
+      return rank(a[0], a[1]) - rank(b[0], b[1]) || rankKey(b[1]) - rankKey(a[1]) || marketOf(c.bySr.get(a[0])!).p50 - marketOf(c.bySr.get(b[0])!).p50;
+    });
 }
 /**
  * League-wide Plan A clash check. Each team's ladder is ranked on its own, so a cheap good fit can be Plan A for
