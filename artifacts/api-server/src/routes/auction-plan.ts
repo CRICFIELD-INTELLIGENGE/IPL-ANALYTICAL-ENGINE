@@ -9,7 +9,8 @@ import { orderScenario } from "../services/auction-plan/order";
 import { alternatives, opportunisticFor } from "../services/auction-plan/alternatives";
 import { buildWarRoomState } from "../services/auction-plan/war-room-engine";
 import { evaluateWithdrawal } from "../services/auction-plan/withdrawal-engine";
-import { evaluateAiMockStep } from "../services/auction-plan/mock-engine";
+import { aiMockNominations, evaluateAiMockStep } from "../services/auction-plan/mock-engine";
+import { AUCTION_PROCEDURE } from "../services/auction-plan/auction-procedure";
 import { liveCalls, LiveCallError } from "../services/auction-plan/war-room";
 import { playbook } from "../services/auction-plan/playbook";
 import { assurance as Assurance } from "@workspace/arcade-rules";
@@ -443,7 +444,7 @@ const mockStepBody = z.object({
   currentBidLakh: z.number().int().min(0).max(5000).nullable().optional(),
   currentHolder: z.enum(TEAMS).nullable().optional(),
   seed: z.number().int().optional(),
-  events: z.array(event).max(300).default([]),
+  events: z.array(event).max(400).default([]),
 });
 
 router.post("/auction-plan/mock/step", (req, res) => {
@@ -458,6 +459,18 @@ router.post("/auction-plan/mock/step", (req, res) => {
       currentHolder: p.data.currentHolder ?? null,
       seed: p.data.seed,
     }));
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
+const mockNomBody = z.object({ humanTeams: z.array(z.enum(TEAMS)).max(10).default([]), events: z.array(event).max(400).default([]) });
+router.post("/auction-plan/mock/nominations", (req, res) => {
+  const p = mockNomBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid mock nomination request" });
+  try {
+    return res.json({ regularThroughLot: AUCTION_PROCEDURE.regularThroughLot, nominations: aiMockNominations({ humanTeams: p.data.humanTeams, events: p.data.events as AuctionEvent[] }) });
   } catch (e) {
     if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
     throw e;

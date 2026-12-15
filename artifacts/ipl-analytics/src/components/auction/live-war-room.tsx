@@ -9,10 +9,12 @@ import { TeamLogo } from "@/components/team-logo";
 import { cr, type NexusPlayer } from "@/lib/auction-nexus";
 import { apiPost } from "@/lib/discovery-api";
 import { writeScenario } from "@/lib/scenario-events";
+import type { MockEv } from "@/lib/mock-auction";
+import MockAuctionPanel from "./mock-auction-panel";
 
 const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
 type Call = "Attack" | "Selective bid" | "Wait" | "Pivot" | "Opportunistic" | "Skip";
-type Ev = { type: "sold"; srNo: number; team: string; priceLakh: number } | { type: "unsold"; srNo: number };
+type Ev = MockEv;
 interface WithdrawalSummary {
   intrinsicTacticalValueLakh: number;
   portfolioAdjustedValueLakh: number;
@@ -54,39 +56,24 @@ interface AdvisorResponse {
   facts: { label: string; value: string }[];
   alternatives: { srNo: number; name: string; setCode: string; maxBidLakh: number }[];
 }
-interface MockStepResponse {
-  srNo: number;
-  playerName: string;
-  setCode: string;
-  currentBidLakh: number;
-  nextBidLakh: number;
-  incrementLakh: number;
-  highestAiBidder: string | null;
-  activeAiBidders: string[];
-  status: "ai_bid" | "no_ai_bid" | "unavailable";
-  decisions: { team: string; willing: boolean; maxBidLakh: number; reason: string }[];
-}
 
 export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPlayer[]; team?: string }) {
   const ranks = useFranchiseRanks();
   const [mode, setMode] = useState<LiveMode>("mock");
   const [events, setEvents] = useState<Ev[]>(loadEvents);
   useEffect(() => { writeScenario(events); }, [events]);
-  const done = useMemo(() => new Set(events.map((e) => e.srNo)), [events]);
+  const done = useMemo(() => new Set(events.flatMap((e) => ("srNo" in e ? [e.srNo] : []))), [events]);
   const order = useMemo(() => [...players].sort((a, b) => a.setNo - b.setNo || a.id - b.id), [players]);
   const [srNo, setSrNo] = useState<number>(() => order.find((p) => !done.has(p.id))?.id ?? order[0]?.id);
   const [bidText, setBidText] = useState("");
   const [winner, setWinner] = useState<string>("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [question, setQuestion] = useState("Should we bid or withdraw at this price?");
-  const [mockHolder, setMockHolder] = useState<string | null>(null);
-  const [mockLog, setMockLog] = useState<string[]>([]);
-  const [mockSeed, setMockSeed] = useState<number>(2027);
   const bid = bidText ? Math.round(Number(bidText)) : null;
   const srRef = useRef(srNo);
   srRef.current = srNo;
   /** Every bid-level field belongs to one player: cleared on player, mode or session change and after each result. */
-  const resetBidding = () => { setBidText(""); setWinner(""); setExpanded(null); setMockHolder(null); setMockLog([]); };
+  const resetBidding = () => { setBidText(""); setWinner(""); setExpanded(null); };
   const choose = (id: number) => { setSrNo(id); resetBidding(); };
 
   const activeEvents = mode === "live" ? [] : events;
@@ -104,28 +91,6 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
         question: qText,
         events: activeEvents,
       }),
-  });
-  const mockStepMut = useMutation({
-    mutationFn: (vars: { curBid: number | null; holder: string | null }) =>
-      apiPost<MockStepResponse>("/api/auction-plan/mock/step", {
-        humanTeams: [team],
-        srNo,
-        currentBidLakh: vars.curBid,
-        currentHolder: vars.holder,
-        seed: mockSeed,
-        events,
-      }),
-    onSuccess: (res) => {
-      if (res.srNo !== srRef.current) return; // late response for a player no longer on the block
-      if (res.highestAiBidder) {
-        setBidText(String(res.nextBidLakh));
-        setMockHolder(res.highestAiBidder);
-        setWinner(res.highestAiBidder);
-        setMockLog((xs) => [`${res.highestAiBidder} bid ${cr(res.nextBidLakh)} (${res.activeAiBidders.length} AI interested)`, ...xs].slice(0, 8));
-      } else {
-        setMockLog((xs) => [`All 9 AI franchises pass at ${cr(res.currentBidLakh)}.`, ...xs].slice(0, 8));
-      }
-    },
   });
   const r = q.data;
   const calls = useMemo(() => [...(r?.calls ?? [])].sort((a, b) => ORDER[a.call] - ORDER[b.call] || (b.maxBidLakh ?? 0) - (a.maxBidLakh ?? 0)), [r]);
@@ -285,64 +250,24 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
             ) : (
               <>
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  {mode === "mock" ? `AI Mock Simulator (${team} vs 9 AI)` : "Record result"}{" "}
+                  {mode === "mock" ? "Session history" : "Manual simulation · record result"}{" "}
                   <span className="font-normal text-slate-500">(isolated session, never modifies official state)</span>
                 </span>
-                {mode === "mock" && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={mockStepMut.isPending || !synced}
-                      onClick={() => {
-                        const base = bid && bid > 0 ? bid : r.player.reserveLakh;
-                        const nextB = mockHolder ? base + (base < 100 ? 5 : base < 200 ? 10 : base < 500 ? 20 : 25) : base;
-                        setBidText(String(nextB));
-                        setMockHolder(team);
-                        setWinner(team);
-                        setMockLog((xs) => [`${team} (You) bid ${cr(nextB)}`, ...xs].slice(0, 8));
-                        mockStepMut.mutate({ curBid: nextB, holder: team });
-                      }}
-                      className="rounded-md bg-cyan-500 px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-40"
-                    >
-                      Bid as {team}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={mockStepMut.isPending || !synced}
-                      onClick={() => mockStepMut.mutate({ curBid: bid && bid > 0 ? bid : r.player.reserveLakh, holder: mockHolder })}
-                      className="rounded-md border border-cyan-500/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-600 dark:text-cyan-300 disabled:opacity-40"
-                    >
-                      {mockStepMut.isPending ? "AI thinking…" : "Step AI"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { resetBidding(); setMockSeed((s) => s + 1); }}
-                      className="rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs"
-                    >
-                      New Seed
-                    </button>
-                  </>
-                )}
+                {mode === "advisor" && <>
                 <Select label="Sold to" value={winner} onChange={setWinner} options={[{ value: "", label: "Team…" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
                 <button disabled={!winner || !synced} title={synced ? undefined : "Waiting for this player's figures"} onClick={() => record({ type: "sold", srNo: r.player.srNo, team: winner, priceLakh: r.bidLakh })}
                   className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-40">Sold at {cr(r.bidLakh)}</button>
                 <button disabled={!synced} onClick={() => record({ type: "unsold", srNo: r.player.srNo })} className="disabled:opacity-40 rounded-md border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs">Unsold</button>
+                </>}
                 <button disabled={!events.length} onClick={() => setEvents((xs) => xs.slice(0, -1))} className="ml-auto inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><RotateCcw className="w-3 h-3" />Undo</button>
                 <button disabled={!events.length} onClick={() => { if (confirm("Clear all events you entered?")) { setEvents([]); resetBidding(); } }} className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><Trash2 className="w-3 h-3" />Clear</button>
               </>
             )}
           </div>
-          {mode === "mock" && mockLog.length > 0 && (
-            <div className="mt-2 rounded-lg border border-cyan-500/25 bg-cyan-500/5 p-2 text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
-              <div className="font-semibold text-cyan-600 dark:text-cyan-300">
-                AI Mock Bidding Log {mockHolder ? `· Highest bid: ${mockHolder} at ${cr(r.bidLakh)}` : ""}
-              </div>
-              {mockLog.map((line, idx) => <div key={idx}>• {line}</div>)}
-            </div>
-          )}
+          {mode === "mock" && <MockAuctionPanel team={team} players={players} events={events} setEvents={setEvents} srNo={srNo} choose={choose} />}
           {events.length > 0 && (
             <ol className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-              {events.map((e, i) => <li key={i} className="rounded border border-slate-200 dark:border-white/10 px-1.5 py-0.5">{i + 1}. {byId.get(e.srNo)?.name ?? `#${e.srNo}`}: {e.type === "sold" ? `${e.team} ${cr(e.priceLakh)}` : "unsold"}</li>)}
+              {events.filter((e): e is Extract<Ev, { srNo: number }> => "srNo" in e).map((e, i) => <li key={i} className="rounded border border-slate-200 dark:border-white/10 px-1.5 py-0.5">{i + 1}. {byId.get(e.srNo)?.name ?? `#${e.srNo}`}: {e.type === "sold" ? `${e.team} ${cr(e.priceLakh)}` : "unsold"}</li>)}
             </ol>
           )}
           <ul className="mt-3 list-disc pl-4 text-[11px] text-slate-500 space-y-0.5">

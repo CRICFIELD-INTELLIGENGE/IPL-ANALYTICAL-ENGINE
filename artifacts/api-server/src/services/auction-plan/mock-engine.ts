@@ -2,8 +2,9 @@
 // conditional strategy, tactical eligibility gates, purse/overseas constraints, and seeded variation.
 // Mock sessions are strictly isolated and never mutate confirmed official auction state.
 import { buildState, ctx, TEAMS, type AuctionEvent, type Team } from "./plan";
-import { evaluateWithdrawal } from "./withdrawal-engine";
 import { priceLabCollectiveProfile } from "./collective-intel";
+import { buildWarRoomState } from "./war-room-engine";
+import { AUCTION_PROCEDURE } from "./auction-procedure";
 
 export interface AiBidderDecision {
   team: Team;
@@ -23,6 +24,10 @@ export interface MockStepResult {
   activeAiBidders: Team[];
   status: "ai_bid" | "no_ai_bid" | "unavailable";
   decisions: AiBidderDecision[];
+  /** Purse and slots of the human-controlled franchises in this mock session (never their private ceilings). */
+  humanStates: { team: Team; purseLakh: number; slots: number; overseasSlots: number; maxBidLakh: number }[];
+  overseas: boolean;
+  regularThroughLot: number;
 }
 
 export function bidIncrementLakh(bidLakh: number): number {
@@ -65,6 +70,9 @@ export function evaluateAiMockStep(params: {
       activeAiBidders: [],
       status: "unavailable",
       decisions: [],
+      humanStates: [],
+      overseas: false,
+      regularThroughLot: AUCTION_PROCEDURE.regularThroughLot,
     };
   }
 
@@ -91,14 +99,14 @@ export function evaluateAiMockStep(params: {
       continue;
     }
 
-    const w = evaluateWithdrawal(team, st, srNo, targetBid);
+    // Same franchise ceilings as Price Lab: mandate fit, protected complementary budgets, purse and player caps.
     const plEntry = priceLab?.bidders.find((b) => b.team === team);
-    const rawCap = Math.min(w.maxFeasibleBidLakh, Math.max(w.recommendedWithdrawalThresholdLakh, plEntry?.strategicCeilingLakh ?? 0));
-    const adjustedCap = Math.round(rawCap * seededFactor(seed, srNo, team));
+    const genuine = plEntry != null && plEntry.strategicCeilingLakh > 0 && (plEntry.demandLevel === "active_bidding" || plEntry.demandLevel === "feasible_bidding");
+    const rawCap = genuine ? Math.min(plEntry.maxFeasibleBidLakh, plEntry.strategicCeilingLakh) : 0;
     const hardPurseCap = Math.max(0, ts.purse - Math.max(0, ts.slots - 1) * 30);
-    const finalCap = Math.min(adjustedCap, hardPurseCap);
+    const finalCap = Math.min(Math.round(rawCap * seededFactor(seed, srNo, team)), hardPurseCap);
 
-    const willing = finalCap >= targetBid && w.recommendedAction !== "Withdraw and wait for alternative" && (plEntry?.demandLevel !== "eliminated");
+    const willing = genuine && finalCap >= targetBid;
     decisions.push({
       team,
       willing,
@@ -123,5 +131,22 @@ export function evaluateAiMockStep(params: {
     activeAiBidders,
     status: highestAiBidder ? "ai_bid" : "no_ai_bid",
     decisions,
+    humanStates: humanTeams.map((t) => {
+      const ts = st.teams[t];
+      // Highest legal bid: purse less the minimum reserve needed to fill the remaining slots.
+      return { team: t, purseLakh: ts.purse, slots: ts.slots, overseasSlots: ts.overseasSlots, maxBidLakh: ts.slots > 0 ? Math.max(0, ts.purse - Math.max(0, ts.slots - 1) * 30) : 0 };
+    }),
+    overseas: p.overseas,
+    regularThroughLot: AUCTION_PROCEDURE.regularThroughLot,
   };
+}
+
+/** Accelerated-round nominations by the AI franchises: each submits the prospects its own nomination plan requests. */
+export function aiMockNominations(params: { humanTeams: Team[]; events: AuctionEvent[] }): { team: Team; srNos: number[] }[] {
+  const st = buildState(params.events);
+  const human = new Set(params.humanTeams);
+  return TEAMS.filter((t) => !human.has(t)).map((team) => ({
+    team,
+    srNos: buildWarRoomState(team, st).nominations.flatMap((n) => n.candidates.filter((c) => c.requested).map((c) => c.srNo)),
+  }));
 }

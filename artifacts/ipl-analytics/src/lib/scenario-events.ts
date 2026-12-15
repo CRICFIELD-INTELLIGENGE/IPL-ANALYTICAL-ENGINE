@@ -19,7 +19,8 @@ export function readScenario(): ScenarioEvent[] {
   return cache.events;
 }
 /** Save and tell every open tab on this page (the storage event only reaches other windows). */
-export function writeScenario(events: ScenarioEvent[]) {
+/** Mock phase/nomination markers may ride along for the Live room; readScenario keeps only player results. */
+export function writeScenario(events: readonly (ScenarioEvent | { type: "phase" | "nominated" })[]) {
   try { localStorage.setItem(SCENARIO_KEY, JSON.stringify(events)); } catch { /* storage blocked */ }
   window.dispatchEvent(new Event(CHANGED));
 }
