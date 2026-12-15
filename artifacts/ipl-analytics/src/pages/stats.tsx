@@ -33,6 +33,7 @@ import {
 import { getV2ForFranchise, STORY_TYPE_LABEL } from "@/lib/editorial-v2";
 import { EDITORIAL_ASPECTS, type EditorialAspectId } from "@/data/editorial/schema";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
+import { activeFilterKeys } from "@/lib/stats-scope";
 import { useQuery } from "@tanstack/react-query";
 import { combinedRunRate } from "@/lib/run-rate";
 import { Link, useLocation } from "wouter";
@@ -393,8 +394,6 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
     setCurrentPage(1);
   }, [searchQuery, filters.season, filters.team, filters.opposition, filters.venue, filters.phase, filters.bowler_type]);
   // Matchup Lab state
-  const [matchupBatter, setMatchupBatter] = useState("");
-  const [matchupBowler, setMatchupBowler] = useState("");
   const [matchupSearchBatter, setMatchupSearchBatter] = useState("");
   const [matchupSearchBowler, setMatchupSearchBowler] = useState("");
   const [matchupDrillTab, setMatchupDrillTab] = useState<"phase" | "delivery" | "zone" | "history">("phase");
@@ -405,8 +404,6 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   const [scenarioMinBalls, setScenarioMinBalls] = useState(10);
   const [scenarioRange, setScenarioRange] = useState({ from: "", to: "" });
   // Player drilldown state
-  const [drilldownPlayer, setDrilldownPlayer] = useState<string | null>(null);
-  const [drilldownDimension, setDrilldownDimension] = useState<"phase" | "delivery" | "scoring-zone" | "bowler" | "over">("phase");
   const [isRecalculating, setIsRecalculating] = useState(false);
 
   const overview = useOverview();
@@ -565,23 +562,11 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   const cachedSeasonSlice = !hasMatchState && !chasePreset && filters.season !== "All Seasons" &&
     sliceKeys.every(key => key === "season" || key === "team" || (key === "representation" && filters.representation === "franchise-legacy"));
 
-  const isDefaultCareerView = useMemo(() => {
-    if (!mobilePresentation) return sliceKeys.length === 0 && !chasePreset && !hasMatchState;
-    const dim = buildDimensionalPayload(filters);
-    return (
-      (dim.season === "All Seasons" || dim.season === "All" || !dim.season) &&
-      (dim.team === "All Teams" || dim.team === "All" || !dim.team) &&
-      (!dim.opponent || dim.opponent === "All Opponents" || dim.opponent === "All") &&
-      (!dim.venue || dim.venue === "All Venues" || dim.venue === "All") &&
-      (!filters.phase || filters.phase === "All Phases" || filters.phase === "All") &&
-      (!filters.bowler_type || filters.bowler_type === "All Bowlers" || filters.bowler_type === "All") &&
-      (!filters.pressure_state || filters.pressure_state === "Standard" || filters.pressure_state === "All") &&
-      (!filters.fieldingPosition || filters.fieldingPosition === "Scoring Area" || filters.fieldingPosition === "All Areas" || filters.fieldingPosition === "All Positions") &&
-      (!filters.innings || filters.innings === "All Innings" || filters.innings === "Innings") &&
-      (!filters.match_context || filters.match_context === "All Matches" || filters.match_context === "All") &&
-      (!filters.representation || filters.representation === "overall")
-    );
-  }, [filters, mobilePresentation, chasePreset, hasMatchState]);
+  // One rule for both layouts: career totals only when no filter narrows the query (see lib/stats-scope.ts).
+  const isDefaultCareerView = useMemo(
+    () => activeFilterKeys(filters, mobilePresentation).length === 0 && !chasePreset && !hasMatchState,
+    [filters, mobilePresentation, chasePreset, hasMatchState],
+  );
 
   const statsParams = useMemo(() => {
     const params = new URLSearchParams();
@@ -625,50 +610,21 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
     queryFn: async ({ signal }) => {
       const route = chasePreset ? "scenario" : "query";
       const url = `/api/stats/${route}?${statsParams}`;
-      try {
-        const timeout = AbortSignal.timeout(12_000);
-        const combined = typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timeout]) : signal;
-        const res = await fetch(url, { signal: combined });
-        const ct = (res.headers.get("content-type") || "").toLowerCase();
-        if (!res.ok || ct.includes("text/html")) {
-          const text = await res.text().catch(() => "");
-          throw new Error(`Failed to query stats (${res.status}): ${text}`);
-        }
-        const result = await res.json();
-        if (!Array.isArray(result?.batters) || !Array.isArray(result?.bowlers)) throw new Error("Invalid statistics response");
-        return result as { batters: any[]; bowlers: any[] };
-      } catch (err) {
-        if (!mobilePresentation || signal.aborted) throw err;
-        console.warn("/api/stats/query fallback to cached stats:", err);
-        return { batters: [], bowlers: [] };
+      // A failure stays a failure on every device: it is never turned into an empty, valid-looking result.
+      const timeout = AbortSignal.timeout(12_000);
+      const combined = typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timeout]) : signal;
+      const res = await fetch(url, { signal: combined });
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (!res.ok || ct.includes("text/html")) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Failed to query stats (${res.status}): ${text}`);
       }
+      const result = await res.json();
+      if (!Array.isArray(result?.batters) || !Array.isArray(result?.bowlers)) throw new Error("Invalid statistics response");
+      return result as { batters: any[]; bowlers: any[] };
     },
     enabled: !isDefaultCareerView && (mobilePresentation || !fixtureViews),
     staleTime: 1000 * 60 * 5,
-    placeholderData: (prev: any) => prev,
-  });
-
-  // Matchup Lab query
-  const matchupQuery = useQuery({
-    queryKey: ["ipl-matchup", matchupBatter, matchupBowler, filters.season, filters.venue],
-    queryFn: async () => {
-      if (!matchupBatter || !matchupBowler) return null;
-      const params = new URLSearchParams();
-      params.append("batter", matchupBatter);
-      params.append("bowler", matchupBowler);
-      if (filters.season && filters.season !== "All Seasons") params.append("season", filters.season);
-      if (filters.venue && filters.venue !== "All Venues") params.append("venue", filters.venue);
-      try {
-        const res = await fetch(`/api/stats/matchup?${params.toString()}`);
-        const ct = res.headers.get("content-type") || "";
-        if (!res.ok || ct.includes("text/html")) return null;
-        return await res.json();
-      } catch {
-        return null;
-      }
-    },
-    enabled: !!(matchupBatter && matchupBowler),
-    staleTime: 1000 * 60 * 10,
     placeholderData: (prev: any) => prev,
   });
 
@@ -705,30 +661,6 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   // Only server-computed scenario stats are shown; an empty result shows the empty state, never estimates.
   const effectiveScenarioData = scenarioQuery.data ?? { batters: [] as any[], bowlers: [] as any[] };
 
-  // Player drilldown query
-  const drilldownQuery = useQuery({
-    queryKey: ["ipl-drilldown", drilldownPlayer, drilldownDimension, filters.season, filters.team],
-    queryFn: async () => {
-      if (!drilldownPlayer) return [];
-      const params = new URLSearchParams();
-      params.append("player", drilldownPlayer);
-      params.append("dimension", drilldownDimension);
-      if (filters.season && filters.season !== "All Seasons") params.append("season", filters.season);
-      if (filters.team && filters.team !== "All Teams") params.append("team", filters.team);
-      try {
-        const res = await fetch(`/api/stats/drilldown?${params.toString()}`, { signal: AbortSignal.timeout(10_000) });
-        const ct = res.headers.get("content-type") || "";
-        if (!res.ok || ct.includes("text/html")) return [];
-        return await res.json();
-      } catch {
-        return [];
-      }
-    },
-    enabled: !!drilldownPlayer,
-    staleTime: 1000 * 60 * 5,
-    placeholderData: (prev: any) => prev,
-  });
-
   const activeData = useMemo(() => {
     const dim = buildDimensionalPayload(filters);
     const data: any = dynamicStatsQuery.data;
@@ -738,23 +670,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
     const dimTeam = dim.team;
     const cleanS = String(dim.season).replace(/[^0-9]/g, "");
 
-    const useCareerTotals = mobilePresentation ?
-      (dim.season === "All Seasons" || dim.season === "All" || !dim.season) &&
-      (dim.team === "All Teams" || dim.team === "All" || !dim.team) &&
-      (!dim.opponent || dim.opponent === "All Opponents" || dim.opponent === "All") &&
-      (!dim.venue || dim.venue === "All Venues" || dim.venue === "All") &&
-      // Read phase and bowler type from the filter state directly:
-      // buildDimensionalPayload only returns season/team/opponent/nationality/
-      // venue, so `dim.phase` and `dim.bowlerType` were always undefined and
-      // these two clauses always passed — letting a phase or bowler-type
-      // selection fall through to unfiltered career totals.
-      (!filters.phase || filters.phase === "All Phases" || filters.phase === "All") &&
-      (!filters.bowler_type || filters.bowler_type === "All Bowlers" || filters.bowler_type === "All") &&
-      (!filters.pressure_state || filters.pressure_state === "Standard" || filters.pressure_state === "All") &&
-      (!filters.fieldingPosition || filters.fieldingPosition === "Scoring Area" || filters.fieldingPosition === "All Areas" || filters.fieldingPosition === "All Positions") &&
-      (!filters.innings || filters.innings === "All Innings" || filters.innings === "Innings") &&
-      (!filters.match_context || filters.match_context === "All Matches" || filters.match_context === "All") &&
-      (!filters.representation || filters.representation === "overall") : isDefaultCareerView;
+    const useCareerTotals = isDefaultCareerView;
 
     if (useCareerTotals && playerCareerStats.data?.batters?.length) {
       batters = playerCareerStats.data.batters;
@@ -762,7 +678,8 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
     } else if (Array.isArray(data?.batters) && (data.batters.length > 0 || Array.isArray(data?.bowlers))) {
       batters = data.batters || [];
       bowlers = data.bowlers || [];
-    } else if (mobilePresentation || cachedSeasonSlice) {
+    } else if (cachedSeasonSlice) {
+      // Same scope as the query (season and team only), so the cached season table is an exact stand-in.
       if (dim.season !== "All") {
         const sBatters = playerSeasonStats.data?.batters ?? [];
         const sBowlers = playerSeasonStats.data?.bowlers ?? [];
@@ -2048,13 +1965,19 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
           {!mobilePresentation && activeTab === "head2head" && deliveryScopeActive && (
             <p role="status" className="stats-tool-panel p-3 text-sm">Player comparisons use delivery filters. Team summaries use fixtures. The tactical charts are unavailable for delivery-level slices.</p>
           )}
-          {!dynamicStatsQuery.isLoading && !isDefaultCareerView && dynamicStatsQuery.isError && activeData.batters.length === 0 && activeData.bowlers.length === 0 && (
-            <div className="mb-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 mx-2">
-              <div className="text-[11px] font-black text-amber-300 uppercase tracking-widest">No Sliced Telemetry Found</div>
-              <div className="text-[12px] font-mono text-white/70 mt-1">
-                {mobilePresentation ? "No telemetry records found for the selected dimensional filters. Try expanding your filter scope." : `The statistics query failed: ${(dynamicStatsQuery.error as Error)?.message ?? "unknown error"}`}
+          {!isDefaultCareerView && dynamicStatsQuery.isError && !cachedSeasonSlice && (
+            <div role="alert" className="mb-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 mx-2">
+              <div className="text-[11px] font-black text-amber-300 uppercase tracking-widest">Statistics unavailable for this selection</div>
+              <div className="text-[12px] text-white/70 mt-1">
+                The query failed, so no figures are shown rather than broader ones. {(dynamicStatsQuery.error as Error)?.message ?? ""}
+                <button type="button" onClick={() => dynamicStatsQuery.refetch()} className="ml-2 font-bold text-amber-300 underline">Retry</button>
               </div>
             </div>
+          )}
+          {!isDefaultCareerView && dynamicStatsQuery.isPlaceholderData && (
+            <p role="status" className="mb-3 mx-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[12px] text-sky-200">
+              Loading the new selection. The rows below still belong to the previous filters.
+            </p>
           )}
           {/* No AnimatePresence/exit: an exiting child stays mounted until its
               exit animation finishes, so when frames stall the previous tab's
@@ -4383,13 +4306,14 @@ function HeadToHeadView({
   );
 
   const clientDuelFallback = useMemo(() => {
-    if (duelVenue !== "all" || !duelBatter || !duelBowler || duelBatter === duelBowler) return null;
+    // Only stands in when it can apply every selected filter (it cannot apply venue or bowler type).
+    if (duelVenue !== "all" || duelBowlerType !== "all" || !duelBatter || !duelBowler || duelBatter === duelBowler) return null;
     return buildClientMatchupSummary(duelRecordedDeliveries.data, duelBatter, duelBowler, bios.data, {
       phase: duelPhase,
       innings: duelInnings,
       matchIds: isSliced ? (matchIds as Set<string> | undefined) : undefined,
     });
-  }, [duelRecordedDeliveries.data, duelBatter, duelBowler, bios.data, duelPhase, duelInnings, duelVenue, isSliced, matchIds]);
+  }, [duelRecordedDeliveries.data, duelBatter, duelBowler, bios.data, duelPhase, duelInnings, duelVenue, duelBowlerType, isSliced, matchIds]);
 
   const recordedDuelQuery = useMemo(() => {
     const api = recordedDuelApiQuery.data;

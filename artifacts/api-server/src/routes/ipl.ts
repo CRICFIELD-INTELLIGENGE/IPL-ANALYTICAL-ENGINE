@@ -493,6 +493,12 @@ function invalidSliceParams(q: Record<string, string>): string | null {
 }
 
 router.get("/stats/query", (req: Request, res: Response): void => {
+  // Filters the aggregator cannot apply are refused, never silently ignored (that would return broader figures).
+  const unsupported = ["requiredRr", "currentRr", "playoff"].find((k) => typeof req.query[k] === "string" && req.query[k] !== "" && req.query[k] !== "All");
+  if (unsupported) {
+    res.status(400).json({ error: `The ${unsupported} filter is not supported for player statistics; use match situation or match type instead` });
+    return;
+  }
   const q = getStatsQuery(req);
   const matchState = readMatchState(req);
   if (!matchState) {
