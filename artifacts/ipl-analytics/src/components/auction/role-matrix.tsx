@@ -101,7 +101,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
               282 Matrix
             </button>
             <button type="button" onClick={() => setViewMode("v10")} className={`px-2.5 py-1 rounded-md font-semibold ${viewMode === "v10" ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
-              24 Approved V10 Boards
+              24 Approved Boards
             </button>
           </div>
         )}
@@ -278,7 +278,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
               <table className="w-full min-w-[980px] text-xs tabular-nums">
                 <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                   <tr>
-                    <th className="px-2 py-2 text-left">V10 Rank</th>
+                    <th className="px-2 py-2 text-left">#</th>
                     {hasSub && <th className="px-2 py-2 text-left">Filtered</th>}
                     <th className="px-2 py-2 text-left">Player</th>
                     <th className="px-2 py-2 text-left">Role &amp; Tactical</th>
@@ -297,8 +297,8 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                       <Fragment key={`${e.boardNat}-${e.lot}`}>
                         <tr onClick={() => setV10Expanded(isOpen ? null : e.lot)} className="cursor-pointer align-top hover:bg-amber-400/5">
                           <td className="px-2 py-1.5 whitespace-nowrap">
-                            <span className="font-bold text-cyan-600 dark:text-cyan-300">#{e.rank}</span>
-                            <span className="ml-1 text-[9px] font-semibold uppercase text-slate-400">{e.boardNat}</span>
+                            <span className="font-bold text-cyan-600 dark:text-cyan-300">{e.rank}</span>
+                            {v10Nat === "ALL" && <span className="ml-1 text-[9px] font-semibold uppercase text-slate-400">{e.boardNat}</span>}
                           </td>
                           {hasSub && <td className="px-2 py-1.5 text-slate-500">#{i + 1}</td>}
                           <td className="px-2 py-1.5 whitespace-nowrap">

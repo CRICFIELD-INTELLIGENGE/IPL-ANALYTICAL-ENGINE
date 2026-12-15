@@ -1,5 +1,6 @@
 import { assurance as A } from "@workspace/arcade-rules";
 import { buildState, ctx, rankedFor, groupOf, marketOf, teamPlan, TEAMS, type State, type AuctionEvent } from "./plan";
+import { resolveBaseline } from "./baseline";
 import { officialRoom } from "../retention/official";
 import { getRegistry } from "../auction-2027/registry";
 let memo: { version: string; input: A.Input } | null = null;
@@ -9,7 +10,7 @@ export function assuranceInput(): A.Input {
   if(!memo || memo.version!==c.version) {
     const teams=codes();
     const baseline: State={
-      version:c.version,phase:"regular",status:new Map(c.players.map(p=>[p.listSrNo,"not_presented"])),
+      version:c.version,phase:"regular",baseline:resolveBaseline(),status:new Map(c.players.map(p=>[p.listSrNo,"not_presented"])),
       nominated:new Set(),events:[],
       teams:Object.fromEntries(teams.map(t=>[t.code,{purse:t.purseLakh,slots:25-t.squad,overseasSlots:8-t.overseas,bought:[],filled:{}}])) as State["teams"],
     };

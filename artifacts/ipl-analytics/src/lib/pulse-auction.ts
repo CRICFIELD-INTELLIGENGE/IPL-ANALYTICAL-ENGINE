@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "./discovery-api";
 import { usePlayerAuctions, useSquadsBySeason, usePlayerBios, type AuctionRecord, type SquadsBySeason, type PlayerBio, type SquadPlayer, playerSlug } from "./aggregates";
 import { resolveTeamCode, isTeamCode } from "./team-context";
 import { HUB_TEAMS } from "./ipl-2027";
@@ -40,7 +42,18 @@ export function auctionAge(birthDate: string | undefined, atDate: string | undef
   const age = at.getUTCFullYear() - birth.getUTCFullYear() - Number(at.getUTCMonth() < birth.getUTCMonth() || at.getUTCMonth() === birth.getUTCMonth() && at.getUTCDate() < birth.getUTCDate());
   return age >= 14 && age <= 65 ? age : null;
 }
-export function buildPulseModel(season: number, records: AuctionRecord[], squads: SquadsBySeason, bios: Record<string, PlayerBio>, desk?: DeskSummary) {
+export interface CanonicalPulseCoverage {
+  franchises: {
+    team: string;
+    startingPurseLakh: number;
+    spentLakh: number;
+    remainingPurseLakh: number;
+    acquiredCount: number;
+    remainingSlots: number;
+    remainingOverseasSlots: number;
+  }[];
+}
+export function buildPulseModel(season: number, records: AuctionRecord[], squads: SquadsBySeason, bios: Record<string, PlayerBio>, desk?: DeskSummary, coverage?: CanonicalPulseCoverage) {
   const historical = season !== 2027;
   const seasonSquads = squads[String(season)] ?? {};
   const byName = new Map<string, SquadPlayer>();
@@ -104,12 +117,15 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
     const core = historical ? roster.filter(player => player.acquisition === "retained") : (desk?.retentions ?? []).filter(player => player.team === code && player.decision === "retained").map(player => ({ name: player.player, cricsheetName: null, country: details(player.player).country, role: details(player.player).role, acquisition: "retained" as const, priceLakh: player.priceLakhs ?? null, priceUsd: null, priceDisplay: player.priceLakhs == null ? null : pulseMoney(player.priceLakhs), played: false }));
     const official = season === 2026 && isTeamCode(code) ? foundation.teams[code] : null;
     const deskTeam = !historical ? desk?.teams.find(team => team.team === code) : undefined;
-    const spent = bought.every(player => player.price != null) ? bought.reduce((sum, player) => sum + player.price!, 0) : null;
-    const startingPurse = official?.startingPurseLakhs ?? deskTeam?.startPurseLakhs ?? null;
-    const retained = official?.retained ?? (core.length ? core.length : null);
-    const squad = retained == null ? null : retained + bought.length;
-    const overseas = official && bought.every(player => player.country) ? official.overseasRetained + bought.filter(player => player.country !== "India").length : null;
-    return { code, purchases: bought, core, retained, spent, spentUsd: sumUsd(bought), startingPurse, remaining: startingPurse != null && spent != null ? startingPurse - spent : null, squad, overseas, slots: official && squad != null ? Math.max(0, foundation.maxSquad - squad) : null };
+    const covTeam = !historical ? coverage?.franchises.find(team => team.team === code) : undefined;
+    const spent = covTeam ? covTeam.spentLakh : (bought.every(player => player.price != null) ? bought.reduce((sum, player) => sum + player.price!, 0) : null);
+    const startingPurse = covTeam?.startingPurseLakh ?? official?.startingPurseLakhs ?? deskTeam?.startPurseLakhs ?? null;
+    const retained = official?.retained ?? (core.length ? core.length : (covTeam ? Math.max(0, 25 - covTeam.remainingSlots - covTeam.acquiredCount) : null));
+    const squad = covTeam ? (25 - covTeam.remainingSlots) : (retained == null ? null : retained + bought.length);
+    const overseas = covTeam ? (8 - covTeam.remainingOverseasSlots) : (official && bought.every(player => player.country) ? official.overseasRetained + bought.filter(player => player.country !== "India").length : null);
+    const remaining = covTeam ? covTeam.remainingPurseLakh : (startingPurse != null && spent != null ? startingPurse - spent : null);
+    const slots = covTeam ? covTeam.remainingSlots : (official && squad != null ? Math.max(0, foundation.maxSquad - squad) : null);
+    return { code, purchases: bought, core, retained, spent, spentUsd: sumUsd(bought), startingPurse, remaining, squad, overseas, slots };
   });
   const spent = purchases.length && purchases.every(player => player.price != null) ? purchases.reduce((sum, player) => sum + player.price!, 0) : null;
   return { historical, season, rows, purchases, ranked, teams, spent, spentUsd: sumUsd(purchases), sold: purchases.length, unsold: rows.filter(row => row.status === "unsold").length, pending: rows.filter(row => row.status === "pending").length, onBlock: rows.find(row => row.status === "on-block"), upcoming: rows.filter(row => row.status === "pending").sort((a, b) => (a.lot ?? Infinity) - (b.lot ?? Infinity)), foundation: season === 2026 ? foundation : null };
@@ -117,7 +133,14 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
 export function usePulseAuction(season: number) {
   const archive = usePlayerAuctions(), squads = useSquadsBySeason(), bios = usePlayerBios();
   const desk = useIpl2027Desk(season === 2027 ? 30_000 : false);
-  const model = useMemo(() => buildPulseModel(season, archive.data ?? [], squads.data ?? {}, bios.data ?? {}, desk.data), [season, archive.data, squads.data, bios.data, desk.data]);
+  const coverageQ = useQuery({
+    queryKey: ["pulse-canonical-coverage"],
+    queryFn: () => apiGet<CanonicalPulseCoverage>("/api/auction-plan/pulse-coverage"),
+    enabled: season === 2027,
+    staleTime: 30_000,
+    refetchInterval: season === 2027 ? 60_000 : false,
+  });
+  const model = useMemo(() => buildPulseModel(season, archive.data ?? [], squads.data ?? {}, bios.data ?? {}, desk.data, coverageQ.data), [season, archive.data, squads.data, bios.data, desk.data, coverageQ.data]);
   return { model, archive, squads, desk, loading: season === 2027 ? desk.isLoading : archive.isLoading, error: season === 2027 ? desk.isError : archive.isError, seasons: [...new Set((archive.data ?? []).map(row => row.season))].sort((a, b) => b - a) };
 }
 export type PulseModel = ReturnType<typeof buildPulseModel>;

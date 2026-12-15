@@ -172,7 +172,7 @@ export function computeDynamicBudget(
   st: State,
   opts: WarRoomOptions = {},
 ): DynamicBudgetSnapshot {
-  const strategy = getFranchiseStrategy(team, st.baseline.contingencies);
+  const strategy = getFranchiseStrategy(team, st.baseline?.contingencies);
   const c = ctx();
   const ts = st.teams[team];
   const spentLakh = ts.bought.reduce((a, b) => a + b.priceLakh, 0);
@@ -439,7 +439,7 @@ export function buildWarRoomState(
   st: State,
   opts: WarRoomOptions = {},
 ): FranchiseWarRoomState {
-  const strategy = getFranchiseStrategy(team, st.baseline.contingencies);
+  const strategy = getFranchiseStrategy(team, st.baseline?.contingencies);
   const budget = computeDynamicBudget(team, st, opts);
   const paceDept = budget.departments.find((d) => d.id === "pace_pair");
   const pacePairs = evaluatePacePairs(

@@ -11,7 +11,6 @@ import { paletteForCode } from "@/lib/team-palette";
 import { isTeamCode, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 import { AdVessel } from "@/components/ad-vessel";
 import { usePulseAuction, pulseMoney, lotValue, PULSE_TABS, type PulseTab, type PulseLot, type PulseModel, type PulseTeam, type PulseStatus } from "@/lib/pulse-auction";
-import { PulseCanonicalCoverage } from "@/components/pulse-canonical-coverage";
 import { TransferFlowSankey } from "@/components/visualizations/sankey-diagram";
 import { KnowledgeGraphSimple } from "@/components/visualizations/knowledge-graph";
 import {
@@ -219,8 +218,8 @@ export default function PulsePage() {
             <Empty>Auction records are unavailable right now. Try again shortly.</Empty>
           ) : (
             <>
-              {tab === "Overview" && <><PulseCanonicalCoverage /><Overview model={model} pulse={pulse} phase={phase.name} go={setTab} /></>}
-              {tab === "Live Auction" && <><PulseCanonicalCoverage /><LiveAuction key={active} model={model} pulse={pulse} active={active} /></>}
+              {tab === "Overview" && <Overview model={model} pulse={pulse} phase={phase.name} go={setTab} />}
+              {tab === "Live Auction" && <LiveAuction key={active} model={model} pulse={pulse} active={active} />}
               {tab === "Player Pool" && <PlayerPool model={model} />}
               {tab === "Franchises" && <Franchises model={model} />}
               {tab === "Retentions" && <Retentions model={model} pulse={pulse} />}
@@ -1254,7 +1253,7 @@ function Sources({ model }: { model: PulseModel }) {
 function Franchises({ model, compact = false }: { model: PulseModel; compact?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <Section icon={Wallet} title="Franchise auction board" note={model.foundation ? "Purses from the official retention release" : undefined}>
+    <Section icon={Wallet} title="Franchise auction board" note={model.foundation ? "Purses from the official retention release" : model.season === 2027 ? "Purses & vacancies synced from canonical IPL 2027 baseline" : undefined}>
       <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10">
         <table className="w-full text-xs min-w-[640px]">
           <thead className="bg-slate-50 dark:bg-white/[0.02] text-slate-600 dark:text-white/50 text-[10px] uppercase font-bold tracking-wider border-b border-slate-200 dark:border-white/10">
@@ -1292,7 +1291,7 @@ function Franchises({ model, compact = false }: { model: PulseModel; compact?: b
                   <td className="text-right py-3 px-3 font-mono font-black text-emerald-600 dark:text-emerald-400">{t.remaining == null ? "Unverified" : pulseMoney(t.remaining)}</td>
                   <td className="text-right py-3 px-3 font-mono text-slate-800 dark:text-white/80">{t.purchases.length}</td>
                   <td className="text-right py-3 px-3 font-mono text-slate-800 dark:text-white/80">{t.squad ?? "—"}</td>
-                  <td className="text-right py-3 px-3 font-mono text-cyan-700 dark:text-cyan-300">{t.overseas == null ? "—" : `${t.overseas}${model.foundation ? `/${model.foundation.maxOverseas}` : ""}`}</td>
+                  <td className="text-right py-3 px-3 font-mono text-cyan-700 dark:text-cyan-300">{t.overseas == null ? "—" : `${t.overseas}/${model.foundation?.maxOverseas ?? 8}`}</td>
                   <td className="text-right py-3 px-3 font-mono text-slate-500 dark:text-white/50">{t.slots ?? "—"}</td>
                   <td className="text-right py-3 pr-4">
                     <button
