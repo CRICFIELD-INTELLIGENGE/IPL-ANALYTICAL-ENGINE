@@ -22,6 +22,9 @@ const BASIS_CLS: Record<string, string> = {
 const EVIDENCE_CLS: Record<string, string> = { record: "text-emerald-600 dark:text-emerald-300", owner: "text-cyan-600 dark:text-cyan-300", profile: "text-slate-400" };
 const EVIDENCE_LABEL: Record<string, string> = { record: "has data", owner: "scouting / T20", profile: "profile only" };
 const P_CLS: Record<string, string> = { P0: "text-rose-500", P1: "text-amber-500", P2: "text-sky-500" };
+/** Primary vs Alternative Role from the approved classification label; an addition counts as alternative only when no label says Primary. */
+const isAlternative = (e: { overrideLabel?: string | null; isUserAdded?: boolean }) =>
+  e.overrideLabel === "Primary" ? false : e.overrideLabel === "Alternative" || !!e.isUserAdded;
 type Sort = "list" | "name" | "wanted";
 
 const Chip = ({ t }: { t: Tag }) => <span title={t.note} className={`inline-block whitespace-nowrap rounded border px-1.5 py-px text-[10px] ${BASIS_CLS[t.basis]}`}>{t.tag}</span>;
@@ -91,7 +94,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
           title="Player tactical role matrix"
           sub={
             q.data.meta.v10
-              ? `${q.data.players.length} candidates · ${q.data.meta.v10.boardsCount} approved V10 boards (${q.data.meta.v10.entriesCount} ranks)`
+              ? `${q.data.players.length} candidates · ${q.data.meta.v10.boardsCount} Tactical Role Rankings (${q.data.meta.v10.entriesCount} ranked entries)`
               : `${q.data.players.length} candidates · record window ${q.data.meta.window.from} to ${q.data.meta.window.to}`
           }
         />
@@ -101,7 +104,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
               282 Matrix
             </button>
             <button type="button" onClick={() => setViewMode("v10")} className={`px-2.5 py-1 rounded-md font-semibold ${viewMode === "v10" ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
-              24 Approved Boards
+              Tactical Role Rankings
             </button>
           </div>
         )}
@@ -173,8 +176,8 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
             else if (v10SpinType === "la_ortho") checks.push(/orthodox|left arm orthodox/.test(bs));
             else if (v10SpinType === "la_wrist") checks.push(/chinaman|wrist/.test(bs));
           }
-          if (v10Member === "primary") checks.push(!e.isUserAdded);
-          if (v10Member === "added") checks.push(e.isUserAdded);
+          if (v10Member === "primary") checks.push(!isAlternative(e));
+          if (v10Member === "added") checks.push(isAlternative(e));
           if (v10DualSkill) checks.push(/dual/i.test(e.allRounderOrientation ?? "") || /dual/i.test(e.primaryTacticalRole ?? ""));
 
           if (!checks.length) return true;
@@ -245,7 +248,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                   { value: "", label: "All spin" }, { value: "leg", label: "Leg-spin" }, { value: "off", label: "Off-spin" }, { value: "la_ortho", label: "Left-arm orthodox" }, { value: "la_wrist", label: "Left-arm wrist-spin" },
                 ]} />
               )}
-              <Select label="Membership" value={v10Member} onChange={(v) => setV10Member(v as "" | "primary" | "added")} options={[{ value: "", label: "All approved" }, { value: "primary", label: "Approved primary" }, { value: "added", label: "User-added" }]} />
+              <Select label="Membership" value={v10Member} onChange={(v) => setV10Member(v as "" | "primary" | "added")} options={[{ value: "", label: "All roles" }, { value: "primary", label: "Primary Role" }, { value: "added", label: "Alternative Role" }]} />
               <Select label="Multi-filter" value={v10MatchMode} onChange={(v) => setV10MatchMode(v as "all" | "any")} options={[{ value: "all", label: "Match All" }, { value: "any", label: "Match Any" }]} />
               <Select label="Franchise" value={v10MandateTeam} onChange={setV10MandateTeam} options={[{ value: "", label: "All teams" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
               {(v10Cat === "p_ar" || v10Cat === "s_ar") && (
@@ -278,15 +281,15 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
               <table className="w-full min-w-[980px] text-xs tabular-nums">
                 <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                   <tr>
-                    <th className="px-2 py-2 text-left">#</th>
-                    {hasSub && <th className="px-2 py-2 text-left">Filtered</th>}
+                    <th className="px-2 py-2 text-left">Tactical Rank</th>
+                    {hasSub && <th className="px-2 py-2 text-left">Filtered Rank</th>}
                     <th className="px-2 py-2 text-left">Player</th>
                     <th className="px-2 py-2 text-left">Role &amp; Tactical</th>
                     <th className="px-2 py-2 text-left">Hand / WK / Bowling</th>
                     <th className="px-2 py-2 text-left">Base → Est.</th>
                     <th className="px-2 py-2 text-left">{v10MandateTeam ? `${v10MandateTeam} Fit` : "Demand"}</th>
                     <th className="px-2 py-2 text-left">Evidence</th>
-                    <th className="px-2 py-2 text-left">Eligibility</th>
+                    <th className="px-2 py-2 text-left">Recruitment Classification</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/5">
@@ -339,8 +342,8 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                           </td>
                           <td className={`px-2 py-1.5 font-semibold ${EVIDENCE_CLS[e.evidence ?? "profile"]}`}>{EVIDENCE_LABEL[e.evidence ?? "profile"]}</td>
                           <td className="px-2 py-1.5">
-                            <span className={`rounded border px-1.5 py-px text-[10px] ${e.isUserAdded ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"}`}>
-                              {e.overrideLabel ?? (e.isUserAdded ? "Added by you" : "Approved primary")}
+                            <span className={`rounded border px-1.5 py-px text-[10px] ${isAlternative(e) ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"}`}>
+                              {isAlternative(e) ? "Alternative Role" : "Primary Role"}
                             </span>
                           </td>
                         </tr>
@@ -349,7 +352,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                             <td colSpan={hasSub ? 9 : 8} className="bg-slate-50 dark:bg-white/[0.03] px-3 py-3 text-[11px] space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap gap-1.5">
-                                  <span className="font-semibold text-slate-900 dark:text-white">All Approved V10 Ranks:</span>
+                                  <span className="font-semibold text-slate-900 dark:text-white">All Tactical Ranks:</span>
                                   {(e.otherBoards ?? []).map((ob) => (
                                     <span key={ob.key} className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
                                       {ob.role} ({ob.nationality}) #{ob.rank}

@@ -351,7 +351,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
   const principalFactors: string[] = [
     ...(availOv && availOv.status !== "available" ? [`Availability adjustment: ${availOv.note}`] : []),
     `${active.length} financially feasible bidder${active.length === 1 ? "" : "s"} (${primaryCount} primary)`,
-    v10Best != null ? `Approved V10 best rank #${v10Best}` : "Unranked in V10 boards (reserve-anchored)",
+    v10Best != null ? `CricField Tactical Rank #${v10Best}` : "Not in the Tactical Role Rankings (reserve-anchored)",
     p.listSrNo <= 87 ? `Regular window (Set ${p.setNo}, lot #${p.listSrNo})` : `Accelerated window (Set ${p.setNo}, lot #${p.listSrNo})`,
   ];
 
@@ -439,7 +439,7 @@ export function rankFranchiseCandidates(team: Team, st: State, mandateId?: strin
       decisionReason = `Expected market ₹${(expected / 100).toFixed(2)} Cr exceeds strategic ceiling ₹${(strategicCeilingLakh / 100).toFixed(2)} Cr; preserve purse.`;
     } else if (universalRank != null && universalRank <= 3 && fit.score >= 70) {
       decision = "Must target";
-      decisionReason = `Top-3 V10 rank (#${universalRank}) with ${Math.round(fit.score)} fit in regular Set ${p.setNo}.`;
+      decisionReason = `Top-3 Tactical Rank (#${universalRank}) with ${Math.round(fit.score)} fit in regular Set ${p.setNo}.`;
     } else if (expected <= valueCeilingLakh) {
       decision = "Value bid";
       decisionReason = `Expected price ₹${(expected / 100).toFixed(2)} Cr sits within value ceiling ₹${(valueCeilingLakh / 100).toFixed(2)} Cr.`;

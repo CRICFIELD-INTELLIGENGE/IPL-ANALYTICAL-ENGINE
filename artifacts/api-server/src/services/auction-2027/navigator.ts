@@ -133,8 +133,8 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       const score = Math.max(...mine.map((r) => showcaseRoleScore("balanced", r.role, p.listSrNo) ?? -Infinity));
       return [{ sr: p.listSrNo, status, score: Number.isFinite(score) ? score : null, label: mine.map((r) => r.status).join("; ") }];
     }).sort((a, b) => ["conditional", "developmental", "unassessed"].indexOf(a.status) - ["conditional", "developmental", "unassessed"].indexOf(b.status) || (b.score ?? -1) - (a.score ?? -1) || a.sr - b.sr);
-    const unscored = extra.map((x, i) => ({ listSrNo: x.sr, fit: null, status: x.status, evidence: "showcase", reasons: [`Owner showcase: ${x.label}`], rank: candidates.length + i + 1,
-      advice: "Selective" as Advice, why: x.status === "unassessed" ? "On the scouting watchlist: no scored fit and no showcase assessment yet." : x.status === "developmental" ? "Projected role in the owner's showcase: a development option, not a demonstrated one." : "Listed for this role in the owner's showcase, but our records give no scored fit: judge on scouting.",
+    const unscored = extra.map((x, i) => ({ listSrNo: x.sr, fit: null, status: x.status, evidence: "showcase", reasons: [`Scouting Assessment: ${x.label}`], rank: candidates.length + i + 1,
+      advice: "Selective" as Advice, why: x.status === "unassessed" ? "On the scouting watchlist: no scored fit and no showcase assessment yet." : x.status === "developmental" ? "Projected role in CricField scouting: a development option, not a demonstrated one." : "Listed for this role by CricField scouting, but our records give no scored fit: Limited Evidence.",
       laterComparable: 0, radar: null, pedigree: pedigreeText(x.sr), showcaseScore: x.score }));
     const count = (t: Tier) => credible.filter((r) => info.get(r.sr)!.tier === t).length;
     return { id: pos.id, label: pos.label, family: pos.family, credible: credible.length, byTier: { capped: count("Capped international"), uncapped: count("Uncapped domestic"), emerging: count("Emerging prospect") }, unscored: unscored.length, candidates: [...candidates, ...unscored] };
@@ -153,7 +153,7 @@ function build(players: RegistryPlayer[], comp: NonNullable<ReturnType<typeof co
       uncapped: `Capped, expected price ₹2 Cr+, and an uncapped player within ${UNCAPPED_MARGIN} fit points costs a third or less.`,
       timing: `Wait and buy-early advice count only later players who are Scheduled (regular rounds) or Likely shortlisted (2+ franchises with a genuine open need). ${FORMAT.note}`,
       caveat: "Expected prices and 'franchises targeting him' come from the auction plan and Nexus simulation; sale chances are not validated.",
-      unscored: "After the scored players: players our records cannot score for this position, placed from the owner's role showcase. Conditional = a listed role; developmental = projected only; unassessed = scouting watchlist. No fit number is given to them.",
+      unscored: "After the scored players: players our records cannot score for this position, placed from CricField's scouting assessments. Conditional = a listed role; developmental = projected only; unassessed = scouting watchlist. No fit number is given to them.",
     },
     players: Object.fromEntries([...info.entries()]),
     positions,

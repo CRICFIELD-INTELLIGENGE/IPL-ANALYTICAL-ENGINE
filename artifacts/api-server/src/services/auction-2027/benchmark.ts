@@ -74,7 +74,7 @@ export function benchmarkFor(sr: number, q: Requirement): { bonus: number; label
   if (!hits.length) return null;
   const e = hits.reduce((a, b) => (b.place < a.place ? b : a));
   const place = e.place === 0 ? "first choice" : `#${e.place + 1}`;
-  return { bonus: BENCH_BONUS[Math.min(e.place, BENCH_BONUS.length - 1)], label: `Owner benchmark: ${place}, ${e.cohort.toLowerCase()} ${e.role}${e.provisional ? " (provisional scouting order)" : ""}${e.note ? ` · ${e.note}` : ""}` };
+  return { bonus: BENCH_BONUS[Math.min(e.place, BENCH_BONUS.length - 1)], label: `CricField benchmark: ${place}, ${e.cohort.toLowerCase()} ${e.role}${e.provisional ? " (provisional scouting order)" : ""}${e.note ? ` · ${e.note}` : ""}` };
 }
 
 /** The owner's role correction says this player is not a preferred answer for the requirement's role. */

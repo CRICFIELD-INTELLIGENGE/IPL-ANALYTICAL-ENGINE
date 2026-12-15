@@ -96,15 +96,9 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
 
   // Map V10 universal ranks + entry details by lot
   const v10ByLot = useMemo(() => {
-    const m = new Map<number, { bestRank: number; nat: string; entry: V10BoardEntryClient }>();
-    for (const b of classQ.data?.v10Boards ?? []) {
-      for (const e of b.entries) {
-        const prev = m.get(e.lot);
-        if (!prev || e.rank < prev.bestRank) {
-          m.set(e.lot, { bestRank: e.rank, nat: b.nationality, entry: e });
-        }
-      }
-    }
+    // Entry details only: ranks come from the mandate's own approved board (Candidate.v10), never a best rank across boards.
+    const m = new Map<number, { entry: V10BoardEntryClient }>();
+    for (const b of classQ.data?.v10Boards ?? []) for (const e of b.entries) if (!m.has(e.lot)) m.set(e.lot, { entry: e });
     return m;
   }, [classQ.data]);
 
@@ -243,8 +237,9 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
           ...(entry?.tacticalSkills ?? []).slice(0, 2),
           ...(row.battingHand ? [row.battingHand] : []),
         ].filter(Boolean).slice(0, 3),
-        v10Rank: v10?.bestRank ?? row.v10?.bestRank ?? null,
-        v10Nat: v10?.nat ?? (row.overseas ? "OS" : "IND"),
+        // The approved board for the mandate this row is for; no mandate → no rank (never a best rank on another board).
+        v10Rank: mc?.c.v10?.rank ?? null,
+        v10Nat: mc?.c.v10 ? mc.c.v10.board.split("-")[1] : null,
         mandateRole,
         priority,
         entryLakh,
@@ -283,8 +278,8 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
             country: entry?.country ?? c.country,
             primaryRole: entry?.primaryTacticalRole || m.req.role,
             skills: [...(entry?.bowlingPhases ?? []).slice(0, 2), ...(entry?.battingHand ? [entry.battingHand] : [])].filter(Boolean).slice(0, 3),
-            v10Rank: v10?.bestRank ?? null,
-            v10Nat: v10?.nat ?? null,
+            v10Rank: c.v10?.rank ?? null,
+            v10Nat: c.v10 ? c.v10.board.split("-")[1] : null,
             mandateRole: m.req.role,
             priority: m.req.priority,
             entryLakh: entry?.reservePriceLakh ?? c.reserveLakh,
@@ -544,7 +539,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
                         {p.v10Rank != null && (
                           <div className="text-right shrink-0">
                             <div className="text-sm font-extrabold text-slate-900 dark:text-white">#{p.v10Rank}</div>
-                            <div className="text-[9px] uppercase text-slate-500">V10 {p.v10Nat}</div>
+                            <div className="text-[9px] uppercase text-slate-500">Tactical Rank {p.v10Nat}</div>
                           </div>
                         )}
                       </div>
@@ -703,14 +698,12 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
                 {accelNoms.map((nom) => {
                   const cand = nom.candidates.find((c) => c.poolStatus !== "unavailable" && c.baseFeasible) ?? nom.candidates[0];
                   if (!cand) return null;
-                  const v10 = v10ByLot.get(cand.srNo);
                   return (
                     <tr key={nom.id}>
                       <td className="py-1.5 pr-2">
                         <div className="flex items-center gap-2">
                           <PlayerAvatar name={cand.name} className="w-6 h-6 rounded-full overflow-hidden shrink-0" imgClassName="w-full h-full object-cover object-top" disableHover />
                           <span className="font-semibold text-slate-900 dark:text-white">{cand.name}</span>
-                          {v10 && <span className="text-[10px] font-bold text-cyan-500">#{v10.bestRank}</span>}
                         </div>
                       </td>
                       <td className="py-1.5 pr-2 text-slate-600 dark:text-slate-300">{nom.department}</td>

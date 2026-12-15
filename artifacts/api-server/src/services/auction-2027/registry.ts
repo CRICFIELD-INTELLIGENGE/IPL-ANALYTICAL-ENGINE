@@ -61,7 +61,7 @@ function attachExternal(players: RegistryPlayer[], registryFile: string) {
     if (form?.lastMatch) {
       // Coverage reflects the verified audit; the Cricsheet identity link (p.identity) is untouched.
       p.coverage = { ...p.coverage, status: x.unresolved ? p.coverage.status : "current", daysSinceLastMatch: Math.round((Date.parse(ev.source.cutoff) - Date.parse(form.lastMatch.date)) / 864e5),
-        gaps: [...p.coverage.gaps, "Form from the owner's verified 122-player audit: scorecards from the last 12 months, no ball-by-ball, boundaries or fielding"] };
+        gaps: [...p.coverage.gaps, "Form from CricField's verified 122-player audit: scorecards from the last 12 months, no ball-by-ball, boundaries or fielding"] };
     }
   }
 }

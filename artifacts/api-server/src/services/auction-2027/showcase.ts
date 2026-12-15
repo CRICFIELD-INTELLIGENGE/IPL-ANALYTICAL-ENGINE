@@ -228,7 +228,7 @@ export function scouting(): Map<number, Scouting> {
       ratings: p.role_ratings, best: p.best_role_rating, readiness: p.ipl_readiness, potential: p.development_potential, confidence: p.evidence_confidence,
       visibility: p.recommended_visibility, reason: p.scouting_reason, conflict: p.role_or_identity_conflict_note, hold,
       usable: !hold && (p.recommended_visibility !== "scouting_watchlist" || !!res?.activate_scouting),
-      resolved: res ? [res.identity === "confirmed" ? `Identity confirmed by the owner: ${res.identity_note ?? ""}`.trim() : null, res.tactical_bowling_style ? `Bowls ${res.tactical_bowling_style.toLowerCase()} (auction register: ${res.register_bowling_style?.toLowerCase()})` : null].filter(Boolean).join(" · ") : null,
+      resolved: res ? [res.identity === "confirmed" ? `Identity verified by CricField scouting: ${res.identity_note ?? ""}`.trim() : null, res.tactical_bowling_style ? `Bowls ${res.tactical_bowling_style.toLowerCase()} (auction register: ${res.register_bowling_style?.toLowerCase()})` : null].filter(Boolean).join(" · ") : null,
     });
   }
   return scoutCache;
@@ -246,7 +246,7 @@ export function ownerRoleScore(srNo: number, q: Req, opts: { scouting?: boolean 
     const best = roles.filter((r) => s.ratings[r] != null).sort((a, b) => s.ratings[b] - s.ratings[a])[0];
     if (best) {
       const fit = scoutToFit(s.ratings[best]);
-      return { role: best, score: s.ratings[best], status: "manual scouting", fit, label: `Owner scouting: ${best} rated ${s.ratings[best]} → fit ${Math.round(fit)} (${s.confidence} confidence) · ${s.reason}` };
+      return { role: best, score: s.ratings[best], status: "manual scouting", fit, label: `Scouting Assessment: ${best} rated ${s.ratings[best]} → fit ${Math.round(fit)} (${s.confidence} confidence) · ${s.reason}` };
     }
   }
   const e = ownerEvidence().get(srNo);
@@ -254,5 +254,5 @@ export function ownerRoleScore(srNo: number, q: Req, opts: { scouting?: boolean 
   const best = e.roles.filter((r) => want.has(r.role)).sort((a, b) => b.score - a.score)[0];
   if (!best) return null;
   const fit = toFit(best.score);
-  return { ...best, fit, label: `Owner-collected evidence: ${best.role} showcase ${best.score.toFixed(1)} → fit ${Math.round(fit)} (${e.scoreStatus})${e.context ? ` · ${e.context}` : ""}` };
+  return { ...best, fit, label: `Scouting evidence: ${best.role} showcase ${best.score.toFixed(1)} → fit ${Math.round(fit)} (${e.scoreStatus})${e.context ? ` · ${e.context}` : ""}` };
 }

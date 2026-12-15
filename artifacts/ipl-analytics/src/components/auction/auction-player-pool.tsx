@@ -140,7 +140,7 @@ export function AuctionPlayerPool({ initialLot, initialTeam, onLot }: { initialL
                           {r.v10.memberships.slice(0, 3).map((m) => (
                             <span
                               key={m.boardKey}
-                              title={m.isUserAdded ? "User-added recruitment eligibility" : "Approved V10 universal ranking"}
+                              title={m.isUserAdded ? "Alternative Role · CricField Tactical Ranking" : "Primary Role · CricField Tactical Ranking"}
                               className={`rounded px-1.5 py-px text-[10px] font-semibold border ${m.isUserAdded ? "border-dashed border-amber-400/60 text-amber-600 dark:text-amber-300" : "border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"}`}
                             >
                               #{m.rank} {m.role} ({m.nationality})

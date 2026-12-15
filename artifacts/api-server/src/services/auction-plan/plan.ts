@@ -332,7 +332,7 @@ export function available(st: State, srNo: number): boolean {
 
 // ---- franchise plan -------------------------------------------------------------------------------
 export const floorToLadder = (v: number) => { if (!Number.isFinite(v) || v < MIN_BID) return 0; let p = MIN_BID; while (p + increment(p) <= v) p += increment(p); return p; };
-export interface Candidate { group: Group; groupLabel: string; pathway: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; market: Market; maxBidLakh: number | null;
+export interface Candidate { group: Group; groupLabel: string; pathway: string; srNo: number; name: string; set: string; setNo: number; country: string; overseas: boolean; age: number | null; reserveLakh: number; score: number; evidence: Suitability["evidence"]; reasons: string[]; v10: Suitability["v10"] | null; market: Market; maxBidLakh: number | null;
   /** What he is worth to this franchise: price if sold × the same fit premium the Nexus agents apply (1 + MANDATE_PULL × fit × priority weight). */
   acquisitionValueLakh: number; rivals: { team: Team; priority: string; mandateId: string }[]; orderClass: string; metrics?: Metric[]; slots?: string | null }
 export interface Tactics { play: "go-early" | "be-patient" | "spread" | "hard-to-fill" | "steady"; headline: string; detail: string; fill: Fill | null }
@@ -651,7 +651,7 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
     const ranked = ts.filled[q.mandateId] != null ? [] : rankedFor(st, q);
     const toCandidate = ([sr, s]: [number, Suitability]): Candidate => {
       const p = c.bySr.get(sr)!, m = marketAt(st, p), g = groupOf(sr, q, s);
-      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, market: m, maxBidLakh: null,
+      return { group: g.group, groupLabel: GROUP_LABEL[g.group], pathway: g.pathway, srNo: sr, name: p.displayName, set: p.setCode, setNo: p.setNo, country: p.country, overseas: p.overseas, age: p.age, reserveLakh: p.reservePriceLakh, score: s.score, evidence: s.evidence, reasons: s.reasons, v10: s.v10 ?? null, market: m, maxBidLakh: null,
         acquisitionValueLakh: Math.round(m.p50 * (1 + MANDATE_PULL * (Math.max(0, s.score) / 100) * PRIO_W[q.priority])), rivals: rivalsFor(st, sr, team), orderClass: orderClass(m, fallback.get(sr) ?? 0), metrics: keyMetrics(p, q), slots: q.discipline !== "bowl" && q.bat ? (() => { const s = battingSlots(p); return s ? slotText(s) : null; })() : null };
     };
     // Plan A after the league-wide clash check; the player it displaced stays on the ladder as Plan B.

@@ -3,7 +3,7 @@
 import { benchmarkFor, notPreferred } from "../auction-2027/benchmark";
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
 import { ownerRoleScore } from "../auction-2027/showcase";
-import { boardKeysForRequirement, getV10Rank, isV10Added, isV10Removed } from "../auction-2027/v10-rankings";
+import { boardKeysForRequirement, getV10Board, getV10Rank, isV10Added, isV10Removed } from "../auction-2027/v10-rankings";
 
 type Season = { batting?: { runs: number; balls: number } | null; bowling?: { balls: number; runs: number; wickets: number } | null } | null | undefined;
 /** Pooled whole-match benchmarks of the owner's 122-player audit (same competitions), built once per registry. */
@@ -121,10 +121,9 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
   if (p.overseas !== q.overseas || p.retentionConflict) return false;
   const bKeys = boardKeysForRequirement(q);
   if (bKeys.length > 0 && bKeys.every((k) => isV10Removed(p.listSrNo, k))) return false;
-  if (bKeys.some((k) => isV10Added(p.listSrNo, k))) {
-    if (p.tactical?.excludeFromBowlingPools && (q.discipline === "bowl" || (q.discipline === "ar" && !q.either))) return false;
-    return true;
-  }
+  // A user addition to the mandate's approved board is a classification override (e.g. a listed batter approved as a
+  // pacer): it lifts only the playing-specialism gate. Arm, bowling/spin type, keeping, age and "specialist" still apply.
+  const added = bKeys.some((k) => isV10Added(p.listSrNo, k));
   const s = playingSpecialism(p);
   const bowlsRightType = () => {
     if (q.bowl === "pace" && !isPace(p)) return false;
@@ -138,11 +137,12 @@ export function eligible(p: RegistryPlayer, q: Requirement): boolean {
     if (q.leftArm && !/^left arm/.test(st)) return false;
     return true;
   };
-  if (q.discipline === "bowl") return !p.tactical?.excludeFromBowlingPools && (s === "BOWLER" || (s === "ALL-ROUNDER" && !q.specialist)) && bowlsRightType();
-  if (q.discipline === "ar") return (!p.tactical?.excludeFromBowlingPools && s === "ALL-ROUNDER" && bowlsRightType()) || (!!q.either && (s === "BATTER" || s === "WICKETKEEPER"));
+  if (q.discipline === "bowl") return !p.tactical?.excludeFromBowlingPools && (q.specialist ? s === "BOWLER" : added || s === "BOWLER" || s === "ALL-ROUNDER") && bowlsRightType();
+  if (q.discipline === "ar") return (!p.tactical?.excludeFromBowlingPools && (added || s === "ALL-ROUNDER") && bowlsRightType()) || (!!q.either && (s === "BATTER" || s === "WICKETKEEPER"));
   if (q.discipline === "wk") return s === "WICKETKEEPER";
   if (q.wkCapable && s !== "WICKETKEEPER") return false;
   if (q.young && (p.age ?? 99) > 24) return false;
+  if (added) return true;
   // A top-order all-rounder (most of 10+ innings at No. 1-3, e.g. Rachin Ravindra) answers opener and top-order roles too.
   const bp = p.role?.battingPositions, topOrder = !!bp && bp.innings >= 10 && bp.top / bp.innings >= 0.5;
   return s === "BATTER" || s === "WICKETKEEPER" || (s === "ALL-ROUNDER" && (q.bat === "finisher" || q.bat === "middle" || topOrder));
@@ -205,7 +205,9 @@ export function keyMetrics(p: RegistryPlayer, q: Requirement): Metric[] {
   return out;
 }
 
-export interface Suitability { score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; slotFit?: "best" | "recent" | "flex"; bench?: number }
+export interface Suitability { score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; slotFit?: "best" | "recent" | "flex"; bench?: number;
+  /** Rank on the approved V10 board for THIS mandate (never the player's best rank on an unrelated board). */
+  v10?: { board: string; rank: number; userAdded: boolean } }
 /** Sort key: fit plus the owner benchmark bonus. Credibility lines (50, 45) still use the fit alone. */
 export const rankKey = (s: Suitability) => s.score + (s.bench ?? 0);
 
@@ -223,11 +225,12 @@ export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: b
     const rk = getV10Rank(p.listSrNo, k);
     if (rk != null) {
       const v10Bonus = Math.max(0, 14 - Math.floor((rk - 1) / 3));
-      const addedNote = isV10Added(p.listSrNo, k) ? " (user-added eligibility)" : "";
+      const b = getV10Board(k), addedNote = isV10Added(p.listSrNo, k) ? " · Alternative Role" : "";
       return {
         ...out,
         bench: (out.bench ?? 0) + v10Bonus,
-        reasons: [`Approved V10 rank #${rk} in ${k}${addedNote}`, ...out.reasons],
+        reasons: [`CricField Tactical Rank #${rk} in ${b ? `${b.role} (${b.nationality})` : k}${addedNote}`, ...out.reasons],
+        v10: { board: k, rank: rk, userAdded: isV10Added(p.listSrNo, k) },
       };
     }
   }
@@ -349,7 +352,7 @@ function fitCore(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = 
   const score = clamp(prior + (Math.min(100, raw) - prior) * w);
   if (own && w < 0.9) reasons.push(ownReason);
   const n = Math.max(0, ...ms.map((m) => m.balls));
-  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit leans on ${own ? "the owner's evidence" : "a line just under credible"} until he shows more`);
+  if (w < 0.5) reasons.push(`Small sample: ${n ? `${n} balls` : "no figure"} for this role's key figure, so the fit leans on ${own ? "the scouting assessment" : "a line just under credible"} until he shows more`);
   // The batting job is why the role exists: below-league batting there cannot be a credible (50+) fit.
   if (batW != null && batBelowLeague && score >= 50) return { score: 49, evidence: "record", reasons: [...reasons, "Batting below the league in the role's overs: held under the fit line for a batting job"], slotFit };
   return { score, evidence: "record", reasons, slotFit };

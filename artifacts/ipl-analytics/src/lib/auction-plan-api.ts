@@ -22,6 +22,7 @@ export interface Candidate {
   group?: "direct" | "conditional" | "development" | "structural" | "thin"; groupLabel?: string; pathway?: string;
   srNo: number; name: string; set: string; country: string; overseas: boolean; age: number | null; reserveLakh: number;
   score: number; evidence: "record" | "profile" | "owner"; reasons: string[]; market: Market; maxBidLakh: number | null;
+  /** Rank on the approved V10 board for this mandate only. */ v10?: { board: string; rank: number; userAdded: boolean } | null;
   /** What he is worth to this franchise: price if sold lifted by fit and mandate priority. */ acquisitionValueLakh?: number;
   rivals: { team: string; priority: string }[]; orderClass: string;
 }

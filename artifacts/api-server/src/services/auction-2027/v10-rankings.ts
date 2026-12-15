@@ -214,10 +214,12 @@ export function boardKeysForRequirement(q: Pick<Requirement, "overseas" | "disci
   }
   if (q.discipline === "ar") {
     const low = q.role.toLowerCase();
-    const bowlFirst = /bowling[- ]first|jansen|holder|death|pp|powerplay/.test(low) && !/batting[- ]first|finisher/.test(low);
-    if (q.bowl === "pace") return [bowlFirst ? (`pbowl-${nat}` as V10BoardKey) : (`pbat-${nat}` as V10BoardKey), bowlFirst ? (`pbat-${nat}` as V10BoardKey) : (`pbowl-${nat}` as V10BoardKey)];
-    if (q.bowl === "spin") return [bowlFirst ? (`sbowl-${nat}` as V10BoardKey) : (`sbat-${nat}` as V10BoardKey), bowlFirst ? (`sbat-${nat}` as V10BoardKey) : (`sbowl-${nat}` as V10BoardKey)];
-    return [`pbat-${nat}` as V10BoardKey, `sbat-${nat}` as V10BoardKey, `pbowl-${nat}` as V10BoardKey, `sbowl-${nat}` as V10BoardKey];
+    const bowlFirst = /bowling[- ]first|jansen|holder|death|pp|powerplay/.test(low) && !/batting[- ]first|finish/.test(low);
+    const batFirst = !bowlFirst && /batting|batter|finish/.test(low);
+    // A mandate that names its lean is judged on that board only; an unstated lean accepts both approved boards.
+    const kinds = bowlFirst ? ["bowl"] : batFirst ? ["bat"] : ["bat", "bowl"];
+    const types = q.bowl === "pace" ? ["p"] : q.bowl === "spin" ? ["s"] : ["p", "s"];
+    return kinds.flatMap((kd) => types.map((t) => `${t}${kd}-${nat}` as V10BoardKey));
   }
   if (q.bowl === "spin") return [`spin-${nat}` as V10BoardKey];
   if (q.phase === "pp") return [`pp-${nat}` as V10BoardKey];
