@@ -22,24 +22,40 @@ Started 15 Dec 2026 against `main` at 2c21f94. "Fixed" means the code changed an
 | PL-01 | Player profile | High | Missing jersey numbers derived from the player ID or shown as "04"; substring name matching could return another player's number | Fallbacks | web `pages/player.tsx` | Exact keys only; otherwise no number | — |
 | ML-01 | Match Lab forecast | High | Fixed per-venue values labelled "MATCH DAY ACTUAL", "LIVE STADIUM SENSORS", "Telemetry"; unknown venue became Ahmedabad | Presentation labels | web `components/match/cinematic-forecast-view.tsx` | Labelled venue profile / typical, not measured; scenarios marked simulated; unknown venue stays unknown | — |
 | HM-01 | Homepage / newsroom | Medium | Articles without a date showed "Nov 2026" / 26 Oct 2026 | Hard-coded fallback | web `pages/home.tsx`, `components/feed-newsroom.tsx` | No date shown when none is recorded | — |
+| AN-09 | Auction Strategy | High | CSK had player-specific routes; other teams only generic Win/Miss; CSK fallbacks pointed at wrong lots (Tushar → Pathirana's lot) | Routes hard-coded for one team | web `lib/strategy-routes.ts`, `strategy-overview.tsx` | Authored routes for CSK, KKR, MI, RCB, DC, LSG, RR, PBKS, GT from each master spec, keyed by official lot; prices from spec or war-room expectation, skipped when neither exists. SRH keeps its existing routes | `strategy-routes.test.ts` (every lot/name matches the official list) |
+| AN-10 | Nominations | High | Predefined name list; no fresh/recall/deferred split; priority from department budget size | Static card list | api `nominations.ts`, `war-room-engine.ts` | Pool per unresolved department from approved boards + mandate filter; status fresh accelerated / recall / deferred from the configured cutoff; joint greedy allocation over priority, fit, affordability, regular supply left and rival demand | `nominations.test.ts` |
+| AN-11 | Price Lab | High | Price = model p50 × fixed bidder-count multiplier (×1.15/×1.05/×0.88) | Multipliers | api `collective-intel.ts` | English-auction clearing among genuine, financially feasible bidders: runner-up ceiling + one bid step, reserve when alone; model median shown separately; probabilities labelled scenario estimates | `nominations.test.ts` (Price Lab clearing) |
+| AN-12 | Flexible IND/OS mandates | Medium | DC opener could only close on one nationality | One nationality per mandate | api `requirement.ts`, `plan.ts` | `ALTERNATIVE_MANDATE_ROUTES` (DC-01/DC-02): filling one closes the alternative | `nominations.test.ts` |
+| AN-13 | Auction procedure | Medium | Regular-window cutoff (set 12 / lot 87) hard-coded in ~20 places | No shared config | api `auction-procedure.ts` + users | One `AUCTION_PROCEDURE` constant (basis: reported, not official) | existing suites |
+| LR-03 | Live room mock | High | Mock needed manual "Step AI" and manual winner selection | Not built | api `mock-engine.ts`, route `/mock/nominations`; web `lib/mock-auction.ts`, `mock-auction-panel.tsx` | Automatic AI bidding (Price Lab ceilings + seeded variation, human ceiling never used), configurable timer, hammer settlement with sold/unsold animation, regular window → accelerated nominations from all ten plans → one recall per earlier unsold, legal-max/slot/overseas checks, stale responses dropped. Manual entry kept as a separate manual simulation | `mock-auction.test.ts` (api + web) |
+| PU-01 | Pulse | Critical | Withdrawn players shown as shortlisted; upcoming counted only "pending" | Status came only from the static list + desk | api `pulse-coverage`; web `pulse-auction.ts` | Canonical per-player status applied (withdrawn/sold/unsold/deferred); upcoming = shortlisted + pending + deferred | `pulse-auction.test.ts` |
+| SQ-01 | Squad HQ | Critical | Squad size included auction buys, purse and overseas stayed at the retention snapshot | Mixed sources | web `pages/squad-hq.tsx` | Banner/header use the canonical tracker Pulse uses; retention snapshot only as fallback | typecheck; not browser-tested |
 
 ## Open (not started unless noted)
 
 | ID | Module | Sev | Finding / requirement | Blocker or note |
 |---|---|---|---|---|
 | ST-03 | Canonical IPL state | Critical | Purses, squads, withdrawals, refunds hard-coded in several places (`baseline.ts`, `SET1_AVAILABILITY_OVERRIDES`, retention snapshots) | Needs verification against official sources first (PBKS refund, LSG scenarios, DC/Miller, MI purse, Fraser-McGurk, Kusal Mendis); not done |
-| SQ-01 | Squad HQ | Critical | Retention snapshot + Pulse acquisitions combined; purse/OS not updated with squad | Depends on ST-03 |
-| PU-01 | Pulse | Critical | Player rows, franchise summaries and spend from different sources; withdrawn shown as shortlisted | Depends on ST-03; no verified live feed exists — admin entry needed |
-| LR-03 | Live room | High | Auto bidding, timer, hammer, settlement, accelerated rounds, recalls, AI franchises on budget routes | Large feature |
-| AN-09 | Auction Strategy | High | Ten budget trees at CSK depth | Needs franchise master strategies per team |
-| AN-10 | Nominations | High | Dynamic nomination portfolio across all mandates; separate fresh/unpresented/recall/deferred | Spec in docs/auction-nexus |
-| AN-11 | Price Lab | High | Recalibration beyond bidder-count multipliers | — |
-| AN-12 | Flexible IND/OS mandates (e.g. DC-02/DC-03) | Medium | Mandates carry one nationality | — |
 | ST-04 | Stat filters, Scenario Intelligence, Batter Lens | High | Fallbacks to broader data when filters fail; mobile/desktop parity | — |
 | FI-01 | Fielding Intelligence | Medium | Evidence coverage labelling, on-demand loading | — |
 | IM-01 | Player photographs | Medium | One stable-ID resolver; same-name collisions (Lalit Yadav) | — |
 | PF-01 | Performance | Medium | No measurements taken yet | — |
 | QA-01 | Production build | — | `vite build` cannot start in the agent sandbox (spawn EPERM); must be run locally | Environment |
+
+## Current-season source check (15 Dec 2026, auction reported for 16 Dec, Goa)
+
+No official IPL release was found for these. Reports were compared against the baseline; the owner's decisions are recorded.
+
+| Item | Code baseline | Reports | Decision |
+|---|---|---|---|
+| Fraser-McGurk | Withdrawn | Withdrew for a PSL deal (Multan Sultans) | Matches |
+| Kusal Mendis | Available (lot 17) | Several reports: withdrew after a three-year PSL deal; one says his name could still come up | Owner: keep available until officially confirmed |
+| PBKS | ₹25.60 Cr incl. ₹7 Cr Jansen refund | Refund reported (co-owner quoted); one earlier report said no exemption | Matches the later report |
+| LSG | ₹50.85 Cr / 8 / 4 OS incl. Marsh ₹3.40 Cr refund | ₹47.45 Cr / 7 slots; refund only "could" apply; all-team total ₹302.60 Cr adds up only with ₹47.45 Cr | Owner: keep ₹50.85 Cr; ₹47.45 Cr stays the switchable alternative (`marshRefundApproved`) |
+| MI | ₹30.25 Cr | ₹30.25 Cr (later), ₹32.60 Cr (older post) | Matches the later figure |
+| DC / Miller | ₹39.50 Cr, Miller staying | ₹39.50 Cr; no report of a Miller refund | Matches |
+
+Sources: olympics.com (IPL 2027 purse remaining), cricketnews.com mini-auction purse article, possible11.com (PBKS ₹7 Cr), mykhel.com (refund timing; withdrawals list), newsbytesapp.com and hindusthansamachar.in (Fraser-McGurk).
 
 ## Known baseline test failures (not caused by these changes)
 
