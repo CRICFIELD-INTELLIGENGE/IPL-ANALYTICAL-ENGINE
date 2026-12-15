@@ -1,3 +1,4 @@
+import briefing from "../../data/auction-2027/pre-auction-briefing.json";
 import { valuationFor } from "../services/auction-2027/valuation";
 import { readLedger } from "../services/retention/ledger";
 import { buildOfficialRoom, officialRelease } from "../services/retention/official";
@@ -140,7 +141,14 @@ export function summarise(log: Update[]) {
   };
 }
 
-export function getAuctionDeskSnapshot() { return summarise(readLog()); }
+const briefingAt = "2026-12-15T12:00:00.000Z";
+const briefingLotUpdates: Update[] = briefing.withdrawnLots.map(({ lot, name }) => ({
+  kind: "lot", lot, player: name, status: "withdrawn", sourceUrl: briefing.sourceUrl, recordedAt: briefingAt,
+}));
+
+export function getAuctionDeskSnapshot() {
+  return summarise([...briefingLotUpdates, ...readLog()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)));
+}
 
 const router: IRouter = Router();
 
@@ -152,6 +160,7 @@ router.get("/auction-2027", (_req, res) => {
     const room = buildOfficialRoom(team, officialRelease, ledger, null);
     for (const p of room.players) {
       if (p.decision !== "retained" && p.decision !== "released") continue;
+      if (briefing.retainedWithdrawals.some(item => item.team === team && item.name === p.name)) continue;
       const source = p.sources.find(s => s.official) ?? p.sources[0];
       if (source) {
         baseline.push({
@@ -174,8 +183,19 @@ router.get("/auction-2027", (_req, res) => {
       }
     }
   }
+  baseline.push(...briefingLotUpdates);
+  for (const team of TEAMS) {
+    const purseLakhs = (briefing.pursesLakh as Partial<Record<typeof team, number>>)[team];
+    if (purseLakhs !== undefined) baseline.push({ kind: "purse", team, purseLakhs, sourceUrl: briefing.sourceUrl, recordedAt: briefingAt });
+  }
+  baseline.push({
+    kind: "announcement", id: "dec-15-auction-briefing",
+    headline: "IPL 2027 auction briefing confirms revised purses and changes to player availability.",
+    context: "Out: Jake Fraser-McGurk, Kusal Mendis, Michael Bracewell, David Wiese, Mitchell Marsh and Marco Jansen. In: Mayank Agarwal, Rahmanullah Gurbaz and Devon Conway.",
+    publishedOn: briefing.date, verification: "Credible Report", sourceUrl: briefing.sourceUrl, recordedAt: briefingAt,
+  });
   const updates = [...baseline, ...readLog()].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
-  res.set("cache-control", "no-store").json({ ...summarise(updates), retentionVersion: officialRelease.version });
+  res.set("cache-control", "no-store").json({ ...summarise(updates), retentionVersion: officialRelease.version, briefing });
 });
 
 // ── Official auction registry (282 shortlisted players, recent form, identity review) ──
@@ -275,7 +295,9 @@ router.get("/auction-2027/registry/:listSrNo", (req, res) => {
   const n = Number(req.params.listSrNo);
   const d = Number.isInteger(n) ? dossier(n) : null;
   if (!d) { res.status(getRegistry() ? 404 : 503).json({ error: getRegistry() ? "No player with that list number." : "The official IPL 2027 auction registry has not been built on this server." }); return; }
-  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), targets: targetsBySr().get(n) ?? [], auction: lotStatuses().get(n) ?? { status: "shortlisted" } });
+  const auction = lotStatuses().get(n) ?? { status: "shortlisted" };
+  const targets = auction.status === "withdrawn" ? [] : targetsBySr().get(n) ?? [];
+  res.set("cache-control", "public, max-age=60").json({ ...d, pricing: valuationFor(d.player), targets, auction });
 });
 
 // ── Scout Lab 3.0 (recruitment intelligence over the same registry) ──
@@ -318,11 +340,27 @@ router.post("/auction-2027/updates", requireAdmin, (req, res) => {
     res.status(400).json({ error: "invalid_request", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) });
     return;
   }
-  if (parsed.data.kind === "lot" && getRegistry()) {
+  if (parsed.data.kind === "lot") {
+    if (!getRegistry()) {
+      res.status(503).json({ error: "auction_registry_unavailable" });
+      return;
+    }
     // Lot numbers follow the official list order; a lot must name the player the list has at that number.
-    const listed = registryBySrNo(parsed.data.lot);
+    const { lot } = parsed.data;
+    const listed = registryBySrNo(lot);
+    if (parsed.data.status !== "withdrawn" && briefingLotUpdates.some(row => row.kind === "lot" && row.lot === lot)) {
+      res.status(409).json({ error: "lot_withdrawn_in_official_briefing" });
+      return;
+    }
     if (!listed || normName(listed.displayName) !== normName(parsed.data.player)) {
       res.status(400).json({ error: "invalid_request", issues: [{ path: "player", message: listed ? `Lot ${parsed.data.lot} is ${listed.displayName} on the official list.` : `Lot ${parsed.data.lot} is not on the official list.` }] });
+      return;
+    }
+  }
+  if (parsed.data.kind === "lot" && parsed.data.status === "sold") {
+    const listed = registryBySrNo(parsed.data.lot);
+    if (listed && parsed.data.priceLakhs! < listed.reservePriceLakh) {
+      res.status(400).json({ error: "sale_below_official_reserve" });
       return;
     }
   }

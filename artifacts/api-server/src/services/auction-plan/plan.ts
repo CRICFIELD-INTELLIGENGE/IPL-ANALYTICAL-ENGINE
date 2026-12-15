@@ -269,8 +269,10 @@ export interface State { version: string; phase: "regular" | "accelerated" | "co
 export function officialEvents(): AuctionEvent[] {
   const fp = path.join(path.dirname(registryPath()), "live-results.json");
   if (!fs.existsSync(fp)) return [];
-  const raw = JSON.parse(fs.readFileSync(fp, "utf8")) as { results: { srNo: number; team: string | null; priceLakh: number | null }[] };
-  return raw.results.map((r) => (r.team && isTeam(r.team) && r.priceLakh != null ? { type: "sold", srNo: r.srNo, team: r.team, priceLakh: r.priceLakh } : { type: "unsold", srNo: r.srNo }));
+  const raw = JSON.parse(fs.readFileSync(fp, "utf8")) as { phase?: "regular" | "accelerated" | "complete"; results: { srNo: number; team: string | null; priceLakh: number | null }[] };
+  const results: AuctionEvent[] = raw.results.map((r) => (r.team && isTeam(r.team) && r.priceLakh != null ? { type: "sold", srNo: r.srNo, team: r.team, priceLakh: r.priceLakh } : { type: "unsold", srNo: r.srNo }));
+  if (raw.phase === "regular" || raw.phase === "accelerated" || raw.phase === "complete") results.push({ type: "phase", phase: raw.phase });
+  return results;
 }
 
 export function buildState(scenario: AuctionEvent[] = [], contingencies?: BaselineContingencies): State {
@@ -311,6 +313,7 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
       t.bought.push({ srNo: e.srNo, priceLakh: e.priceLakh, mandateId: best?.id ?? null, source });
       st.status.set(e.srNo, "sold");
     } else if (e.type === "unsold" || e.type === "withdrawn" || e.type === "deferred") {
+      if (e.type !== "withdrawn" && st.status.get(e.srNo) === "withdrawn") throw new ScenarioError("Withdrawn lots cannot be marked unsold or deferred");
       if (st.status.get(e.srNo) === "sold") throw new ScenarioError(`${at}: #${e.srNo} is already sold`);
       st.status.set(e.srNo, e.type);
     } else if (e.type === "nominated") {

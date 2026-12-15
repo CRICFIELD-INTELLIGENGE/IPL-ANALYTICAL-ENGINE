@@ -14,6 +14,8 @@ export function normalizeSiteOrigin(value: string | undefined): string | null {
 export const PUBLIC_PAGES: Record<string, { title: string; description: string }> = {
   '/editorials': { title: 'Cricket Editorials & IPL Analysis', description: 'Read CricField cricket editorials, franchise analysis and data-led stories about IPL tactics, players and squad decisions.' },
   '/scout': { title: 'Scout Lab', description: 'Discover cricket players, compare roles and build recruitment shortlists on CricField.' },
+  '/ai-analyst/auction-nexus': { title: 'IPL Auction Nexus', description: 'Explore IPL auction player roles, franchise strategies, purse constraints, and CricField’s price forecasts.' },
+  '/auction/live': { title: 'IPL Auction Live Tracker', description: 'Follow IPL auction lots, player withdrawals, franchise spending, and published results.' },
   '/auction-strategy': { title: 'Auction Strategy', description: 'Plan franchise auction budgets, identify squad gaps and build a recruitment shortlist.' },
   '/auction': { title: 'IPL Auction: Players, Purses & Results', description: 'Track IPL auction updates, player pools, retentions, franchise purses and results on CricField.' },
   '/tactics': { title: 'Cricket Tactics & Match Strategy', description: 'Explore cricket tactics, player matchups and franchise strategy through CricField analysis.' },
@@ -49,6 +51,8 @@ export const PUBLIC_PAGES: Record<string, { title: string; description: string }
 export function pageMetadata(path: string) {
   path = path.split('?')[0].replace(/\/+$/, '') || '/';
   if (path === '/') path = '/home';
+  if (path === '/pulse') path = '/auction';
+  if (path === '/ai-analyst/auction-war-room') path = '/ai-analyst/auction-nexus';
   if (PUBLIC_PAGES[path]) return PUBLIC_PAGES[path];
   const section = path.startsWith('/players/') || path.startsWith('/pressurelab/player/') ? 'Player Profile'
     : path.startsWith('/venues/') ? 'Venue Profile'
@@ -60,7 +64,9 @@ export function pageMetadata(path: string) {
   // Name the entity from the slug so each player/team/venue/match page gets a distinct title.
   const entity = path.match(/^\/(?:players|pressurelab\/player|venues|teams|dugout|match)\/([^/]+)$/)?.[1];
   if (entity) {
-    const name = decodeURIComponent(entity).replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    let decoded = entity;
+    try { decoded = decodeURIComponent(entity); } catch { /* Keep malformed URLs renderable. */ }
+    const name = decoded.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     const label = path.startsWith('/match/') ? `Match ${name}` : name;
     return { title: `${label} — ${section}`, description: `${label}: IPL statistics and analysis on CricField, an independent cricket analytics project.` };
   }

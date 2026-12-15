@@ -43,6 +43,7 @@ interface Over {
 }
 interface Innings {
   team: string;
+  super_over?: boolean;
   overs: Over[];
 }
 interface MatchInfo {
@@ -443,7 +444,8 @@ for (const file of files) {
   const seasonTeamBowlersMap = seasonTeamBowlers.get(season) ?? (() => { const m = new Map<string, BowlerAgg>(); seasonTeamBowlers.set(season, m); return m; })();
 
   // Innings walk
-  raw.innings.forEach((inn, inningIdx) => {
+  const regulationInnings = raw.innings.filter((inn) => !inn.super_over);
+  regulationInnings.forEach((inn, inningIdx) => {
     const battingTeam = normTeam(inn.team);
     const bowlingTeam = normTeam(teamsArr.find((t) => t !== battingTeam) ?? "");
     let runs = 0;
@@ -598,13 +600,13 @@ for (const file of files) {
   });
 
   // ── Match-level baseline economy ────────────────────────────────────────────
-  // Compute total legal balls + runs across ALL innings of this match to
+  // Compute total legal balls + runs across regulation innings of this match to
   // derive a single "match tempo" baseline economy that contextualises how
   // scoring-friendly this specific game was (accounts for pitch, venue, era).
   {
     let matchTotalRuns = 0;
     let matchTotalLegalBalls = 0;
-    for (const inn of raw.innings) {
+    for (const inn of regulationInnings) {
       for (const over of inn.overs) {
         for (const d of over.deliveries) {
           const ext = d.extras ?? {};
@@ -625,7 +627,7 @@ for (const file of files) {
   // Sixes/fours season totals (re-derive from batter map for season for this match)
   // Cheaper: rescan deliveries — actually we already added per-delivery to bGlobal which inc fours/sixes, but season totals haven't.
   // Re-walk to count fours/sixes for season totals only:
-  for (const inn of raw.innings) {
+  for (const inn of regulationInnings) {
     for (const over of inn.overs) {
       for (const d of over.deliveries) {
         if (d.runs.batter === 4) seasonAgg.fours++;

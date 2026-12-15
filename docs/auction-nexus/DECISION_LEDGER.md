@@ -13,3 +13,6 @@
 | D09 | Next research | Set 13 starts at lot 88. Add evidence and role/market deltas in list order without replacing prior checkpoints. |
 | D10 | Conflict | The ten department allocations on handoff p.28 sum to 51 requests. The narrative says 52 and 8 unused. Preserve both figures and flag the discrepancy. |
 | D11 | Provisional | Recall comparison is emitted by the existing team API. Only evidence-backed exact, adjacent and emergency fits are ranked automatically. R4 needs a feasible reconstructed XII from the optimiser. |
+
+| D12 | Adopted | The December 15 BCCI briefing reported by Cricbuzz supersedes the retention-day opening purses for GT (905 lakh), LSG (5,085 lakh) and PBKS (2,460 lakh). Preserve the original release for comparison. The PBKS figure incorporates the Jansen refund and the Shedge–Brar trade. |
+| D13 | Adopted | Keep all 282 source serials intact. Four shortlisted lots withdrew. Marsh and Jansen withdrew from retained squads and had no December 3 lot. Pulse can show the three additions with empty lot, set and reserve fields pending source confirmation. |

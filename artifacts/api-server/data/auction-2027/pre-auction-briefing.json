@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-15",
+  "sourceUrl": "https://www.cricbuzz.com/cricket-news/141290/pbks-purse-up-to-inr-246-cr-after-jansen-withdrawal-shedge-trade",
+  "tradeSourceUrl": "https://www.iplt20.com/news/article/pbks-gt-complete-player-trade-involving-suryansh-shedge-and-gurnoor-brar",
+  "pursesLakh": {
+    "GT": 905,
+    "LSG": 5085,
+    "PBKS": 2460
+  },
+  "withdrawnLots": [
+    {
+      "lot": 3,
+      "name": "Jake Fraser-McGurk"
+    },
+    {
+      "lot": 17,
+      "name": "Kusal Mendis"
+    },
+    {
+      "lot": 75,
+      "name": "Michael Bracewell"
+    },
+    {
+      "lot": 129,
+      "name": "David Wiese"
+    }
+  ],
+  "retainedWithdrawals": [
+    {
+      "team": "LSG",
+      "name": "Mitchell Marsh"
+    },
+    {
+      "team": "PBKS",
+      "name": "Marco Jansen"
+    }
+  ],
+  "additions": [
+    {
+      "name": "Mayank Agarwal",
+      "country": "India",
+      "role": "BATTER"
+    },
+    {
+      "name": "Rahmanullah Gurbaz",
+      "country": "Afghanistan",
+      "role": "WICKETKEEPER"
+    },
+    {
+      "name": "Devon Conway",
+      "country": "New Zealand",
+      "role": "WICKETKEEPER"
+    }
+  ]
+}

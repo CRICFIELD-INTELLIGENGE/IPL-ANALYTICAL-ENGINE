@@ -120,8 +120,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const franchiseRead = path === "/api/auction-2027" || /^\/api\/auction-2027\/(?:franchise-intelligence|franchise-dna|competition|navigator|classification|tactical-dna|impact-player|digital-twin|player-dna|registry(?:\/\d{1,3})?|scout\/(?:overview|candidates|strategy|heatmap|report|player\/\d{1,3}))$/.test(path) ||
     /^\/api\/retention\/2027\/(?:official|franchises\/[A-Z]{2,4}\/official)$/.test(path);
   if (franchiseRead) {
-    if (req.method !== "GET") {
-      res.setHeader("Allow", "GET");
+    const scenarioRead = path === "/api/auction-2027/competition";
+    if (req.method !== "GET" && !(scenarioRead && req.method === "POST")) {
+      res.setHeader("Allow", scenarioRead ? "GET, POST" : "GET");
       return json(res, 405, "method_not_allowed");
     }
     // Published facts belong to this deployment. A laptop running an older checkout

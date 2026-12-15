@@ -29,9 +29,7 @@ interface Pb { format: { regularThroughSet: number; regularThroughPlayer: number
 async function fetchPlaybook(): Promise<Pb> {
   try { return await apiGet<Pb>("/api/auction-plan/playbook"); }
   catch {
-    const r = await fetch(`${import.meta.env.BASE_URL}data/auction-playbook.json`);
-    if (!r.ok) throw new Error("Strategy playbook is not available");
-    return r.json();
+    return apiGet<Pb>(`${import.meta.env.BASE_URL}data/auction-playbook.json`);
   }
 }
 const liveEvents = () => { try { return JSON.parse(localStorage.getItem("cricfield-war-room-events") ?? "[]") as unknown[]; } catch { return []; } };

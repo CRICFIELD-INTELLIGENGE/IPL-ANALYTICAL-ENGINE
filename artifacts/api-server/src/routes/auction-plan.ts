@@ -274,6 +274,7 @@ const warRoomOptions = z.object({
     millerRefundApproved: z.boolean().optional(),
     millerSlotReleased: z.boolean().optional(),
     fraserMcGurkAvailable: z.boolean().optional(),
+    darylMitchellAvailable: z.boolean().optional(),
     kusalMendisIncluded: z.boolean().optional(),
   }).optional(),
 });
@@ -480,8 +481,8 @@ router.post("/auction-plan/mock/nominations", (req, res) => {
 router.get("/auction-plan/pulse-coverage", (_req, res) => {
   const st = buildState([]); // Canonical official state only — never mock/scenario events
   const c = ctx();
-  const soldEvents = st.events.filter((e): e is Extract<AuctionEvent, { type: "sold" }> => e.type === "sold");
-  const unsoldEvents = st.events.filter((e): e is Extract<AuctionEvent, { type: "unsold" }> => e.type === "unsold");
+  const soldEvents = st.events.filter(e => e.type === "sold");
+  const unsoldEvents = st.events.filter(e => e.type === "unsold");
   const totalSpentLakh = soldEvents.reduce((a, e) => a + e.priceLakh, 0);
   const totalRemainingPurseLakh = TEAMS.reduce((a, t) => a + st.teams[t].purse, 0);
   const totalVacancies = TEAMS.reduce((a, t) => a + st.teams[t].slots, 0);
@@ -505,10 +506,10 @@ router.get("/auction-plan/pulse-coverage", (_req, res) => {
     };
   });
 
-  const feed = [...st.events].reverse().slice(0, 30).map((e, i) => {
+  const feed = st.events.filter(e => "srNo" in e).reverse().slice(0, 30).map(e => {
     const p = c.bySr.get(e.srNo);
     return {
-      seq: st.events.length - i,
+      seq: e.seq,
       type: e.type,
       srNo: e.srNo,
       playerName: p?.displayName ?? `#${e.srNo}`,
@@ -532,9 +533,9 @@ router.get("/auction-plan/pulse-coverage", (_req, res) => {
   ];
 
   return res.json({
-    status: st.events.length === 0 ? "Pre-Auction Ready" : st.phase === "accelerated" ? "Accelerated Round" : "Live Regular Window",
+    status: st.phase === "complete" ? "Complete" : st.phase === "accelerated" ? "Accelerated Round" : soldEvents.length || unsoldEvents.length ? "Live Regular Window" : "Pre-Auction Ready",
     phase: st.phase,
-    lastConfirmedAt: st.baseline.builtAt,
+    lastConfirmedAt: st.baseline.sourceDate,
     sourceStatus: "Official Canonical Ledger",
     totals: {
       sold: soldEvents.length,

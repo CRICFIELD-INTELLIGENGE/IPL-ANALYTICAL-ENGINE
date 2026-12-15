@@ -5,7 +5,7 @@ import { nextBid } from "../auction-nexus/engine";
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
 import { boardKeysForRequirement, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
 import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
-import { SET1_AVAILABILITY_OVERRIDES } from "./baseline";
+import { AUCTION_AVAILABILITY_OVERRIDES } from "./baseline";
 import { getFranchiseStrategy } from "./franchise-strategy";
 import { candidateGroup, type Requirement } from "./requirement";
 
@@ -342,7 +342,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
 
   const v10Best = demandRank(srNo, active);
 
-  const availOv = SET1_AVAILABILITY_OVERRIDES[srNo];
+  const availOv = AUCTION_AVAILABILITY_OVERRIDES[srNo];
   const isPulledOut = !available(st, srNo) || availOv?.status === "pulled_out";
   const availFactor = isPulledOut ? 0 : (availOv?.factor ?? 1);
 
