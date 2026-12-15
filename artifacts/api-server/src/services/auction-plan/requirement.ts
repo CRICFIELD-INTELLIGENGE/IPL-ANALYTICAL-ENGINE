@@ -21,6 +21,12 @@ function benchmarks() {
 
 export type Priority = "P0" | "P1" | "P2" | "P3";
 /** Mandate priority weights, shared by Squad HQ budgets, Scout Lab need and Nexus agents. */
+/** Nationality-flexible requirements: one role that an Indian or an overseas player can fill (DC_MASTER_SPEC §3–4:
+ *  Indian starting opener, or an overseas opener as the XI alternative). Buying for either route closes the other. */
+export const ALTERNATIVE_MANDATE_ROUTES: readonly (readonly string[])[] = [["DC-01", "DC-02"]];
+export const alternativeRoutesOf = (mandateId: string): string[] =>
+  ALTERNATIVE_MANDATE_ROUTES.find((g) => g.includes(mandateId))?.filter((id) => id !== mandateId) ?? [];
+
 export const PRIO_W = { P0: 1, P1: 0.75, P2: 0.5, P3: 0.25 } as const;
 export interface Mandate { id: string; role: string; nationality: string; priority: string; replacing?: string; deployment: string; gapType: string }
 export interface Requirement {

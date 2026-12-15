@@ -41,7 +41,7 @@ export class ScenarioError extends Error {}
 
 const MIN_BID = 30; // lowest reserve on the official list (lakh)
 export { PRIO_W } from "./requirement";
-import { PRIO_W, rankKey } from "./requirement";
+import { PRIO_W, rankKey, alternativeRoutesOf } from "./requirement";
 const STRETCH = { P0: 1.6, P1: 1.3, P2: 1.1, P3: 1 } as const;
 /** A budget policy choice: a standard Priority–Flexibility split, or a custom priority share (0–1). Absent = the recommended policy. */
 export type PolicyChoice = { key: PolicyKey; share?: number } | null;
@@ -306,7 +306,7 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
       const open = (c.reqs.get(e.team) ?? []).filter((q) => t.filled[q.mandateId] == null);
       let best: { id: string; score: number } | null = null;
       for (const q of open) { const s2 = c.suit.get(q.mandateId)!.get(e.srNo); if (s2 && s2.score >= 35 && (!best || s2.score * PRIO_W[q.priority] > best.score)) best = { id: q.mandateId, score: s2.score * PRIO_W[q.priority] }; }
-      if (best) t.filled[best.id] = e.srNo;
+      if (best) { t.filled[best.id] = e.srNo; for (const alt of alternativeRoutesOf(best.id)) t.filled[alt] ??= e.srNo; }
       t.bought.push({ srNo: e.srNo, priceLakh: e.priceLakh, mandateId: best?.id ?? null, source });
       st.status.set(e.srNo, "sold");
     } else if (e.type === "unsold" || e.type === "withdrawn" || e.type === "deferred") {
@@ -726,7 +726,8 @@ function computePlan(team: Team, st: State, strategy: Strategy, policy: PolicyCh
   let marquee: { fundLakh: number; spentLakh: number; departments: string[]; open: string[]; note: string } | null = null;
   const mq = strategy === "aggressive" || strategy === "hybrid" ? marqueeBase(team, strategy) : null;
   if (mq) {
-    const spent = mq.depts.reduce((a, id) => { const sr = ts.filled[id]; const b = sr == null ? null : ts.bought.find((x) => x.srNo === sr); return a + (b ? Math.max(0, b.priceLakh - (mq.floors.get(id) ?? 0)) : 0); }, 0);
+    const seen = new Set<number>();
+    const spent = mq.depts.reduce((a, id) => { const sr = ts.filled[id]; if (sr != null && seen.has(sr)) return a; if (sr != null) seen.add(sr); const b = sr == null ? null : ts.bought.find((x) => x.srNo === sr); return a + (b ? Math.max(0, b.priceLakh - (mq.floors.get(id) ?? 0)) : 0); }, 0);
     const openIds = mq.depts.filter((id) => openRows.some((r) => r.q.mandateId === id && r.plans.length));
     for (const r of openRows) if (r.plans.length) {
       const id = r.q.mandateId;

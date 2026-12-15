@@ -51,3 +51,16 @@ test("joint allocation favours unresolved priority over department size and resp
   assert.equal(out.has("unaffordable"), false);
   assert.equal([...out.values()].flat().length, 2);
 });
+
+test("a nationality-flexible role closes on either route (DC opener: Indian DC-01 or overseas DC-02)", async () => {
+  const { alternativeRoutesOf } = await import("../src/services/auction-plan/requirement");
+  const c = ctx();
+  const q1 = c.reqs.get("DC")!.find((q) => q.mandateId === "DC-01")!;
+  const opener = [...c.suit.get("DC-01")!.entries()].sort((a, b) => b[1].score - a[1].score)[0][0];
+  const p = c.bySr.get(opener)!;
+  const st = buildState([{ type: "sold", srNo: opener, team: "DC", priceLakh: Math.max(p.reservePriceLakh, 100) }]);
+  const closed = Object.entries(st.teams.DC.filled).filter(([, sr]) => sr === opener).map(([id]) => id).sort();
+  assert.ok(q1 && alternativeRoutesOf("DC-01").includes("DC-02"));
+  assert.deepEqual(closed, ["DC-01", "DC-02"], `${p.displayName} closed ${closed}`);
+  assert.equal(st.teams.DC.bought.length, 1, "one purchase, one spend");
+});
