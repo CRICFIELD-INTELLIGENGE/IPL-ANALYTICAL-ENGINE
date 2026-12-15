@@ -391,7 +391,7 @@ router.post("/auction-plan/live/advisor", (req, res) => {
     if (matchedPlayer && priceProfile && withdrawal) {
       facts.push(
         { label: "Player", value: `${matchedPlayer.displayName} (${matchedPlayer.setCode}, ${matchedPlayer.overseas ? "OS" : "IND"})` },
-        { label: "Market p50 (p10–p90)", value: `${crFmt(priceProfile.centralValuationLakh)} (${crFmt(priceProfile.lowerValuationLakh)}–${crFmt(priceProfile.upperCompetitiveLakh)})` },
+        { label: "Market p50 (p10–p90)", value: `${crFmt(priceProfile.centralEstimateLakh)} (${crFmt(priceProfile.expectedRangeLakh[0])}–${crFmt(priceProfile.expectedRangeLakh[1])})` },
         { label: "Walk-away ceiling", value: crFmt(withdrawal.recommendedWithdrawalThresholdLakh) },
         { label: "Recommendation", value: withdrawal.recommendedAction },
       );
@@ -400,11 +400,14 @@ router.post("/auction-plan/live/advisor", (req, res) => {
     const parts: string[] = [];
     if (matchedPlayer && withdrawal && priceProfile) {
       parts.push(
-        `For ${team} on ${matchedPlayer.displayName} at ${crFmt(bidLakh)}: ${withdrawal.recommendedAction} (walk-away ceiling ${crFmt(withdrawal.recommendedWithdrawalThresholdLakh)}, model p50 ${crFmt(priceProfile.centralValuationLakh)}).`,
+        `For ${team} on ${matchedPlayer.displayName} at ${crFmt(bidLakh)}: ${withdrawal.recommendedAction} (walk-away ceiling ${crFmt(withdrawal.recommendedWithdrawalThresholdLakh)}, model p50 ${crFmt(priceProfile.centralEstimateLakh)}).`,
       );
       parts.push(withdrawal.explanation);
       if (qLower.includes("rival") || qLower.includes("compet") || qLower.includes("who")) {
-        const rivals = priceProfile.competingFranchises.filter((r) => r.team !== team).slice(0, 3).map((r) => `${r.team} (${r.demandLevel}, max ${crFmt(r.maxAffordableLakh)})`);
+        const rivals = priceProfile.bidders
+          .filter((r) => r.team !== team && (r.demandLevel === "active_bidding" || r.demandLevel === "feasible_bidding"))
+          .slice(0, 3)
+          .map((r) => `${r.team} (${r.demandLevel.replace(/_/g, " ")}, ceiling ${crFmt(r.strategicCeilingLakh)})`);
         parts.push(rivals.length ? `Active rivals: ${rivals.join("; ")}.` : `No strong rival demand detected at current constraints.`);
       }
       if (qLower.includes("alt") || qLower.includes("miss") || qLower.includes("plan b") || qLower.includes("lose")) {
@@ -414,7 +417,7 @@ router.post("/auction-plan/live/advisor", (req, res) => {
       const deptSummary = openDepts.slice(0, 3).map((d) => `${d.priority} ${d.departmentLabel} (${d.attainability}, alloc ${crFmt(d.currentAllocationLakh)})`).join("; ");
       parts.push(`${team} has ${crFmt(wr.budget.actualRemainingPurseLakh)} across ${wr.budget.remainingVacancies} slots (${wr.budget.remainingOverseasVacancies} OS). Priority open mandates: ${deptSummary || "All primary mandates filled"}.`);
       if (topCands.length) {
-        parts.push(`Top dynamic targets right now: ${topCands.map((x) => `${x.name} (${x.setCode}, max ${crFmt(x.conditionalMaxBidLakh)})`).join(", ")}.`);
+        parts.push(`Top dynamic targets right now: ${topCands.map((x) => `${x.name} (${x.setCode}, max ${crFmt(x.strategicCeilingLakh)})`).join(", ")}.`);
       }
     }
 
@@ -424,7 +427,7 @@ router.post("/auction-plan/live/advisor", (req, res) => {
       action: withdrawal?.recommendedAction ?? "MONITOR",
       answer: parts.join(" "),
       facts,
-      alternatives: topCands.map((x) => ({ srNo: x.srNo, name: x.name, setCode: x.setCode, maxBidLakh: x.conditionalMaxBidLakh })),
+      alternatives: topCands.map((x) => ({ srNo: x.srNo, name: x.name, setCode: x.setCode, maxBidLakh: x.strategicCeilingLakh })),
       stateMeta: buildStateVersionMeta(st),
     });
   } catch (e) {
