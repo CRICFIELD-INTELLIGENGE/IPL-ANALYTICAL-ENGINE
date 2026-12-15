@@ -15,7 +15,7 @@ const router: IRouter = Router();
 
 router.get("/auction-plan/live-feed", async (_req, res) => {
   await refreshLedger();
-  // One shared copy at the edge, so visitors never each hit the store: about 2 s of delay buys unlimited readers.
+  // Asks the CDN for a 2 s shared copy. Measured on production this is NOT honoured behind the /api rewrite (MISS), so do not rely on it; the 2 s ledger refresh cache is what protects the store.
   res.setHeader("Cache-Control", "public, s-maxage=2, stale-while-revalidate=4");
   res.json({ ...liveFeedView(), operatorFallback: adminEnabled() });
 });
