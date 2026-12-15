@@ -6,6 +6,7 @@ import { registryPath } from "../services/auction-2027/registry";
 import { buildInputs, readObserved, simulate } from "../services/auction-nexus/build";
 import { DEFAULT_CONFIG } from "../services/auction-nexus/engine";
 import { openGaps } from "../services/auction-plan/plan";
+import { SET1_AVAILABILITY_OVERRIDES } from "../services/auction-plan/baseline";
 
 // Auction Nexus — precomputed Monte Carlo of the 2027 auction (built by `pnpm nexus:build`).
 //   GET /api/auction-nexus            the published snapshot (10,000 runs)
@@ -19,8 +20,34 @@ router.get("/auction-nexus", (_req, res) => {
   const mtime = fs.statSync(fp).mtimeMs;
   if (!cached || cached.mtime !== mtime) {
     // Role gaps come from the curated P0-P2 mandates (same as Auction Strategy), not the frozen league-norm counts.
-    const body = JSON.parse(fs.readFileSync(fp, "utf8")) as { teams: { team: string; need: Record<string, number> }[] };
+    const body = JSON.parse(fs.readFileSync(fp, "utf8")) as {
+      teams: { team: string; need: Record<string, number> }[];
+      players?: { id: number; reserve?: number; sold: number; unsold: number; price?: { p10: number; p50: number; p90: number; mean: number } | null; tier?: string; note?: string }[];
+    };
     try { const g = openGaps(); for (const t of body.teams) if (g[t.team as keyof typeof g]) t.need = g[t.team as keyof typeof g]; } catch { /* plan unavailable: keep the snapshot */ }
+    if (Array.isArray(body.players)) {
+      for (const pl of body.players) {
+        const ov = SET1_AVAILABILITY_OVERRIDES[pl.id];
+        if (!ov) continue;
+        if (ov.status === "pulled_out") {
+          pl.sold = 0;
+          pl.unsold = 1;
+          pl.price = null;
+          pl.tier = "Withdrawn";
+        } else if (ov.factor < 1) {
+          const scaleSold = ov.factor <= 0.15 ? 0.15 : 0.7;
+          const scalePrice = ov.factor <= 0.15 ? 0.25 : 0.78;
+          pl.sold = +Math.min(0.95, pl.sold * scaleSold).toFixed(3);
+          pl.unsold = +(1 - pl.sold).toFixed(3);
+          if (pl.price) {
+            const res = pl.reserve ?? 75;
+            const adj = (v: number) => Math.max(res, Math.round(res + (v - res) * scalePrice));
+            pl.price = { p10: adj(pl.price.p10), p50: adj(pl.price.p50), p90: adj(pl.price.p90), mean: adj(pl.price.mean) };
+          }
+          if (ov.factor <= 0.15) pl.tier = "Low demand";
+        }
+      }
+    }
     cached = { mtime, body: JSON.stringify(body) };
   }
   return res.type("json").set("Cache-Control", "public, max-age=300").send(cached.body);

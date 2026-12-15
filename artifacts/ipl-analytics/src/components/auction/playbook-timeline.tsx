@@ -15,10 +15,12 @@ import {
   useWarRoomScenario,
   useWarRoomState,
   type Candidate,
+  type MandatePlan,
   type PlanKey,
   type WarRoomState,
 } from "@/lib/auction-plan-api";
 import { fetchClassification, type V10BoardEntryClient } from "@/lib/auction-classification";
+import { fetchRegistry, type RegistryRow } from "@/lib/auction-2027-registry";
 import { apiPost } from "@/lib/discovery-api";
 import { useScenarioEvents } from "@/lib/scenario-events";
 
@@ -78,6 +80,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
   const wrBaseQ = useWarRoomState(team, { playerSrNo: selectedSrNo ?? undefined });
   const wrScen = useWarRoomScenario();
   const classQ = useQuery({ queryKey: ["auction-classification"], queryFn: fetchClassification, staleTime: 5 * 60_000 });
+  const regQ = useQuery({ queryKey: ["auction27-all-282"], queryFn: () => fetchRegistry({ pageSize: 282, sort: "list" }), staleTime: 5 * 60_000 });
 
   useEffect(() => {
     if (globalEvents.length > 0) {
@@ -106,19 +109,33 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
   }, [classQ.data]);
 
   const regularSets = useMemo(() => {
-    if (!pb) return [];
+    if (!pb || !wr) return [];
     const byNo = new Map<number, { setNo: number; code: string; demandCount: number; status: "primary" | "conditional" | "wait" }>();
     for (const s of pb.roadmap) {
       if (s.setNo <= 12) {
         byNo.set(s.setNo, { setNo: s.setNo, code: s.code, demandCount: 0, status: "wait" });
       }
     }
+    const setNoByCode = new Map(pb.roadmap.map((r) => [r.code, r.setNo]));
+    // Mark primary & conditional sets from both Playbook mandates and War Room assurance topFive (for all 10 teams)
+    for (const d of wr.assuranceReport.departments) {
+      if (d.status === "Filled") continue;
+      d.topFive.forEach((cand, idx) => {
+        const sNo = setNoByCode.get(cand.setCode);
+        if (!sNo || sNo > 12) return;
+        const cur = byNo.get(sNo);
+        if (!cur) return;
+        cur.demandCount += 1;
+        if (d.priority === "P0" && idx <= 2) cur.status = "primary";
+        else if (cur.status !== "primary") cur.status = "conditional";
+      });
+    }
     for (const m of pb.plan.mandates) {
       if (m.status !== "open") continue;
       m.plans.forEach((c, idx) => {
-        const setEntry = pb.roadmap.find((r) => r.code === c.set);
-        if (!setEntry || setEntry.setNo > 12) return;
-        const cur = byNo.get(setEntry.setNo);
+        const sNo = setNoByCode.get(c.set);
+        if (!sNo || sNo > 12) return;
+        const cur = byNo.get(sNo);
         if (!cur) return;
         cur.demandCount += 1;
         if (idx === 0 && m.req.priority === "P0") cur.status = "primary";
@@ -126,7 +143,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
       });
     }
     return [...byNo.values()].sort((a, b) => a.setNo - b.setNo);
-  }, [pb]);
+  }, [pb, wr]);
 
   // Default selected set to the first primary regular set
   useEffect(() => {
@@ -139,70 +156,154 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
     if (!pb || !wr) return [];
     const setMap = new Map(pb.roadmap.map((r) => [r.code, r.setNo]));
     const openMandates = pb.plan.mandates.filter((m) => m.status === "open");
-    const seen = new Set<number>();
-    const out: CarouselProspect[] = [];
-
+    const mandateCandBySr = new Map<number, { m: MandatePlan; c: Candidate; idx: number }>();
     for (const m of openMandates) {
-      m.plans.forEach((c: Candidate, idx: number) => {
-        const sNo = setMap.get(c.set) ?? 99;
-        const inWindow = selectedSetNo === "ACCEL" ? sNo > 12 : sNo === selectedSetNo;
-        if (!inWindow || seen.has(c.srNo)) return;
-        seen.add(c.srNo);
-
-        const v10 = v10ByLot.get(c.srNo);
-        const entry = v10?.entry;
-        const wrRank = wr.rankings.find((r) => r.srNo === c.srNo);
-        const stretchLakh = c.maxBidLakh ?? m.budget?.maximum ?? wrRank?.maxFeasibleBidLakh ?? c.market.p90;
-        const valueLakh = c.market.p50;
-        const entryLakh = entry?.reservePriceLakh ?? c.market.p10;
-        const action: ExecAction =
-          selectedSetNo === "ACCEL"
-            ? "NOMINATE"
-            : idx === 0 && m.req.priority === "P0"
-              ? "BUY"
-              : idx === 0
-                ? "CONDITIONAL BID"
-                : valueLakh <= stretchLakh
-                  ? "VALUE BID"
-                  : "WAIT";
-
-        const nextAlt = m.plans[idx + 1] ?? m.plans[0];
-        out.push({
-          srNo: c.srNo,
-          name: c.name,
-          setCode: c.set,
-          setNo: sNo,
-          overseas: entry?.overseas ?? false,
-          country: entry?.country ?? (entry?.overseas ? "OS" : "IND"),
-          primaryRole: entry?.primaryTacticalRole || m.req.role,
-          skills: [
-            ...(entry?.bowlingPhases ?? []).slice(0, 2),
-            ...(entry?.tacticalSkills ?? []).slice(0, 2),
-            ...(entry?.battingHand ? [entry.battingHand] : []),
-          ].filter(Boolean).slice(0, 3),
-          v10Rank: v10?.bestRank ?? null,
-          v10Nat: v10?.nat ?? null,
-          mandateRole: m.req.role,
-          priority: m.req.priority,
-          entryLakh,
-          valueLakh,
-          stretchLakh,
-          action,
-          reason:
-            action === "BUY"
-              ? `Primary ${m.req.priority} target in Plan ${pk}; fulfils ${m.req.role}.`
-              : action === "NOMINATE"
-                ? `Accelerated option if ${m.req.role} remains open after Set 12.`
-                : `Plan ${pk} alternative for ${m.req.role}; stop strictly at ${cr(stretchLakh)}.`,
-          fit: Math.round(c.score),
-          competingTeams: wrRank?.competingFranchises.map((cf: { team: string }) => cf.team) ?? c.rivals.map((rv) => rv.team),
-          backupName: nextAlt && nextAlt.srNo !== c.srNo ? nextAlt.name : null,
-          backupSet: nextAlt && nextAlt.srNo !== c.srNo ? nextAlt.set : null,
-        });
+      [...m.plans, ...(m.others ?? [])].forEach((c: Candidate, idx: number) => {
+        if (!mandateCandBySr.has(c.srNo)) mandateCandBySr.set(c.srNo, { m, c, idx });
       });
     }
-    return out.sort((a, b) => (a.v10Rank ?? 999) - (b.v10Rank ?? 999) || b.fit - a.fit);
-  }, [pb, wr, selectedSetNo, v10ByLot, pk]);
+    const wrRankBySr = new Map(wr.rankings.map((r) => [r.srNo, r]));
+    const topFiveBySr = new Map<number, { deptLabel: string; priority: string; maxBidLakh: number; idx: number }>();
+    for (const d of wr.assuranceReport.departments) {
+      if (d.status === "Filled") continue;
+      d.topFive.forEach((cand, idx) => {
+        if (!topFiveBySr.has(cand.srNo)) {
+          topFiveBySr.set(cand.srNo, { deptLabel: d.departmentLabel, priority: d.priority, maxBidLakh: cand.conditionalMaxBidLakh, idx });
+        }
+      });
+    }
+
+    const regRows: RegistryRow[] = (regQ.data?.rows ?? []).filter((row) =>
+      selectedSetNo === "ACCEL" ? row.setNo > 12 : row.setNo === selectedSetNo,
+    );
+
+    const out: CarouselProspect[] = [];
+    const seen = new Set<number>();
+
+    const buildFromRegistry = (row: RegistryRow) => {
+      if (seen.has(row.listSrNo)) return;
+      seen.add(row.listSrNo);
+      const mc = mandateCandBySr.get(row.listSrNo);
+      const wrR = wrRankBySr.get(row.listSrNo);
+      const tf = topFiveBySr.get(row.listSrNo);
+      const v10 = v10ByLot.get(row.listSrNo);
+      const entry = v10?.entry;
+
+      const valueLakh = mc?.c.market.p50 ?? row.expectedLakh ?? row.reservePriceLakh;
+      const entryLakh = row.reservePriceLakh;
+      const stretchLakh = mc?.c.maxBidLakh ?? tf?.maxBidLakh ?? wrR?.maxFeasibleBidLakh ?? mc?.m.budget?.maximum ?? valueLakh;
+      const isTarget = Boolean(mc || tf || (wrR && wrR.tacticalRank <= 12));
+
+      let action: ExecAction = "PASS";
+      if (selectedSetNo === "ACCEL") {
+        action = isTarget ? "NOMINATE" : "PASS";
+      } else if (mc && mc.idx === 0 && mc.m.req.priority === "P0") {
+        action = "BUY";
+      } else if (tf && tf.idx === 0 && tf.priority === "P0") {
+        action = "BUY";
+      } else if (mc && mc.idx <= 2) {
+        action = "CONDITIONAL BID";
+      } else if (tf) {
+        action = "CONDITIONAL BID";
+      } else if (isTarget && valueLakh <= stretchLakh) {
+        action = "VALUE BID";
+      } else if (isTarget) {
+        action = "WAIT";
+      }
+
+      // Skip PASS in Accelerated view to keep the 195-player carousel focused on viable targets; show ALL players in S1-S12!
+      if (selectedSetNo === "ACCEL" && action === "PASS") return;
+
+      const mandateRole = mc?.m.req.role ?? tf?.deptLabel ?? wrR?.departmentLabel ?? "No open mandate";
+      const priority = mc?.m.req.priority ?? tf?.priority ?? (isTarget ? "P1" : "—");
+      const nextAlt = mc?.m.plans[mc.idx + 1] ?? mc?.m.plans[0];
+      const reason =
+        action === "BUY"
+          ? `Best ${priority} fit for ${mandateRole} in Plan ${pk}; pursue up to ${cr(stretchLakh)}.`
+          : action === "CONDITIONAL BID"
+            ? `Strong ${mandateRole} option (e.g. if primary missed or within ${cr(stretchLakh)}).`
+            : action === "VALUE BID"
+              ? `Viable value alternative for ${mandateRole} at ~${cr(valueLakh)}.`
+              : action === "WAIT"
+                ? `Hold unless price drops below ${cr(stretchLakh)}; better fits exist later.`
+                : action === "NOMINATE"
+                  ? `Accelerated nomination candidate if ${mandateRole} remains unresolved.`
+                  : `${row.specialism} (${row.overseas ? "OS" : "IND"}) is not a priority need for ${team} in this set.`;
+
+      out.push({
+        srNo: row.listSrNo,
+        name: row.name,
+        setCode: row.setCode,
+        setNo: row.setNo,
+        overseas: row.overseas,
+        country: row.country,
+        primaryRole: entry?.primaryTacticalRole || row.jobs?.main[0] || row.specialism,
+        skills: [
+          ...(entry?.bowlingPhases ?? []).slice(0, 2),
+          ...(entry?.tacticalSkills ?? []).slice(0, 2),
+          ...(row.battingHand ? [row.battingHand] : []),
+        ].filter(Boolean).slice(0, 3),
+        v10Rank: v10?.bestRank ?? row.v10?.bestRank ?? null,
+        v10Nat: v10?.nat ?? (row.overseas ? "OS" : "IND"),
+        mandateRole,
+        priority,
+        entryLakh,
+        valueLakh,
+        stretchLakh,
+        action,
+        reason,
+        fit: Math.round(mc?.c.score ?? (wrR ? Math.max(50, 95 - wrR.tacticalRank * 2) : 40)),
+        competingTeams: wrR?.competingFranchises.map((cf: { team: string }) => cf.team) ?? mc?.c.rivals.map((rv) => rv.team) ?? [],
+        backupName: nextAlt && nextAlt.srNo !== row.listSrNo ? nextAlt.name : null,
+        backupSet: nextAlt && nextAlt.srNo !== row.listSrNo ? nextAlt.set : null,
+      });
+    };
+
+    regRows.forEach(buildFromRegistry);
+
+    // Fallback if registry hasn't finished loading yet
+    if (!regRows.length) {
+      for (const m of openMandates) {
+        m.plans.forEach((c: Candidate, idx: number) => {
+          const sNo = setMap.get(c.set) ?? 99;
+          const inWindow = selectedSetNo === "ACCEL" ? sNo > 12 : sNo === selectedSetNo;
+          if (!inWindow || seen.has(c.srNo)) return;
+          seen.add(c.srNo);
+          const v10 = v10ByLot.get(c.srNo);
+          const entry = v10?.entry;
+          const wrR = wrRankBySr.get(c.srNo);
+          const stretchLakh = c.maxBidLakh ?? m.budget?.maximum ?? wrR?.maxFeasibleBidLakh ?? c.market.p90;
+          const action: ExecAction = selectedSetNo === "ACCEL" ? "NOMINATE" : idx === 0 && m.req.priority === "P0" ? "BUY" : "CONDITIONAL BID";
+          out.push({
+            srNo: c.srNo,
+            name: c.name,
+            setCode: c.set,
+            setNo: sNo,
+            overseas: entry?.overseas ?? c.overseas,
+            country: entry?.country ?? c.country,
+            primaryRole: entry?.primaryTacticalRole || m.req.role,
+            skills: [...(entry?.bowlingPhases ?? []).slice(0, 2), ...(entry?.battingHand ? [entry.battingHand] : [])].filter(Boolean).slice(0, 3),
+            v10Rank: v10?.bestRank ?? null,
+            v10Nat: v10?.nat ?? null,
+            mandateRole: m.req.role,
+            priority: m.req.priority,
+            entryLakh: entry?.reservePriceLakh ?? c.reserveLakh,
+            valueLakh: c.market.p50,
+            stretchLakh,
+            action,
+            reason: `Plan ${pk} ${m.req.priority} option for ${m.req.role}.`,
+            fit: Math.round(c.score),
+            competingTeams: wrR?.competingFranchises.map((cf: { team: string }) => cf.team) ?? c.rivals.map((rv) => rv.team),
+            backupName: null,
+            backupSet: null,
+          });
+        });
+      }
+    }
+
+    const ACTION_ORDER: Record<ExecAction, number> = { BUY: 0, "CONDITIONAL BID": 1, "VALUE BID": 2, WAIT: 3, NOMINATE: 4, PASS: 5 };
+    return out.sort((a, b) => ACTION_ORDER[a.action] - ACTION_ORDER[b.action] || (a.v10Rank ?? 999) - (b.v10Rank ?? 999) || b.fit - a.fit);
+  }, [pb, wr, regQ.data, selectedSetNo, v10ByLot, pk, team]);
 
   const activeProspect = setProspects.find((p) => p.srNo === selectedSrNo) ?? setProspects[0] ?? null;
 

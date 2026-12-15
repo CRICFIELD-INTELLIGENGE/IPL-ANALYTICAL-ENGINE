@@ -645,14 +645,18 @@ export default function StrategyOverview({
                         </button>
                       </td>
                     </tr>
-                    <tr>
-                      <td className="py-2 font-semibold text-emerald-500">Best Feasible Pair</td>
-                      <td colSpan={2} className="py-2 text-slate-600 dark:text-slate-300">
-                        {wr.pacePairs.feasiblePairs[0]
-                          ? `${wr.pacePairs.feasiblePairs[0].indian.name} + ${wr.pacePairs.feasiblePairs[0].overseas.name} (~${cr(wr.pacePairs.feasiblePairs[0].combinedExpectedLakh)})`
-                          : "Evaluate within remaining partner cap"}
-                      </td>
-                    </tr>
+                    {wr.pacePairs.feasiblePairs.slice(0, 3).map((pair, idx) => (
+                      <tr key={`${pair.route}-${pair.indian.name}-${pair.overseas.name}`}>
+                        <td className="py-2 font-semibold text-emerald-500 whitespace-nowrap">
+                          {idx === 0 ? "Best Auction Pair" : `Option ${idx + 1}`} · {pair.route === "route_a" ? "Route A" : "Route B"}
+                        </td>
+                        <td colSpan={2} className="py-2 text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-slate-900 dark:text-white">{pair.indian.name} + {pair.overseas.name}</span>{" "}
+                          <span className="text-amber-500 font-semibold">(~{cr(pair.combinedExpectedLakh)})</span>
+                          <div className="text-[10px] text-slate-500">{pair.explanation}</div>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -701,7 +705,9 @@ export default function StrategyOverview({
               <AssuranceRing pct={assurancePct} />
               <div className="grid grid-cols-3 gap-3 flex-1">
                 <div>
-                  <div className="text-base font-bold tabular-nums text-slate-900 dark:text-white">{filledMandates.length}/{totalMandates}</div>
+                  <div className="text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                    {b.departments.reduce((a, d) => a + d.filledBy.length, 0)}/{b.remainingVacancies + b.departments.reduce((a, d) => a + d.filledBy.length, 0)}
+                  </div>
                   <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Confirmed secured</div>
                 </div>
                 <div>

@@ -20,8 +20,19 @@ export interface BaselineContingencies {
   millerRefundApproved?: boolean;
   millerSlotReleased?: boolean;
   fraserMcGurkAvailable?: boolean;
+  darylMitchellAvailable?: boolean;
   kusalMendisIncluded?: boolean;
 }
+
+export const SET1_AVAILABILITY_OVERRIDES: Record<number, { factor: number; status: "available" | "partial" | "pulled_out"; note: string }> = {
+  1: { factor: 0.10, status: "partial", note: "10% availability" },
+  2: { factor: 0.0, status: "pulled_out", note: "Pulled out" },
+  3: { factor: 0.0, status: "pulled_out", note: "Pulled out" },
+  4: { factor: 1.0, status: "available", note: "Available" },
+  5: { factor: 0.55, status: "partial", note: "Available after 2nd May" },
+  6: { factor: 1.0, status: "available", note: "Available" },
+  7: { factor: 1.0, status: "available", note: "Available" },
+};
 
 export const BASELINE_VERSION = "2027.4-collective-baseline";
 
@@ -106,6 +117,7 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
 
   const unavailablePlayers: string[] = [];
   if (!contingencies.fraserMcGurkAvailable) unavailablePlayers.push("Jake Fraser-McGurk");
+  if (!contingencies.darylMitchellAvailable) unavailablePlayers.push("Daryl Mitchell");
   if (!contingencies.kusalMendisIncluded) unavailablePlayers.push("Kusal Mendis");
 
   return {

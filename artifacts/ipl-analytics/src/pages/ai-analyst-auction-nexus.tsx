@@ -145,7 +145,14 @@ const Buyers = ({ x, n = 3 }: { x: NexusPlayer; n?: number }) => (
 function Market({ n, team, open, pickTeam }: { n: Nexus; team: string; open: (id: number) => void; pickTeam: (t: string) => void }) {
   const [cohort, setCohort] = useState<"all" | "indian" | "overseas" | "uncapped">("all");
   const hot = n.players.filter((x) => (!team || x.buyers.some((b) => b.team === team)) && (cohort === "all" || (cohort === "indian" ? !x.overseas : cohort === "overseas" ? x.overseas : x.capped === "Uncapped"))).sort((a, b) => b.heat - a.heat || b.sold - a.sold).slice(0, 10);
-  const gems = n.players.filter((x) => (team ? x.fit[team]?.enters : Object.values(x.fit).some((f) => f.enters)) && x.sold < 0.5).sort((a, b) => a.sold - b.sold).slice(0, 6);
+  const gems = n.players
+    .filter((x) => {
+      const f = team ? x.fit[team] : null;
+      const fitsNeed = team ? Boolean(f?.enters || (f && f.rpm >= 0)) : Object.values(x.fit).some((v) => v.enters || v.rpm >= 0);
+      return fitsNeed && x.sold < 0.65 && x.sold > 0;
+    })
+    .sort((a, b) => a.sold - b.sold || (b.id > 87 ? 1 : 0) - (a.id > 87 ? 1 : 0))
+    .slice(0, 8);
   const roles = n.roles.filter((r) => r !== "unknown" && r !== "bowler");
   const maxNeed = Math.max(1, ...n.teams.flatMap((t) => roles.map((r) => t.need[r] ?? 0)));
   return (
@@ -181,8 +188,8 @@ function Market({ n, team, open, pickTeam }: { n: Nexus; team: string; open: (id
         </Card>
         {gems.length > 0 && (
           <Card>
-            <SectionTitle icon={<Search className="w-4 h-4 text-emerald-400" />} title="Unsold gems" sub="make a best XII, often go unsold" />
-            <div className="mt-3 space-y-2">{gems.map((x) => <PlayerLine key={x.id} x={x} onClick={() => open(x.id)} right={<span className="text-xs font-bold tabular-nums text-emerald-500">{pct(x.sold)} sold</span>} />)}</div>
+            <SectionTitle icon={<Search className="w-4 h-4 text-emerald-400" />} title="Unsold gems" sub="Fit vacancies with low sale odds or wait-sequence timing — options for the think tank" />
+            <div className="mt-3 space-y-2">{gems.map((x) => <PlayerLine key={x.id} x={x} onClick={() => open(x.id)} right={<span className="text-xs font-bold tabular-nums text-emerald-500">{pct(x.sold)} sold · {x.id > 87 ? "Wait / Accel" : "Value"}</span>} />)}</div>
           </Card>
         )}
       </div>

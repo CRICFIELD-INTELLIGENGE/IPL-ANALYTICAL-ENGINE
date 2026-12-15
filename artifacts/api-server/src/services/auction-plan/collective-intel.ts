@@ -3,6 +3,7 @@
 import { getTacticalMasterVersion } from "../auction-2027/tactical-master";
 import { boardKeysForRequirement, getPlayerV10Profile, getV10Meta, getV10Rank } from "../auction-2027/v10-rankings";
 import { available, ctx, marketOf, TEAMS, type State, type Team } from "./plan";
+import { SET1_AVAILABILITY_OVERRIDES } from "./baseline";
 import { getFranchiseStrategy } from "./franchise-strategy";
 import type { Requirement } from "./requirement";
 
@@ -324,16 +325,21 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
   const v10Prof = getPlayerV10Profile(srNo);
   const v10Best = v10Prof.bestRank;
 
-  const presProb = p.listSrNo <= 87 ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
+  const availOv = SET1_AVAILABILITY_OVERRIDES[srNo];
+  const isPulledOut = !available(st, srNo) || availOv?.status === "pulled_out";
+  const availFactor = isPulledOut ? 0 : (availOv?.factor ?? 1);
+
+  const presProb = isPulledOut ? 0 : p.listSrNo <= 87 ? 0.98 : Math.min(0.9, 0.35 + active.length * 0.12);
   const condSaleProb =
-    active.length === 0
+    isPulledOut || active.length === 0
       ? 0
-      : Math.min(0.96, 0.42 + active.filter((b) => b.classification !== "conditional").length * 0.15 + (v10Best != null && v10Best <= 5 ? 0.06 : 0));
+      : Math.min(0.96, (0.42 + active.filter((b) => b.classification !== "conditional").length * 0.15 + (v10Best != null && v10Best <= 5 ? 0.06 : 0)) * (availFactor < 1 ? Math.max(0.12, availFactor * 1.15) : 1));
   const overallSale = Number((presProb * condSaleProb).toFixed(3));
 
   const ceilings = active.map((b) => b.strategicCeilingLakh).sort((a, b) => b - a);
   const secondHighest = ceilings[1] ?? ceilings[0] ?? p.reservePriceLakh;
-  const demandScale = active.length === 0 ? 0.65 : primaryCount >= 3 ? 1.15 : primaryCount >= 2 ? 1.05 : active.length === 1 ? 0.88 : 0.96;
+  const baseDemandScale = active.length === 0 ? 0.65 : primaryCount >= 3 ? 1.15 : primaryCount >= 2 ? 1.05 : active.length === 1 ? 0.88 : 0.96;
+  const demandScale = availFactor < 1 ? baseDemandScale * Math.max(0.25, availFactor + 0.25) : baseDemandScale;
 
   const conservative = Math.round(Math.max(p.reservePriceLakh, Math.min(mk.p10, secondHighest)));
   const central = Math.round(Math.max(conservative, Math.min(Math.max(p.reservePriceLakh, secondHighest), mk.p50 * demandScale)));
@@ -343,6 +349,7 @@ export function priceLabCollectiveProfile(st: State, srNo: number): PriceLabColl
     primaryCount >= 3 || active.length >= 5 ? "High" : primaryCount >= 2 || active.length >= 3 ? "Moderate" : active.length >= 1 ? "Low" : "Minimal";
 
   const principalFactors: string[] = [
+    ...(availOv && availOv.status !== "available" ? [`Availability adjustment: ${availOv.note}`] : []),
     `${active.length} financially feasible bidder${active.length === 1 ? "" : "s"} (${primaryCount} primary)`,
     v10Best != null ? `Approved V10 best rank #${v10Best}` : "Unranked in V10 boards (reserve-anchored)",
     p.listSrNo <= 87 ? `Regular window (Set ${p.setNo}, lot #${p.listSrNo})` : `Accelerated window (Set ${p.setNo}, lot #${p.listSrNo})`,

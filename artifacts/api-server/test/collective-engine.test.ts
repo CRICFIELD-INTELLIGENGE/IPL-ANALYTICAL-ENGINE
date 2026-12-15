@@ -20,7 +20,7 @@ test("Phase 2: Canonical 10-franchise baseline & collective purse scenarios", ()
   assert.equal(base.totals.overseasSlots, 27);
   assert.equal(base.totals.regularEnvelopeLakh, 22500);
   assert.equal(base.totals.acceleratedReserveLakh, 8100);
-  assert.equal(base.activePoolCount, 281);
+  assert.equal(base.activePoolCount, 280);
 
   assert.equal(base.teams.LSG.purseLakh, 5085);
   assert.equal(base.teams.LSG.slots, 8);
@@ -54,6 +54,12 @@ test("Phase 3.1: 282 identities preserved, 281 active (Fraser-McGurk unavailable
   if (jfm) {
     assert.equal(available(st, jfm.listSrNo), false, "Jake Fraser-McGurk should be unavailable by default");
   }
+  const daryl = ctx().players.find((x) => /daryl mitchell/i.test(x.displayName));
+  if (daryl) {
+    assert.equal(available(st, daryl.listSrNo), false, "Daryl Mitchell pulled out and should be unavailable");
+  }
+  const jacobs = priceLabCollectiveProfile(st, 1);
+  assert.ok(jacobs && jacobs.overallSaleProbability <= 0.15, "Bevon Jacobs (10% availability) must have low sale probability");
   const mendis = ctx().players.find((x) => /kusal mendis/i.test(x.displayName));
   if (mendis) {
     assert.equal(available(st, mendis.listSrNo), true, "Kusal Mendis should remain available");
