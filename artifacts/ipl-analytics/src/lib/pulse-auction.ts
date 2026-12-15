@@ -1,3 +1,4 @@
+import briefing from "../../../api-server/data/auction-2027/pre-auction-briefing.json";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "./discovery-api";
@@ -87,7 +88,7 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
     status: "unsold", lot: null, set: null, capped: l.capped, recordedAt: null, sourceUrl: sheet!.sources.unsold,
   }));
   const desk2027Rows: PulseLot[] = (desk?.lots ?? [])
-    .filter((lot) => isEligibleFor2027Auction(lot.player, details(lot.player, lot.role).country, lot.status))
+    .filter((lot) => lot.status === "withdrawn" || isEligibleFor2027Auction(lot.player, details(lot.player, lot.role).country, lot.status))
     .map((lot) => ({
       id: `2027-lot-${lot.lot}`, player: lot.player, season, team: resolveTeamCode(lot.team), teamName: lot.team ?? null,
       ...details(lot.player, lot.role), price: lot.priceLakhs ?? null, usd: null, base: lot.basePriceLakhs ?? null, baseUsd: null,
@@ -103,6 +104,7 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
       statsName: d.statsName, role: p.specialism, country: p.country, age: p.age, price: null, usd: null, base: p.reservePriceLakh, baseUsd: null,
       status: "shortlisted", lot: p.listSrNo, set: `Set ${p.setNo} · ${p.setCode}`, capped: p.cappedStatus === "Capped", recordedAt: null, sourceUrl: officialList2027.source.pdfUrl,
     };
+    if (!desk && briefing.withdrawnLots.some(({ lot }) => lot === p.listSrNo)) return { ...base, status: "withdrawn", sourceUrl: briefing.sourceUrl };
     return desk ? { ...base, team: desk.team, teamName: desk.teamName, price: desk.price, status: desk.status, recordedAt: desk.recordedAt, sourceUrl: desk.sourceUrl ?? base.sourceUrl } : base;
   });
   // The canonical ledger decides availability: a withdrawn player is never "shortlisted". A recorded desk result wins
@@ -116,9 +118,18 @@ export function buildPulseModel(season: number, records: AuctionRecord[], squads
   }
   const officialLots = new Set(officialList2027.players.map((p) => p.listSrNo));
 
+  const knownNames = new Set([...official2027, ...desk2027Rows].map(row => normaliseAuctionName(row.player)));
+  const unnumberedAdditions: PulseLot[] = briefing.additions
+    .filter(player => !knownNames.has(normaliseAuctionName(player.name)))
+    .map(player => ({
+      id: "2027-added-" + normaliseAuctionName(player.name), player: player.name, season,
+      team: null, teamName: null, ...details(player.name, player.role, player.country),
+      price: null, usd: null, base: null, baseUsd: null, status: "shortlisted",
+      lot: null, set: null, capped: null, recordedAt: null, sourceUrl: briefing.sourceUrl,
+    }));
   const rows: PulseLot[] = historical
     ? [...archived, ...unsold].sort((a, b) => (a.lot ?? Infinity) - (b.lot ?? Infinity))
-    : [...official2027, ...desk2027Rows.filter((r) => r.lot == null || !officialLots.has(r.lot))];
+    : [...official2027, ...desk2027Rows.filter((r) => r.lot == null || !officialLots.has(r.lot)), ...unnumberedAdditions];
   const purchases = rows.filter(row => row.status === "sold");
   const ranked = [...purchases].sort((a, b) => (lotValue(b) ?? -1) - (lotValue(a) ?? -1) || a.player.localeCompare(b.player));
   const teamKeys = historical && season !== 2026

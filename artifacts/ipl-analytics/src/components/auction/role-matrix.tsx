@@ -306,12 +306,12 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                           {hasSub && <td className="px-2 py-1.5 text-slate-500">#{i + 1}</td>}
                           <td className="px-2 py-1.5 whitespace-nowrap">
                             <div className="flex items-center gap-2">
-                              <PlayerAvatar pool="auction-2027" name={e.name} className="w-6 h-6 rounded-full shrink-0 overflow-hidden" imgClassName="w-full h-full object-cover object-top" disableHover />
+                              <PlayerAvatar pool="auction-2027" name={e.name} auctionLot={e.lot} className="w-6 h-6 rounded-full shrink-0 overflow-hidden" imgClassName="w-full h-full object-cover object-top" disableHover />
                               <div>
-                                <div className="font-semibold text-slate-900 dark:text-white inline-flex items-center gap-1">
+                                <button type="button" aria-expanded={isOpen} onClick={(event) => { event.stopPropagation(); setV10Expanded(isOpen ? null : e.lot); }} className="min-h-6 font-semibold text-slate-900 dark:text-white inline-flex items-center gap-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                                   {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                                   {e.name}
-                                </div>
+                                </button>
                                 <div className="text-[10px] text-slate-500">#{e.lot} · {e.set} · {e.country || e.boardNat}{e.age != null ? ` · ${e.age}y` : ""}</div>
                               </div>
                             </div>

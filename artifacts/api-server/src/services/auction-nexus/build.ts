@@ -1,3 +1,4 @@
+import { BRIEFING_WITHDRAWN_LOTS } from "../auction-plan/baseline";
 // Auction Nexus — builds agent inputs from the official 2027 state, backtests the price prior,
 // runs the Monte Carlo and aggregates it into one versioned snapshot (data/auction-2027/nexus.json).
 import fs from "node:fs";
@@ -144,7 +145,7 @@ export function buildInputs() {
   const cells = fitCells(rows.filter((r) => r.season <= 2026)); // everything before the 2027 auction
   // The franchise mandates Squad HQ plans against: agents want their credible fits while the mandate is open.
   const reqs = (intelJson as unknown as { teams: { team: string; mandates: Mandate[] }[] }).teams.filter((t) => (TEAMS as readonly string[]).includes(t.team)).flatMap((t) => t.mandates.map((m) => parseMandate(m, t.team)));
-  const lots: Lot[] = reg.players.map((p: RegistryPlayer) => {
+  const lots: Lot[] = reg.players.filter((p) => !BRIEFING_WITHDRAWN_LOTS.has(p.listSrNo)).map((p: RegistryPlayer) => {
     const mv = modelValuation(p);
     const logs = cellLogs(cells, p.reservePriceLakh, p.cappedStatus === "Capped", p.overseas);
     const prior = mv && mv.marketLakh > 0

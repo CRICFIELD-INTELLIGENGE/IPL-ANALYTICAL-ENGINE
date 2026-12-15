@@ -1,6 +1,7 @@
 // Canonical IPL 2027 Auction Baseline & Availability Contingencies (Phase 2 & Phase 3.1).
 // Single source of truth for starting purses, squad vacancies, overseas capacity, regular envelopes,
 // accelerated reserves, and independent LSG (Mitchell Marsh) / DC (David Miller) / Fraser-McGurk toggles.
+import briefing from "../../../data/auction-2027/pre-auction-briefing.json";
 import type { Team } from "./plan";
 
 export interface TeamBaseline {
@@ -24,25 +25,29 @@ export interface BaselineContingencies {
   kusalMendisIncluded?: boolean;
 }
 
-export const SET1_AVAILABILITY_OVERRIDES: Record<number, { factor: number; status: "available" | "partial" | "pulled_out"; note: string }> = {
+export const AUCTION_AVAILABILITY_OVERRIDES: Record<number, { factor: number; status: "available" | "partial" | "pulled_out"; note: string }> = {
   1: { factor: 0.10, status: "partial", note: "10% availability" },
-  2: { factor: 0.0, status: "pulled_out", note: "Pulled out" },
-  3: { factor: 0.0, status: "pulled_out", note: "Pulled out" },
+  2: { factor: 1.0, status: "available", note: "Listed in the official shortlist" },
   4: { factor: 1.0, status: "available", note: "Available" },
   5: { factor: 0.55, status: "partial", note: "Available after 2nd May" },
   6: { factor: 1.0, status: "available", note: "Available" },
   7: { factor: 1.0, status: "available", note: "Available" },
 };
 
-export const BASELINE_VERSION = "2027.4-collective-baseline";
+export const BRIEFING_WITHDRAWN_LOTS = new Set(briefing.withdrawnLots.map(({ lot }) => lot));
+for (const { lot } of briefing.withdrawnLots) {
+  AUCTION_AVAILABILITY_OVERRIDES[lot] = { factor: 0, status: "pulled_out", note: "Withdrawn at the 15 December pre-auction briefing" };
+}
+
+export const BASELINE_VERSION = "2027.5-pre-auction-briefing";
 
 /**
  * Canonical 10-franchise starting state (Confirmed Baseline):
- * - PBKS includes Marco Jansen's ₹7 Cr refund (₹25.60 Cr, 7 vacancies, 3 OS).
+ * - PBKS includes Marco Jansen's ₹7 Cr refund (₹24.60 Cr after the Shedge–Brar trade, 7 vacancies, 3 OS).
  * - LSG confirmed at ₹50.85 Cr, 8 vacancies, 4 OS (Mitchell Marsh ₹3.40 Cr refund + slot release).
  * - DC confirmed at ₹39.50 Cr, 9 vacancies, 4 OS (David Miller staying in IPL).
- * - GT has 3 vacancies and 2 OS slots.
- * - Combined confirmed baseline: ₹306.00 Cr (30600 L), 68 vacancies, 27 OS slots, ₹225 Cr regular, ₹81.00 Cr accelerated.
+ * - GT has ₹9.05 Cr after the trade, 3 vacancies and 2 OS slots.
+ * - Combined confirmed baseline: ₹305.30 Cr, 68 vacancies, 27 OS slots.
  */
 export const CANONICAL_TEAM_BASELINE: Record<Team, TeamBaseline> = {
   CSK: { team: "CSK", purseLakh: 2805, slots: 6, overseasSlots: 2, regularEnvelopeLakh: 2200, acceleratedReserveLakh: 605 },
@@ -51,13 +56,14 @@ export const CANONICAL_TEAM_BASELINE: Record<Team, TeamBaseline> = {
   MI: { team: "MI", purseLakh: 3025, slots: 9, overseasSlots: 2, regularEnvelopeLakh: 2300, acceleratedReserveLakh: 725 },
   RCB: { team: "RCB", purseLakh: 1415, slots: 5, overseasSlots: 1, regularEnvelopeLakh: 900, acceleratedReserveLakh: 515 },
   DC: { team: "DC", purseLakh: 3950, slots: 9, overseasSlots: 4, regularEnvelopeLakh: 3000, acceleratedReserveLakh: 950 },
-  LSG: { team: "LSG", purseLakh: 5085, slots: 8, overseasSlots: 4, regularEnvelopeLakh: 3700, acceleratedReserveLakh: 1385 },
+  LSG: { team: "LSG", purseLakh: briefing.pursesLakh.LSG, slots: 8, overseasSlots: 4, regularEnvelopeLakh: 3700, acceleratedReserveLakh: 1385 },
   RR: { team: "RR", purseLakh: 2705, slots: 6, overseasSlots: 3, regularEnvelopeLakh: 2000, acceleratedReserveLakh: 705 },
-  PBKS: { team: "PBKS", purseLakh: 2560, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 1850, acceleratedReserveLakh: 710 },
-  GT: { team: "GT", purseLakh: 875, slots: 3, overseasSlots: 2, regularEnvelopeLakh: 550, acceleratedReserveLakh: 325 },
+  PBKS: { team: "PBKS", purseLakh: briefing.pursesLakh.PBKS, slots: 7, overseasSlots: 3, regularEnvelopeLakh: 1850, acceleratedReserveLakh: 610 },
+  GT: { team: "GT", purseLakh: briefing.pursesLakh.GT, slots: 3, overseasSlots: 2, regularEnvelopeLakh: 550, acceleratedReserveLakh: 355 },
 };
 
 export interface ResolvedBaseline {
+  sourceDate: string;
   version: string;
   teams: Record<Team, TeamBaseline>;
   totals: {
@@ -69,6 +75,7 @@ export interface ResolvedBaseline {
   };
   contingencies: Required<BaselineContingencies>;
   activePoolCount: number;
+  pendingLotAssignments: typeof briefing.additions;
   unavailablePlayers: string[];
 }
 
@@ -81,7 +88,8 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     millerRefundApproved: input.millerRefundApproved ?? false,
     millerSlotReleased: input.millerSlotReleased ?? false,
     fraserMcGurkAvailable: input.fraserMcGurkAvailable ?? false,
-    kusalMendisIncluded: input.kusalMendisIncluded ?? true,
+    darylMitchellAvailable: input.darylMitchellAvailable ?? true,
+    kusalMendisIncluded: input.kusalMendisIncluded ?? false,
   };
 
   const teams = Object.fromEntries(
@@ -89,7 +97,7 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
   ) as Record<Team, TeamBaseline>;
 
   // LSG — Mitchell Marsh independent controls (confirmed ₹50.85 Cr / 8 / 4 by default)
-  teams.LSG.purseLakh = contingencies.marshRefundApproved ? 5085 : 4745;
+  teams.LSG.purseLakh = contingencies.marshRefundApproved ? briefing.pursesLakh.LSG : 4745;
   teams.LSG.regularEnvelopeLakh = contingencies.marshRefundApproved ? 3700 : 3400;
   teams.LSG.acceleratedReserveLakh = contingencies.marshRefundApproved ? 1385 : 1345;
   teams.LSG.slots = contingencies.marshSlotReleased ? 8 : 7;
@@ -115,17 +123,19 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     acceleratedReserveLakh: vals.reduce((a, b) => a + b.acceleratedReserveLakh, 0),
   };
 
-  const unavailablePlayers: string[] = [];
+  const unavailablePlayers = briefing.withdrawnLots.filter(({ lot }) => lot !== 3 && lot !== 17).map(({ name }) => name);
   if (!contingencies.fraserMcGurkAvailable) unavailablePlayers.push("Jake Fraser-McGurk");
   if (!contingencies.darylMitchellAvailable) unavailablePlayers.push("Daryl Mitchell");
   if (!contingencies.kusalMendisIncluded) unavailablePlayers.push("Kusal Mendis");
 
   return {
+    sourceDate: briefing.date,
     version: BASELINE_VERSION,
     teams,
     totals,
     contingencies,
     activePoolCount: 282 - unavailablePlayers.length,
     unavailablePlayers,
+    pendingLotAssignments: briefing.additions,
   };
 }

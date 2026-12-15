@@ -44,6 +44,7 @@ export interface PlayerPhotoRegistryData {
 }
 
 export interface ResolvePhotoOptions {
+  playerId?: string;
   franchise?: string | null;           // Currently selected team ("Royal Challengers Bengaluru", "RCB")
   season?: number | string | null;     // Currently selected season ("2026", 2026)
   strictHistoricalJersey?: boolean;    // Opt in to franchise-specific historical kit
@@ -145,12 +146,13 @@ export function resolvePlayerPhotoFromRegistry(
   // Prefer explicit identity aliases; a surname initial is only safe when unique.
   const approved = photos.filter(p => p.licenseStatus === "approved" && (!p.expiryDate || (Number.isFinite(Date.parse(p.expiryDate)) && Date.parse(p.expiryDate + "T23:59:59Z") >= Date.now())) &&
     !["incorrect_jersey", "missing", "rights_pending"].includes(p.verificationStatus));
+  const exactById = options?.playerId ? approved.filter(p => p.playerId === options.playerId) : null;
   const exact = approved.filter(p => normalizePlayerSlug(p.playerId) === targetSlug ||
     p.aliases?.some(a => normalizePlayerSlug(a) === targetSlug));
   const abbreviated = targetKey ? approved.filter(p =>
     initialSurnameKey(p.playerId) === targetKey || p.aliases?.some(a => initialSurnameKey(a) === targetKey)) : [];
   const identities = new Set(abbreviated.map(p => p.playerId));
-  const playerCandidates = (exact.length ? exact : identities.size === 1 ? abbreviated : [])
+  const playerCandidates = (exactById ?? (exact.length ? exact : identities.size === 1 ? abbreviated : []))
     .sort((a, b) => (b.kitSeason ?? b.season ?? 0) - (a.kitSeason ?? a.season ?? 0) ||
       Number(b.imageUrl.includes("/profiles-2026/")) - Number(a.imageUrl.includes("/profiles-2026/")) ||
       Number(Boolean(b.isCutout)) - Number(Boolean(a.isCutout)) || b.matchConfidence - a.matchConfidence);

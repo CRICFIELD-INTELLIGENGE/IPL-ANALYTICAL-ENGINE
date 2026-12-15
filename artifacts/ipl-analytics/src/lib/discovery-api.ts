@@ -178,7 +178,7 @@ export const qs = (params: Record<string, string | number | undefined | null>) =
 // Bound analytics reads, including response-body parsing, so stalled requests reach error UI.
 export const apiGet = <T>(url: string) => fetch(url, { signal: AbortSignal.timeout(30_000) }).then((r) => json<T>(r));
 export const apiPost = <T>(url: string, body: unknown) =>
-  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<T>(r));
+  fetch(url, { signal: AbortSignal.timeout(120_000), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => json<T>(r));
 
 /** A readable message for a failed request. */
 export function errorText(err: unknown): string {
@@ -201,7 +201,7 @@ export function errorText(err: unknown): string {
   return known[e.code ?? ""] ?? e.message;
 }
 
-export const searchPlayers = (q: string) => fetch(`/api/players/search${qs({ q })}`).then((r) => json<PlayerSearchHit[]>(r));
+export const searchPlayers = (q: string) => apiGet<PlayerSearchHit[]>(`/api/players/search${qs({ q })}`);
 // `player` is a player id or an exact Cricsheet name ("RG Sharma"); the API resolves both.
 export const fetchWeakness = (player: string | number, window: string, side?: Side) =>
   fetch(`/api/weakness/${encodeURIComponent(String(player))}${qs({ window, side })}`).then((r) => json<WeaknessReport>(r));

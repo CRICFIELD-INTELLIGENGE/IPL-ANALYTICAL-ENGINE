@@ -3,10 +3,13 @@ import {
   getPlayerImageCandidates, usePlayerImages, usePlayerBios, 
   usePlayerDisplayNames, displayPlayerName, playerSlug, usePlayerPhotoRegistry, teamColor 
 } from "@/lib/aggregates";
+import auctionPhotoIds from "@/lib/auction-photo-ids.json";
 import { auctionPhotoConflict, resolvePlayerPhotoFromRegistry, normalizePlayerSlug } from "@/lib/player-photo-registry";
 
 interface PlayerAvatarProps {
   name: string;
+  playerId?: string | null;
+  auctionLot?: number;
   teamId?: string | null;
   season?: number | string | null;
   strictHistoricalJersey?: boolean;
@@ -49,6 +52,8 @@ function hueOf(name: string): number {
  */
 export function PlayerAvatar({ 
   name, 
+  playerId: requestedPlayerId,
+  auctionLot,
   teamId, 
   season, 
   strictHistoricalJersey = false,
@@ -60,6 +65,7 @@ export function PlayerAvatar({
   disableHover = false,
   pool,
 }: PlayerAvatarProps) {
+  const playerId = auctionLot === undefined ? requestedPlayerId : (auctionPhotoIds as Record<string, string>)[auctionLot];
   const fetchedImages = usePlayerImages();
   const fetchedBios = usePlayerBios();
   const displayNames = usePlayerDisplayNames();
@@ -108,11 +114,12 @@ export function PlayerAvatar({
     const photos = photoRegistry.data?.photos;
     if (!photos || photos.length === 0) return null;
     const resA = resolvePlayerPhotoFromRegistry(name, photos, {
+      playerId: playerId ?? undefined,
       franchise: teamId,
       season,
       strictHistoricalJersey,
     });
-    if (resA?.url) return resA;
+    if (playerId || resA?.url) return resA;
     if (displayName && displayName !== name) {
       const resB = resolvePlayerPhotoFromRegistry(displayName, photos, {
         franchise: teamId,
@@ -122,7 +129,7 @@ export function PlayerAvatar({
       if (resB?.url) return resB;
     }
     return resA;
-  }, [photoRegistry.data, name, displayName, teamId, season, strictHistoricalJersey]);
+  }, [photoRegistry.data, playerId, name, displayName, teamId, season, strictHistoricalJersey]);
 
   const candidates = useMemo(() => {
     const list: string[] = [];
@@ -134,6 +141,7 @@ export function PlayerAvatar({
     }
 
     // Fallback candidates: populate from playerImages and bio if list is empty or for extra resilience
+    if (playerId) return list;
     const setA = getPlayerImageCandidates(name, playerImages, bio);
     const setB = displayName && displayName !== name ? getPlayerImageCandidates(displayName, playerImages, bio) : [];
     const legacyCandidates = Array.from(new Set([...setA, ...setB])).filter(url => !url.includes("ui-avatars.com"));
@@ -143,7 +151,7 @@ export function PlayerAvatar({
     }
 
     return list;
-  }, [name, displayName, playerImages, bio, registryResolution, teamId, strictHistoricalJersey, photoRegistry.data, pool]);
+  }, [name, playerId, displayName, playerImages, bio, registryResolution, teamId, strictHistoricalJersey, photoRegistry.data, pool]);
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);

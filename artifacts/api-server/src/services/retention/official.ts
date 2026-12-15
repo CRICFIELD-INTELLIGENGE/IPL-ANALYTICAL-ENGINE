@@ -1,3 +1,4 @@
+import briefing from "../../../data/auction-2027/pre-auction-briefing.json";
 // A versioned decision overlay. It never changes the historical warehouse, model
 // snapshot, ballots or frozen predictions. Statistics still come from getSnapshot.
 import { z } from "zod";
@@ -97,6 +98,8 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
   const t = data.teams.find(t=>t.team === team)!;
   const src = (ids: string[]) => ids.map(id=>data.sources[id]);
   const moves = ledger.filter(e=>e.id.startsWith(`${data.season}-`) && SQUAD_CHANGING.has(e.status) && e.sources.some(s=>s.official)).flatMap(e=>e.moves.map(m=>({...m,id:e.id,sources:e.sources.filter(s=>s.official),announcedOn:e.announcedOn,canonicalId:canonical(m.player,data)})));
+  const useBriefing = data === officialRelease;
+  const withdrawal = useBriefing ? briefing.retainedWithdrawals.find((item) => item.team === team)?.name : undefined;
   const byId = new Map(snapshot?.players.map(p=>[p.id,p]) ?? []);
   const records = [
     ...t.retained.map(name=>({name,decision:"retained" as const,ids:t.retainedSources})),
@@ -132,9 +135,9 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
       auctionEligibility:id && registryByCanonical(id) ? "shortlisted" : getRegistry() && (r.decision === "released" || r.decision === "traded_out") ? "not_shortlisted" : data.auctionRegistrations.some(a=>a.canonicalId === id && data.sources[a.source]?.official) && (!availability || availability.status === "uncertain") ? "registered" : "unverified",
     };
   });
-  const squad = players.filter(p=>p.decision === "retained" || p.decision === "traded_in");
+  const squad = players.filter(p => p.name !== withdrawal && (p.decision === "retained" || p.decision === "traded_in"));
   const groups = ["batter","wicketkeeper","all-rounder","pace","spin","bowler","unknown"].map(key=>({key,count:squad.filter(p=>p.group===key).length}));
-  const outgoing = players.filter(p=>p.decision === "released" || p.decision === "traded_out");
+  const outgoing = players.filter(p=>p.name === withdrawal || p.decision === "released" || p.decision === "traded_out");
   const needs = groups.filter(g=>outgoing.some(p=>p.group===g.key)).map(g=>{
     const lost = outgoing.filter(p=>p.group===g.key), evidence=lost.map(p=>({name:p.name,decision:p.decision,verification:p.verification}));
     const shortlisted=getRegistry()?.players.filter(p=>needGroups(p).includes(g.key)).length ?? null;
@@ -145,18 +148,23 @@ export function buildOfficialRoom(team: Team, data: OfficialRelease, ledger: Led
   const purseAsOf=t.purseClaims.map(c=>data.sources[c.source]?.publishedOn ?? "").sort().at(-1) ?? "";
   for(const m of moves) if(m.announcedOn && m.announcedOn>purseAsOf && m.feeLakh!=null && (m.from===team || m.to===team)) purse.adjustments.push({entryId:m.id,player:m.player,deltaLakh:m.from===team ? m.feeLakh : -m.feeLakh,announcedOn:m.announcedOn});
   if(purse.valueLakh!=null) purse.valueLakh+=purse.adjustments.reduce((a,x)=>a+x.deltaLakh,0);
+  const revisedPurse = useBriefing ? (briefing.pursesLakh as Partial<Record<Team, number>>)[team] : undefined;
+  if (revisedPurse !== undefined) {
+    purse.valueLakh = revisedPurse;
+    purse.adjustments = [];
+  }
   const retainedAnywhere=new Set(data.teams.flatMap(t=>t.retained.map(name=>canonical(name,data))).filter(Boolean));
   const unavailable=new Set(data.availability.filter(a=>a.status!=="uncertain").map(a=>canonical(a.name,data)).filter(Boolean));
   const registry=getRegistry();
   // Official shortlist when published; ids without a warehouse link use the list number so every lot is counted.
-  const registeredPool=registry ? registry.players.map(p=>({canonicalId:p.identity.canonicalId ?? `ipl27:${p.listSrNo}`,source:registry.source.pdfUrl,basePriceLakh:p.reservePriceLakh,listSrNo:p.listSrNo,name:p.displayName}))
+  const registeredPool=registry ? registry.players.filter(p => !useBriefing || !briefing.withdrawnLots.some(({ lot }) => lot === p.listSrNo)).map(p=>({canonicalId:p.identity.canonicalId ?? `ipl27:${p.listSrNo}`,source:registry.source.pdfUrl,basePriceLakh:p.reservePriceLakh,listSrNo:p.listSrNo,name:p.displayName}))
     : data.auctionRegistrations.filter(p=>data.sources[p.source]?.official && !retainedAnywhere.has(p.canonicalId) && !unavailable.has(p.canonicalId));
   const unknownNationality=squad.filter(p=>p.overseas===null).length;
   const verified=squad.every(p=>p.verification==="verified");
   return {season:data.season,team,version:data.version,announcedOn:data.announcedOn,reviewedAt:data.reviewedAt,
     status:verified && outgoing.every(p=>p.verification==="verified") ? "verified" : "partial",players,composition:groups,
     summary:{retained:squad.length,released:players.filter(p=>p.decision==="released").length,tradedIn:players.filter(p=>p.decision==="traded_in").length,tradedOut:players.filter(p=>p.decision==="traded_out").length,indian:squad.filter(p=>p.overseas===false).length,overseas:squad.filter(p=>p.overseas===true).length,unknownNationality,slots:25-squad.length,overseasSlots:unknownNationality ? null : 8-squad.filter(p=>p.overseas===true).length,reportedOverseasSlots:t.overseasSlots,slotBasis:"Maximum squad 25, overseas 8; current-cycle reported limits.",verifiedDecisions:players.filter(p=>p.verification==="verified").length},
-    purse,needs,notes:[...t.notes,...data.notes],sources:[...new Map([...src([...t.retainedSources,...t.releasedSources,...t.purseClaims.map(p=>p.source)]),...players.flatMap(p=>p.sources)].map(s=>[s.url,s])).values()],
+    purse: { ...purse, briefingSourceUrl: revisedPurse === undefined ? null : briefing.sourceUrl },needs,notes:[...t.notes,...data.notes,...(withdrawal ? [withdrawal + " withdrew after retentions."] : [])],sources:[...new Map([...src([...t.retainedSources,...t.releasedSources,...t.purseClaims.map(p=>p.source)]),...players.flatMap(p=>p.sources)].map(s=>[s.url,s])).values()],
     auction:{canInitialize:verified && purse.status==="verified" && !unknownNationality && squad.every(p=>p.canonicalId!==null) && registeredPool.length>0,purseLakh:purse.status==="verified"?purse.valueLakh:null,retainedIds:squad.filter(p=>p.verification==="verified" && p.canonicalId).map(p=>p.canonicalId!),registeredPool,note:registry ? `Official auction list: ${registry.players.length} shortlisted players (${registry.source.title}).` : "Released players enter an auction pool only after official registration is verified."},
   };
 }
