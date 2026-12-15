@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Compass, PanelLeftClose, PanelLeftOpen, X } 
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
+import { fetchClassification } from "@/lib/auction-classification";
 import { ROLE_EMOJI, fetchNavigator } from "@/lib/franchise-rank";
 import { BUY_RANK, ledgerBySr, useTargetLedger, type BuyNow } from "@/lib/target-ledger";
 import { TeamLists } from "./team-lists";
@@ -32,8 +33,25 @@ const TIER_SHORT: Record<Tier, string> = { "Capped international": "Capped", "Un
 const OUTLOOK_CLS: Record<string, string> = { Scheduled: "text-emerald-600 dark:text-emerald-300", "Likely shortlisted": "text-sky-600 dark:text-sky-300", Possible: "text-amber-600 dark:text-amber-300", Unlikely: "text-rose-600 dark:text-rose-300" };
 const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left font-semibold whitespace-nowrap";
 
+const V10_BOARDS_FOR_POS: Record<string, string[]> = {
+  opener: ["open-IND", "open-OS"],
+  top: ["three-IND", "three-OS"],
+  middle: ["middle-IND", "middle-OS"],
+  finisher: ["finish-IND", "finish-OS"],
+  "pace-pp": ["pp-IND", "pp-OS"],
+  "pace-mid": ["midpace-IND", "midpace-OS"],
+  "pace-death": ["death-IND", "death-OS"],
+  "left-pace": ["pp-IND", "pp-OS", "death-IND", "death-OS"],
+  wrist: ["spin-IND", "spin-OS"],
+  off: ["spin-IND", "spin-OS"],
+  "left-spin": ["spin-IND", "spin-OS"],
+  "pace-ar": ["pbat-IND", "pbat-OS", "pbowl-IND", "pbowl-OS"],
+  "spin-ar": ["sbat-IND", "sbat-OS", "sbowl-IND", "sbowl-OS"],
+};
+
 export default function RecruitmentNavigator({ open, team, focus, onClearFocus }: { open: (id: number) => void; team: string; focus?: { id: string; pos?: string } | null; onClearFocus?: () => void }) {
   const q = useQuery({ queryKey: ["auction-navigator"], queryFn: () => fetchNavigator<Snap>(), staleTime: 5 * 60_000 });
+  const classQ = useQuery({ queryKey: ["auction-classification"], queryFn: fetchClassification, staleTime: 5 * 60_000 });
   const [pos, setPos] = useState(focus?.pos ?? "opener");
   useEffect(() => { if (focus?.pos) setPos(focus.pos); }, [focus?.pos]);
   const [rolesOpen, setRolesOpen] = useState(true);
@@ -72,17 +90,33 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
     return (c.fit == null || depth || c.fit >= 50) && (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
   }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, depth, teamOrder]);
-  // Franchise mode: the team's own list order for this position (Plan A, B, C, then the rest of its ladder), then everyone else in
-  // the universal order. A selected set puts the owner's within-set order first.
+  const v10RankForPos = useMemo(() => {
+    const m = new Map<number, { rank: number; nat: "IND" | "OS"; label: string }>();
+    const keys = V10_BOARDS_FOR_POS[pos] ?? [];
+    for (const b of classQ.data?.v10Boards ?? []) {
+      if (!keys.includes(b.key)) continue;
+      for (const e of b.entries) {
+        const prev = m.get(e.lot);
+        if (!prev || e.rank < prev.rank) {
+          m.set(e.lot, { rank: e.rank, nat: b.nationality, label: b.role });
+        }
+      }
+    }
+    return m;
+  }, [classQ.data, pos]);
+
+  // Franchise mode: the team's own list order for this position (Plan A, B, C, then the rest of its ladder), then V10 approved rank,
+  // then everyone else in the universal order. A selected set puts the owner's within-set order first.
   const rows = useMemo(() => {
     const setNo = set ? q.data?.players[(position?.candidates ?? []).find((c) => q.data!.players[c.listSrNo]?.set === set)?.listSrNo ?? -1]?.setNo : undefined;
     const inSet = new Map((q.data?.setPreferences ?? []).filter((w) => w.setNo === setNo && w.pos === pos).flatMap((w) => w.srNos).map((sr, i) => [sr, i] as const));
     // Team-priority mode answers "whom do we go for now": Buy Now first, then the team's preference order.
     const buy = (sr: number) => (onlyTeam && teamBuy.has(sr) ? -BUY_RANK[teamBuy.get(sr)!] : 0);
-    const key = (sr: number) => [inSet.get(sr) ?? Infinity, buy(sr), teamOrder.get(sr) ?? Infinity];
+    const v10 = (sr: number) => v10RankForPos.get(sr)?.rank ?? Infinity;
+    const key = (sr: number) => [inSet.get(sr) ?? Infinity, buy(sr), onlyTeam ? (teamOrder.get(sr) ?? Infinity) : v10(sr), v10(sr), teamOrder.get(sr) ?? Infinity];
     return (position?.candidates ?? []).filter(keep).map((c, i) => ({ c, i, k: key(c.listSrNo) }))
-      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i).map((x) => x.c);
-  }, [position, keep, set, pos, q.data, teamOrder, teamBuy, onlyTeam]);
+      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3] || a.k[4] - b.k[4] || a.i - b.i).map((x) => x.c);
+  }, [position, keep, set, pos, q.data, teamOrder, teamBuy, onlyTeam, v10RankForPos]);
   // A team role opened from Auction Strategy fills this same table, in that team's list order.
   // A role opened from Auction Strategy belongs to one franchise: never show it once another team is selected.
   const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id && (!team || r.team === team)) : undefined;
@@ -159,12 +193,14 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
                     </tr>
                   );
                 })}
-                {!focusRole && rows.map((c) => {
-                  const p = d.players[c.listSrNo], isOpen = expanded === c.listSrNo;
+                {!focusRole && rows.map((c, idx) => {
+                  const p = d.players[c.listSrNo], isOpen = expanded === c.listSrNo, v10 = v10RankForPos.get(c.listSrNo);
                   return (
                     <Fragment key={c.listSrNo}>
                       <tr className="cursor-pointer align-top hover:bg-amber-400/5" onClick={() => setExpanded(isOpen ? null : c.listSrNo)} aria-expanded={isOpen}>
-                        <td className="px-2 py-1.5 text-slate-500">{c.rank}</td>
+                        <td className="px-2 py-1.5 whitespace-nowrap text-slate-500">
+                          {v10 ? <span className="font-bold text-cyan-600 dark:text-cyan-300" title={`Approved V10 rank (${v10.label}, ${v10.nat})`}>V10 #{v10.rank}</span> : (idx + 1)}
+                        </td>
                         <td className="px-2 py-1.5 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-white">{isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}{p.name}</span>
                           <span className="ml-1 text-[10px] text-slate-500">{p.overseas ? p.country : "IND"}{p.age != null ? ` · ${p.age}` : ""}</span>

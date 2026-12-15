@@ -37,7 +37,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
   const linkedSet = useMemo(() => new Set((dna.data?.players ?? []).filter((p) => p.connections.some((c) => c.team === linked)).map((p) => p.listSrNo)), [dna.data, linked]);
   const [sort, setSort] = useState<Sort>("list");
   const [expanded, setExpanded] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<"matrix" | "v10">("matrix");
+  const [viewMode, setViewMode] = useState<"matrix" | "v10">("v10");
   const [boardKey, setBoardKey] = useState<string>("open-IND");
   const [v10Hand, setV10Hand] = useState<"" | "LHB" | "RHB">("");
   const [v10Arm, setV10Arm] = useState<"" | "left" | "right">("");
