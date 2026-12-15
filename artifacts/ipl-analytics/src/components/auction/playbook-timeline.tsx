@@ -696,7 +696,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                 {accelNoms.map((nom) => {
-                  const cand = nom.candidates.find((c) => c.poolStatus !== "unavailable" && c.baseFeasible) ?? nom.candidates[0];
+                  const cand = nom.candidates.find((c) => c.requested) ?? nom.candidates.find((c) => c.poolStatus !== "unavailable" && c.baseFeasible) ?? nom.candidates[0];
                   if (!cand) return null;
                   return (
                     <tr key={nom.id}>

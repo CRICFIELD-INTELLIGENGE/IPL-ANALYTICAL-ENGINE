@@ -9,6 +9,8 @@ import { evaluatePacePairs, type PacePairAnalysis } from "./pace-pair-engine";
 import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
 import { buildAssuranceStrategyReport, type AssuranceStrategyReport } from "./assurance-strategy";
 import { buildStateVersionMeta, type SharedStateVersionMeta } from "./collective-intel";
+import { poolMatchesPlayer } from "./assurance-strategy";
+import { allocateNominations, nominationPool, type NominationCandidate } from "./nominations";
 
 export interface DepartmentBudgetState {
   id: string;
@@ -90,15 +92,8 @@ export interface AcceleratedNominationStatus {
   assignedRequests: number;
   priority: "High" | "Medium" | "Standby" | "Fulfilled";
   condition: string;
-  candidates: {
-    srNo: number;
-    name: string;
-    set: string;
-    reserveLakh: number;
-    poolStatus: "fresh_eligible" | "unsold_recall" | "rival_likely" | "csk_nominate" | "unavailable";
-    baseFeasible: boolean;
-    note: string;
-  }[];
+  /** Three to four strong prospects; `requested` marks those chosen for this franchise's own limited requests. */
+  candidates: (NominationCandidate & { requested: boolean })[];
 }
 
 export interface FranchiseWarRoomState {
@@ -656,95 +651,36 @@ export function buildWarRoomState(
     }
   }
 
-  // Accelerated-round 6 nomination cards (Section 9)
-  const boultBought = ts.bought.some((b) => c.bySr.get(b.srNo)?.displayName === "Trent Boult");
-  const nominations: AcceleratedNominationStatus[] = strategy.nominationCards.map((card) => {
-    const isDeathCard = card.id === "card_death_pace";
-    const candidateNames = isDeathCard && boultBought
-      ? ["Chetan Sakariya", "Vivek Shelar", "Safvan Patel", ...card.candidates]
-      : card.candidates;
-
-    const deptBudget = card.id === "card_spin_ar" ? (budget.departments.find((d) => d.id === "ind_spin_ar")?.remainingLakh ?? 0)
-      : card.id === "card_seam_ar" ? (budget.departments.find((d) => d.id === "ind_flex_ar")?.remainingLakh ?? 0)
-      : card.id === "card_batting_cover" ? (budget.departments.find((d) => d.id === "lhb_backup")?.remainingLakh ?? 0)
-      : card.id === "card_os_pp" || card.id === "card_death_pace" ? (paceDept?.filledBy.length === 1 ? budget.partnerBudgetLakh : paceDept?.remainingLakh ?? 0)
-      : card.id === "card_flex_os" ? (budget.departments.find((d) => d.id === "flex_os")?.remainingLakh ?? 0)
-      : (budget.departments.find((d) => `card_${d.id}` === card.id)?.remainingLakh ?? budget.actualRemainingPurseLakh);
-
-    const candidates = candidateNames.map((name) => {
-      const p = c.players.find((pl) => pl.displayName.toLowerCase() === name.toLowerCase());
-      if (!p) {
-        return { srNo: -1, name, set: "—", reserveLakh: 30, poolStatus: "unavailable" as const, baseFeasible: false, note: "Not in 282-player registry." };
-      }
-      const status = st.status.get(p.listSrNo);
-      const isAvail = available(st, p.listSrNo);
-      const baseFeasible = p.reservePriceLakh <= deptBudget && (!p.overseas || ts.overseasSlots > 0);
-      const poolStatus: AcceleratedNominationStatus["candidates"][number]["poolStatus"] =
-        status === "sold" || status === "withdrawn" || p.tactical?.identitySafeguard.quarantined ? "unavailable"
-        : status === "unsold" || status === "deferred" ? (isAvail ? "unsold_recall" : "unavailable")
-        : isAvail ? (p.listSrNo <= strategy.regularWindowMaxLot ? "fresh_eligible" : "csk_nominate")
-        : "unavailable";
-      return {
-        srNo: p.listSrNo,
-        name: p.displayName,
-        set: p.setCode,
-        reserveLakh: p.reservePriceLakh,
-        poolStatus,
-        baseFeasible,
-        note: p.tactical?.identitySafeguard.quarantined
-          ? "Quarantined (identity hold)"
-          : !baseFeasible
-            ? `Reserve ₹${(p.reservePriceLakh / 100).toFixed(2)} Cr > ₹${(deptBudget / 100).toFixed(2)} Cr budget`
-            : `Eligible (${poolStatus.replace("_", " ")})`,
-      };
-    });
-
-    const needsCard = deptBudget > 0 && candidates.some((x) => x.poolStatus !== "unavailable" && x.baseFeasible);
-    return {
-      id: card.id,
-      department: card.department,
-      assignedRequests: needsCard ? 1 : 0,
-      priority: !needsCard ? "Standby" : deptBudget >= 400 ? "High" : "Medium",
-      condition: isDeathCard && boultBought ? "Boult acquired: Indian death options (Chetan, Vivek, Safvan) promoted." : card.condition,
-      candidates,
-    };
-  });
-
   const assuranceReport = buildAssuranceStrategyReport(strategy, st, budget, rankings, opts);
 
-  // Fill empty nomination card candidates (e.g. SRH & other 9 teams) from live assuranceReport topFive
-  const enrichedNominations = nominations.map((nom) => {
-    const dept = assuranceReport.departments.find((d) => `card_${d.departmentId}` === nom.id);
-    if (nom.candidates.length > 0) {
-      if (dept?.status === "Filled") {
-        return { ...nom, assignedRequests: 0, priority: "Fulfilled" as const };
-      }
-      return nom;
-    }
-    if (!dept) return nom;
-    const mapped = dept.topFive.map((cand) => {
-      const stStatus = st.status.get(cand.srNo);
-      const poolStatus: AcceleratedNominationStatus["candidates"][number]["poolStatus"] =
-        stStatus === "unsold" || stStatus === "deferred" ? "unsold_recall"
-        : cand.window === "Regular" ? "fresh_eligible"
-        : cand.competition.length >= 2 ? "rival_likely"
-        : "csk_nominate";
-      return {
-        srNo: cand.srNo,
-        name: cand.name,
-        set: cand.setCode,
-        reserveLakh: cand.basePriceLakh,
-        poolStatus,
-        baseFeasible: cand.baseFeasible,
-        note: `${cand.window} · ${cand.competition.length} rivals · max ${cand.conditionalMaxBidLakh}L`,
-      };
-    });
-    const needsCard = dept.status !== "Filled" && mapped.some((x) => x.baseFeasible);
+  // Accelerated nominations: dynamic prospects per unresolved department, requests allocated jointly (see nominations.ts).
+  const cutoff = opts.regularCutoff ?? strategy.regularWindowMaxLot;
+  const allowance = opts.nominationAllowance ?? strategy.nominationAllowance;
+  const CSK_CARD_DEPT: Record<string, string> = { card_spin_ar: "ind_spin_ar", card_seam_ar: "ind_flex_ar", card_batting_cover: "lhb_backup", card_os_pp: "pace_pair", card_death_pace: "pace_pair", card_flex_os: "flex_os" };
+  const conditionFor = (deptId: string) =>
+    strategy.nominationCards.find((card) => card.id === `card_${deptId}` || CSK_CARD_DEPT[card.id] === deptId)?.condition;
+  const nomDepts = assuranceReport.departments.map((d) => {
+    const bd = budget.departments.find((x) => x.id === d.departmentId);
+    const maxBid = d.departmentId === "pace_pair" && paceDept?.filledBy.length === 1 ? budget.partnerBudgetLakh : (bd?.remainingLakh ?? 0);
+    const input = {
+      id: d.departmentId, label: d.departmentLabel, priority: d.priority, filled: d.status === "Filled",
+      openSlots: d.departmentId === "pace_pair" ? Math.max(0, 2 - (paceDept?.filledBy.length ?? 0)) : 1,
+      regularSupplyLeft: st.phase === "regular" ? d.regularSupplyCount : 0,
+      maxBidLakh: maxBid,
+      match: (p: RegistryPlayer) => poolMatchesPlayer(team, d.departmentId, d.departmentLabel, p),
+    };
+    return { input, pool: input.filled ? [] : nominationPool(team, st, input, cutoff) };
+  });
+  const requested = allocateNominations(nomDepts, allowance);
+  const nominations: AcceleratedNominationStatus[] = nomDepts.map(({ input, pool }) => {
+    const mine = requested.get(input.id) ?? [];
     return {
-      ...nom,
-      assignedRequests: needsCard ? 1 : 0,
-      priority: dept.status === "Filled" ? ("Fulfilled" as const) : needsCard ? (dept.priority === "P0" ? ("High" as const) : ("Medium" as const)) : ("Standby" as const),
-      candidates: mapped,
+      id: `card_${input.id}`,
+      department: input.label,
+      assignedRequests: mine.length,
+      priority: input.filled ? "Fulfilled" : mine.length ? (input.priority === "P0" ? "High" : "Medium") : "Standby",
+      condition: conditionFor(input.id) ?? `Activate if ${input.label} remains open entering accelerated rounds.`,
+      candidates: pool.map((c) => ({ ...c, requested: mine.some((m) => m.srNo === c.srNo) })),
     };
   });
 
@@ -756,7 +692,7 @@ export function buildWarRoomState(
     budget,
     pacePairs,
     rankings,
-    nominations: enrichedNominations,
+    nominations,
     nominationRequestsRemaining: opts.nominationAllowance ?? strategy.nominationAllowance,
     assuranceReport,
   };

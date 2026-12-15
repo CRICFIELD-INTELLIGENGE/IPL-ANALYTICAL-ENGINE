@@ -126,7 +126,7 @@ function mandateForPool(team: Team, poolId: string) {
   return reqs.find((q) => q.mandateId === poolId) ?? null;
 }
 
-function poolMatchesPlayer(
+export function poolMatchesPlayer(
   team: Team,
   poolId: string,
   poolLabel: string,

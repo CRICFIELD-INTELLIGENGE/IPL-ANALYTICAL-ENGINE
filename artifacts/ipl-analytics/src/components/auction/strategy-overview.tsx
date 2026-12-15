@@ -734,7 +734,7 @@ export default function StrategyOverview({
 
             <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2">
               {wr.nominations.slice(0, 6).map((nom, idx) => {
-                const topCand = nom.candidates.find((c) => c.poolStatus !== "unavailable" && c.baseFeasible) ?? nom.candidates[0];
+                const topCand = nom.candidates.find((c) => c.requested) ?? nom.candidates.find((c) => c.poolStatus !== "unavailable" && c.baseFeasible) ?? nom.candidates[0];
                 return (
                   <div key={nom.id} className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2 text-center">
                     <div className="text-[10px] font-bold text-amber-500">Nom {idx + 1}</div>

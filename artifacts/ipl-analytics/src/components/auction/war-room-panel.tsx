@@ -273,7 +273,7 @@ export function WarRoomPanel({ team }: { team: string }) {
               <div className="mt-3 space-y-1.5">
                 {card.candidates.map((c) => (
                   <div key={c.name} className="flex items-center justify-between rounded-lg bg-white/5 px-2.5 py-1.5 text-xs">
-                    <span className={c.poolStatus === "unavailable" ? "line-through text-slate-500" : "text-white font-medium"}>{c.name} <span className="text-[10px] text-muted-foreground">({c.set})</span></span>
+                    <span className={c.poolStatus === "unavailable" ? "line-through text-slate-500" : "text-white font-medium"}>{c.name} <span className="text-[10px] text-muted-foreground">({c.set})</span>{c.requested && <span className="ml-1.5 rounded bg-amber-400/15 px-1 text-[9px] font-bold uppercase text-amber-300">Your request</span>}</span>
                     <span className="text-[10px] font-mono text-amber-300">{c.note}</span>
                   </div>
                 ))}

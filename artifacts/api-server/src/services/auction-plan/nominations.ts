@@ -1,0 +1,115 @@
+// Accelerated-round nomination planning.
+// Candidates come from the franchise's own eligibility and fit for each unresolved department (not predefined name lists).
+// Pool status follows auction procedure: lots after the regular-window cutoff that were never presented are fresh accelerated
+// candidates; regular-window lots not yet presented are not nominable (they will be presented anyway); unsold players are
+// recall candidates; deferred players are listed separately. Requests are then allocated jointly across departments.
+import type { RegistryPlayer } from "../auction-2027/registry";
+import { ctx, marketOf, TEAMS, type State, type Team } from "./plan";
+
+export type NominationPoolStatus = "fresh_accelerated" | "unsold_recall" | "deferred" | "unavailable";
+
+export interface NominationCandidate {
+  srNo: number;
+  name: string;
+  set: string;
+  reserveLakh: number;
+  expectedLakh: number;
+  fit: number;
+  poolStatus: NominationPoolStatus;
+  baseFeasible: boolean;
+  /** Rival franchises with an open mandate this player genuinely fits (score ≥ 55) and the purse/slots to bid. */
+  rivalDemand: number;
+  note: string;
+}
+
+export interface NominationDepartmentInput {
+  id: string;
+  label: string;
+  priority: string; // P0 / P1 / P2
+  filled: boolean;
+  openSlots: number;
+  /** Regular-window candidates still to be presented: the department may be resolved before acceleration. */
+  regularSupplyLeft: number;
+  maxBidLakh: number;
+  match: (p: RegistryPlayer) => { eligible: boolean; fitScore: number };
+}
+
+export function poolStatusOf(st: State, p: RegistryPlayer, regularCutoffLot: number): NominationPoolStatus {
+  const s = st.status.get(p.listSrNo) ?? "not_presented";
+  if (p.tactical?.identitySafeguard.quarantined) return "unavailable";
+  if (s === "unsold") return "unsold_recall";
+  if (s === "deferred") return "deferred";
+  if (s === "not_presented" && p.listSrNo > regularCutoffLot) return "fresh_accelerated";
+  return "unavailable"; // sold, withdrawn, or a regular-window lot still to be presented
+}
+
+function rivalDemand(st: State, team: Team, p: RegistryPlayer): number {
+  const c = ctx();
+  return TEAMS.filter((rt) => {
+    if (rt === team) return false;
+    const r = st.teams[rt];
+    if (r.slots < 1 || (p.overseas && r.overseasSlots < 1) || r.purse < p.reservePriceLakh) return false;
+    return (c.reqs.get(rt) ?? []).some((q) => r.filled[q.mandateId] == null && (c.suit.get(q.mandateId)?.get(p.listSrNo)?.score ?? 0) >= 55);
+  }).length;
+}
+
+/** Up to `limit` nominable prospects for one department, best fit first, affordable ahead of unaffordable. */
+export function nominationPool(team: Team, st: State, dept: NominationDepartmentInput, regularCutoffLot: number, limit = 4): NominationCandidate[] {
+  const ts = st.teams[team];
+  const out: NominationCandidate[] = [];
+  for (const p of ctx().players) {
+    const poolStatus = poolStatusOf(st, p, regularCutoffLot);
+    if (poolStatus === "unavailable") continue;
+    if (p.overseas && ts.overseasSlots <= 0) continue;
+    const { eligible, fitScore } = dept.match(p);
+    if (!eligible) continue;
+    const baseFeasible = p.reservePriceLakh <= Math.min(dept.maxBidLakh, ts.purse);
+    const rd = rivalDemand(st, team, p);
+    out.push({
+      srNo: p.listSrNo, name: p.displayName, set: p.setCode, reserveLakh: p.reservePriceLakh, expectedLakh: marketOf(p).p50,
+      fit: fitScore, poolStatus, baseFeasible, rivalDemand: rd,
+      note: !baseFeasible
+        ? `Reserve ₹${(p.reservePriceLakh / 100).toFixed(2)} Cr exceeds the ₹${(Math.min(dept.maxBidLakh, ts.purse) / 100).toFixed(2)} Cr available`
+        : `${poolStatus === "fresh_accelerated" ? "Fresh accelerated" : poolStatus === "unsold_recall" ? "Earlier unsold, recall-eligible" : "Deferred"} · fit ${fitScore}${rd ? ` · ${rd} rival${rd > 1 ? "s" : ""} with demand` : ""}`,
+    });
+  }
+  out.sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || b.fit - a.fit || a.expectedLakh - b.expectedLakh);
+  return out.slice(0, limit);
+}
+
+const PRIORITY_WEIGHT: Record<string, number> = { P0: 3, P1: 2, P2: 1 };
+
+/**
+ * Joint allocation of the limited nomination requests across all unresolved departments.
+ * Each request goes to the candidate with the highest marginal value:
+ *   priority × fit × affordability × presentation uncertainty × own-request need, with diminishing returns per department.
+ * Presentation uncertainty is lower when regular-window supply may resolve the department first;
+ * own-request need is lower when two or more rivals are likely to nominate the player anyway.
+ */
+export function allocateNominations(
+  depts: { input: NominationDepartmentInput; pool: NominationCandidate[] }[],
+  allowance: number,
+): Map<string, NominationCandidate[]> {
+  const picked = new Map<string, NominationCandidate[]>();
+  const used = new Set<number>();
+  const value = (d: NominationDepartmentInput, c: NominationCandidate, k: number) =>
+    (PRIORITY_WEIGHT[d.priority] ?? 1) * (c.fit / 100) * (c.baseFeasible ? 1 : 0) *
+    (1 / (1 + 0.25 * d.regularSupplyLeft)) * (c.rivalDemand >= 2 ? 0.6 : 1) * 0.5 ** k;
+  for (let n = 0; n < allowance; n++) {
+    let best: { id: string; c: NominationCandidate; v: number } | null = null;
+    for (const { input, pool } of depts) {
+      if (input.filled) continue;
+      const k = picked.get(input.id)?.length ?? 0;
+      if (k >= input.openSlots + 1) continue; // at most one spare request per open slot's department
+      for (const c of pool) {
+        if (used.has(c.srNo)) continue;
+        const v = value(input, c, k);
+        if (v > 0 && (!best || v > best.v)) best = { id: input.id, c, v };
+      }
+    }
+    if (!best) break;
+    used.add(best.c.srNo);
+    picked.set(best.id, [...(picked.get(best.id) ?? []), best.c]);
+  }
+  return picked;
+}

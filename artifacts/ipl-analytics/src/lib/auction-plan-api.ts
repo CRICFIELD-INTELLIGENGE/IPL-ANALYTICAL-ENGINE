@@ -150,7 +150,7 @@ export interface WarRoomState {
   }[];
   nominations: {
     id: string; department: string; assignedRequests: number; priority: string; condition: string;
-    candidates: { srNo: number; name: string; set: string; reserveLakh: number; poolStatus: string; baseFeasible: boolean; note: string }[];
+    candidates: { srNo: number; name: string; set: string; reserveLakh: number; expectedLakh: number; fit: number; poolStatus: "fresh_accelerated" | "unsold_recall" | "deferred" | "unavailable"; baseFeasible: boolean; rivalDemand: number; requested: boolean; note: string }[];
   }[];
   nominationRequestsRemaining: number;
   assuranceReport: {
