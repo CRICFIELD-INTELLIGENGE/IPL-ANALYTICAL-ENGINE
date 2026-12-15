@@ -591,7 +591,7 @@ for (const file of files) {
     if (inningIdx === 0) {
       venueAgg.firstInningsRunsSum += runs;
       venueAgg.firstInningsCount++;
-    } else {
+    } else if (inningIdx === 1) { // innings 3+ are super overs, not second innings
       venueAgg.secondInningsRunsSum += runs;
       venueAgg.secondInningsCount++;
     }
@@ -809,6 +809,8 @@ const finalVenue = (v: VenueAgg) => ({
   matches: v.matches,
   avg1stInn: v.firstInningsCount ? round(v.firstInningsRunsSum / v.firstInningsCount, 1) : 0,
   avg2ndInn: v.secondInningsCount ? round(v.secondInningsRunsSum / v.secondInningsCount, 1) : 0,
+  firstInnings: v.firstInningsCount, // weights for pooling a ground's name variants (rained-off matches have no second innings)
+  secondInnings: v.secondInningsCount,
   battingFirstWinPct: v.matches ? round((v.battingFirstWins / v.matches) * 100, 1) : 0,
   chasingWinPct: v.matches ? round((v.chasingWins / v.matches) * 100, 1) : 0,
   tossDecisionFieldPct: v.matches ? round((v.tossWinChooseField / v.matches) * 100, 1) : 0,

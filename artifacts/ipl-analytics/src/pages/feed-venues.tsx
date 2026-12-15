@@ -4,7 +4,7 @@ import { MobileChromeContext } from "@/mobile/gate";
 import { ArrowRight, Bookmark, Check, ChevronRight, Compass, Database, GitCompareArrows, MapPin, Search, Shield, Sparkles, Swords, TrendingUp, X } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
-import { normalizeVenueName, useVenueAnalytics, useVenues, venueHref, venueImage, venueSlug, type VenueRow } from "@/lib/aggregates";
+import { normalizeVenueName, useVenueAnalytics, useVenues, venueHref, venueImage, venueRowWeight, venueSlug, type VenueRow } from "@/lib/aggregates";
 import { readSaved } from "@/lib/auction-plan";
 import { getV2Index } from "@/lib/editorial-v2";
 import { TEAM_REGISTRY, type TeamCode } from "@/lib/team-context";
@@ -23,8 +23,8 @@ function groupGrounds(rows: VenueRow[]): Ground[] {
   return [...grouped].map(([slug, group]) => {
     const weighted = (key: keyof VenueRow) => {
       const valid = group.filter(r => typeof r[key] === "number" && Number.isFinite(r[key]));
-      const count = valid.reduce((s, r) => s + Number(r.matches || 0), 0);
-      return count ? valid.reduce((s, r) => s + Number(r[key]) * Number(r.matches), 0) / count : null;
+      const count = valid.reduce((s, r) => s + venueRowWeight(r, key), 0);
+      return count ? valid.reduce((s, r) => s + Number(r[key]) * venueRowWeight(r, key), 0) / count : null;
     };
     return { name: normalizeVenueName(group[0].venue), slug, matches: group.reduce((s, r) => s + Number(r.matches || 0), 0), first: weighted("avg1stInn"), second: weighted("avg2ndInn"), chase: weighted("chasingWinPct"), field: weighted("tossDecisionFieldPct") };
   }).sort((a, b) => b.matches - a.matches);

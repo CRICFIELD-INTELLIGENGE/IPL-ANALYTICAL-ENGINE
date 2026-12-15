@@ -3,7 +3,7 @@ import { Link, Redirect, useRoute } from "wouter";
 import { MapPin } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { VenueStadiumDashboard, type VenueSummary } from "@/components/venue-stadium-dashboard";
-import { normalizeVenueName, useMatches, useVenues, venueHref, venueSlug, type VenueRow } from "@/lib/aggregates";
+import { normalizeVenueName, useMatches, useVenues, venueHref, venueRowWeight, venueSlug, type VenueRow } from "@/lib/aggregates";
 
 export default function VenueProfilePage() {
   const [, params] = useRoute("/venues/:slug");
@@ -16,8 +16,8 @@ export default function VenueProfilePage() {
     if (group.length > 0) {
       const weighted = (field: keyof VenueRow) => {
         const valid = group.filter(v => typeof v[field] === "number" && Number.isFinite(v[field]));
-        const count = valid.reduce((n, v) => n + (Number(v.matches) || 0), 0);
-        return count ? valid.reduce((sum, v) => sum + Number(v[field]) * v.matches, 0) / count : undefined;
+        const count = valid.reduce((n, v) => n + venueRowWeight(v, field), 0);
+        return count ? valid.reduce((sum, v) => sum + Number(v[field]) * venueRowWeight(v, field), 0) / count : undefined;
       };
       return {
         venue: normalizeVenueName(group[0].venue),

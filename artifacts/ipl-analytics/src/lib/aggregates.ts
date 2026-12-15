@@ -55,7 +55,13 @@ export interface VenueRow {
   chasingWinPct: number;
   tossDecisionFieldPct: number;
   tossWinPct: number;
+  /** Innings behind avg1stInn / avg2ndInn; a rained-off match has no second innings. */
+  firstInnings?: number;
+  secondInnings?: number;
 }
+/** Weight for pooling one ground's name variants: innings averages by innings played, rates by matches. */
+export const venueRowWeight = (r: VenueRow, field: keyof VenueRow): number =>
+  Number((field === "avg1stInn" ? r.firstInnings : field === "avg2ndInn" ? r.secondInnings : undefined) ?? r.matches) || 0;
 
 export interface BatterRow {
   player: string;
