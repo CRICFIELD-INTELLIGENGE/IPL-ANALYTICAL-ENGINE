@@ -27,6 +27,7 @@ import {
   type WarRoomState,
 } from "@/lib/auction-plan-api";
 import { useScenarioEvents } from "@/lib/scenario-events";
+import { STRATEGY_ROUTES } from "@/lib/strategy-routes";
 
 type ConditionalPreset = {
   id: string;
@@ -51,76 +52,39 @@ function findSr(wr: WarRoomState, name: string): number | null {
   return null;
 }
 
-function presetsForTeam(team: string, wr: WarRoomState): ConditionalPreset[] {
-  if (team === "CSK") {
-    const avesh = findSr(wr, "Avesh Khan") ?? 24;
-    const deepak = findSr(wr, "Deepak Chahar") ?? 23;
-    const boult = findSr(wr, "Trent Boult") ?? 20;
-    const tushar = findSr(wr, "Tushar Deshpande") ?? 25;
-    return [
-      {
-        id: "avesh",
-        label: "Avesh Route",
-        steps: [
-          { code: "S1", title: "Target Avesh (Set 4)", detail: "Buy up to ₹10–12 Cr" },
-          { code: "S2", title: "Lock OS PP Partner", detail: "₹4.0 Cr partner cap" },
-          { code: "S3", title: "Set 7 Indian Spin AR", detail: "Protect ₹6–8 Cr (Khilan/Veer)" },
-          { code: "S4", title: "Close Regular Window", detail: "Preserve ₹2 Cr LHB + ₹2 Cr OS" },
-        ],
-        events: () => [{ type: "sold", srNo: avesh, team: "CSK", priceLakh: 1200 }],
-      },
-      {
-        id: "deepak",
-        label: "Deepak Route",
-        steps: [
-          { code: "S1", title: "Target Deepak (Set 4)", detail: "Buy at ₹10 Cr (PP + bat depth)" },
-          { code: "S2", title: "Lock OS Death Partner", detail: "₹4.0 Cr (Baartman / Gleeson)" },
-          { code: "S3", title: "Boost Spin AR to ₹8 Cr", detail: "Attack Khilan Patel in Set 7" },
-          { code: "S4", title: "Close Regular Window", detail: "Keep ₹2 Cr seam + ₹2 Cr flex" },
-        ],
-        events: () => [{ type: "sold", srNo: deepak, team: "CSK", priceLakh: 1000 }],
-      },
-      {
-        id: "boult",
-        label: "Boult Route",
-        steps: [
-          { code: "S1", title: "Boult-First Cap", detail: "Hard cap ₹5.0 Cr unless overridden" },
-          { code: "S2", title: "If won ≤ ₹5–6 Cr", detail: "₹8 Cr Indian death partner" },
-          { code: "S3", title: "Promote IND Death", detail: "Sakariya / Shelar / Safvan" },
-          { code: "S4", title: "Set 7 Indian ARs", detail: "₹8 Cr Spin AR + ₹2 Cr Seam AR" },
-        ],
-        events: () => [{ type: "sold", srNo: boult, team: "CSK", priceLakh: 500 }],
-      },
-      {
-        id: "tushar",
-        label: "Tushar Route",
-        steps: [
-          { code: "S1", title: "Value IND Pacer (Set 4)", detail: "Tushar Deshpande at ₹6.0 Cr" },
-          { code: "S2", title: "₹8 Cr OS PP Partner", detail: "Baker / Muzarabani / Madushanka" },
-          { code: "S3", title: "Attack Set 7 Spin AR", detail: "Full ₹8.0 Cr Khilan/Veer pot" },
-          { code: "S4", title: "Close Regular Window", detail: "Strongest remaining balance" },
-        ],
-        events: () => [{ type: "sold", srNo: tushar, team: "CSK", priceLakh: 600 }],
-      },
-      {
-        id: "all_missed",
-        label: "All-Missed Recovery",
-        steps: [
-          { code: "S1", title: "Set 4 Targets Missed", detail: "Purse untouched (₹28.05 Cr)" },
-          { code: "S2", title: "Set 6 Bargain Check", detail: "Rana / Lomror only if cheap" },
-          { code: "S3", title: "Set 7 Scarcity Attack", detail: "Joint AR ceiling up to ₹12 Cr" },
-          { code: "S4", title: "Set 9/12 Pace Recovery", detail: "Raju / Tiwari / Baker / Beardman" },
-        ],
-        events: () => [
-          { type: "sold", srNo: deepak, team: "MI", priceLakh: 1100 },
-          { type: "sold", srNo: avesh, team: "DC", priceLakh: 1100 },
-          { type: "sold", srNo: boult, team: "RCB", priceLakh: 900 },
-          { type: "unsold", srNo: tushar },
-        ],
-      },
-    ];
+/** Expected price the war room already holds for a lot; null when it has none (then the route is not offered). */
+function expectedLakh(wr: WarRoomState, srNo: number): number | null {
+  const r = wr.rankings.find((x) => x.srNo === srNo);
+  if (r) return r.expectedMedianLakh;
+  for (const d of wr.assuranceReport.departments) {
+    const t = d.topFive.find((x) => x.srNo === srNo);
+    if (t) return t.expectedAcquisitionLakh;
   }
+  return null;
+}
 
+function routePresets(team: string, wr: WarRoomState): ConditionalPreset[] {
+  return (STRATEGY_ROUTES[team] ?? []).flatMap((r): ConditionalPreset[] => {
+    if (r.buy) {
+      const price = r.buy.priceLakh ?? expectedLakh(wr, r.buy.lot);
+      if (price == null) return []; // no price on record: never invent one
+      const lot = r.buy.lot;
+      return [{ id: r.id, label: r.label, steps: r.steps, options: r.options, events: () => [{ type: "sold", srNo: lot, team, priceLakh: price }] }];
+    }
+    const missed = r.missed ?? [];
+    return [{
+      id: r.id, label: r.label, steps: r.steps, options: r.options,
+      events: (w) => missed.map(({ lot }): ScenarioEvent => {
+        const rival = w.rankings.find((x) => x.srNo === lot)?.competingFranchises.find((c) => c.team !== team)?.team;
+        const price = expectedLakh(w, lot);
+        // Lost to the likeliest rival at its expected price; with no rival or price on record it goes unsold (recall-eligible).
+        return rival && price != null ? { type: "sold", srNo: lot, team: rival, priceLakh: price } : { type: "unsold", srNo: lot };
+      }),
+    }];
+  });
+}
+
+function presetsForTeam(team: string, wr: WarRoomState): ConditionalPreset[] {
   if (team === "SRH") {
     const topOpener = wr.assuranceReport.departments[0]?.topFive[0]?.srNo ?? 1;
     const topFinisher = wr.assuranceReport.departments[1]?.topFive[0]?.srNo ?? 15;
@@ -188,7 +152,10 @@ function presetsForTeam(team: string, wr: WarRoomState): ConditionalPreset[] {
     ];
   }
 
-  // Generic franchise-specific presets for the remaining 8 franchises
+  const authored = routePresets(team, wr);
+  if (authored.length) return authored;
+
+  // Fallback only for a franchise with no authored routes
   const p0 = wr.assuranceReport.departments.find((d) => d.priority === "P0") ?? wr.assuranceReport.departments[0];
   const p0Top = p0?.topFive[0];
   return [
