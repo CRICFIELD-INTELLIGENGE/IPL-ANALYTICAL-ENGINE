@@ -138,7 +138,8 @@ export function Layout({
     const path = location.split("?")[0];
     return (
       <div className="editorial-shell cfm-legacy bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 relative antialiased transition-colors duration-200">
-        <main
+        <a href="#page-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-white focus:p-3 focus:text-slate-950">Skip to main content</a>
+        <main id="page-content" tabIndex={-1}
           data-analytics-theme={["/stats", "/visualizations"].includes(path) ? "true" : undefined}
           data-team-surfaces={["/stats", "/visualizations", "/scores", "/auction", "/feed"].includes(path) ? "true" : undefined}
           data-white-titles={location.startsWith("/dugout") || path === "/editorials" || path === "/intelligence" ? "true" : undefined}
@@ -155,6 +156,7 @@ export function Layout({
     // Single page container: NO overflow-hidden, NO h-screen
     <div className="editorial-shell min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 relative antialiased transition-colors duration-200">
       
+      <a href="#page-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-white focus:p-3 focus:text-slate-950">Skip to main content</a>
       {/* 1. TOP HEADER (Sticky to viewport) */}
       {!hideHeader && (
       <motion.header
@@ -203,6 +205,7 @@ export function Layout({
           <Link
             href="/account"
             className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 py-1.5 px-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.04] hover:bg-slate-200 dark:hover:bg-white/10 transition-colors shadow-2xs"
+            aria-label="My Account"
             title="My Account"
           >
             <UserRound size={15} />
@@ -213,7 +216,7 @@ export function Layout({
       )}
 
       {/* 2. MIDDLE CONTENT (Clean layout without side rails) */}
-      <main
+      <main id="page-content" tabIndex={-1}
         data-analytics-theme={["/stats", "/visualizations"].includes(location.split("?")[0]) ? "true" : undefined}
         data-team-surfaces={["/stats", "/visualizations", "/scores", "/auction", "/feed"].some(path => location.split("?")[0] === path) ? "true" : undefined}
         data-white-titles={location.startsWith("/dugout") || location.split("?")[0] === "/editorials" || location.split("?")[0] === "/intelligence" ? "true" : undefined}

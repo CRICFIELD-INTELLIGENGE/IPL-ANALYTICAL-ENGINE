@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/discovery-api";
 import "./home-editorial.css";
 import { MobileHome } from "@/components/mobile-home";
 import React, { useState, useEffect, useMemo } from "react";
@@ -187,7 +188,7 @@ export default function HomePage() {
 
   const auctionEvent = HUB_EVENTS.find((e) => e.id === "auction");
   const targetDateStr = auctionEvent?.date ?? "2026-12-16";
-  const targetTime = useMemo(() => new Date(`${targetDateStr}T10:00:00+05:30`).getTime(), [targetDateStr]);
+  const targetTime = useMemo(() => new Date(`${targetDateStr}T11:00:00+05:30`).getTime(), [targetDateStr]);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
@@ -196,8 +197,17 @@ export default function HomePage() {
   }, []);
 
   const diffMs = Math.max(0, targetTime - nowMs);
-  const auctionFinished = nowMs > targetTime + 1000 * 60 * 60 * 12;
-  const auctionActiveNow = nowMs >= targetTime && !auctionFinished;
+  const auctionStarted = nowMs >= targetTime;
+  const { data: auctionCoverage } = useQuery({
+    queryKey: ["pulse-canonical-coverage"],
+    queryFn: () => apiGet<{ phase: string; totals: { sold: number; unsold: number } }>("/api/auction-plan/pulse-coverage"),
+    enabled: auctionStarted,
+    refetchInterval: auctionStarted ? 60_000 : false,
+    retry: false,
+  });
+  const auctionFinished = auctionCoverage?.phase === "complete";
+  const auctionActiveNow = !!auctionCoverage && !auctionFinished &&
+    (auctionCoverage.phase === "accelerated" || (auctionCoverage.totals?.sold ?? 0) + (auctionCoverage.totals?.unsold ?? 0) > 0);
   const timeLeft = {
     days: Math.floor(diffMs / (1000 * 60 * 60 * 24)),
     hours: Math.floor((diffMs / (1000 * 60 * 60)) % 24),
@@ -247,6 +257,7 @@ export default function HomePage() {
       allEditorialInsights().find((a) => a.franchise === activeTeamCode) ??
       allEditorialInsights()[0];
 
+    if (!fallback) return null;
     return {
       isDhoniLead: false,
       articleId: fallback.id,
@@ -262,8 +273,9 @@ export default function HomePage() {
     };
   }, [activeTeamCode, nowMs]);
 
-  const isSaved = savedSlugs.includes(featuredStory.slug);
+  const isSaved = featuredStory ? savedSlugs.includes(featuredStory.slug) : false;
   const toggleSaveFeatured = () => {
+    if (!featuredStory) return;
     setSavedSlugs((prev) => {
       const next = prev.includes(featuredStory.slug)
         ? prev.filter((s) => s !== featuredStory.slug)
@@ -342,9 +354,7 @@ export default function HomePage() {
     ? "Underway"
     : auctionFinished
     ? "Complete"
-    : auctionEvent?.status === "confirmed"
-    ? "Dec 16"
-    : "Dec 16";
+    : auctionStarted ? "Awaiting updates" : "Dec 16";
 
   return (
     <Layout hideRightPanel>
@@ -426,7 +436,7 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                {!auctionActiveNow && !auctionFinished ? (
+                {!auctionStarted ? (
                   <div className="grid grid-cols-4 gap-2 mt-4">
                     {[
                       { val: timeLeft.days, lbl: "DAYS" },
@@ -447,12 +457,12 @@ export default function HomePage() {
                 ) : (
                   <div className="mt-4 rounded-xl border border-white/10 bg-[#0D1B2E] p-3.5 text-xs text-slate-200">
                     <p className="font-bold text-white">
-                      {auctionActiveNow ? "IPL 2027 Auction is underway" : "IPL 2027 Auction concluded"}
+                      {auctionFinished ? "IPL 2027 auction concluded" : auctionActiveNow ? "IPL 2027 auction is underway" : "Awaiting confirmed auction updates"}
                     </p>
                     <p className="text-[11px] text-slate-400 mt-1">
                       {auctionActiveNow
                         ? "Follow live signings, remaining purses and squad slots."
-                        : "Inspect final signings, squad balances and tactical fits."}
+                        : auctionFinished ? "Inspect final signings, squad balances and tactical fits." : "The auction was scheduled to begin at 11:00 AM IST."}
                     </p>
                   </div>
                 )}
@@ -598,7 +608,7 @@ export default function HomePage() {
           ═════════════════════════════════════════════════════════════════════ */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* COLUMN 1 (5/12): FEATURED EDITORIAL — MS DHONI RETIREMENT LEAD */}
-            <article className="lg:col-span-5 rounded-[24px] border border-white/10 bg-[#081322] overflow-hidden shadow-2xl flex flex-col justify-between group">
+            {featuredStory && <article className="lg:col-span-5 rounded-[24px] border border-white/10 bg-[#081322] overflow-hidden shadow-2xl flex flex-col justify-between group">
               <div className="relative">
                 <div className="h-60 w-full overflow-hidden relative bg-slate-950">
                   <ArticleCardMedia
@@ -663,7 +673,7 @@ export default function HomePage() {
                   <span>{isSaved ? "Saved" : "Save"}</span>
                 </button>
               </div>
-            </article>
+            </article>}
 
             {/* COLUMN 2 (3/12): IPL 2027 RETENTION TRACKER */}
             <section className="lg:col-span-3 rounded-[24px] border border-white/10 bg-[#081322] p-5 sm:p-6 shadow-2xl flex flex-col justify-between">

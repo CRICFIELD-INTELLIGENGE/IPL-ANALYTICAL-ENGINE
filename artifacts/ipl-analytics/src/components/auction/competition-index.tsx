@@ -21,9 +21,7 @@ interface Snap {
 async function fetchCompetition(): Promise<Snap> {
   try { return await apiGet<Snap>("/api/auction-2027/competition"); }
   catch {
-    const r = await fetch(`${import.meta.env.BASE_URL}data/auction-competition.json`);
-    if (!r.ok) throw new Error("Competition index is not available");
-    return r.json();
+    return apiGet<Snap>(`${import.meta.env.BASE_URL}data/auction-competition.json`);
   }
 }
 

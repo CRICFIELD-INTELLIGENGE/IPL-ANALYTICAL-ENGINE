@@ -1,3 +1,4 @@
+import briefing from "../../../api-server/data/auction-2027/pre-auction-briefing.json";
 // Client for the Auction Nexus snapshot. Production has no API for these pages, so the static copy is the fallback.
 import { apiGet } from "./discovery-api";
 
@@ -30,12 +31,32 @@ export interface Nexus {
 }
 export interface NexusRun { seed: number; runs: Nexus["runs"]; market: { expectedSold: number; expectedSpendLakh: number }; teams: Record<string, NexusTeam["sim"]>; players: { id: number; sold: number; price: Quant | null; buyers: { team: string; share: number }[]; heat: number }[] }
 
+function applyBriefing(snapshot: Nexus): Nexus {
+  const withdrawn = new Set(briefing.withdrawnLots.map(({ lot }) => lot));
+  const teams = snapshot.teams.map((team) => {
+    const purseLakh = (briefing.pursesLakh as Record<string, number | undefined>)[team.team];
+    const slotDelta = team.team === "PBKS" || team.team === "LSG" ? Math.max(0, (team.team === "PBKS" ? 7 : 8) - team.slots) : 0;
+    return { ...team, purseLakh: purseLakh ?? team.purseLakh, slots: team.slots + slotDelta, squad: team.squad - slotDelta,
+      overseasSlots: team.overseasSlots + slotDelta, overseas: team.overseas - slotDelta };
+  });
+  return {
+    ...snapshot, teams,
+    market: { ...snapshot.market, purseLakh: teams.reduce((sum, team) => sum + team.purseLakh, 0),
+      slots: teams.reduce((sum, team) => sum + team.slots, 0),
+      overseasSlots: teams.reduce((sum, team) => sum + team.overseasSlots, 0) },
+    players: snapshot.players.map((player) => withdrawn.has(player.id)
+      ? { ...player, sold: 0, unsold: 0, price: null, buyers: [], bidders: 0, war: 0, accelerated: 0, heat: 0,
+          order: { earlyPrice: null, latePrice: null, earlySold: null, lateSold: null }, orderSensitivity: null, tier: "Withdrawn" }
+      : player),
+  };
+}
+
 export async function fetchNexus(): Promise<Nexus> {
-  try { return await apiGet<Nexus>("/api/auction-nexus"); }
+  try { return applyBriefing(await apiGet<Nexus>("/api/auction-nexus")); }
   catch {
     const r = await fetch(`${import.meta.env.BASE_URL}data/auction-nexus.json`);
     if (!r.ok) throw new Error("Auction Nexus is not available");
-    return r.json();
+    return applyBriefing(await r.json());
   }
 }
 export const fetchNexusRun = (runs: number, seed: number) => apiGet<NexusRun>(`/api/auction-nexus/simulate?runs=${runs}&seed=${seed}`);

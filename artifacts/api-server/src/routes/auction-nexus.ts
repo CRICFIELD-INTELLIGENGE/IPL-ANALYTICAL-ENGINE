@@ -6,7 +6,7 @@ import { registryPath } from "../services/auction-2027/registry";
 import { buildInputs, readObserved, simulate } from "../services/auction-nexus/build";
 import { DEFAULT_CONFIG } from "../services/auction-nexus/engine";
 import { openGaps } from "../services/auction-plan/plan";
-import { SET1_AVAILABILITY_OVERRIDES } from "../services/auction-plan/baseline";
+import { AUCTION_AVAILABILITY_OVERRIDES } from "../services/auction-plan/baseline";
 
 // Auction Nexus — precomputed Monte Carlo of the 2027 auction (built by `pnpm nexus:build`).
 //   GET /api/auction-nexus            the published snapshot (10,000 runs)
@@ -27,7 +27,7 @@ router.get("/auction-nexus", (_req, res) => {
     try { const g = openGaps(); for (const t of body.teams) if (g[t.team as keyof typeof g]) t.need = g[t.team as keyof typeof g]; } catch { /* plan unavailable: keep the snapshot */ }
     if (Array.isArray(body.players)) {
       for (const pl of body.players) {
-        const ov = SET1_AVAILABILITY_OVERRIDES[pl.id];
+        const ov = AUCTION_AVAILABILITY_OVERRIDES[pl.id];
         if (!ov) continue;
         if (ov.status === "pulled_out") {
           pl.sold = 0;

@@ -92,12 +92,13 @@ export default function AuctionNexusPage() {
               <Tile label="Likely total spend" value={cr(n.market.expectedSpendLakh)} sub="typical simulated auction" />
             </div>
             <AuctionTabs value={tab} onChange={(t) => go(t)} />
-            <main className="nexus-main space-y-4 min-w-0">
+            <section aria-label="Auction workspace" className="nexus-main space-y-4 min-w-0">
               <FranchiseBar n={n} team={team} all={allTeams} setTeam={(t) => { if (t) chooseTeam(t); else { setAllTeams(true); writeParams({ scope: "all" }); } }} />
             {allTeams && NEEDS_TEAM.has(tab) && <PickTeam n={n} onPick={chooseTeam} />}
             {!(allTeams && NEEDS_TEAM.has(tab)) && <>
             {tab === "strategy" && <Strategy n={n} team={team} playerSrNo={player} onPlaybook={() => { go("playbook"); window.scrollTo({ top: 0 }); }} onRole={(id, pos) => { setFocus({ id, pos }); go("navigator", { role: id }); window.scrollTo({ top: 0 }); }} />}
             {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}>
+              <button type="button" className="min-h-11 px-3 text-sm font-semibold underline underline-offset-4" onClick={() => { go("strategy", { team }); window.scrollTo({ top: 0 }); }}>View {team} strategy routes</button>
               <div style={{ "--team-accent": vivid(accent(team)) } as React.CSSProperties}><PlaybookTimeline team={team} teamName={CODE_NAMES[team] ?? team} /></div>
             </Suspense>}
             {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} team={team} /></Suspense>}
@@ -111,7 +112,7 @@ export default function AuctionNexusPage() {
             {tab === "players" && <PriceLab n={n} team={sel} id={player} setId={(id) => { setPlayer(id); writeParams({ player: id ? String(id) : null }); }} />}
             </>}
               <AuctionGlossary />
-            </main>
+            </section>
           </div>
         )}
       </div>
@@ -122,7 +123,7 @@ export default function AuctionNexusPage() {
 function PlayerLine({ x, onClick, right }: { x: NexusPlayer; onClick: () => void; right?: React.ReactNode }) {
   return (
     <button onClick={onClick} className="nexus-player-line w-full flex items-center gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:border-amber-400/50 px-3 py-2 text-left min-w-0">
-      <div className="w-9 h-9 shrink-0 rounded-lg overflow-hidden bg-slate-200 dark:bg-white/10"><PlayerAvatar pool="auction-2027" name={x.name} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
+      <div className="w-9 h-9 shrink-0 rounded-lg overflow-hidden bg-slate-200 dark:bg-white/10"><PlayerAvatar pool="auction-2027" name={x.name} auctionLot={x.id} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{x.name}</div>
         <div className="text-[11px] text-slate-500 dark:text-muted-foreground truncate">{x.set} · {x.role.toLowerCase()} · {x.overseas ? x.country : "India"} · reserve {cr(x.reserve)}</div>
@@ -131,7 +132,9 @@ function PlayerLine({ x, onClick, right }: { x: NexusPlayer; onClick: () => void
     </button>
   );
 }
-const PriceRange = ({ x }: { x: NexusPlayer }) => (
+const PriceRange = ({ x }: { x: NexusPlayer }) => x.tier === "Withdrawn" ? (
+  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Withdrawn</span>
+) : (
   <div className="text-right shrink-0">
     <div className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{x.price ? cr(x.price.p50) : `${cr(x.reserve)}`}</div>
     <div className="text-[10px] text-slate-500 dark:text-muted-foreground tabular-nums">{x.price ? `${cr(x.price.p10)}–${cr(x.price.p90)}` : "reserve · likely unsold"}</div>
@@ -341,7 +344,7 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
     <div className="grid lg:grid-cols-5 gap-5">
       <Card className="lg:col-span-2">
         <label className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1020] px-2.5"><Search className="w-3.5 h-3.5 text-slate-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find any of the 282 players" aria-label="Find player" className="flex-1 bg-transparent outline-none py-2 text-sm text-slate-900 dark:text-white min-w-0" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an auction player" aria-label="Find player" className="flex-1 bg-transparent outline-none py-2 text-sm text-slate-900 dark:text-white min-w-0" />
         </label>
         <div className="mt-2 flex flex-wrap gap-2">
           <Select label="Nationality" value={nat} onChange={setNat} options={[{ value: "", label: "All" }, { value: "IND", label: "Indian" }, { value: "OS", label: "Overseas" }]} />
@@ -363,13 +366,21 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
         {!x ? <div className="text-sm text-slate-500 dark:text-muted-foreground">Pick a player to see his simulated price and buyers.</div> : (
           <div className="space-y-5">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-slate-200 dark:bg-white/5"><PlayerAvatar pool="auction-2027" name={x.name} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
+              <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-slate-200 dark:bg-white/5"><PlayerAvatar pool="auction-2027" name={x.name} auctionLot={x.id} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
               <div className="min-w-0">
                 <div className="font-display font-bold text-xl text-slate-900 dark:text-white">{x.name}</div>
                 <div className="text-xs text-slate-500 dark:text-muted-foreground">{x.role.toLowerCase()} · {x.country ?? "—"} · {x.capped.toLowerCase()} · set {x.set} (#{x.setNo})</div>
                 <div className="mt-1.5"><Pill tone={TIER_TONE[x.tier] ?? "neutral"}>{x.tier} · heat {x.heat}</Pill></div>
               </div>
             </div>
+            {x.valueSource === "history" && x.tier !== "Withdrawn" && (
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                This estimate uses auction prices for comparable reserve bands, capped status and Indian or overseas classification.
+              </p>
+            )}
+            {x.tier === "Withdrawn" ? (
+              <p className="text-sm text-slate-600 dark:text-slate-300">Withdrawn at the December 15 pre-auction briefing.</p>
+            ) : <>
             <div className="flex flex-wrap gap-2">
               <Tile label="Reserve" value={cr(x.reserve)} />
               <Tile label="Sold in" value={pct(x.sold)} sub="of runs" />
@@ -410,6 +421,7 @@ function PriceLab({ n, team, id, setId }: { n: Nexus; team: string; id: number |
             <Suspense fallback={null}><ShowcaseCard srNo={x.id} /></Suspense>
             <SourcedEvidence srNo={x.id} />
             <Link href={`/ai-analyst/player-pool?lot=${x.id}`} className="inline-block text-xs text-amber-500 hover:underline">Recent form and dossier in Player Pool →</Link>
+            </>}
           </div>
         )}
       </Card>
