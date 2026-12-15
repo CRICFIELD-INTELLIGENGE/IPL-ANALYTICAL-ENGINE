@@ -92,7 +92,7 @@ const allEditorialInsights = (): ArticleArchiveItem[] => getV2Index().map((art) 
 
   const dateFormatted = art.publishedDate
     ? new Date(art.publishedDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    : "Nov 2026";
+    : ""; // no publication date on record: show none rather than an invented one
 
   return {
     id: art.id,
@@ -102,7 +102,7 @@ const allEditorialInsights = (): ArticleArchiveItem[] => getV2Index().map((art) 
     title: art.title,
     dek: art.dek,
     date: dateFormatted,
-    publishedDate: art.publishedDate || "2026-10-26",
+    publishedDate: art.publishedDate || "", // empty sorts last; never an invented date
     href: `/dugout/articles/${art.slug}`,
     aspect: art.aspect,
     franchise,

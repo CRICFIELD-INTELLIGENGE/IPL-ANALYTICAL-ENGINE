@@ -9,7 +9,7 @@ export function newsroomOrder(entries: IndexEntry[]) {
   return [...entries].sort((a, b) => Number(b.featured) - Number(a.featured) || b.publishedDate.localeCompare(a.publishedDate));
 }
 
-const dateLabel = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const dateLabel = (d: string) => (d && !Number.isNaN(Date.parse(d)) ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 /** One article card: hero image (licence-gated via LibraryMedia), category, headline, standfirst, byline, date. */
 export function NewsCard({ entry, lead = false, media }: { entry: IndexEntry; lead?: boolean; media?: ReactNode }) {
@@ -32,7 +32,7 @@ export function NewsCard({ entry, lead = false, media }: { entry: IndexEntry; le
         <h3 className={`font-bold text-slate-900 dark:text-white leading-snug group-hover:underline ${lead ? "text-xl sm:text-2xl" : "text-[15px]"}`}>{entry.title}</h3>
         <p className={`text-sm text-slate-600 dark:text-white/60 ${lead ? "" : "line-clamp-2"}`}>{entry.dek}</p>
         <div className="mt-auto pt-2 text-[11px] text-slate-500 dark:text-white/40">
-          {EDITORIAL_AUTHOR} · {dateLabel(entry.publishedDate)}
+          {EDITORIAL_AUTHOR}{dateLabel(entry.publishedDate) ? ` · ${dateLabel(entry.publishedDate)}` : ""}
         </div>
       </div>
     </Link>

@@ -52,12 +52,14 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
   const { resolvedTheme } = useTheme();
   const isLight = (resolvedTheme as string) === "light";
 
-  const ground = match.matchInfo.venueInfo?.ground || card?.venue || "Narendra Modi Stadium, Ahmedabad";
-  const city = match.matchInfo.venueInfo?.city || card?.city || "Ahmedabad";
+  // Unknown venue stays unknown: never substitute another stadium.
+  const knownGround = match.matchInfo.venueInfo?.ground || card?.venue || null;
+  const ground = knownGround ?? "Venue not recorded";
+  const city = match.matchInfo.venueInfo?.city || card?.city || "";
   const canonicalVenue = normalizeVenueName(ground);
   const isDLS = card?.result?.method?.toLowerCase().includes("d/l") || card?.result?.method?.toLowerCase().includes("dls");
 
-  // Derive authentic match-day base weather from venue, date, and DLS status
+  // Typical venue conditions (not observations): no weather feed is connected for historical match days
   const matchDayData = useMemo<WeatherPreset>(() => {
     const venueLower = ground.toLowerCase();
     const cityLower = city.toLowerCase();
@@ -65,8 +67,8 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
     if (isDLS) {
       return {
         key: "match_day",
-        label: "MATCH DAY ACTUAL (DLS)",
-        badge: "DLS RAIN INTERRUPTION · MATCH DAY TELEMETRY",
+        label: "RAIN-AFFECTED MATCH (DLS)",
+        badge: "DLS RAIN INTERRUPTION · CONDITIONS NOT RECORDED",
         icon: CloudRain,
         conditionType: "rain",
         temp: 24,
@@ -89,8 +91,8 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
     if (venueLower.includes("modi") || cityLower.includes("ahmedabad")) {
       return {
         key: "match_day",
-        label: "MATCH DAY ACTUAL (AHMEDABAD)",
-        badge: "CLEAR EVENING · LIVE STADIUM SENSORS",
+        label: "VENUE PROFILE (AHMEDABAD)",
+        badge: "CLEAR EVENING · TYPICAL, NOT MEASURED",
         icon: Moon,
         conditionType: "evening",
         temp: 29,
@@ -104,7 +106,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
         pitchDesc: "Even true carry & solid bounce",
         rainChance: 0,
         dewFactor: "High",
-        headline: "Narendra Modi Stadium Microclimate Telemetry",
+        headline: "Narendra Modi Stadium Profile",
         summary: "Clear warm evening with high dew probability in the second innings phase. Sub-surface clay moisture indicates an even true-bounce surface favoring high-velocity run chases.",
         tacticalNote: "Second innings team benefits from wet outfield skidding the ball onto the bat. Spinners face reduced grip past the 10th over mark."
       };
@@ -113,8 +115,8 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
     if (venueLower.includes("wankhede") || cityLower.includes("mumbai")) {
       return {
         key: "match_day",
-        label: "MATCH DAY ACTUAL (MUMBAI)",
-        badge: "COASTAL HUMIDITY · ARABIAN SEA BREEZE",
+        label: "VENUE PROFILE (MUMBAI)",
+        badge: "COASTAL HUMIDITY · TYPICAL, NOT MEASURED",
         icon: Moon,
         conditionType: "evening",
         temp: 31,
@@ -128,7 +130,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
         pitchDesc: "Red soil pace, steep bounce",
         rainChance: 0,
         dewFactor: "Severe",
-        headline: "Wankhede Coastal Microclimate Telemetry",
+        headline: "Wankhede Coastal Profile",
         summary: "High maritime humidity combined with evening sea breezes. Heavy condensation on the outfield grass makes bowling in the chase notoriously difficult.",
         tacticalNote: "Win toss and field first is heavily indicated. Red soil pitch offers steep bounce early on before dew accelerates the chase."
       };
@@ -137,8 +139,8 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
     if (venueLower.includes("chinnaswamy") || cityLower.includes("bengaluru")) {
       return {
         key: "match_day",
-        label: "MATCH DAY ACTUAL (BENGALURU)",
-        badge: "HIGH ALTITUDE · 920M ELEVATION",
+        label: "VENUE PROFILE (BENGALURU)",
+        badge: "HIGH ALTITUDE · TYPICAL, NOT MEASURED",
         icon: Cloud,
         conditionType: "wind",
         temp: 26,
@@ -152,7 +154,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
         pitchDesc: "Fast true deck, explosive carry",
         rainChance: 15,
         dewFactor: "Moderate",
-        headline: "M. Chinnaswamy Atmospheric Telemetry",
+        headline: "M. Chinnaswamy Profile",
         summary: "High altitude (920m above sea level) reduces atmospheric air resistance, enabling lofted shots to carry 8-10% further than coastal venues.",
         tacticalNote: "Thin air significantly increases boundary clearance probability. Defending par is typically 15-20 runs above tournament average."
       };
@@ -161,8 +163,8 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
     if (venueLower.includes("dharamshala") || cityLower.includes("dharamshala")) {
       return {
         key: "match_day",
-        label: "MATCH DAY ACTUAL (DHARAMSHALA)",
-        badge: "HIMALAYAN FOOTHILLS · VALLEY DOWNDRAFT",
+        label: "VENUE PROFILE (DHARAMSHALA)",
+        badge: "HIMALAYAN FOOTHILLS · TYPICAL, NOT MEASURED",
         icon: Wind,
         conditionType: "wind",
         temp: 19,
@@ -185,8 +187,8 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
     // Default general match-day
     return {
       key: "match_day",
-      label: "MATCH DAY ACTUAL",
-      badge: "STADIUM SENSORS · LIVE TELEMETRY",
+      label: "VENUE PROFILE",
+      badge: "TYPICAL CONDITIONS · NOT MEASURED",
       icon: Moon,
       conditionType: "evening",
       temp: 28,
@@ -200,7 +202,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
       pitchDesc: "Balanced carry & even bounce",
       rainChance: 0,
       dewFactor: "Moderate",
-      headline: "Stadium Microclimate Telemetry",
+      headline: "Stadium Profile",
       summary: "Stable atmospheric conditions throughout the match. Mild evening drop in temperature with moderate dew emergence during the second innings.",
       tacticalNote: "Even contest between bat and ball with predictable bounce and minimal air turbulence."
     };
@@ -227,7 +229,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
         pitchDesc: "Hard-baked topsoil, rapid value for shots",
         rainChance: 0,
         dewFactor: "Minimal",
-        headline: "Scorching Daytime Solar Telemetry",
+        headline: "Scorching Daytime Profile",
         summary: "Unforgiving solar heat bakes the pitch crust, ensuring rapid lightning outfield speed and minimal lateral seam movement. Batters dominate the powerplay overs.",
         tacticalNote: "Batting first is heavily favored under direct sunlight before fatigue and footmark abrasions aid reverse swing in the death overs."
       },
@@ -269,7 +271,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
         pitchDesc: "Variable ball trajectory through air",
         rainChance: 5,
         dewFactor: "Minimal",
-        headline: "High-Velocity Wind & Drag Telemetry",
+        headline: "High-Velocity Wind Profile",
         summary: "Brisk atmospheric wind vectors alter ball aerodynamics mid-flight. Bowlers targeting into the wind gain pronounced conventional late swing.",
         tacticalNote: "Target boundaries with the wind vector. Bowlers bowling into the wind gain 15% more lateral drift on cross-seam deliveries."
       },
@@ -717,7 +719,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
                 : "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
             }`}
           >
-            {current.badge}
+            {current.key === "match_day" ? current.badge : `SIMULATED SCENARIO · ${current.badge}`}
           </span>
 
           {/* Main Title */}
@@ -740,7 +742,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
 
           {/* Venue Location Pill */}
           <Link
-            href={venueHref(ground)}
+            href={knownGround ? venueHref(knownGround) : "#"}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-sm ${
               isLight
                 ? "bg-white/95 hover:bg-white text-slate-800 border border-slate-300/90 hover:shadow-md"
@@ -759,7 +761,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
           </Link>
         </div>
 
-        {/* ─── REAL-TIME SENSOR TELEMETRY GAUGES ─── */}
+        {/* ─── CONDITION GAUGES (typical or simulated values, not sensor readings) ─── */}
         <div
           className={`relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-4 w-full max-w-3xl mt-8 pt-8 border-t transition-colors ${
             isLight ? "border-slate-300/80" : "border-white/10"
@@ -791,7 +793,7 @@ export function CinematicForecastView({ card, match }: CinematicForecastViewProp
               badge: `${(current.windSpeed / 3.6).toFixed(1)} m/s drift`,
             },
             {
-              label: "PITCH ENERGY",
+              label: "PITCH PROFILE (EST.)",
               value: current.pitchEnergy,
               sub: current.pitchDesc,
               icon: Gauge,

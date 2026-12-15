@@ -546,11 +546,8 @@ export default function PlayerProfilePage() {
     if (jMap[nKey]) return jMap[nKey];
     if (jMap[fKey]) return jMap[fKey];
     if (jMap[sKey]) return jMap[sKey];
-    for (const [k, v] of Object.entries(jMap)) {
-      if (nKey.includes(k) || k.includes(nKey)) return v;
-    }
-    const fallbackNum = parseInt(String(bio?.playerId || "").replace(/\D/g, ""), 10);
-    return fallbackNum && fallbackNum < 100 ? String(fallbackNum).padStart(2, "0") : "04";
+    // Exact keys only: substring matches collide (same surname, same-name players) and IDs are not jersey numbers.
+    return null;
   }, [playerJerseysQuery.data, bio, slug]);
 
   // Matchup filter states
