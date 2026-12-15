@@ -701,8 +701,8 @@ export default function StrategyOverview({
               <AssuranceRing pct={assurancePct} />
               <div className="grid grid-cols-3 gap-3 flex-1">
                 <div>
-                  <div className="text-base font-bold tabular-nums text-slate-900 dark:text-white">{openMandates.length}</div>
-                  <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Roles to fill</div>
+                  <div className="text-base font-bold tabular-nums text-slate-900 dark:text-white">{filledMandates.length}/{totalMandates}</div>
+                  <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Confirmed secured</div>
                 </div>
                 <div>
                   <div className="text-base font-bold tabular-nums text-slate-900 dark:text-white">{b.remainingOverseasVacancies}</div>
@@ -714,8 +714,30 @@ export default function StrategyOverview({
                 </div>
               </div>
             </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {ar.departments.map((d) => {
+                const risk = d.status === "Filled"
+                  ? "Secure"
+                  : d.attainability === "Scarce"
+                    ? (d.currentAllocationLakh < d.originalBracketLakh * 0.5 ? "Critical risk" : "Scarce")
+                    : d.attainability === "Moderate"
+                      ? (d.currentAllocationLakh < d.originalBracketLakh * 0.5 ? "Financially constrained" : "Competitive")
+                      : "Strong supply";
+                const tone = risk === "Secure" ? "border-emerald-500/30 text-emerald-500"
+                  : risk === "Critical risk" || risk === "Scarce" ? "border-rose-500/30 text-rose-400"
+                  : risk === "Financially constrained" || risk === "Competitive" ? "border-amber-500/30 text-amber-400"
+                  : "border-sky-500/30 text-sky-400";
+                return (
+                  <span key={d.departmentId} className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${tone}`} title={`${d.departmentLabel}: ${risk}`}>
+                    {d.priority} · {risk}
+                  </span>
+                );
+              })}
+            </div>
             <p className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-300 font-medium">
-              ● {criticalGaps === 0 ? "On track" : `${criticalGaps} scarce department${criticalGaps === 1 ? "" : "s"}`} · {filledMandates.length} secured · {ar.availabilityContext.note}
+              ● {filledMandates.length === 0
+                ? (criticalGaps === 0 ? "Pre-auction — forecast feasibility" : `${criticalGaps} scarce department${criticalGaps === 1 ? "" : "s"} · Pre-auction forecast`)
+                : (criticalGaps === 0 ? "On track" : `${criticalGaps} scarce department${criticalGaps === 1 ? "" : "s"}`)} · {filledMandates.length} confirmed secured · {openMandates.length} open · {ar.availabilityContext.note}
             </p>
           </section>
 
@@ -726,7 +748,10 @@ export default function StrategyOverview({
                 <Users className="w-4 h-4 text-amber-400" />
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">Nomination Readiness</h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{wr.nominationRequestsRemaining} configurable requests for unresolved departments.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {filledMandates.length === 0 && !isSimulated ? "Pre-auction provisional · Conditional · " : ""}
+                    {wr.nominationRequestsRemaining} configurable requests for unresolved departments.
+                  </p>
                 </div>
               </div>
               <button type="button" onClick={onPlaybook} className="text-xs font-semibold text-amber-500 hover:underline">
@@ -743,7 +768,9 @@ export default function StrategyOverview({
                     <div className="mt-1 text-[10px] font-semibold text-slate-900 dark:text-white truncate" title={topCand?.name ?? nom.department}>
                       {topCand?.name ?? nom.department}
                     </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">{nom.priority}</div>
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                      {filledMandates.length === 0 && !isSimulated && nom.priority !== "Fulfilled" ? `Provisional · ${nom.priority}` : nom.priority}
+                    </div>
                   </div>
                 );
               })}

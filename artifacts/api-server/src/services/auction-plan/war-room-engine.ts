@@ -714,8 +714,13 @@ export function buildWarRoomState(
 
   // Fill empty nomination card candidates (e.g. SRH & other 9 teams) from live assuranceReport topFive
   const enrichedNominations = nominations.map((nom) => {
-    if (nom.candidates.length > 0) return nom;
     const dept = assuranceReport.departments.find((d) => `card_${d.departmentId}` === nom.id);
+    if (nom.candidates.length > 0) {
+      if (dept?.status === "Filled") {
+        return { ...nom, assignedRequests: 0, priority: "Fulfilled" as const };
+      }
+      return nom;
+    }
     if (!dept) return nom;
     const mapped = dept.topFive.map((cand) => {
       const stStatus = st.status.get(cand.srNo);

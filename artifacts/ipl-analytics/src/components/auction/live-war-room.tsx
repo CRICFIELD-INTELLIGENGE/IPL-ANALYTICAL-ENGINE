@@ -1,8 +1,8 @@
 // Live War Room: pick the nominated player and the current bid, get a call for all ten franchises, then record the
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Radio, RotateCcw, Trash2 } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Bot, ChevronDown, ChevronRight, Radio, RotateCcw, Send, Trash2 } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
 import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { TeamLogo } from "@/components/team-logo";
@@ -45,8 +45,19 @@ const th = "sticky top-0 z-10 bg-white dark:bg-[#0b1220] px-2 py-2 text-left fon
 
 function loadEvents(): Ev[] { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } }
 
+type LiveMode = "mock" | "advisor" | "live";
+interface AdvisorResponse {
+  simulated: boolean;
+  team: string;
+  action: string;
+  answer: string;
+  facts: { label: string; value: string }[];
+  alternatives: { srNo: number; name: string; setCode: string; maxBidLakh: number }[];
+}
+
 export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPlayer[]; team?: string }) {
   const ranks = useFranchiseRanks();
+  const [mode, setMode] = useState<LiveMode>("mock");
   const [events, setEvents] = useState<Ev[]>(loadEvents);
   useEffect(() => { writeScenario(events); }, [events]);
   const done = useMemo(() => new Set(events.map((e) => e.srNo)), [events]);
@@ -55,12 +66,24 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
   const [bidText, setBidText] = useState("");
   const [winner, setWinner] = useState<string>("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [question, setQuestion] = useState("Should we bid or withdraw at this price?");
   const bid = bidText ? Math.round(Number(bidText)) : null;
 
+  const activeEvents = mode === "live" ? [] : events;
   const q = useQuery({
-    queryKey: ["war-room-live", events, srNo, bid],
-    queryFn: () => apiPost<LiveResult>("/api/auction-plan/live-call", { events, srNo, bidLakh: bid && bid > 0 ? bid : null }),
+    queryKey: ["war-room-live", mode, activeEvents, srNo, bid],
+    queryFn: () => apiPost<LiveResult>("/api/auction-plan/live-call", { events: activeEvents, srNo, bidLakh: bid && bid > 0 ? bid : null }),
     enabled: srNo != null, staleTime: 30_000, retry: 1, placeholderData: (prev) => prev,
+  });
+  const advisorMut = useMutation({
+    mutationFn: (qText: string) =>
+      apiPost<AdvisorResponse>("/api/auction-plan/live/advisor", {
+        team,
+        srNo,
+        currentBidLakh: bid && bid > 0 ? bid : undefined,
+        question: qText,
+        events: activeEvents,
+      }),
   });
   const r = q.data;
   const calls = useMemo(() => [...(r?.calls ?? [])].sort((a, b) => ORDER[a.call] - ORDER[b.call] || (b.maxBidLakh ?? 0) - (a.maxBidLakh ?? 0)), [r]);
@@ -70,7 +93,25 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
 
   return (
     <Card>
-      <SectionTitle icon={<Radio className="w-4 h-4 text-rose-400" />} title="Live war room" sub="Nominated player, current bid, and what each franchise should do now" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle icon={<Radio className="w-4 h-4 text-rose-400" />} title="Live war room" sub="Nominated player, current bid, and what each franchise should do now" />
+        <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 bg-slate-50 dark:bg-white/[0.03] text-[11px]">
+          {([
+            { id: "advisor", label: "Mode A · AI Advisor" },
+            { id: "mock", label: "Mode B · Interactive Mock" },
+            { id: "live", label: "Mode C · Real Live" },
+          ] as const).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setMode(m.id)}
+              className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${mode === m.id ? "bg-amber-400 text-black" : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"}`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <Select label="Nominated player" value={srNo} onChange={(v) => { setSrNo(Number(v)); setExpanded(null); }} className="min-w-[260px]"
           options={order.map((p) => ({ value: p.id, label: `${p.set} · ${p.name}${done.has(p.id) ? " (entered)" : ""}` }))} />
@@ -131,14 +172,83 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
             </table>
           </div>
 
+          {mode === "advisor" && (
+            <div className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-500">
+                  <Bot className="w-4 h-4" /> {team} State-Grounded Auction Advisor
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "Should we bid or withdraw at this price?",
+                    "Who are our main rivals?",
+                    "What is Plan B if missed?",
+                  ].map((presetQ) => (
+                    <button
+                      key={presetQ}
+                      type="button"
+                      onClick={() => { setQuestion(presetQ); advisorMut.mutate(presetQ); }}
+                      className="rounded border border-slate-300 dark:border-white/15 px-2 py-0.5 text-[10px] hover:border-amber-400 text-slate-600 dark:text-slate-300"
+                    >
+                      {presetQ}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <form
+                onSubmit={(e) => { e.preventDefault(); if (question.trim()) advisorMut.mutate(question.trim()); }}
+                className="flex gap-2"
+              >
+                <input
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder={`Ask ${team} advisor about ${r.player.name} or open mandates…`}
+                  className="flex-1 rounded-md border border-slate-300 dark:border-white/15 bg-white/70 dark:bg-[#0b1220] px-2.5 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={advisorMut.isPending || !question.trim()}
+                  className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-40"
+                >
+                  <Send className="w-3 h-3" /> {advisorMut.isPending ? "Analysing…" : "Ask"}
+                </button>
+              </form>
+              {advisorMut.isError && <ErrorBanner error={advisorMut.error} />}
+              {advisorMut.data && (
+                <div className="rounded-md border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#0d1422] p-2.5 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-500">{advisorMut.data.action}</span>
+                    <span className="text-[10px] text-slate-500">{advisorMut.data.simulated ? "Scenario state" : "Official state"}</span>
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-200 leading-relaxed">{advisorMut.data.answer}</p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {advisorMut.data.facts.map((f) => (
+                      <span key={f.label} className="rounded border border-slate-200 dark:border-white/10 px-2 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">
+                        <b className="text-slate-900 dark:text-white">{f.label}:</b> {f.value}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-dashed border-slate-300 dark:border-white/15 p-2.5">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Record result <span className="font-normal text-slate-500">(your scenario, saved in this browser, never official)</span></span>
-            <Select label="Sold to" value={winner} onChange={setWinner} options={[{ value: "", label: "Team…" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
-            <button disabled={!winner} onClick={() => record({ type: "sold", srNo: r.player.srNo, team: winner, priceLakh: r.bidLakh })}
-              className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-40">Sold at {cr(r.bidLakh)}</button>
-            <button onClick={() => record({ type: "unsold", srNo: r.player.srNo })} className="rounded-md border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs">Unsold</button>
-            <button disabled={!events.length} onClick={() => setEvents((xs) => xs.slice(0, -1))} className="ml-auto inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><RotateCcw className="w-3 h-3" />Undo</button>
-            <button disabled={!events.length} onClick={() => { if (confirm("Clear all events you entered?")) setEvents([]); }} className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><Trash2 className="w-3 h-3" />Clear</button>
+            {mode === "live" ? (
+              <span className="text-xs text-slate-500">
+                <b className="text-emerald-500">Real Live Mode:</b> Displaying official confirmed auction state ({r.events.official} official event{r.events.official === 1 ? "" : "s"}). Local mock scenario events are isolated and excluded here.
+              </span>
+            ) : (
+              <>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Record result <span className="font-normal text-slate-500">(your scenario, saved in this browser, never official)</span></span>
+                <Select label="Sold to" value={winner} onChange={setWinner} options={[{ value: "", label: "Team…" }, ...TEAMS.map((t) => ({ value: t, label: t }))]} />
+                <button disabled={!winner} onClick={() => record({ type: "sold", srNo: r.player.srNo, team: winner, priceLakh: r.bidLakh })}
+                  className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-black disabled:opacity-40">Sold at {cr(r.bidLakh)}</button>
+                <button onClick={() => record({ type: "unsold", srNo: r.player.srNo })} className="rounded-md border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs">Unsold</button>
+                <button disabled={!events.length} onClick={() => setEvents((xs) => xs.slice(0, -1))} className="ml-auto inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><RotateCcw className="w-3 h-3" />Undo</button>
+                <button disabled={!events.length} onClick={() => { if (confirm("Clear all events you entered?")) setEvents([]); }} className="inline-flex items-center gap-1 rounded-md border border-slate-300 dark:border-white/15 px-2 py-1.5 text-xs disabled:opacity-40"><Trash2 className="w-3 h-3" />Clear</button>
+              </>
+            )}
           </div>
           {events.length > 0 && (
             <ol className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">

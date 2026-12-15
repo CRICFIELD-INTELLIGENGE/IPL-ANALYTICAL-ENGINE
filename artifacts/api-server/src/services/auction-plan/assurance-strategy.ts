@@ -5,6 +5,7 @@
 import type { RegistryPlayer } from "../auction-2027/registry";
 import type { FranchiseStrategyProfile } from "./franchise-strategy";
 import { available, ctx, floorToLadder, marketOf, TEAMS, type State, type Team } from "./plan";
+import { isPace, isSpin } from "./requirement";
 import type { DynamicBudgetSnapshot, RankedPlayerDecision, WarRoomOptions } from "./war-room-engine";
 
 export interface TopPreferenceCandidate {
@@ -135,28 +136,96 @@ function poolMatchesPlayer(
   const tac = p.tactical;
   if (tac?.identitySafeguard.quarantined) return { eligible: false, fitScore: 0 };
 
+  const low = poolLabel.toLowerCase();
+  const natFlexible = /indian\s*\/\s*os|os\s*\/\s*indian|flexible/i.test(low);
+  if (!natFlexible) {
+    if (/\boverseas\b|\bos\b/i.test(low) && !p.overseas) return { eligible: false, fitScore: 0 };
+    if (/\bindian\b|\bind\b|\blhb\b/i.test(low) && p.overseas) return { eligible: false, fitScore: 0 };
+  }
+
+  const styleAll = [p.bowlingStyle, ...(tac?.functionalBowlingStyles ?? [])].filter(Boolean).join(" ").toLowerCase();
+  const hasPace = isPace(p) || /fast|medium|pace|seam/.test(styleAll);
+  const hasSpin = isSpin(p) || /spin|orthodox|unorthodox|leg|off/.test(styleAll);
+  const isBowlOnlyPool = /pacer|bowler|wrist|spinner|spin\b/i.test(low) && !/all-rounder|\bar\b/i.test(low);
+  const isArPool = /all-rounder|spin ar|seam ar|pace ar|jadeja|krunal|jansen|holder/i.test(low);
+
+  if (tac?.excludeFromBowlingPools && (isBowlOnlyPool || isArPool)) {
+    return { eligible: false, fitScore: 0 };
+  }
+
+  const asksPace = /pace|pacer|fast|seam|jansen|holder/i.test(low) && !/spin/i.test(low) && !/pace.*or.*spin|spin.*or.*pace/i.test(low);
+  if (asksPace) {
+    if (!hasPace) return { eligible: false, fitScore: 0 };
+    if (isBowlOnlyPool && p.specialism !== "BOWLER" && tac?.arOrientation !== "bowling-first") {
+      return { eligible: false, fitScore: 0 };
+    }
+    if (/left-arm/i.test(low) && !/left/.test(styleAll)) return { eligible: false, fitScore: 0 };
+    if (/death/i.test(low) && !/all-phase|multi-phase/i.test(low)) {
+      const hasDeath = tac?.primaryBowlPhases.includes("death") || tac?.altBowlPhases.includes("death") || (p.role?.phases[2]?.bowling?.balls ?? 0) >= 60;
+      if (!hasDeath) return { eligible: false, fitScore: 0 };
+    }
+    if (/powerplay|\bpp\b/i.test(low) && !/all-phase|multi-phase/i.test(low)) {
+      const hasPp = tac?.primaryBowlPhases.includes("pp") || tac?.altBowlPhases.includes("pp") || (p.role?.phases[0]?.bowling?.balls ?? 0) >= 60;
+      if (!hasPp) return { eligible: false, fitScore: 0 };
+    }
+  }
+
+  const asksSpin = /spin|spinner|wrist|mystery|leg-spin|off-spin|orthodox|jadeja|krunal/i.test(low) && !/pace.*or.*spin|spin.*or.*pace/i.test(low);
+  if (asksSpin) {
+    if (!hasSpin) return { eligible: false, fitScore: 0 };
+    if (/wrist|leg/i.test(low) && !/off|orthodox/i.test(low) && !/leg|wrist|unorthodox/.test(styleAll)) {
+      return { eligible: false, fitScore: 0 };
+    }
+    if (/orthodox/i.test(low) && !/orthodox/.test(styleAll)) return { eligible: false, fitScore: 0 };
+  }
+
+  if (/wicketkeeper|\bwk\b/i.test(low) && !/batter\s*&\s*wk|batting\s*&\s*wk/i.test(low)) {
+    const isWk = p.specialism === "WICKETKEEPER" || tac?.wicketkeeping === "Wicketkeeper" || tac?.wicketkeeping === "Occasional keeping";
+    if (!isWk) return { eligible: false, fitScore: 0 };
+  }
+
+  if (/\blhb\b|left-handed/i.test(low) && !(p.battingHand ?? "").toUpperCase().startsWith("L")) {
+    return { eligible: false, fitScore: 0 };
+  }
+
+  if (/opener|opening/i.test(low) && !isBowlOnlyPool && !isArPool) {
+    const isOpener = tac?.primaryBatPositions.some((x) => /\b1\b|\b2\b|1[–-]2|opener/i.test(x)) || tac?.altBatPositions.some((x) => /\b1\b|\b2\b|1[–-]2|opener/i.test(x)) || (p.role?.battingPositions?.top ?? 0) >= 5;
+    if (!isOpener) return { eligible: false, fitScore: 0 };
+  }
+
+  if (/batting\s*&\s*wk|batting depth|middle-order|finisher/i.test(low) && !isBowlOnlyPool && !isArPool) {
+    const isBatOrWk = p.specialism === "BATTER" || p.specialism === "WICKETKEEPER" || tac?.arOrientation === "batting-first";
+    if (!isBatOrWk) return { eligible: false, fitScore: 0 };
+  }
+
+  if (isArPool && !isDependableAllRounder(p)) {
+    return { eligible: false, fitScore: 0 };
+  }
+
   const q = mandateForPool(team, poolId);
-  if (q) {
-    if (q.overseas !== p.overseas) return { eligible: false, fitScore: 0 };
+  const qCompatible = q && (
+    (asksPace && q.discipline === "bowl" && q.bowl === "pace") ||
+    (asksSpin && q.discipline === "bowl" && q.bowl === "spin") ||
+    (isArPool && q.discipline === "ar") ||
+    (!asksPace && !asksSpin && !isArPool && (q.discipline === "bat" || q.discipline === "wk"))
+  );
+  if (q && qCompatible) {
+    if (!natFlexible && q.overseas !== p.overseas) return { eligible: false, fitScore: 0 };
     if (q.discipline === "ar" && !isDependableAllRounder(p)) return { eligible: false, fitScore: 0 };
     const s = c.suit.get(q.mandateId)?.get(p.listSrNo)?.score ?? 0;
     if (s >= 35) return { eligible: true, fitScore: Math.round(s) };
     return { eligible: false, fitScore: 0 };
   }
 
-  // CSK custom pools or fallback pools without 1:1 mandate ID
-  const low = poolLabel.toLowerCase();
-  if (/overseas/.test(low) && !p.overseas) return { eligible: false, fitScore: 0 };
-  if (/indian|lhb/.test(low) && p.overseas) return { eligible: false, fitScore: 0 };
-  if (/all-rounder|spin ar|seam ar/.test(low) && !isDependableAllRounder(p)) return { eligible: false, fitScore: 0 };
-  if (tac?.excludeFromBowlingPools && /pace|spin|bowler|all-rounder|ar\b/.test(low)) return { eligible: false, fitScore: 0 };
-
   const fit = p.fit?.teams.find((t) => t.team === team);
-  let score = fit?.entersBestSide ? 76 : 58;
-  if (/pace/.test(low) && /fast|medium/i.test(p.bowlingStyle ?? "")) score += 12;
-  if (/spin/.test(low) && /spin|orthodox|unorthodox|leg|off/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "")) score += 12;
-  if (/opener/.test(low) && tac?.primaryBatPositions.some((x) => /1|2/.test(x))) score += 14;
-  if (/finisher/.test(low) && tac?.primaryBatPositions.some((x) => /6|7/.test(x))) score += 14;
+  let score = fit?.entersBestSide ? 70 : 54;
+  if (asksPace && hasPace) score += 16;
+  if (asksSpin && hasSpin) score += 16;
+  if (/opener/i.test(low) && tac?.primaryBatPositions.some((x) => /1|2/.test(x))) score += 16;
+  if (/middle-order|batting\s*&\s*wk|batting depth/i.test(low) && (p.specialism === "BATTER" || p.specialism === "WICKETKEEPER" || tac?.arOrientation === "batting-first")) score += 14;
+  if (/finisher/i.test(low) && tac?.primaryBatPositions.some((x) => /6|7/.test(x))) score += 16;
+  if (/wicketkeeper|\bwk\b/i.test(low) && p.specialism === "WICKETKEEPER") score += 14;
+  if (isArPool && isDependableAllRounder(p)) score += 14;
   return { eligible: score >= 62, fitScore: Math.min(96, score) };
 }
 

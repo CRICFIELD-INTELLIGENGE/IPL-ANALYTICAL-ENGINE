@@ -134,3 +134,38 @@ test("Collective 4-Layer Intelligence: 3 ceilings, 6-axis rankings, Buy-now vs W
   assert.equal(dupState.teams.CSK.slots, 5);
   assert.equal(dupState.events.length, 1);
 });
+
+test("Hard tactical eligibility gates: zero mismatches across all 10 teams (DC Nissanka/Muzarabani regression)", () => {
+  const st = buildState();
+  const c = ctx();
+  const dcWr = buildWarRoomState("DC", st);
+  const dcPaceDepts = dcWr.assuranceReport.departments.filter((d) => /pacer|pace/i.test(d.departmentLabel));
+  for (const d of dcPaceDepts) {
+    assert.ok(!d.topFive.some((x) => x.name === "Pathum Nissanka"), `Pathum Nissanka must not appear in ${d.departmentId}`);
+  }
+  const dcSpinDept = dcWr.assuranceReport.departments.find((d) => /wrist|mystery spin/i.test(d.departmentLabel));
+  assert.ok(dcSpinDept, "DC spin department should exist");
+  assert.ok(!dcSpinDept.topFive.some((x) => x.name === "Blessing Muzarabani"), "Blessing Muzarabani must not appear in DC spin");
+
+  for (const t of TEAMS) {
+    const wr = buildWarRoomState(t, st);
+    assert.equal(wr.stateMeta.latestEventSeq, 0);
+    for (const d of wr.assuranceReport.departments) {
+      const lbl = d.departmentLabel.toLowerCase();
+      for (const cand of d.topFive) {
+        const pl = c.bySr.get(cand.srNo);
+        assert.ok(pl, `Candidate ${cand.name} (#${cand.srNo}) must exist in registry`);
+        const reg = (pl.registeredRole ?? "").toLowerCase();
+        const bowl = (pl.tactical?.bowlingStyleFunctional ?? pl.bowlingStyle ?? "").toLowerCase();
+        const isPace = /fast|medium|pace|seam/.test(bowl) || pl.tactical?.pace?.eligible === true || pl.tactical?.allRounder?.orientation?.includes("pace");
+        const isSpin = /spin|orthodox|chinaman|leg|off|slow/.test(bowl) || pl.tactical?.spin?.eligible === true || pl.tactical?.allRounder?.orientation?.includes("spin");
+        if (/\bpacer\b|pace bowler|death pace|powerplay pace/.test(lbl) && !/spin/.test(lbl) && !/all-rounder|\bar\b/.test(lbl)) {
+          assert.ok(isPace, `${t} ${d.departmentId} (${d.departmentLabel}): ${cand.name} (${reg} / ${bowl}) is not pace-eligible`);
+        }
+        if (/wrist|mystery spin|attacking spin/.test(lbl) && !/pace/.test(lbl)) {
+          assert.ok(isSpin, `${t} ${d.departmentId} (${d.departmentLabel}): ${cand.name} (${reg} / ${bowl}) is not spin-eligible`);
+        }
+      }
+    }
+  }
+});

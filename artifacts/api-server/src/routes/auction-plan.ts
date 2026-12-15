@@ -349,4 +349,88 @@ router.post("/auction-plan/war-room/withdrawal", (req, res) => {
   }
 });
 
+const liveAdvisorBody = z.object({
+  team: z.enum(TEAMS),
+  srNo: sr.optional(),
+  currentBidLakh: z.number().int().min(0).max(5000).optional(),
+  question: z.string().trim().min(1).max(600),
+  events: z.array(event).max(300).default([]),
+  options: warRoomOptions.optional(),
+});
+
+router.post("/auction-plan/live/advisor", (req, res) => {
+  const p = liveAdvisorBody.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: "Invalid live advisor request" });
+  try {
+    const { team, question, events, options } = p.data;
+    const st = buildState(events as AuctionEvent[], options?.contingencies);
+    const wr = buildWarRoomState(team, st, options ?? {});
+    const c = ctx();
+    const qLower = question.toLowerCase();
+
+    const matchedPlayer = p.data.srNo != null
+      ? c.bySr.get(p.data.srNo)
+      : c.players.find((pl) => qLower.includes(pl.displayName.toLowerCase()));
+
+    const targetSr = matchedPlayer?.listSrNo;
+    const bidLakh = p.data.currentBidLakh && p.data.currentBidLakh > 0
+      ? p.data.currentBidLakh
+      : (matchedPlayer?.reservePriceLakh ?? 30);
+
+    const withdrawal = targetSr != null ? evaluateWithdrawal(team, st, targetSr, bidLakh, options ?? {}) : null;
+    const priceProfile = targetSr != null ? priceLabCollectiveProfile(st, targetSr) : null;
+    const openDepts = wr.assuranceReport.departments.filter((d) => d.status !== "Filled");
+    const topCands = rankFranchiseCandidates(team, st).slice(0, 5);
+
+    const crFmt = (lakh: number) => `₹${(lakh / 100).toFixed(2)} Cr`;
+    const facts: { label: string; value: string }[] = [
+      { label: "Remaining purse", value: crFmt(wr.budget.actualRemainingPurseLakh) },
+      { label: "Vacancies", value: `${wr.budget.remainingVacancies} (${wr.budget.remainingOverseasVacancies} OS)` },
+      { label: "Open mandates", value: `${openDepts.length} unresolved` },
+    ];
+    if (matchedPlayer && priceProfile && withdrawal) {
+      facts.push(
+        { label: "Player", value: `${matchedPlayer.displayName} (${matchedPlayer.setCode}, ${matchedPlayer.overseas ? "OS" : "IND"})` },
+        { label: "Market p50 (p10–p90)", value: `${crFmt(priceProfile.centralValuationLakh)} (${crFmt(priceProfile.lowerValuationLakh)}–${crFmt(priceProfile.upperCompetitiveLakh)})` },
+        { label: "Walk-away ceiling", value: crFmt(withdrawal.recommendedWithdrawalThresholdLakh) },
+        { label: "Recommendation", value: withdrawal.recommendedAction },
+      );
+    }
+
+    const parts: string[] = [];
+    if (matchedPlayer && withdrawal && priceProfile) {
+      parts.push(
+        `For ${team} on ${matchedPlayer.displayName} at ${crFmt(bidLakh)}: ${withdrawal.recommendedAction} (walk-away ceiling ${crFmt(withdrawal.recommendedWithdrawalThresholdLakh)}, model p50 ${crFmt(priceProfile.centralValuationLakh)}).`,
+      );
+      parts.push(withdrawal.explanation);
+      if (qLower.includes("rival") || qLower.includes("compet") || qLower.includes("who")) {
+        const rivals = priceProfile.competingFranchises.filter((r) => r.team !== team).slice(0, 3).map((r) => `${r.team} (${r.demandLevel}, max ${crFmt(r.maxAffordableLakh)})`);
+        parts.push(rivals.length ? `Active rivals: ${rivals.join("; ")}.` : `No strong rival demand detected at current constraints.`);
+      }
+      if (qLower.includes("alt") || qLower.includes("miss") || qLower.includes("plan b") || qLower.includes("lose")) {
+        parts.push(`Fallback route: ${withdrawal.revisedRecruitmentRoute}`);
+      }
+    } else {
+      const deptSummary = openDepts.slice(0, 3).map((d) => `${d.priority} ${d.departmentLabel} (${d.attainability}, alloc ${crFmt(d.currentAllocationLakh)})`).join("; ");
+      parts.push(`${team} has ${crFmt(wr.budget.actualRemainingPurseLakh)} across ${wr.budget.remainingVacancies} slots (${wr.budget.remainingOverseasVacancies} OS). Priority open mandates: ${deptSummary || "All primary mandates filled"}.`);
+      if (topCands.length) {
+        parts.push(`Top dynamic targets right now: ${topCands.map((x) => `${x.name} (${x.setCode}, max ${crFmt(x.conditionalMaxBidLakh)})`).join(", ")}.`);
+      }
+    }
+
+    return res.json({
+      simulated: events.length > 0,
+      team,
+      action: withdrawal?.recommendedAction ?? "MONITOR",
+      answer: parts.join(" "),
+      facts,
+      alternatives: topCands.map((x) => ({ srNo: x.srNo, name: x.name, setCode: x.setCode, maxBidLakh: x.conditionalMaxBidLakh })),
+      stateMeta: buildStateVersionMeta(st),
+    });
+  } catch (e) {
+    if (e instanceof ScenarioError) return res.status(400).json({ error: e.message });
+    throw e;
+  }
+});
+
 export default router;
