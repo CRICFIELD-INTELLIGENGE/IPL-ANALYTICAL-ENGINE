@@ -70,6 +70,16 @@ export function normalizePlayerSlug(name: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+/**
+ * IPL 2027 auction-pool names shared with a different cricketer whose photo is the one stored under that name.
+ * Photos are looked up by name, so on auction pages these lots show initials rather than another man's face.
+ * Names are unique within the pool, so name + pool identifies the lot.
+ */
+export const AUCTION_2027_PHOTO_CONFLICTS: Record<string, string> = {
+  "lalit-yadav": "Lot 237 is the uncapped Odisha fast bowler; the stored photo is the Delhi Capitals spin all-rounder of the same name.",
+};
+export const auctionPhotoConflict = (name: string): string | null => AUCTION_2027_PHOTO_CONFLICTS[normalizePlayerSlug(name)] ?? null;
+
 /** Standard franchise code mapping */
 export const FRANCHISE_NAME_TO_CODE: Record<string, string> = {
   "sunrisers hyderabad": "SRH",

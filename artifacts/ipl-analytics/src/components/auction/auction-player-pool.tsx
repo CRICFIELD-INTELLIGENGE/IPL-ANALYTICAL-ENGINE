@@ -269,7 +269,7 @@ function DossierBody({ d }: { d: Dossier }) {
     <div className="space-y-4">
       <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-gradient-to-br from-cyan-600/10 to-blue-600/5 p-4">
         <div className="flex gap-4 items-start">
-          <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-slate-200 dark:bg-white/5"><PlayerAvatar name={p.displayName} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
+          <div className="w-20 h-20 shrink-0 rounded-xl overflow-hidden bg-slate-200 dark:bg-white/5"><PlayerAvatar pool="auction-2027" name={p.displayName} className="w-full h-full" imgClassName="w-full h-full object-cover object-top" disableHover /></div>
           <div className="min-w-0">
             <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-700 dark:text-cyan-300">On the auction list · #{p.listSrNo} · Set {p.setCode} · Base {lakhLabel(p.reservePriceLakh)}{p.team2026 && ` · 2026 team ${p.team2026}`}</div>
             <h2 className="font-display font-black text-2xl text-slate-900 dark:text-white">{p.displayName}</h2>

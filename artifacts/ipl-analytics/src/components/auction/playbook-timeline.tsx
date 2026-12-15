@@ -524,7 +524,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <PlayerAvatar
+                          <PlayerAvatar pool="auction-2027"
                             name={p.name}
                             className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-white/10"
                             imgClassName="w-full h-full object-cover object-top"
@@ -702,7 +702,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
                     <tr key={nom.id}>
                       <td className="py-1.5 pr-2">
                         <div className="flex items-center gap-2">
-                          <PlayerAvatar name={cand.name} className="w-6 h-6 rounded-full overflow-hidden shrink-0" imgClassName="w-full h-full object-cover object-top" disableHover />
+                          <PlayerAvatar pool="auction-2027" name={cand.name} className="w-6 h-6 rounded-full overflow-hidden shrink-0" imgClassName="w-full h-full object-cover object-top" disableHover />
                           <span className="font-semibold text-slate-900 dark:text-white">{cand.name}</span>
                         </div>
                       </td>

@@ -3,7 +3,7 @@ import {
   getPlayerImageCandidates, usePlayerImages, usePlayerBios, 
   usePlayerDisplayNames, displayPlayerName, playerSlug, usePlayerPhotoRegistry, teamColor 
 } from "@/lib/aggregates";
-import { resolvePlayerPhotoFromRegistry, normalizePlayerSlug } from "@/lib/player-photo-registry";
+import { auctionPhotoConflict, resolvePlayerPhotoFromRegistry, normalizePlayerSlug } from "@/lib/player-photo-registry";
 
 interface PlayerAvatarProps {
   name: string;
@@ -16,6 +16,8 @@ interface PlayerAvatarProps {
   imgClassName?: string;
   disableHover?: boolean;
   framing?: "avatar" | "chest";
+  /** The page shows the IPL 2027 auction pool: namesakes whose stored photo is another player get initials. */
+  pool?: "auction-2027";
 }
 
 /** "V Kohli" -> "VK", "Noor Ahmad" -> "NA", "Sachin" -> "S" */
@@ -55,7 +57,8 @@ export function PlayerAvatar({
   className, 
   imgClassName = "w-full h-full object-cover",
   framing = "avatar",
-  disableHover = false
+  disableHover = false,
+  pool,
 }: PlayerAvatarProps) {
   const fetchedImages = usePlayerImages();
   const fetchedBios = usePlayerBios();
@@ -123,6 +126,7 @@ export function PlayerAvatar({
 
   const candidates = useMemo(() => {
     const list: string[] = [];
+    if (pool === "auction-2027" && auctionPhotoConflict(name)) return list; // never another player's face
 
     // Prioritize approved registry photo if resolved
     if (registryResolution?.url) {
@@ -139,7 +143,7 @@ export function PlayerAvatar({
     }
 
     return list;
-  }, [name, displayName, playerImages, bio, registryResolution, teamId, strictHistoricalJersey, photoRegistry.data]);
+  }, [name, displayName, playerImages, bio, registryResolution, teamId, strictHistoricalJersey, photoRegistry.data, pool]);
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);

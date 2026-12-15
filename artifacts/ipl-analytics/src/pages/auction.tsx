@@ -534,7 +534,7 @@ export default function AuctionPage() {
                      <div className="flex flex-col sm:flex-row gap-4 items-center relative z-10">
                         {/* PORTRAIT */}
                         <div className="w-28 h-36 rounded-2xl border border-white/15 overflow-hidden shadow-2xl group relative shrink-0 bg-black/40">
-                           <PlayerAvatar name={player.name} className="w-full h-full" imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                           <PlayerAvatar pool="auction-2027" name={player.name} className="w-full h-full" imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                         </div>
 
@@ -800,7 +800,7 @@ export default function AuctionPage() {
                            <div key={p.id} className="flex items-center justify-between p-3 bg-white/[0.03] border border-white/5 rounded-xl hover:border-amber-400/40 transition-all">
                               <div className="flex items-center gap-3">
                                  <div className="w-10 h-10 rounded-lg bg-black/40 overflow-hidden shrink-0">
-                                    <PlayerAvatar name={p.name} className="w-full h-full" imgClassName="w-full h-full object-cover" />
+                                    <PlayerAvatar pool="auction-2027" name={p.name} className="w-full h-full" imgClassName="w-full h-full object-cover" />
                                  </div>
                                  <div className="flex flex-col">
                                     <span className="text-[11px] font-black text-white uppercase">{displayPlayerName(p.name, displayNames)}</span>
@@ -863,7 +863,7 @@ export default function AuctionPage() {
                              <div key={p.id} className="flex items-center justify-between p-2.5 bg-white/[0.02] border border-white/5 rounded-xl hover:bg-white/[0.05] transition-all">
                                 <div className="flex items-center gap-3">
                                    <div className="w-8 h-8 rounded-lg bg-black/40 overflow-hidden shrink-0">
-                                      <PlayerAvatar name={p.name} className="w-full h-full" imgClassName="w-full h-full object-cover" />
+                                      <PlayerAvatar pool="auction-2027" name={p.name} className="w-full h-full" imgClassName="w-full h-full object-cover" />
                                    </div>
                                    <div className="flex flex-col">
                                       <span className="text-[11px] font-black text-white uppercase leading-tight">{displayPlayerName(p.name, displayNames)}</span>

@@ -306,7 +306,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                           {hasSub && <td className="px-2 py-1.5 text-slate-500">#{i + 1}</td>}
                           <td className="px-2 py-1.5 whitespace-nowrap">
                             <div className="flex items-center gap-2">
-                              <PlayerAvatar name={e.name} className="w-6 h-6 rounded-full shrink-0 overflow-hidden" imgClassName="w-full h-full object-cover object-top" disableHover />
+                              <PlayerAvatar pool="auction-2027" name={e.name} className="w-6 h-6 rounded-full shrink-0 overflow-hidden" imgClassName="w-full h-full object-cover object-top" disableHover />
                               <div>
                                 <div className="font-semibold text-slate-900 dark:text-white inline-flex items-center gap-1">
                                   {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
