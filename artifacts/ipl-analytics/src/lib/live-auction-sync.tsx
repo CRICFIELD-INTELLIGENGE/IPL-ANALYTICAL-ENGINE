@@ -15,6 +15,14 @@ export interface LiveFeedView {
   feed: { liveFeedConnected: boolean; providers: { id: string; delayed: boolean; lastOkAt: string | null; lastError: string | null }[] };
   ledger: { mode: "durable" | "file"; lastOkAt: string | null; stale: boolean; lastError: string | null; length: number };
   operatorFallback: boolean;
+  /** Optional: absent on older servers. */
+  officialSource?: {
+    checkedAt: string | null;
+    snapshot: { teams: number; soldRows: number } | null;
+    purseDeltaLakh: Record<string, number>;
+    unresolved: { name: string; reason: string }[];
+    schemaVerified: boolean;
+  };
 }
 
 const AUCTION_PATH = /auction|pulse|war-room|franchise|playbook|navigator|price-lab/i;

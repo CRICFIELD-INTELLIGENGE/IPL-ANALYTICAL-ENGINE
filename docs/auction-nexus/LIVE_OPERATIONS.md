@@ -30,3 +30,21 @@ Public `GET /auction-plan/live-feed` sends `s-maxage=2`, but on production it is
 
 ## Tests
 `test/auction-ingest.test.ts` (file ledger, routes, providers, undo, reconciliation, desk summary), `test/auction-ingest-durable.test.ts` (fake Upstash REST server: persistence across cold instances, idempotency, simultaneous bids, stale writer, outage and recovery). The fake server tests our protocol, **not** Redis's Lua engine: run one trial entry against the real Upstash store before the auction.
+
+## Official IPL source (added 16 Dec 2026)
+
+`https://www.iplt20.com/auction/2027` embeds the live auction state in its HTML (`teams[]` with purse remaining, squad size,
+overseas count, plus `soldPlayers[]`). robots.txt allows the page (`/api/` is disallowed and never used). Checked before the
+first hammer: `teams[]` populated and equal to our baseline to the lakh (all ten purses, 68 vacancies, 27 overseas slots);
+`soldPlayers[]` was empty, so **its row layout is unverified**.
+
+- `services/auction-ingest/official-ipl.ts` is a normal provider (`ipl-official`, provenance `verified`). A sold row becomes a
+  ledger event only if the player maps to exactly one registry lot, the team is known, **and its price equals that team's official
+  purse drop** (read as crore, lakh or rupees, whichever makes the numbers agree). Anything else is listed in
+  `officialSource.unresolved` on `/api/auction-plan/live-feed` for the operator; nothing is guessed.
+- Refresh model: read-through. `GET /live-feed` triggers at most one upstream fetch per provider interval (15 s) per server
+  instance; visitors never call the IPL site. Event ids are deterministic (`sold:<lot>`), so several instances cannot deduct a
+  purse twice. There is no background worker, so the feed refreshes only while someone (a visitor or the operator console) is
+  loading it. `AUCTION_OFFICIAL_SOURCE=off` disables it.
+- Players outside the 282-lot registry (the 17 late additions) cannot be mapped and are reported as `not_in_registry`.
+- Unsold, on-the-block and bid data are **not** available from this page; keep using the operator console for those.

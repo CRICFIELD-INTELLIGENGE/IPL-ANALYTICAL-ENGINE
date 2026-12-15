@@ -7,6 +7,7 @@ import path from "node:path";
 // Isolated file ledger: the real desk log is never touched.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cf-ingest-"));
 process.env["AUCTION_LOG_PATH"] = path.join(dir, "log.json");
+process.env["AUCTION_OFFICIAL_SOURCE"] = "off"; // tests never call the real IPL site
 delete process.env["UPSTASH_REDIS_REST_URL"];
 delete process.env["KV_REST_API_URL"];
 

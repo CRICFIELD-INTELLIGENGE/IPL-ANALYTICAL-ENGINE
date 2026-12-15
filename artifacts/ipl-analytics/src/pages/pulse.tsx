@@ -11,6 +11,7 @@ import { teamColor, playerSlug } from "@/lib/aggregates";
 import { paletteForCode } from "@/lib/team-palette";
 import { isTeamCode, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 import { AdVessel } from "@/components/ad-vessel";
+import { PulseSourceStrip } from "@/components/pulse-source-strip";
 import { usePulseAuction, pulseMoney, lotValue, PULSE_TABS, type PulseTab, type PulseLot, type PulseModel, type PulseTeam, type PulseStatus } from "@/lib/pulse-auction";
 import { TransferFlowSankey } from "@/components/visualizations/sankey-diagram";
 import { KnowledgeGraphSimple } from "@/components/visualizations/knowledge-graph";
@@ -182,6 +183,8 @@ export default function PulsePage() {
             />
           </div>
         </div>
+
+        {active === 2027 && <PulseSourceStrip />}
 
         {/* SECTION 3: STICKY NAVIGATION TABS & UPCOMING BANNER */}
         <div className="space-y-4">
