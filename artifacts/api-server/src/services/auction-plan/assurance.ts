@@ -10,9 +10,10 @@ export function assuranceInput(): A.Input {
   if(!memo || memo.version!==c.version) {
     const teams=codes();
     const baseline: State={
+      ...buildState(),
       version:c.version,phase:"regular",baseline:resolveBaseline(),status:new Map(c.players.map(p=>[p.listSrNo,"not_presented"])),
-      nominated:new Set(),events:[],
-      teams:Object.fromEntries(teams.map(t=>[t.code,{purse:t.purseLakh,slots:25-t.squad,overseasSlots:8-t.overseas,bought:[],filled:{}}])) as State["teams"],
+      nominated:new Set(),events:[],discrepancies:[],
+      teams:Object.fromEntries(teams.map(t=>[t.code,{purse:t.purseLakh,slots:25-t.squad,overseasSlots:8-t.overseas,bought:[],filled:{}}])) as unknown as State["teams"],
     };
     const departments:A.Department[]=[];
     for(const team of TEAMS) {
@@ -26,7 +27,7 @@ export function assuranceInput(): A.Input {
           const group=groupOf(id,q,s).group;
           const preference:A.Preference=id===first?"A":s.evidence==="record"&&s.score>=50&&(group==="direct"||group==="conditional")&&alternatives++<2?"B":s.evidence==="record"&&s.score>=35&&(group==="direct"||group==="conditional")?"C":"D";
           const known=plan.mandates.find(m=>m.req.mandateId===q.mandateId)?.plans.find(x=>x.srNo===id);
-          return {id,preference,quality:s.score,evidence:s.evidence,xiGain:c.bySr.get(id)?.fit?.teams.find(t=>t.team===team)?.rawRunsPerMatch??null,ceilingLakh:known?.maxBidLakh??null};
+          return {id,preference,quality:s.score,evidence:s.evidence==="profile"?"profile":"record",xiGain:c.bySr.get(id)?.fit?.teams.find(t=>t.team===team)?.rawRunsPerMatch??null,ceilingLakh:known?.maxBidLakh??null};
         });
         departments.push({id:q.mandateId,team,role:q.role,priority:q.priority,overseas:q.overseas,protectsCore:/backup|cover|core|reserve|rotation/i.test(q.deployment+" "+q.role),targets:candidates});
       }

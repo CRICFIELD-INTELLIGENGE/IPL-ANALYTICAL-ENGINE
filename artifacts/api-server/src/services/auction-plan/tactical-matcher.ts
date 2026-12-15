@@ -291,7 +291,7 @@ export function matchTacticalCandidates(st: State, query: TacticalMatchQuery = {
     // Approved Tactical Rank (preserved from approved board without modification)
     const v10 = getPlayerV10Profile(p.listSrNo);
     const primaryEntry = v10.memberships.find((e) => !e.isUserAdded && e.overrideLabel !== "Alternative Role") ?? v10.memberships[0] ?? null;
-    const approvedTacticalRank = primaryEntry ? getV10Rank(primaryEntry.boardKey, p.listSrNo) : null;
+    const approvedTacticalRank = primaryEntry ? getV10Rank(p.listSrNo, primaryEntry.boardKey) : null;
 
     // Competition & team max feasible bid
     let maxFeasibleBidLakh: number | null = null;
