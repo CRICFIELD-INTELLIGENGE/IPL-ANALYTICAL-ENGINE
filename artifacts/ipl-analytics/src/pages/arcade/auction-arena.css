@@ -235,3 +235,5 @@
   .aw-page .ar-photo img { max-height: 220px; }
   .aw-page .ar-bid-actions { background: #121616; }
 }
+
+@media (max-width: 700px) { .cfm .aw-page .ar-bid-actions { bottom: calc(var(--m-tabs) + var(--m-safe-b) + var(--m-tabs-bump, 24px)); padding-bottom: 8px; } .cfm .aw-page .ar-grid { padding-bottom: 180px; } }
