@@ -616,7 +616,7 @@ export default function StrategyOverview({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                    {ar.departments.slice(0, 5).flatMap((d) => {
+                    {ar.departments.slice(0, 6).flatMap((d) => {
                       // A two-slot pair shows one line per slot: best Indian and best overseas until one is bought.
                       const list = d.pool ?? d.topFive;
                       const filled = d.filledBy.map((f) => ({ slot: "", filled: f, target: undefined }));

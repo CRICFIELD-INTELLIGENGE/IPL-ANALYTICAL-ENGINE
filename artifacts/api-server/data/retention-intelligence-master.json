@@ -210,9 +210,9 @@
           "num": 16,
           "name": "Khaleel Ahmed",
           "role": "Bowler",
-          "category": "Traded(Livingstone)",
+          "category": "Traded",
           "salary": "₹6.00 Cr",
-          "tierRecommendation": "Traded(Livingstone)",
+          "tierRecommendation": "Traded",
           "reason": "Tactical squad asset under retention review. Good trade considering team combination. Performance evidence: Proven death-phase specialist with 91 career wickets (37 in death overs).",
           "strengths": "Creates sharp angle across right-handers, effective new-ball swing.",
           "weaknesses": "Inconsistent death execution; prone to leaking extras and loose boundary balls.",
@@ -1696,19 +1696,6 @@
           "strengths": "Bowls both right-arm off-spin and left-arm orthodox, technically sound batter.",
           "weaknesses": "Power game in death overs is still developing.",
           "inPlayingXI": false,
-          "impactSub": false
-        },
-        {
-          "num": 13,
-          "name": "Liam Livingstone",
-          "role": "All-Rounder",
-          "category": "Traded (Khaleel Ahmed)",
-          "salary": "₹4.80 Cr",
-          "tierRecommendation": "Traded (Khaleel Ahmed)",
-          "reason": "Tactical squad asset under retention review. Khaleel is good pp bowler has to see how fit he is. Performance evidence: Dual-threat all-rounder with 1066 career IPL runs (SR 155.17) and 13 wickets (Econ 9.02).",
-          "strengths": "Massive boundary clearing, bowls both leg-break and off-break matchups.",
-          "weaknesses": "Vulnerable to sharp bouncers and express pace; inconsistent form.",
-          "inPlayingXI": true,
           "impactSub": false
         },
         {

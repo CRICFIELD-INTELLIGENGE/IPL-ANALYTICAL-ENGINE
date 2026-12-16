@@ -156,7 +156,8 @@ function classifyPurchaseDepartment(p: RegistryPlayer, strategy: FranchiseStrate
     if (!p.overseas && p.battingHand === "LHB" && (LHB_COVER_NAMES.has(name) || p.specialism === "BATTER" || name === "Nehal Wadhera")) {
       return "lhb_backup";
     }
-    if (p.overseas) return "flex_os";
+    const spins = /spin|orthodox|unorthodox|leg|off/i.test(tac?.functionalBowlingStyles.join(" ") ?? p.bowlingStyle ?? "") && p.specialism !== "BATTER" && p.specialism !== "ALL-ROUNDER";
+    if (p.overseas) return !spins && strategy.budgetPools.some((x) => x.id === "os_middle_power") ? "os_middle_power" : "flex_os";
     return "lhb_backup";
   }
   // Other franchises: a purchase fills the first budget department (in the strategy's own order) whose approved board carries him —
@@ -264,6 +265,9 @@ export function computeDynamicBudget(
   const seamArBuys = byDept.get("ind_flex_ar") ?? [];
   const lhbBuys = byDept.get("lhb_backup") ?? [];
   const flexOsBuys = byDept.get("flex_os") ?? [];
+  const middle = strategy.budgetPools.find((x) => x.id === "os_middle_power");
+  const middleBuys = byDept.get("os_middle_power") ?? [];
+  const middleSpent = middleBuys.reduce((a, x) => a + x.priceLakh, 0);
 
   let paceAlloc = 1600;
   let spinArAlloc = 600;
@@ -271,7 +275,7 @@ export function computeDynamicBudget(
   let lhbAlloc = 200;
   let flexOsAlloc = 200;
   let partnerBudgetLakh = 600;
-  let roadmapTrigger = "Baseline ₹28.00 Cr allocation (Sets 1–3 preserve purse)";
+  let roadmapTrigger = "Baseline ₹34.00 Cr allocation (Sets 1–3 preserve purse)";
   let activeRouteLabel = "Both pace routes open (Route A: IND PP + OS Death / Route B: IND Death + OS PP)";
 
   const firstPace = paceBuys[0];
@@ -412,6 +416,17 @@ export function computeDynamicBudget(
       essential: false,
       minFloorLakh: 0,
     },
+    ...(middle ? [{
+      id: middle.id,
+      label: middle.label,
+      originalLakh: middle.initialLakh,
+      currentAllocationLakh: middle.initialLakh,
+      spentLakh: middleSpent,
+      remainingLakh: middleBuys.length >= 1 ? 0 : middle.initialLakh,
+      filledBy: middleBuys,
+      essential: middle.essential,
+      minFloorLakh: middleBuys.length >= 1 ? 0 : middle.minFloorLakh,
+    }] : []),
   ];
 
   const minRequiredForUnfulfilledLakh = departments
