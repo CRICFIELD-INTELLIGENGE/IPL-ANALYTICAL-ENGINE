@@ -10,7 +10,7 @@ import { z } from "zod";
 import { registryBySrNo } from "../auction-2027/registry";
 import { normName } from "../intelligence/identity";
 import { buildState, ScenarioError, TEAMS } from "../auction-plan/plan";
-import { getRemoteLedger, loadOfficialAuctionState, officialLogPath, type AnyOfficialLogEntry, type OfficialEventRecord, type OfficialEventType } from "../auction-plan/official-state";
+import { getRemoteLedger, loadOfficialAuctionState, officialLogPath, unlistedResults, UNLISTED_FROM, type AnyOfficialLogEntry, type OfficialEventRecord, type OfficialEventType } from "../auction-plan/official-state";
 import fs from "node:fs";
 import { appendLedger, ledgerLength, ledgerStatus, refreshLedger } from "./store";
 
@@ -21,7 +21,7 @@ const rawEvent = z.object({
   eventId: z.string().trim().min(1).max(100),
   eventType: z.enum([...LOT_EVENTS, "AUCTION_STARTED", "ROUND_CHANGED", "AUCTION_COMPLETED", "EVENT_VOIDED"]),
   /** Official list number: the stable player key. */
-  srNo: z.number().int().min(1).max(300).optional(), // loose bound; the registry lookup is the real check
+  srNo: z.number().int().min(1).max(9999).optional(), // the registry lookup is the real check
   /** Optional cross-check against the lot; never used to find the player. */
   player: z.string().trim().max(80).optional(),
   team: z.enum(TEAMS).optional(),
@@ -67,6 +67,11 @@ function validate(raw: unknown, source: { via: string; provenance: Provenance })
     if (!e.targetEventId) return { result: reject(eventId, "missing_target") };
     if (!events.some((x) => x.eventId === e.targetEventId && x.eventType !== "EVENT_VOIDED")) return { result: reject(eventId, "unknown_target") };
     if (events.some((x) => x.eventType === "EVENT_VOIDED" && x.targetEventId === e.targetEventId)) return { result: reject(eventId, "already_voided") };
+  } else if ((e.srNo ?? 0) >= UNLISTED_FROM && source.via === "fan-tracker") {
+    // Added by the tracker during the auction: only a final result is recorded.
+    if (!e.note || (e.eventType !== "PLAYER_SOLD" && e.eventType !== "PLAYER_UNSOLD")) return { result: reject(eventId, "unknown_lot") };
+    if (e.eventType === "PLAYER_SOLD" && (!e.team || e.priceLakh == null)) return { result: reject(eventId, "missing_team_or_price") };
+    if (unlistedResults().some((u) => u.srNo === e.srNo && u.team)) return { result: reject(eventId, "lot_already_final") };
   } else if ((LOT_EVENTS as readonly string[]).includes(e.eventType)) {
     if (e.srNo == null) return { result: reject(eventId, "missing_lot") };
     const listed = registryBySrNo(e.srNo);
@@ -234,6 +239,8 @@ export function liveFeedView(now = Date.now()) {
     lastEvent: last ? brief(last) : null,
     recentEvents: events.slice(-40).reverse().map((x) => ({ ...brief(x), voided: voided.has(x.eventId) })),
     discrepancies: buildState([]).discrepancies,
+    unsold: [...[...buildState([]).status].filter(([, v]) => v === "unsold").map(([sr]) => ({ srNo: sr, name: registryBySrNo(sr)!.displayName })), ...unlistedResults().filter((u) => !u.team).map((u) => ({ srNo: u.srNo, name: u.name }))],
+    lateAdded: unlistedResults(),
     feed: feedStatus(now),
     ledger: ledgerStatus(now),
     // Stated so no screen has to guess: confirmed ledger facts vs CricField's own model output.

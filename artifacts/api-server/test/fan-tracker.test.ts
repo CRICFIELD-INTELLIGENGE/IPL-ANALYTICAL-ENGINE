@@ -11,4 +11,6 @@ test("tracker lots become ledger events once", () => {
   const held = { status: new Map([[1, "sold"], [2, "unsold"]]), onBlock: { srNo: 3, currentBidLakh: 100 } };
   assert.deepEqual(trackerEvents(lots, { pid: 3 }, held), []);
   assert.deepEqual(trackerEvents(null, null, fresh), []);
+  const late = trackerEvents({ "1001": { attempts: [{ res: "sold", bids: [{ t: "DC", p: 30 }] }] } }, null, fresh, { "1001": { name: "Late Player", os: false } });
+  assert.deepEqual(late.map((e) => [e.srNo, e.eventType, e.team, e.priceLakh]), [[1001, "PLAYER_SOLD", "DC", 30]]);
 });
