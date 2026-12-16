@@ -5,6 +5,7 @@ import { feedStatus, ingest, ledgerLotUpdates, liveFeedView, pollOnce, providerI
 import { registerEnvProviders } from "../services/auction-ingest/providers";
 import { discoverNews } from "../services/auction-ingest/news-discovery";
 import { OFFICIAL_ID, officialReconciliation, registerOfficialProvider } from "../services/auction-ingest/official-ipl";
+import { FAN_TRACKER_ID, registerFanTrackerProvider } from "../services/auction-ingest/fan-tracker";
 import { refreshLedger } from "../services/auction-ingest/store";
 import { getRegistry } from "../services/auction-2027/registry";
 
@@ -22,7 +23,8 @@ const liveFeedSettled = () => ledgerLotUpdates().filter((x) => x.status === "sol
 let polling: Promise<void> | null = null;
 function refreshSources(): Promise<void> {
   registerOfficialProvider();
-  polling ??= pollOnce(OFFICIAL_ID).catch(() => undefined).finally(() => { polling = null; });
+  registerFanTrackerProvider();
+  polling ??= Promise.all([pollOnce(OFFICIAL_ID), pollOnce(FAN_TRACKER_ID)]).then(() => undefined).catch(() => undefined).finally(() => { polling = null; });
   return polling;
 }
 
@@ -72,6 +74,7 @@ router.post("/auction-plan/ingest/events", requireAdmin, async (req, res) => {
 router.post("/auction-plan/ingest/poll", requireAdmin, async (_req, res) => {
   registerEnvProviders();
   registerOfficialProvider();
+  registerFanTrackerProvider();
   for (const id of providerIds()) await pollOnce(id);
   res.setHeader("Cache-Control", "no-store");
   res.json({ feed: feedStatus() });
