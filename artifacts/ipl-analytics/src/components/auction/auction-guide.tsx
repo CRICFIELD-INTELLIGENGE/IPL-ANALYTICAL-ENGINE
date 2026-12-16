@@ -20,8 +20,7 @@ const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
   { title: "3 · Rivals & roles", tabs: [
     ["competition", "Competition", "Which teams are chasing the same players?"],
     ["teams", "Franchises", "How much does each team have, and how much will it spend?"],
-    ["navigator", "Navigator", "Who can fill each role, from stars to cheap young options?"],
-    ["roles", "Role matrix", "Where would each player fit, team by team?"],
+    ["roles", "Role Matrix", "Approved tactical role boards, franchise fit, filters & price intel"],
   ] },
   { title: "4 · Auction day", tabs: [
     ["live", "Live room", "A player is up for sale now: bid, wait or skip?"],
@@ -46,7 +45,6 @@ const MOBILE_CATEGORIES: {
     id: "find",
     label: "Find players",
     items: [
-      { id: "navigator", label: "Recruitment Navigator" },
       { id: "roles", label: "Role Matrix" },
       { id: "players", label: "Price Lab" },
       { id: "pool", label: "Player Pool" },

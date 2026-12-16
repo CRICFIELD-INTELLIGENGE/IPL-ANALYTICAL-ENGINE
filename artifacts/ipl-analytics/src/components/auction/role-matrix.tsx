@@ -1,6 +1,6 @@
 // Player Tactical Role Matrix: detailed classification of all 282 candidates and where each fits for the ten franchises.
 import { NOT_RECOMMENDED } from "@/lib/not-recommended";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Grid3x3, SlidersHorizontal } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
@@ -30,7 +30,33 @@ type Sort = "list" | "name" | "wanted";
 
 const Chip = ({ t }: { t: Tag }) => <span title={t.note} className={`inline-block whitespace-nowrap rounded border px-1.5 py-px text-[10px] ${BASIS_CLS[t.basis]}`}>{t.tag}</span>;
 
-export default function RoleMatrix({ open, team }: { open: (id: number) => void; team: string }) {
+const POS_TO_V10: Record<string, { cat: "bat" | "pace" | "spin" | "p_ar" | "s_ar"; sub: string }> = {
+  opener: { cat: "bat", sub: "open" },
+  top: { cat: "bat", sub: "three" },
+  middle: { cat: "bat", sub: "middle" },
+  finisher: { cat: "bat", sub: "finish" },
+  "pace-pp": { cat: "pace", sub: "pp" },
+  "pace-mid": { cat: "pace", sub: "midpace" },
+  "pace-death": { cat: "pace", sub: "death" },
+  "left-pace": { cat: "pace", sub: "pp" },
+  wrist: { cat: "spin", sub: "spin" },
+  off: { cat: "spin", sub: "spin" },
+  "left-spin": { cat: "spin", sub: "spin" },
+  "pace-ar": { cat: "p_ar", sub: "pbat" },
+  "spin-ar": { cat: "s_ar", sub: "sbat" },
+};
+
+export default function RoleMatrix({
+  open,
+  team,
+  focus,
+  onClearFocus,
+}: {
+  open: (id: number) => void;
+  team: string;
+  focus?: { id: string; pos?: string } | null;
+  onClearFocus?: () => void;
+}) {
   const q = useQuery({ queryKey: ["auction-classification"], queryFn: fetchClassification, staleTime: 5 * 60_000 });
   const [text, setText] = useState("");
   const [cat, setCat] = useState("");
@@ -64,6 +90,16 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
   const [v10ShowAdv, setV10ShowAdv] = useState(false);
   const [v10Expanded, setV10Expanded] = useState<number | null>(null);
   const [v10Search, setV10Search] = useState("");
+  useEffect(() => {
+    if (!focus?.pos) return;
+    const mapped = POS_TO_V10[focus.pos];
+    if (mapped) {
+      setViewMode("v10");
+      setV10Cat(mapped.cat);
+      setV10Sub(mapped.sub);
+    }
+    if (team) setV10MandateTeam(team);
+  }, [focus?.pos, focus?.id, team]);
   const franchise = useFranchiseRanks(), sc = useShowcase();
   // Every player's place within his role type for this team, even where the team has no open role for that type.
   const byType = useMemo(() => {
@@ -192,15 +228,15 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
           <div className="mt-3 space-y-3">
             {/* Nationality + 5 Main Tactical Categories */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+              <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
                 {(["IND", "OS", "ALL"] as const).map((nat) => (
                   <button key={nat} type="button" onClick={() => setV10Nat(nat)}
-                    className={`px-2.5 py-1 rounded-md font-semibold ${v10Nat === nat ? "bg-amber-400 text-black" : "text-slate-600 dark:text-slate-300"}`}>
-                    {nat === "IND" ? "Indian" : nat === "OS" ? "Overseas" : "All (IND + OS)"}
+                    className={`min-h-[38px] px-2.5 py-1 rounded-md font-semibold whitespace-nowrap ${v10Nat === nat ? "bg-amber-400 text-black" : "text-slate-600 dark:text-slate-300"}`}>
+                    {nat === "IND" ? "Indian" : nat === "OS" ? "Overseas" : "All (IND+OS)"}
                   </button>
                 ))}
               </div>
-              <div className="inline-flex flex-wrap rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+              <div className="flex overflow-x-auto no-scrollbar w-full sm:w-auto sm:inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs gap-0.5">
                 {([
                   { id: "bat", label: "Batting" },
                   { id: "pace", label: "Pace" },
@@ -209,16 +245,16 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                   { id: "s_ar", label: "Spin AR" },
                 ] as const).map((catItem) => (
                   <button key={catItem.id} type="button" onClick={() => { setV10Cat(catItem.id); setV10Sub(CAT_SUBS[catItem.id][0].id); }}
-                    className={`px-2.5 py-1 rounded-md font-semibold ${v10Cat === catItem.id ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300" : "text-slate-600 dark:text-slate-300"}`}>
+                    className={`shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1 rounded-md font-semibold ${v10Cat === catItem.id ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300" : "text-slate-600 dark:text-slate-300"}`}>
                     {catItem.label}
                   </button>
                 ))}
               </div>
               {subs.length > 1 && (
-                <div className="inline-flex flex-wrap rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
+                <div className="flex overflow-x-auto no-scrollbar w-full sm:w-auto sm:inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs gap-0.5">
                   {subs.map((s) => (
                     <button key={s.id} type="button" onClick={() => setV10Sub(s.id)}
-                      className={`px-2 py-1 rounded-md font-semibold ${activeSub === s.id ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
+                      className={`shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1 rounded-md font-semibold ${activeSub === s.id ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
                       {s.label}
                     </button>
                   ))}

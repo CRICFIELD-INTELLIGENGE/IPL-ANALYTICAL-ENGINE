@@ -21,7 +21,6 @@ import {
 
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
 const LiveWarRoom = lazy(() => import("@/components/auction/live-war-room"));
-const RecruitmentNavigator = lazy(() => import("@/components/auction/recruitment-navigator"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
 const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
 
@@ -55,7 +54,6 @@ const CATEGORIES: { id: CatId; label: string; tabs: { id: NexusTab; label: strin
     id: "scout",
     label: "Scout",
     tabs: [
-      { id: "navigator", label: "Navigator" },
       { id: "roles", label: "Role Matrix" },
       { id: "players", label: "Price Lab" },
     ],
@@ -80,7 +78,7 @@ function categoryFor(tab: NexusTab): CatId {
 function parseTab(raw: string | null): NexusTab {
   if (!raw) return "overview";
   const all = CATEGORIES.flatMap((c) => c.tabs.map((t) => t.id));
-  if (raw === "pool") return "navigator";
+  if (raw === "pool" || raw === "navigator") return "roles";
   return all.includes(raw as NexusTab) ? (raw as NexusTab) : "overview";
 }
 
@@ -90,7 +88,7 @@ export default function MobileAuctionNexus() {
   const [lastByCat, setLastByCat] = useState<Record<CatId, NexusTab>>({
     overview: "overview",
     plan: "strategy",
-    scout: "navigator",
+    scout: "roles",
     market: "competition",
   });
   const [infoOpen, setInfoOpen] = useState(false);
@@ -273,7 +271,7 @@ export default function MobileAuctionNexus() {
               onPlaybook={() => go("playbook")}
               onNavigator={(deptId) => {
                 setFocus({ id: deptId });
-                go("navigator", { role: deptId });
+                go("roles", { role: deptId });
               }}
             />
           )}
@@ -281,8 +279,8 @@ export default function MobileAuctionNexus() {
             <PlaybookTimeline team={team} teamName={CODE_NAMES[team] ?? team} />
           )}
           {tab === "live" && <LiveWarRoom players={n.players} team={team} />}
-          {tab === "navigator" && (
-            <RecruitmentNavigator
+          {(tab === "roles" || tab === "navigator") && (
+            <RoleMatrix
               open={openPlayer}
               team={team}
               focus={focus}
@@ -292,7 +290,6 @@ export default function MobileAuctionNexus() {
               }}
             />
           )}
-          {tab === "roles" && <RoleMatrix open={openPlayer} team={team} />}
           {tab === "players" && (
             <MobileNexusPriceLab
               n={n}
@@ -311,7 +308,7 @@ export default function MobileAuctionNexus() {
               onPosition={(pos, t) => {
                 chooseTeam(t);
                 setFocus({ id: "", pos });
-                go("navigator", { team: t });
+                go("roles", { team: t });
               }}
             />
           )}

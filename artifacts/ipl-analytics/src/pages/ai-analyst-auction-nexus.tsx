@@ -33,7 +33,6 @@ const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
 const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
 const ShowcaseCard = lazy(() => import("@/components/auction/player-showcase").then((m) => ({ default: m.ShowcaseCard })));
 const AuctionPlayerPool = lazy(() => import("@/components/auction/auction-player-pool").then((m) => ({ default: m.AuctionPlayerPool })));
-const RecruitmentNavigator = lazy(() => import("@/components/auction/recruitment-navigator"));
 const LiveWarRoom = lazy(() => import("@/components/auction/live-war-room"));
 
 type Tab = "pool" | "live" | "playbook" | "strategy" | "navigator" | "roles" | "competition" | "market" | "teams" | "sets" | "players";
@@ -97,16 +96,15 @@ export default function AuctionNexusPage() {
               <FranchiseBar n={n} team={team} all={allTeams} setTeam={(t) => { if (t) chooseTeam(t); else { setAllTeams(true); writeParams({ scope: "all" }); } }} />
             {allTeams && NEEDS_TEAM.has(tab) && <PickTeam n={n} onPick={chooseTeam} />}
             {!(allTeams && NEEDS_TEAM.has(tab)) && <>
-            {tab === "strategy" && <Strategy n={n} team={team} playerSrNo={player} onPlaybook={() => { go("playbook"); window.scrollTo({ top: 0 }); }} onRole={(id, pos) => { setFocus({ id, pos }); go("navigator", { role: id }); window.scrollTo({ top: 0 }); }} />}
+            {tab === "strategy" && <Strategy n={n} team={team} playerSrNo={player} onPlaybook={() => { go("playbook"); window.scrollTo({ top: 0 }); }} onRole={(id, pos) => { setFocus({ id, pos }); go("roles", { role: id }); window.scrollTo({ top: 0 }); }} />}
             {tab === "playbook" && <Suspense fallback={<Loading label="Loading strategy playbook…" />}>
               <button type="button" className="min-h-11 px-3 text-sm font-semibold underline underline-offset-4" onClick={() => { go("strategy", { team }); window.scrollTo({ top: 0 }); }}>View {team} strategy routes</button>
               <div style={{ "--team-accent": vivid(accent(team)) } as React.CSSProperties}><PlaybookTimeline team={team} teamName={CODE_NAMES[team] ?? team} /></div>
             </Suspense>}
             {tab === "live" && <Suspense fallback={<Loading label="Loading live war room…" />}><LiveWarRoom players={n.players} team={team} /></Suspense>}
             {tab === "pool" && <Suspense fallback={<Loading label="Loading player pool…" />}><AuctionPlayerPool key={allTeams ? "all" : team} initialLot={Number(readParams().get("lot")) || null} initialTeam={allTeams ? undefined : team} onLot={(lot) => writeParams({ lot })} /></Suspense>}
-            {tab === "navigator" && <Suspense fallback={<Loading label="Loading recruitment navigator…" />}><RecruitmentNavigator open={openPlayer} team={sel} focus={focus} onClearFocus={() => { setFocus(null); writeParams({ role: null }); }} /></Suspense>}
-            {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} team={sel} onPosition={(pos, t) => { chooseTeam(t); setFocus({ id: "", pos }); go("navigator", { team: t }); window.scrollTo({ top: 0 }); }} /></Suspense>}
-            {tab === "roles" && <Suspense fallback={<Loading label="Loading role matrix…" />}><RoleMatrix open={openPlayer} team={allTeams ? "" : team} /></Suspense>}
+            {tab === "competition" && <Suspense fallback={<Loading label="Loading competition index…" />}><CompetitionIndex open={openPlayer} team={sel} onPosition={(pos, t) => { chooseTeam(t); setFocus({ id: "", pos }); go("roles", { team: t }); window.scrollTo({ top: 0 }); }} /></Suspense>}
+            {(tab === "roles" || tab === "navigator") && <Suspense fallback={<Loading label="Loading role matrix…" />}><RoleMatrix open={openPlayer} team={allTeams ? "" : team} focus={focus} onClearFocus={() => { setFocus(null); writeParams({ role: null }); }} /></Suspense>}
             {tab === "market" && <Market n={n} team={sel} open={openPlayer} pickTeam={(t) => { chooseTeam(t); go("teams", { team: t }); }} />}
             {tab === "teams" && (allTeams ? <LeagueTable n={n} onPick={chooseTeam} /> : <Teams n={n} team={team} byId={byId} open={openPlayer} />)}
             {tab === "sets" && <Sets n={n} team={sel} byId={byId} open={openPlayer} />}

@@ -149,11 +149,11 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
     <Card>
       <SectionTitle icon={<Compass className="w-4 h-4 text-amber-400" />} title="Recruitment navigator" sub="Every tactical position, whoever needs it: capped, uncapped and prospect options, and when to buy" />
       <div className={`mt-3 grid gap-3 ${rolesOpen ? "lg:grid-cols-[230px_1fr]" : ""}`}>
-        {rolesOpen && <nav aria-label="Positions" className="flex flex-row flex-wrap gap-1 lg:flex-col">
-          <button type="button" onClick={() => setRolesOpen(false)} className="mb-1 inline-flex items-center gap-1.5 self-start rounded-lg px-2 py-1 text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-white"><PanelLeftClose className="w-3.5 h-3.5" /> Hide roles</button>
+        {rolesOpen && <nav aria-label="Positions" className="flex flex-row flex-nowrap overflow-x-auto no-scrollbar gap-1.5 pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+          <button type="button" onClick={() => setRolesOpen(false)} className="hidden lg:inline-flex mb-1 items-center gap-1.5 self-start rounded-lg px-2 py-1 text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-white"><PanelLeftClose className="w-3.5 h-3.5" /> Hide roles</button>
           {d.positions.map((p) => (
             <button key={p.id} onClick={() => { setPos(p.id); setExpanded(null); }} aria-pressed={pos === p.id}
-              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${pos === p.id ? "border-amber-400 bg-amber-400/10 font-bold text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/50"}`}>
+              className={`shrink-0 whitespace-nowrap min-h-[40px] flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${pos === p.id ? "border-amber-400 bg-amber-400/10 font-bold text-slate-900 dark:text-white" : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/50"}`}>
               <span><span aria-hidden="true" className="mr-1.5">{ROLE_EMOJI[p.id] ?? "•"}</span>{p.label}</span>
               <span className="text-[10px] tabular-nums text-slate-500" title={`${counts.get(p.id) ?? 0} players match the current filters (scored and unscored)`}>{counts.get(p.id) ?? 0}</span>
             </button>
