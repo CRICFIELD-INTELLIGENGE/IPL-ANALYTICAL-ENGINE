@@ -10,7 +10,262 @@ import "./auction-workspace.css";
 import { Link, useSearch } from "wouter";
 import { OfficialAuctionReadiness } from "@/components/retention/auction-readiness";
 import { TEAM_REGISTRY, type TeamCode } from "@/lib/team-context";
-import { ArrowRight, BarChart3, Binoculars, ChevronRight, ClipboardList, Copy, Eye, FastForward, Gavel, Link2, Maximize2, Pause, Play, Target, Users, Volume2, VolumeX…2358 tokens truncated…pl-2027" ? "ipl-2027" : "";
+import { ArrowRight, BarChart3, Binoculars, ChevronRight, ClipboardList, Copy, Eye, FastForward, Gavel, Link2, Maximize2, Pause, Play, Target, Users, Volume2, VolumeX } from "lucide-react";
+import "./auction-arena.css";
+
+const ROLE_LABEL: Record<A.Role, string> = { BAT: "Batter", WK: "Wicketkeeper", AR: "All-rounder", BOWL: "Bowler" };
+
+/** Circular countdown for the live lot. */
+function BidRing({ deadline, paused, pauseLeft, offset, total }: { deadline: number; paused: boolean; pauseLeft: number; offset: number; total: number }) {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => redraw((v) => v + 1), 200);
+    return () => clearInterval(timer);
+  }, [paused, deadline]);
+  const ms = Math.max(0, paused ? pauseLeft : deadline - Date.now() - offset);
+  const seconds = Math.ceil(ms / 1000);
+  const r = 58, c = 2 * Math.PI * r, frac = Math.min(1, ms / 1000 / Math.max(1, total));
+  return (
+    <div className="ar-ring" role="timer" aria-label={paused ? "Auction paused" : `${seconds} seconds remaining`}>
+      <svg viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="9" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke={seconds <= 5 ? "#f43f5e" : "#facc15"} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${frac * c} ${c}`} transform="rotate(-90 70 70)" />
+      </svg>
+      <div><b>{paused ? "II" : `00:${String(seconds).padStart(2, "0")}`}</b><small>{paused ? "PAUSED" : "SECONDS"}</small></div>
+    </div>
+  );
+}
+type Player = {
+  id: string;
+  name: string;
+  team: string | null;
+  role: A.Role;
+  overseas: boolean;
+  country: string | null;
+  age: number | null;
+  photo: string | null;
+  contractCr: number | null;
+  marketCr: number;
+  marketLow: number;
+  marketHigh: number;
+  rating: number;
+  baseCr: number;
+  confidence: string;
+  availability: string;
+  /** IPL 2027 mode: position, set and status on the official BCCI list. */
+  listSrNo?: number;
+  setNo?: number;
+  setCode?: string;
+  coverage?: string;
+  bowlingType: string;
+  phase: {
+    powerplay: number | null;
+    middle: number | null;
+    death: number | null;
+  };
+  seasons: {
+    season: number;
+    matches: number;
+    batRuns: number;
+    batBalls: number;
+    wickets: number;
+    bowlBalls: number;
+    bowlRuns: number;
+  }[];
+};
+type Rules = {
+  purse: number;
+  slots: number;
+  minSlots: number;
+  maxOverseas: number;
+  seconds: number;
+  seasonMode?: A.SeasonMode;
+  visibility?: A.VisibilityMode;
+  difficulty?: A.DifficultyMode;
+  rtmEnabled?: boolean;
+};
+type Draft = {
+  revision: number;
+  solo: boolean;
+  spectator?: boolean;
+  spectatorCount?: number;
+  seasonMode?: A.SeasonMode;
+  visibility?: A.VisibilityMode;
+  difficulty?: A.DifficultyMode;
+  rtmEnabled?: boolean;
+  rtmLeft?: Record<string, number>;
+  passed?: string[];
+  events?: { id: string; at: number; kind: string; text: string }[];
+  evaluation?: A.FranchiseEvaluation[] | null;
+  tournament?: A.TournamentSimulation | null;
+  matches?: A.SimulatedMatchResult[];
+  archetypes?: Record<string, { archetype: A.AiArchetype; label: string; description: string }>;
+  reports?: Record<
+    string,
+    {
+      feasible: boolean;
+      xi: { id: string; name: string }[];
+      battingValue: number;
+      bowlingValue: number;
+      coverage: { powerplay: number; middle: number; death: number };
+      gaps: string[];
+    }
+  > | null;
+  code: string;
+  token?: string;
+  host: boolean;
+  you: string;
+  owners: { name: string; team: string; retained: string[]; you: boolean }[];
+  rules: Rules;
+  state: A.AuctionState | null;
+  price: number;
+  leader: string | null;
+  deadline: number;
+  serverNow: number;
+  paused: boolean;
+  pauseLeft: number;
+  bids: { team: string; price: number; at: number }[];
+  log: {
+    lotId: string;
+    winner: string | null;
+    priceCr: number;
+    bids: { team: string; price: number; at: number }[];
+  }[];
+  affordable: Record<string, number> | null;
+  nominator: string;
+  meta: { ratedThrough: number | null; dataCutoff: string | null };
+};
+function playAuctionSound(kind: "bid" | "sold" | "unsold") {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    if (kind === "bid") {
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(680, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } else if (kind === "sold") {
+      osc.frequency.setValueAtTime(440, ctx.currentTime);
+      osc.frequency.setValueAtTime(660, ctx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.28);
+    } else {
+      osc.frequency.setValueAtTime(240, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.2);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.22);
+    }
+  } catch { /* audio optional */ }
+}
+const money = (v: number) => `₹${v.toFixed(2)} Cr`;
+const LOGO: Record<string, string> = {
+  CSK: "csk logo.png",
+  MI: "mi logo.jpg",
+  RCB: "rcb logo.png",
+  KKR: "kkr logo.png",
+  SRH: "srh logo.jpg",
+  RR: "rr logo.png",
+  DC: "dc logo.jpg",
+  GT: "gt logo.png",
+  LSG: "lsg logo.jpg",
+  PBKS: "pbks logo.png",
+};
+function BidClock({
+  deadline,
+  paused,
+  pauseLeft,
+  offset,
+}: {
+  deadline: number;
+  paused: boolean;
+  pauseLeft: number;
+  offset: number;
+}) {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => redraw((value) => value + 1), 200);
+    return () => clearInterval(timer);
+  }, [paused, deadline]);
+  const seconds = Math.max(
+    0,
+    Math.ceil((paused ? pauseLeft : deadline - Date.now() - offset) / 1000),
+  );
+  return (
+    <div
+      className="aw-clock"
+      role="timer"
+      aria-label={paused ? "Auction paused" : `${seconds} seconds remaining`}
+    >
+      {paused ? "Pause" : seconds}
+      <small>seconds</small>
+    </div>
+  );
+}
+
+export default function AuctionRoomGame() {
+  const params = new URLSearchParams(useSearch());
+  const teamParam = (params.get("team") ?? "CSK").toUpperCase();
+  const codeParam = (params.get("code") ?? "").toUpperCase();
+  if (params.get("readiness") === "2027") {
+    return <OfficialAuctionReadiness team={teamParam} />;
+  }
+  return <HistoricalAuctionRoom initialTeam={teamParam} initialCode={codeParam} />;
+}
+
+function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: string; initialCode: string }) {
+  const [selectedTeam, setSelectedTeam] = useState(A.FRANCHISES.some(({ code }) => code === initialTeam) ? initialTeam : "CSK");
+  const [draft, setDraft] = useState<Draft | null>(null),
+    [token, setToken] = useState(""),
+    [pool, setPool] = useState<Player[]>([]),
+    [poolLoading, setPoolLoading] = useState(false),
+    [entering, setEntering] = useState<"solo" | "create" | "join" | "spectate" | null>(null),
+    [name, setName] = useState(""),
+    [code, setCode] = useState(initialCode),
+    [seasonMode, setSeasonMode] = useState<A.SeasonMode>("ipl-2027"),
+    [visibility, setVisibility] = useState<A.VisibilityMode>("competitive"),
+    [difficulty, setDifficulty] = useState<A.DifficultyMode>("pro"),
+    [muted, setMuted] = useState(true),
+    [banner, setBanner] = useState<{ kind: "sold" | "unsold"; title: string; sub: string } | null>(null),
+    [simOpponent, setSimOpponent] = useState("MI"),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [offset, setOffset] = useState(0),
+    [query, setQuery] = useState(""),
+    [role, setRole] = useState("All"),
+    [nation, setNation] = useState("All"),
+    [status, setStatus] = useState("All"),
+    [tab, setTab] = useState("Pool"),
+    [detail, setDetail] = useState("Overview"),
+    [watch, setWatch] = useState<string[]>([]),
+    [scout, setScout] = useState<string | null>(null),
+    [maxBase, setMaxBase] = useState("All"),
+    [retentionOpen, setRetentionOpen] = useState(false),
+    [side, setSide] = useState("Live Activity");
+  const openBoard = (t: string) => {
+    setTab(t);
+    document.getElementById("ar-board")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const generation = useRef(0),
+    lock = useRef(false),
+    latest = useRef<Draft | null>(null);
+  const poolRequest = useRef<Promise<Player[]> | null>(null),
+    poolCacheKey = useRef<string>("");
+  const poolVis = draft?.state?.done ? "analyst" : (draft?.visibility ?? visibility);
+  const poolSeason = (draft?.seasonMode ?? seasonMode) === "ipl-2027" ? "ipl-2027" : "";
   function loadPool(force = false): Promise<Player[]> {
     const cacheKey = `${poolVis}|${poolSeason}`;
     if (!force && poolCacheKey.current === cacheKey && pool.length) return Promise.resolve(pool);
