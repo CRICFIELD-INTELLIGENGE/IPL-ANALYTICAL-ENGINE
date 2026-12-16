@@ -32,7 +32,7 @@ const PLAYER_IMAGES = [
 
 const PRIMARY_NAV_LINKS: Array<{ label: string; href: string; hideOnMd?: boolean }> = [
   { label: "Home", href: "/home" },
-  { label: "Auction", href: "/auction" },
+  { label: "Auction", href: "/pulse" },
   { label: "Mock Auction", href: "/mock-auction" },
   { label: "Scores", href: "/scores" },
   { label: "Stats", href: "/stats" },
@@ -170,7 +170,8 @@ export function Layout({
           </Link>
           <nav aria-label="Primary navigation" className="hidden md:flex items-center p-1 rounded-full bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 shadow-xs backdrop-blur-md">
             {PRIMARY_NAV_LINKS.map(({ label, href, hideOnMd }) => {
-              const active = isNavActive(href);
+              const active = isNavActive(href) || (href === "/pulse" && isNavActive("/auction"));
+              const isAuction = label === "Auction";
               return (
                 <Link
                   key={href}
@@ -180,12 +181,19 @@ export function Layout({
                     hideOnMd ? "hidden lg:flex" : "flex"
                   } ${
                     active
-                      ? "bg-white dark:bg-white/15 text-slate-900 dark:text-white font-bold shadow-xs border border-slate-200/70 dark:border-white/10"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5"
+                      ? isAuction
+                        ? "bg-amber-400 text-slate-950 font-black shadow-xs border border-amber-300"
+                        : "bg-white dark:bg-white/15 text-slate-900 dark:text-white font-bold shadow-xs border border-slate-200/70 dark:border-white/10"
+                      : isAuction
+                        ? "bg-amber-400/15 text-amber-600 dark:text-amber-300 font-bold border border-amber-400/45 hover:bg-amber-400/25"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5"
                   }`}
                 >
                   {active && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 animate-pulse" />
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 animate-pulse ${isAuction ? "bg-slate-950" : "bg-primary"}`} />
+                  )}
+                  {isAuction && !active && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 animate-pulse" />
                   )}
                   {href === "/scores" && !active && (
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 shrink-0" />

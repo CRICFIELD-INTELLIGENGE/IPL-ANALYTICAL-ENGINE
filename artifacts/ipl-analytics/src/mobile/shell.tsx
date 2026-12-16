@@ -116,10 +116,11 @@ export const TABS: {
     match: (p: string) => /^\/(stats|players)/.test(p),
   },
   {
-    href: "/auction",
+    href: "/pulse",
     label: "Auction",
     icon: Radio,
-    color: "#4343f5",
+    color: "#f59e0b",
+    cls: "cfm-tab--featured",
     match: (p: string) => /^\/(pulse|auction)(?:\/|$)/.test(p) || p === "/visualizations",
   },
   {
@@ -436,8 +437,16 @@ export function BottomTabs() {
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const mountedRef = useRef(false);
 
-  const activeTabs = readCampaignOverride() === "disabled" ? TABS : CAMPAIGN_TABS;
+  const activeTabs = TABS;
   const activeIndex = activeTabs.findIndex((t) => t.match(path));
+  const [hintDismissed, setHintDismissed] = useState(() => {
+    try { return sessionStorage.getItem("cf-auction-nav-hint") === "1"; } catch { return false; }
+  });
+  const showAuctionHint = !hintDismissed && (path === "/" || path === "/home");
+  const dismissHint = () => {
+    setHintDismissed(true);
+    try { sessionStorage.setItem("cf-auction-nav-hint", "1"); } catch { /* ignore */ }
+  };
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -495,6 +504,41 @@ export function BottomTabs() {
           style={{ clipPath: `url(#${clipId})` }}
         />
       </div>
+
+      {showAuctionHint && (
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            bottom: "calc(100% + 10px)",
+            transform: "translateX(-50%)",
+            zIndex: 50,
+            pointerEvents: "auto",
+          }}
+        >
+          <Link
+            href="/pulse"
+            onClick={dismissHint}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 12px",
+              borderRadius: 999,
+              background: "linear-gradient(135deg, #7c3aed, #4f46e5)",
+              border: "1px solid rgba(251, 191, 36, 0.7)",
+              color: "#ffffff",
+              fontSize: 11,
+              fontWeight: 800,
+              whiteSpace: "nowrap",
+              boxShadow: "0 8px 24px rgba(79, 70, 229, 0.45)",
+            }}
+          >
+            <span>Explore Live Auction</span>
+            <span aria-hidden="true" style={{ color: "#fbbf24", fontSize: 13, lineHeight: 1 }}>↓</span>
+          </Link>
+        </div>
+      )}
 
       {activeTabs.map((t, index) => {
         const on = index === activeIndex;
