@@ -22,7 +22,7 @@ import { boardSplitForRequirement } from "../auction-2027/v10-rankings";
 import { computeDynamicBudget } from "./war-room-engine";
 import { getFranchiseStrategy } from "./franchise-strategy";
 import { resolveBaseline, type BaselineContingencies, type ResolvedBaseline } from "./baseline";
-import { loadOfficialAuctionState, type OfficialOnBlock } from "./official-state";
+import { loadOfficialAuctionState, unlistedResults, type OfficialOnBlock } from "./official-state";
 export type { BaselineContingencies, ResolvedBaseline };
 
 export const TEAMS = ["CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RCB", "RR", "SRH"] as const;
@@ -351,6 +351,11 @@ export function buildState(scenario: AuctionEvent[] = [], contingencies?: Baseli
     st.events.push({ ...e, seq: st.events.length + 1, source });
   };
   for (const e of official.events) apply(e, "official");
+  for (const u of unlistedResults()) {
+    const t = st.teams[u.team as Team];
+    if (!t) continue;
+    t.purse = Math.max(0, t.purse - u.priceLakh!); t.slots = Math.max(0, t.slots - 1); if (u.overseas) t.overseasSlots = Math.max(0, t.overseasSlots - 1);
+  }
   for (const e of scenario) apply(e, "scenario");
   return st;
 }

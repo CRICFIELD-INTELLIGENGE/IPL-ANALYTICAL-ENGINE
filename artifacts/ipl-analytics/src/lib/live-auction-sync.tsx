@@ -15,6 +15,8 @@ export interface LiveFeedView {
   feed: { liveFeedConnected: boolean; providers: { id: string; delayed: boolean; lastOkAt: string | null; lastError: string | null }[] };
   ledger: { mode: "durable" | "file"; lastOkAt: string | null; stale: boolean; lastError: string | null; length: number };
   operatorFallback: boolean;
+  unsold?: { srNo: number; name: string }[];
+  lateAdded?: { srNo: number; name: string; team: string | null; priceLakh: number | null }[];
   /** Optional: absent on older servers. */
   officialSource?: {
     checkedAt: string | null;

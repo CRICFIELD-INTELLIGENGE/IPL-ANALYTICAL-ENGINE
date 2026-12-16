@@ -31,7 +31,7 @@ test("simulated lot: bids, duplicates, stale and invalid messages", async () => 
   assert.equal((await I("4", { eventType: "BID_UPDATED", srNo: A.listSrNo, team: "MI", priceLakh: 300 })).reason, "stale_bid");
   assert.equal((await I("5", { eventType: "BID_UPDATED", srNo: A.listSrNo, team: "MI", priceLakh: 400 })).reason, "stale_bid");
   assert.equal((await I("6", { eventType: "PLAYER_SOLD", srNo: A.listSrNo, team: "CSK", priceLakh: 300 })).reason, "sold_below_last_bid");
-  assert.equal((await I("7", { eventType: "BID_UPDATED", srNo: 999, team: "MI", priceLakh: 500 })).reason, "invalid_event");
+  assert.equal((await I("7", { eventType: "BID_UPDATED", srNo: 999, team: "MI", priceLakh: 500 })).reason, "unknown_lot");
   assert.equal((await I("8", { eventType: "BID_UPDATED", srNo: A.listSrNo, player: B.displayName, team: "MI", priceLakh: 500 })).reason, "lot_player_mismatch");
   assert.equal((await I("9", { eventType: "BID_UPDATED", srNo: A.listSrNo, team: "MI" })).reason, "missing_team_or_price");
 
