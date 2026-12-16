@@ -14,7 +14,7 @@ type GroupKey = (typeof SLOT_GROUPS)[number]["key"];
 
 let slotCache: Map<number, { pos: number; inns: number }> | null = null;
 /** Each batter's most-used IPL batting position over the last three seasons (min 3 innings there). */
-function usualSlots() {
+export function usualSlots() {
   if (slotCache) return slotCache;
   const inns = allInnings();
   const since = Math.max(...inns.map((r) => r.season)) - 2;

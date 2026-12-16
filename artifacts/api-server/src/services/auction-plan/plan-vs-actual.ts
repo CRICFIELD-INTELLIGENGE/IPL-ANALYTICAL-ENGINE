@@ -43,7 +43,8 @@ export function planVsActual(st: State = buildState()) {
           bought: d.filledBy.map((f) => ({ srNo: f.srNo, name: name(f.srNo), priceLakh: f.priceLakh, rank: list.indexOf(f.srNo) + 1 || null })),
         };
       });
-      return { team, roles, otherSignings: budget.otherSignings ?? [] };
+      const t = st.teams[team];
+      return { team, purseLakh: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, signed: t.bought.length, roles, otherSignings: budget.otherSignings ?? [] };
     }),
   };
 }

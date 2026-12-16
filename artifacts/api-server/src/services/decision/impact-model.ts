@@ -18,8 +18,8 @@ import {
   type UsageProfile,
 } from "./player-profiles";
 
-const SHRINK_MATCHES = 4;
-const PRIOR_RUNS_PER_MATCH = -1.5;
+export const SHRINK_MATCHES = 4;
+export const PRIOR_RUNS_PER_MATCH = -1.5;
 
 export type Confidence = "high" | "medium" | "low";
 
