@@ -52,7 +52,7 @@ const wrap = (fn: (req: Request, res: Response, user: User) => Promise<unknown> 
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.startsWith("bad_request:")) res.status(400).json({ error: msg.slice(12) });
     else if (msg === "not_found") res.status(404).json({ error: "not_found" });
-    else { req.log?.error?.({ err }, "arcade request failed"); res.status(503).json({ error: "arcade_unavailable" }); }
+    else { req.log?.error?.({ err }, "arcade request failed"); res.status(503).json({ error: "arcade_unavailable", detail: msg }); }
   }
 };
 const bad = (why: string): never => { throw new Error(`bad_request:${why}`); };
