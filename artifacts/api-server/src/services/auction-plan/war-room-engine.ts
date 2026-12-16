@@ -595,7 +595,7 @@ export function buildWarRoomState(
       return new Map(sorted.map((x, idx) => [x.p.listSrNo, idx + 1]));
     };
     // Tactical rank is the department's approved-board order (own board by rank, then the other orientation, then fit), not a generic score.
-    const tacR = strategy.team === "CSK" ? sortRank((x) => x.tacticalScore) : (() => {
+    const tacR = (() => {
       const order = new Map(departmentPool(team, st, deptKey, list[0]!.deptLabel, "P1").pool.map((e) => [e.srNo, e.availableRank]));
       const sorted = [...list].sort((a, b) => (order.get(a.p.listSrNo) ?? 1e9) - (order.get(b.p.listSrNo) ?? 1e9));
       return new Map(sorted.map((x, idx) => [x.p.listSrNo, idx + 1]));

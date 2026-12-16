@@ -290,27 +290,8 @@ export default function StrategyOverview({
   const ar = wr.assuranceReport;
   const b = wr.budget;
 
-  // Dynamic Budget Brackets: CSK uses explicit ₹10 + ₹6 + ₹6 + ₹2 + ₹2 + ₹2 Cr structure;
-  // SRH uses explicit ₹14 + ₹8 + ₹6 + ₹6 + ₹4 + ₹1.10 Cr structure; other teams use their configured pools.
+  // Dynamic Budget Brackets: every team shows its configured departments.
   const budgetBars = (() => {
-    if (team === "CSK") {
-      const paceDept = b.departments.find((d) => d.id === "pace_pair");
-      const paceCount = paceDept?.filledBy.length ?? 0;
-      const primaryAlloc = paceCount >= 1 ? paceDept!.filledBy[0].priceLakh : 1000;
-      const partnerAlloc = paceCount >= 2 ? paceDept!.filledBy[1].priceLakh : paceCount === 1 ? b.partnerBudgetLakh : 600;
-      const spin = b.departments.find((d) => d.id === "ind_spin_ar");
-      const seam = b.departments.find((d) => d.id === "ind_flex_ar");
-      const lhb = b.departments.find((d) => d.id === "lhb_backup");
-      const flex = b.departments.find((d) => d.id === "flex_os");
-      return [
-        { id: "pace_primary", label: "Primary pacer (frontline)", allocLakh: primaryAlloc, remLakh: paceCount >= 1 ? 0 : primaryAlloc, maxLakh: 1600 },
-        { id: "pace_partner", label: "Complementary pacer (partner)", allocLakh: partnerAlloc, remLakh: paceCount >= 2 ? 0 : partnerAlloc, maxLakh: 1600 },
-        { id: "ind_spin_ar", label: "Indian spin all-rounder (No. 7)", allocLakh: spin?.currentAllocationLakh ?? 600, remLakh: spin?.remainingLakh ?? 600, maxLakh: 1600 },
-        { id: "ind_flex_ar", label: "Indian flexible / seam AR", allocLakh: seam?.currentAllocationLakh ?? 200, remLakh: seam?.remainingLakh ?? 200, maxLakh: 1600 },
-        { id: "lhb_backup", label: "Left-handed batting backup", allocLakh: lhb?.currentAllocationLakh ?? 200, remLakh: lhb?.remainingLakh ?? 200, maxLakh: 1600 },
-        { id: "flex_os", label: "Flexible overseas acquisition", allocLakh: flex?.currentAllocationLakh ?? 200, remLakh: flex?.remainingLakh ?? 200, maxLakh: 1600 },
-      ];
-    }
     const maxPool = Math.max(100, ...ar.departments.map((d) => d.currentAllocationLakh));
     return ar.departments.filter((d) => d.originalBracketLakh > 0 || d.currentAllocationLakh > 0).map((d) => ({
       id: d.departmentId,
@@ -564,75 +545,20 @@ export default function StrategyOverview({
 
         {/* RIGHT COLUMN */}
         <div className="lg:col-span-5 space-y-4">
-          {/* 1. Tactical Recruitment Matrix (CSK Pace Pair Matrix OR Franchise Role Matrix) */}
+          {/* 1. Tactical Recruitment Matrix */}
           <section className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] p-4">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-amber-400" />
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {team === "CSK" && wr.pacePairs ? "Pace Pair Matrix" : "Tactical Recruitment Matrix"}
+                  Tactical Recruitment Matrix
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {team === "CSK" && wr.pacePairs
-                    ? "Complementary Indian + overseas pace combinations across phases."
-                    : `${teamName} role combinations & top canonical fits.`}
+                  {`${teamName} role combinations & top canonical fits.`}
                 </p>
               </div>
             </div>
 
-            {team === "CSK" && wr.pacePairs ? (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-white/10 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      <th className="py-1.5 text-left">Route / Phase</th>
-                      <th className="py-1.5 text-left">Indian Option</th>
-                      <th className="py-1.5 text-left">Overseas Option</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                    <tr>
-                      <td className="py-2 font-semibold text-amber-500">Route A (IND PP + OS Death)</td>
-                      <td className="py-2">
-                        <button type="button" onClick={() => onRole("pace_pair", "pace-pp")} className="hover:underline text-left font-medium">
-                          {wr.pacePairs.routeA.indianPool.slice(0, 2).map((x) => x.name).join(" / ") || "—"}
-                        </button>
-                      </td>
-                      <td className="py-2">
-                        <button type="button" onClick={() => onRole("pace_pair", "pace-death")} className="hover:underline text-left font-medium">
-                          {wr.pacePairs.routeA.overseasPool.slice(0, 2).map((x) => x.name).join(" / ") || "—"}
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 font-semibold text-sky-500 dark:text-sky-300">Route B (IND Death + OS PP)</td>
-                      <td className="py-2">
-                        <button type="button" onClick={() => onRole("pace_pair", "pace-death")} className="hover:underline text-left font-medium">
-                          {wr.pacePairs.routeB.indianPool.slice(0, 2).map((x) => x.name).join(" / ") || "—"}
-                        </button>
-                      </td>
-                      <td className="py-2">
-                        <button type="button" onClick={() => onRole("pace_pair", "pace-pp")} className="hover:underline text-left font-medium">
-                          {wr.pacePairs.routeB.overseasPool.slice(0, 2).map((x) => x.name).join(" / ") || "—"}
-                        </button>
-                      </td>
-                    </tr>
-                    {wr.pacePairs.feasiblePairs.slice(0, 3).map((pair, idx) => (
-                      <tr key={`${pair.route}-${pair.indian.name}-${pair.overseas.name}`}>
-                        <td className="py-2 font-semibold text-emerald-500 whitespace-nowrap">
-                          {idx === 0 ? "Best Auction Pair" : `Option ${idx + 1}`} · {pair.route === "route_a" ? "Route A" : "Route B"}
-                        </td>
-                        <td colSpan={2} className="py-2 text-slate-600 dark:text-slate-300">
-                          <span className="font-semibold text-slate-900 dark:text-white">{pair.indian.name} + {pair.overseas.name}</span>{" "}
-                          <span className="text-amber-500 font-semibold">(~{cr(pair.combinedExpectedLakh)})</span>
-                          <div className="text-[10px] text-slate-500">{pair.explanation}</div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
@@ -660,7 +586,6 @@ export default function StrategyOverview({
                   </tbody>
                 </table>
               </div>
-            )}
           </section>
 
           {/* 2. Recruitment Assurance */}

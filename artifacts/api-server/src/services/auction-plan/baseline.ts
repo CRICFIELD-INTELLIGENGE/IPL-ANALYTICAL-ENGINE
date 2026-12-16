@@ -43,7 +43,6 @@ export interface FounderAssumption {
 
 /** Founder-confirmed strategic availability. Always labelled as such: none of these is an official BCCI/IPL announcement. */
 export const FOUNDER_ASSUMPTIONS: FounderAssumption[] = [
-  { player: "Liam Livingstone", team: "CSK", kind: "retained_unavailable", basis: "founder_assumption", note: "Treated as unavailable; refund and slot release not recorded as official." },
   { player: "Mitchell Marsh", team: "LSG", kind: "retained_unavailable", basis: "founder_assumption", note: "Treated as unavailable; the baseline purse already includes the reported refund." },
   { player: "Marco Jansen", team: "PBKS", kind: "retained_unavailable", basis: "founder_assumption", note: "Treated as unavailable; the baseline purse already includes the reported refund." },
   { player: "Brydon Carse", team: "SRH", kind: "conditional", basis: "founder_assumption", note: "Kept as a conditional availability option." },
@@ -122,7 +121,7 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     fraserMcGurkAvailable: input.fraserMcGurkAvailable ?? false,
     darylMitchellAvailable: input.darylMitchellAvailable ?? false,
     kusalMendisIncluded: input.kusalMendisIncluded ?? false,
-    livingstoneAvailable: input.livingstoneAvailable ?? false,
+    livingstoneAvailable: input.livingstoneAvailable ?? true,
     livingstoneRefundApproved: input.livingstoneRefundApproved ?? false,
     livingstoneSlotReleased: input.livingstoneSlotReleased ?? false,
     cumminsAvailable: input.cumminsAvailable ?? true,

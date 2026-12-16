@@ -407,7 +407,7 @@ function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConf
  * Expanded branch (refund AND slot release entered): +₹6 Cr, 7 slots, 3 OS and a funded overseas middle-order power slot.
  */
 function buildCskStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
-  if (c.livingstoneAvailable ?? false) return CSK_STRATEGY;
+  if (c.livingstoneAvailable ?? true) return CSK_STRATEGY;
   const refund = c.livingstoneRefundApproved ?? false, slot = c.livingstoneSlotReleased ?? false;
   const funded = refund && slot;
   return {
@@ -453,15 +453,15 @@ function withSetExecution(s: FranchiseStrategyProfile, c: BaselineContingencies)
     ...(c.fraserMcGurkAvailable ? [] : ["Jake Fraser-McGurk"]), ...(c.kusalMendisIncluded ? [] : ["Kusal Mendis"]),
     "Michael Bracewell", "David Wiese",
   ]);
-  // Limited-availability players now sit in later sets, so they are no longer targets of a regular-window set.
-  const moved = new Set(["Bevon Jacobs", "Pathum Nissanka", "Wanindu Hasaranga"]);
+  // Limited-availability players are never offered as targets either.
+  for (const n of ["Bevon Jacobs", "Pathum Nissanka", "Wanindu Hasaranga"]) out.add(n);
   const keep = (names: string[]) => names.filter((n) => !out.has(n));
   const extra: SetRoadmapRule[] = Object.entries(SET_EXECUTION[s.team])
     .filter(([n]) => Number(n) <= s.regularWindowMaxSet && !s.roadmap.some((r) => r.setNo === Number(n)))
     .map(([n, text]) => ({ setNo: Number(n), setCode: SET_CODES[Number(n) - 1]!, stance: "conditional", headline: text, targets: [], notes: text }));
   return {
     ...s,
-    roadmap: [...s.roadmap.map((r) => ({ ...r, targets: keep(r.targets).filter((n) => !moved.has(n)) })), ...extra].sort((a, b) => a.setNo - b.setNo),
+    roadmap: [...s.roadmap.map((r) => ({ ...r, targets: keep(r.targets) })), ...extra].sort((a, b) => a.setNo - b.setNo),
     nominationCards: s.nominationCards.map((n) => ({ ...n, candidates: keep(n.candidates) })),
     paceRoutes: s.paceRoutes && (s.paceRoutes.map((r) => ({ ...r, indianCandidates: keep(r.indianCandidates), overseasCandidates: keep(r.overseasCandidates) })) as [PaceRouteConfig, PaceRouteConfig]),
   };

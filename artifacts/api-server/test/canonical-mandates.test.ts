@@ -26,13 +26,14 @@ test("every mandate of all ten teams has a pool, unique id, role and a sensible 
       if (m.nationality !== "ANY") for (const e of pool.slice(0, 10)) assert.equal(ctx().bySr.get(e.srNo)!.overseas, m.nationality === "OS", `${m.id} nationality`);
     }
   }
-  for (const id of ["MI.OS_PACE_AR_PRIMARY", "MI.IND_WRIST_SPIN", "CSK.IND_FRONTLINE_PACE", "CSK.OS_MIDDLE_ORDER_POWER", "CSK.IND_SPIN_AR_NO7", "SRH.OS_OPENER", "KKR.IND_MIDDLE_ORDER_STARTER"]) assert.ok(ids.has(id), id);
+  for (const id of ["MI.OS_PACE_AR_PRIMARY", "MI.IND_WRIST_SPIN", "CSK.IND_FRONTLINE_PACE", "CSK.IND_SPIN_AR_NO7", "SRH.OS_OPENER", "KKR.IND_MIDDLE_ORDER_STARTER"]) assert.ok(ids.has(id), id);
 });
 
 test("available players create no replacement mandate by default", () => {
   assert.ok(!canonicalMandates("DC").some((m) => /FINISHER/.test(m.id)));
   assert.equal(canonicalMandates("SRH").length, 7);
-  assert.ok(canonicalMandates("CSK").some((m) => m.id === "CSK.OS_MIDDLE_ORDER_POWER" && m.normalBudgetLakh === 600));
+  assert.ok(!canonicalMandates("CSK").some((m) => m.id === "CSK.OS_MIDDLE_ORDER_POWER"), "Livingstone stays in the squad");
+  assert.ok(canonicalMandates("CSK", { livingstoneAvailable: false }).some((m) => m.id === "CSK.OS_MIDDLE_ORDER_POWER" && m.normalBudgetLakh === 600));
 });
 
 test("budgets reconcile with each purse on every route", () => {

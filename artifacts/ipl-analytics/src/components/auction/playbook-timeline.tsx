@@ -434,7 +434,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
             <Clock className="w-4 h-4 text-amber-400" />
-            <span>Auction Timeline <span className="font-normal text-slate-500">(Sets 1–12 regular assumption: Lots 1–87)</span></span>
+            <span>Auction Timeline <span className="font-normal text-slate-500">(Regular Window — Sets 1–12)</span></span>
           </div>
           <div className="hidden sm:flex items-center gap-3 text-[10px] text-slate-500">
             <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400" />Primary</span>

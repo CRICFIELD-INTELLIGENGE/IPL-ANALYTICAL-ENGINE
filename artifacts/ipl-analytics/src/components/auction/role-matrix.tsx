@@ -1,4 +1,5 @@
 // Player Tactical Role Matrix: detailed classification of all 282 candidates and where each fits for the ten franchises.
+import { NOT_RECOMMENDED } from "@/lib/not-recommended";
 import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Grid3x3, SlidersHorizontal } from "lucide-react";
@@ -76,7 +77,9 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
       (!s || p.name.toLowerCase().includes(s) || p.set.toLowerCase().includes(s)) && (!cat || p.recruitment === cat) && (!ev || p.evidence === ev)
       && (!slot || p.batting.slots.some((x) => x.slot === slot && x.basis !== "adaptation")) && (!team || !openOnly || p.matrix.some((m) => m.team === team)) && (!linked || linkedSet.has(p.listSrNo)));
     const by = { list: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.listSrNo - b.listSrNo, name: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.name.localeCompare(b.name), wanted: (a: ClassifiedPlayer, b: ClassifiedPlayer) => b.matrix.length - a.matrix.length || a.listSrNo - b.listSrNo };
-    return out.sort(team && sort === "wanted" ? (a, b) => (b.matrix.find((m) => m.team === team)?.score ?? 0) - (a.matrix.find((m) => m.team === team)?.score ?? 0) : by[sort]);
+    const order = team && sort === "wanted" ? (a: ClassifiedPlayer, b: ClassifiedPlayer) => (b.matrix.find((m) => m.team === team)?.score ?? 0) - (a.matrix.find((m) => m.team === team)?.score ?? 0) : by[sort];
+    // Withdrawn and limited-availability players never sit at the top of a ranking.
+    return out.sort((a, b) => Number(NOT_RECOMMENDED.has(a.listSrNo)) - Number(NOT_RECOMMENDED.has(b.listSrNo)) || order(a, b));
   }, [q.data, text, team, cat, slot, ev, sort, linked, linkedSet, openOnly]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
@@ -141,7 +144,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
         const qText = v10Search.trim().toLowerCase();
         const filtered = rawEntries.filter((e) => {
           if (qText && !e.name.toLowerCase().includes(qText) && !e.set.toLowerCase().includes(qText)) return false;
-          if (v10AvailOnly && (e.availability === "withdrawn" || e.availability === "unavailable")) return false;
+          if (v10AvailOnly && (NOT_RECOMMENDED.has(e.lot) || e.availability === "withdrawn" || e.availability === "unavailable")) return false;
           if (v10Capped && e.cappedStatus !== v10Capped) return false;
           if (v10Ev && e.evidence !== v10Ev) return false;
           if (v10Win && e.window !== v10Win) return false;
@@ -182,7 +185,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
 
           if (!checks.length) return true;
           return v10MatchMode === "all" ? checks.every(Boolean) : checks.some(Boolean);
-        });
+        }).sort((a, b) => Number(NOT_RECOMMENDED.has(a.lot)) - Number(NOT_RECOMMENDED.has(b.lot)));
 
         const hasSub = Boolean(qText || v10Hand || v10Wk || v10Arm || v10Phase || v10SpinType || v10Member || v10DualSkill || v10Capped || v10Age || v10Ev || v10Win || v10MaxBase);
         return (
@@ -268,7 +271,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
                 <Select label="Status" value={v10Capped} onChange={setV10Capped} options={[{ value: "", label: "All" }, { value: "Capped", label: "Capped" }, { value: "Uncapped", label: "Uncapped" }, { value: "Associate", label: "Associate" }]} />
                 <Select label="Age" value={v10Age} onChange={setV10Age} options={[{ value: "", label: "Any age" }, { value: "u23", label: "≤23 yrs" }, { value: "24-29", label: "24–29 yrs" }, { value: "30+", label: "30+ yrs" }]} />
                 <Select label="Evidence" value={v10Ev} onChange={setV10Ev} options={[{ value: "", label: "All" }, { value: "record", label: "Has match data" }, { value: "owner", label: "Scouting / T20" }, { value: "profile", label: "Profile only" }]} />
-                <Select label="Window" value={v10Win} onChange={setV10Win} options={[{ value: "", label: "All sets" }, { value: "Regular", label: "Regular (Lots 1–87)" }, { value: "Accelerated", label: "Accelerated (88–282)" }]} />
+                <Select label="Window" value={v10Win} onChange={setV10Win} options={[{ value: "", label: "All sets" }, { value: "Regular", label: "Regular Window — Sets 1–12" }, { value: "Accelerated", label: "Accelerated Window — Subsequent Eligible Sets & Recalls" }]} />
                 <Select label="Max Base" value={v10MaxBase} onChange={setV10MaxBase} options={[{ value: "", label: "Any base" }, { value: "50", label: "≤ ₹50 L" }, { value: "100", label: "≤ ₹1 Cr" }, { value: "200", label: "≤ ₹2 Cr" }]} />
                 <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 pb-1.5 cursor-pointer">
                   <input type="checkbox" checked={v10AvailOnly} onChange={(e) => setV10AvailOnly(e.target.checked)} className="accent-amber-400" />

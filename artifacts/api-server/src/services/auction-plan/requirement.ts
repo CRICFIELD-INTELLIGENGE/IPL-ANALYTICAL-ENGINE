@@ -1,5 +1,6 @@
 // Mandate → structured requirement → per-player suitability. A player is judged by the problem he solves
 // (powerplay pacer vs death specialist), not by his registered auction set. Pure: no I/O.
+import { NOT_RECOMMENDED } from "./not-recommended";
 import { benchmarkFor, notPreferred } from "../auction-2027/benchmark";
 import { getRegistry, type RegistryPlayer } from "../auction-2027/registry";
 import { ownerRoleScore } from "../auction-2027/showcase";
@@ -226,6 +227,7 @@ export const rankKey = (s: Suitability) => s.score + (s.bench ?? 0);
 /** opts.owner false: ignore the owner's showcase evidence (the price simulation does, so valuations are not moved by it). */
 /** The owner's role corrections remove a role; the owner's benchmark adds a bounded sort bonus (`bench`), never to the fit. */
 export function suitability(p: RegistryPlayer, q: Requirement, opts: { owner?: boolean } = {}): Suitability | null {
+  if (NOT_RECOMMENDED.has(p.listSrNo)) return null;
   // A scouting caution ("not automatically a proven finisher") never removes a player the approved board ranks for this mandate.
   const approved = boardKeysForRequirement(q).some((k) => getV10Rank(p.listSrNo, k) != null);
   if (opts.owner !== false && !approved && notPreferred(p.listSrNo, q)) return null;
