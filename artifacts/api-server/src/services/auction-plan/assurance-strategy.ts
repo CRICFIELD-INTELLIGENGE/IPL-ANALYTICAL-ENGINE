@@ -2,6 +2,7 @@
 // Powers the unified Auction Strategy tab for all 10 franchises using each franchise's
 // dedicated FranchiseStrategyProfile, the 282-player tactical master, and live auction State.
 
+import { NOT_RECOMMENDED } from "./not-recommended";
 import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import type { FranchiseStrategyProfile } from "./franchise-strategy";
@@ -295,7 +296,7 @@ export function buildAssuranceStrategyReport(
 
     const candidates: TopPreferenceCandidate[] = [];
     for (const p of c.players) {
-      if (!available(st, p.listSrNo)) continue;
+      if (!available(st, p.listSrNo) || NOT_RECOMMENDED.has(p.listSrNo)) continue;
       if (ts.slots <= 0) continue;
       if (p.overseas && ts.overseasSlots <= 0) continue;
       if (strategy.departmentExclusions[dept.id]?.includes(p.displayName)) continue;

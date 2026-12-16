@@ -3,6 +3,7 @@
 // Pool status follows auction procedure: lots after the regular-window cutoff that were never presented are fresh accelerated
 // candidates; regular-window lots not yet presented are not nominable (they will be presented anyway); unsold players are
 // recall candidates; deferred players are listed separately. Requests are then allocated jointly across departments.
+import { NOT_RECOMMENDED } from "./not-recommended";
 import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import { ctx, marketOf, TEAMS, type State, type Team } from "./plan";
@@ -84,7 +85,7 @@ export function nominationPool(team: Team, st: State, dept: NominationDepartment
   const out: NominationCandidate[] = [];
   for (const p of ctx().players) {
     const poolStatus = poolStatusOf(st, p, regularCutoffLot);
-    if (poolStatus === "unavailable") continue;
+    if (poolStatus === "unavailable" || NOT_RECOMMENDED.has(p.listSrNo)) continue;
     if (p.overseas && ts.overseasSlots <= 0) continue;
     const m = dept.match(p);
     const { eligible, fitScore } = m;
