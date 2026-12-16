@@ -32,7 +32,7 @@ export default function PlanVsActual({ team }: { team?: string }) {
                     <td className="py-1.5 pr-3 font-medium text-slate-900 dark:text-white">{r.label}</td>
                     <td className="py-1.5 pr-3">
                       {r.expected.map((p) => (
-                        <div key={p.srNo}>#{p.rank} {p.name} <span className="text-slate-500">{p.soldTo ? `→ ${p.soldTo.team} ${cr(p.soldTo.priceLakh)}` : p.unsold ? "unsold" : "not sold yet"}</span></div>
+                        <div key={p.srNo}>#{p.rank} {p.name} <span className="text-slate-500">{p.soldTo ? `→ ${p.soldTo.team} ${cr(p.soldTo.priceLakh)}` : p.unsold ? "unsold" : "not sold"}</span></div>
                       ))}
                     </td>
                     <td className="py-1.5">

@@ -4,7 +4,7 @@ import { panel, Title } from "./hq-shared";
 type Data = { feasible: boolean; message: string | null; impactPlayer: string | null; unrated: string[]; xi: { name: string; role: string; overseas: boolean; keeper: boolean; signed: boolean; otherT20?: boolean }[]; balanced?: boolean };
 
 export function ExpectedXi({ team }: { team: string }) {
-  const { data: file } = useQuery({ queryKey: ["squad-hq", "expected-xi"], queryFn: async () => (await fetch(`${import.meta.env.BASE_URL}data/expected-xi.json`)).json() as Promise<{ builtAt: string; teams: Record<string, Data | null> }> });
+  const { data: file } = useQuery({ queryKey: ["squad-hq", "expected-xi"], queryFn: async () => (await fetch(`${import.meta.env.BASE_URL}data/expected-xi.json`, { cache: "no-cache" })).json() as Promise<{ builtAt: string; teams: Record<string, Data | null> }> });
   const data = file?.teams[team];
   if (!data) return null;
   return (
