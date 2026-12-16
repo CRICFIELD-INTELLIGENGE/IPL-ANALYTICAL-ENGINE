@@ -37,7 +37,13 @@ const wrap = (fn: (req: Request, res: Response, user: User) => Promise<unknown> 
     if (roomGame && roomBody.roomCode && roomBody.roomToken) {
       (req as Request & { arcadeRoomSeed?: string }).arcadeRoomSeed = Rooms.prepare(String(roomBody.roomCode), String(roomBody.roomToken), roomGame, roomBody);
     }
+    if (req.path.startsWith("/draft/") && roomBody.checkpoint) {
+      Draft.restoreCheckpoint(String(roomBody.checkpoint), String(req.params.code ?? roomBody.code ?? ""), String(roomBody.token ?? ""));
+    }
     const out = await fn(req, res, user);
+    if (out && typeof out === "object" && "code" in out && req.path.startsWith("/draft/")) {
+      Object.assign(out, { checkpoint: Draft.checkpoint(String(out.code)) });
+    }
     if (roomGame && roomBody.roomCode && roomBody.roomToken && out && typeof out === "object" && "runId" in out) Rooms.attach(String(roomBody.roomCode), String(roomBody.roomToken), String(out.runId));
     if (out !== undefined && !res.headersSent) res.json(out);
   } catch (err) {
@@ -530,6 +536,47 @@ router.post("/draft/join", wrap(req => {
   }), req);
   return Draft.join(b.code, b.name, Boolean(b.spectator));
 }));
+router.post("/draft/resume", wrap(req => {
+  const b = body(z.object({code: z.string().regex(/^[A-Fa-f0-9]{8}$/), token: z.string().uuid()}), req);
+  return Draft.read(b.code, b.token);
+}));
+router.get("/draft/:code/events", (req, res) => {
+  const code = String(req.params.code ?? "");
+  const token = String(req.query.token ?? "");
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  let lastRevision = -1;
+  const pushSnapshot = () => {
+    try {
+      const snap = Draft.read(code, token);
+      if (snap.revision !== lastRevision) {
+        lastRevision = snap.revision;
+        const cp = Draft.checkpoint(code);
+        res.write(`data: ${JSON.stringify(cp ? { ...snap, checkpoint: cp } : snap)}\n\n`);
+      }
+    } catch {
+      res.write(`event: error\ndata: ${JSON.stringify({ error: "room_expired" })}\n\n`);
+      cleanup();
+    }
+  };
+
+  pushSnapshot();
+  const pollTimer = setInterval(pushSnapshot, 750);
+  const pingTimer = setInterval(() => {
+    res.write(": ping\n\n");
+  }, 15000);
+
+  const cleanup = () => {
+    clearInterval(pollTimer);
+    clearInterval(pingTimer);
+    if (!res.writableEnded) res.end();
+  };
+
+  req.on("close", cleanup);
+});
 router.get("/draft/:code", wrap(req => Draft.read(String(req.params.code), String(req.query.token ?? ""))));
 router.post("/draft/:code/action", wrap(req => {
   const b = body(z.object({

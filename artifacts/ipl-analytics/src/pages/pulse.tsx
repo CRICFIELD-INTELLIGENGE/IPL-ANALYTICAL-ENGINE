@@ -1020,28 +1020,8 @@ function Overview({ model, pulse, phase, go }: { model: PulseModel; pulse: Pulse
                 </div>
               )}
 
-              {/* 2027 Timeline or 2026 Metadata Footer */}
-              {model.season === 2027 ? (
-                <div className="pt-2 border-t border-slate-200 dark:border-white/5 space-y-2">
-                  <div className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40">IPL 2027 timeline</div>
-                  <ol className="space-y-1.5">
-                    {HUB_EVENTS.map(e => (
-                      <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 text-xs">
-                        <span className="w-24 font-mono text-slate-500 dark:text-white/50">{e.date ?? "TBA"}</span>
-                        <span className="font-bold text-slate-900 dark:text-white">{e.title}</span>
-                        <span className={`text-[9px] font-black uppercase ${e.status === "confirmed" ? "text-emerald-600 dark:text-emerald-400" : e.status === "reported" ? "text-amber-600 dark:text-amber-300" : "text-slate-400 dark:text-white/40"}`}>
-                          {e.status === "provisional" ? "to be announced" : e.status}
-                        </span>
-                        {e.sourceUrl && (
-                          <a href={e.sourceUrl} target="_blank" rel="noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">
-                            source <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ) : (
+              {/* 2026 Metadata Footer */}
+              {model.season !== 2027 && (
                 <div className="pt-2 border-t border-slate-200 dark:border-white/5 flex flex-wrap items-center justify-between text-[11px] text-slate-500 dark:text-white/50 gap-2">
                   <div className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />

@@ -86,6 +86,7 @@ type Rules = {
   rtmEnabled?: boolean;
 };
 type Draft = {
+  checkpoint?: string;
   revision: number;
   solo: boolean;
   spectator?: boolean;
@@ -169,7 +170,7 @@ function playAuctionSound(kind: "bid" | "sold" | "unsold") {
     }
   } catch { /* audio optional */ }
 }
-const money = (v: number) => `₹${v.toFixed(2)} Cr`;
+const money = (v: number) => `â‚¹${v.toFixed(2)} Cr`;
 const LOGO: Record<string, string> = {
   CSK: "csk logo.png",
   MI: "mi logo.jpg",
@@ -253,12 +254,16 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     [scout, setScout] = useState<string | null>(null),
     [maxBase, setMaxBase] = useState("All"),
     [retentionOpen, setRetentionOpen] = useState(false),
+    [allSetsOpen, setAllSetsOpen] = useState(false),
+    [expandedSet, setExpandedSet] = useState<string | null>(null),
+    [liveFeedMode, setLiveFeedMode] = useState<"sse" | "polling">("polling"),
     [side, setSide] = useState("Live Activity");
   const openBoard = (t: string) => {
     setTab(t);
     document.getElementById("ar-board")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const checkpoint = useRef<string | undefined>(undefined);
   const generation = useRef(0),
     lock = useRef(false),
     latest = useRef<Draft | null>(null);
@@ -308,7 +313,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       const pName = pool.find((x) => x.id === settled.lotId)?.name ?? settled.lotId;
       if (settled.winner) {
         if (!muted) playAuctionSound("sold");
-        setBanner({ kind: "sold", title: `SOLD TO ${settled.winner}`, sub: `${pName} · ${money(settled.priceCr)}` });
+        setBanner({ kind: "sold", title: `SOLD TO ${settled.winner}`, sub: `${pName} Â· ${money(settled.priceCr)}` });
       } else {
         if (!muted) playAuctionSound("unsold");
         setBanner({ kind: "unsold", title: "UNSOLD", sub: pName });
@@ -317,6 +322,10 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     } else if (prev && r.bids.length > prev.bids.length && !muted) {
       playAuctionSound("bid");
     }
+    checkpoint.current = r.checkpoint;
+    try {
+      if (r.checkpoint) localStorage.setItem("cricfield-solo-draft", JSON.stringify({ code: r.code, token: r.token ?? (JSON.parse(localStorage.getItem("cricfield-solo-draft") ?? "null")?.token || token), checkpoint: r.checkpoint }));
+    } catch { /* Games remain playable when browser storage is unavailable. */ }
     latest.current = r;
     if (changed) setDraft(r);
     const nextOffset = serverClockOffset(r.serverNow, sentAt, Date.now());
@@ -330,20 +339,22 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       epoch = generation.current;
     try {
       const saved = JSON.parse(
-        sessionStorage.getItem("cricfield-live-draft") ?? "null",
+        localStorage.getItem("cricfield-solo-draft") ?? sessionStorage.getItem("cricfield-live-draft") ?? "null",
       );
       if (saved) {
         const sentAt = Date.now();
         setToken(saved.token);
         api<Draft>(
-          `/draft/${saved.code}?token=${encodeURIComponent(saved.token)}`,
-          { signal: ctl.signal },
+          "/draft/resume",
+          { signal: ctl.signal, body: { code: saved.code, token: saved.token, checkpoint: saved.checkpoint } },
         )
           .then((r) => {
             if (alive) receive(r, sentAt, epoch);
           })
-          .catch(() => {
+          .catch((e) => {
+            if (alive) setError((e as Error).message);
             try {
+              localStorage.removeItem("cricfield-solo-draft");
               sessionStorage.removeItem("cricfield-live-draft");
             } catch {}
           });
@@ -363,23 +374,58 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     const epoch = generation.current,
       ctl = new AbortController();
     const refresh = async () => {
+      if (lock.current) { timer = setTimeout(() => void refresh(), 1200); return; }
+      lock.current = true;
       const sentAt = Date.now();
       try {
         const r = await api<Draft>(
-          `/draft/${draft.code}?token=${encodeURIComponent(token)}`,
-          { signal: ctl.signal },
+          "/draft/resume",
+          { signal: ctl.signal, body: { code: draft.code, token, checkpoint: checkpoint.current } },
         );
         if (alive) receive(r, sentAt, epoch);
       } catch (e) {
         if (alive && (e as Error).name !== "AbortError")
           setError((e as Error).message);
       } finally {
-        if (alive) timer = setTimeout(() => void refresh(), 1000);
+        lock.current = false;
+        if (alive) timer = setTimeout(() => void refresh(), 2200);
       }
     };
-    void refresh();
+
+    let es: EventSource | null = null;
+    if (typeof EventSource !== "undefined") {
+      try {
+        es = new EventSource(`/api/arcade/draft/${encodeURIComponent(draft.code)}/events?token=${encodeURIComponent(token)}`);
+        es.onopen = () => {
+          if (alive) setLiveFeedMode("sse");
+        };
+        es.onmessage = (ev) => {
+          if (!alive) return;
+          try {
+            const parsed = JSON.parse(ev.data) as Draft;
+            receive(parsed, Date.now(), epoch);
+          } catch {
+            /* ignore malformed SSE frame */
+          }
+        };
+        es.onerror = () => {
+          if (!alive) return;
+          setLiveFeedMode("polling");
+          es?.close();
+          es = null;
+          if (!timer) void refresh();
+        };
+      } catch {
+        setLiveFeedMode("polling");
+        void refresh();
+      }
+    } else {
+      void refresh();
+    }
+
     return () => {
       alive = false;
+      es?.close();
       ctl.abort();
       clearTimeout(timer);
     };
@@ -432,7 +478,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     try {
       if (type === "start") await loadPool();
       const r = await api<Draft>(`/draft/${draft.code}/action`, {
-        body: { token, type, ...body },
+        body: { token, type, checkpoint: checkpoint.current, ...body },
       });
       receive(r, sentAt, epoch);
     } catch (e) {
@@ -487,6 +533,29 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       [],
   );
   const resultById = new Map(state?.results.map((r) => [r.lotId, r]) ?? []);
+  const setSummaries = useMemo(() => {
+    if (!state) return [];
+    const groups = new Map<string, { code: string; lots: A.AuctionState["lots"]; sold: number; unsold: number; active: boolean }>();
+    state.lots.forEach((l, idx) => {
+      const pMeta = byId.get(l.id);
+      const setCode = pMeta?.setCode ?? (l.role || "POOL");
+      const cur = groups.get(setCode) ?? { code: setCode, lots: [], sold: 0, unsold: 0, active: false };
+      cur.lots.push(l);
+      const res = resultById.get(l.id);
+      if (res?.winner) cur.sold++;
+      else if (res) cur.unsold++;
+      if (!state.done && idx === state.index) cur.active = true;
+      groups.set(setCode, cur);
+    });
+    return [...groups.values()];
+  }, [state, byId, resultById]);
+  const auctioneerCallout = !lot || state?.done
+    ? "Auction room ready."
+    : draft?.paused
+      ? "Auctioneer paused the clock."
+      : draft?.leader
+        ? `${money(draft.price)} with ${A.FRANCHISES.find((f) => f.code === draft.leader)?.name ?? draft.leader}. ${nextBid != null ? `${money(nextBid)}, anyone?` : ""}`
+        : `Opening at ${money(lot.baseCr)} — waiting for opening bid.`;
   const filtered = pool.filter(
     (p) =>
       p.name.toLowerCase().includes(query.toLowerCase()) &&
@@ -531,7 +600,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
         <div className="ar-hero-right">
           {draft?.state && !draft.state.done && <span className={`ar-live${draft.paused ? " paused" : ""}`}><i />{draft.paused ? "PAUSED" : "LIVE AUCTION"}</span>}
           {draft?.state?.done && <span className="ar-live paused">AUCTION COMPLETE</span>}
-          <small>{draft?.seasonMode === "ipl-2027" || (!draft && seasonMode === "ipl-2027") ? `IPL 2027 · Mock Auction${draft?.state ? ` (${draft.state.lots.length} lots)` : ""}` : "Mock Auction"}</small>
+          <small>{draft?.seasonMode === "ipl-2027" || (!draft && seasonMode === "ipl-2027") ? `IPL 2027 Â· Mock Auction${draft?.state ? ` (${draft.state.lots.length} lots)` : ""}` : "Mock Auction"}</small>
           {draft && !draft.state && (
             <div className="aw-room-code">
               ROOM <strong>{draft.code}</strong>
@@ -569,9 +638,9 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
           <div className="aw-mode-grid" role="group" aria-label="Select auction mode">
             {([
               ["ipl-2027", "IPL 2027 Mock", "Official revised auction list in set order with official reserve prices, real retained cores & purses. Bids are simulated"],
-              ["mega", "Mega Auction", "Equal ₹120 Cr purse, fresh pool, 2 RTM cards per franchise"],
+              ["mega", "Mega Auction", "Equal â‚¹120 Cr purse, fresh pool, 2 RTM cards per franchise"],
               ["quick", "Auction Sprint", "Curated 75-player fast draft for 15-minute sessions"],
-              ["mystery", "Mystery Auction", "Hidden identities during bidding — scout by stats alone"],
+              ["mystery", "Mystery Auction", "Hidden identities during bidding â€” scout by stats alone"],
               ["historical", "Historical Replay", "Replay historical IPL auction pools with era cutoffs"],
               ["custom", "Custom Rules", "Configure custom purse, squad limits, timer & RTM"],
             ] as const).map(([id, title, desc]) => (
@@ -641,12 +710,12 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
           </div>
           <div className="aw-actions">
             <button disabled={busy} onClick={() => void enter("solo")}>
-              {entering === "solo" ? "Preparing Arena..." : `Play Now · ${selectedTeam}`}
+              {entering === "solo" ? "Preparing Arena..." : `Play Now Â· ${selectedTeam}`}
             </button>
-            <button disabled={busy} onClick={() => void enter("create")}>
+            <button disabled title="Multiplayer shared storage is being prepared" onClick={() => void enter("create")}>
               {entering === "create"
                 ? "Creating room..."
-                : "Create Multiplayer Room"}
+                : "Multiplayer · Coming soon"}
             </button>
           </div>
           <form
@@ -665,13 +734,13 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
             />
-            <button disabled={busy}>
+            <button disabled title="Multiplayer shared storage is being prepared">
               {entering === "join" ? "Joining..." : "Join as Franchise"}
             </button>
             <button
               type="button"
               className="aw-ghost"
-              disabled={busy || !/^[A-Fa-f0-9]{8}$/.test(code.trim())}
+              disabled
               onClick={() => void enter("spectate")}
             >
               {entering === "spectate" ? "Joining..." : "Spectate"}
@@ -750,7 +819,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                       <span>
                         {p.name}
                         <small>
-                          {p.role} · {p.overseas ? "Overseas" : "Indian"}
+                          {p.role} Â· {p.overseas ? "Overseas" : "Indian"}
                         </small>
                       </span>
                       <strong>
@@ -823,14 +892,14 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                 <strong>{money(draft.rules.purse - retainedCost)}</strong>
               </div>
               <p>
-                Late bids extend the clock to five seconds. Keep ₹0.30 Cr for
-                each remaining minimum slot. Bid ladder: ₹0.10 / ₹0.20 / ₹0.25
+                Late bids extend the clock to five seconds. Keep â‚¹0.30 Cr for
+                each remaining minimum slot. Bid ladder: â‚¹0.10 / â‚¹0.20 / â‚¹0.25
                 Cr.
               </p>
               <h3>At your table</h3>
               {draft.owners.map((o) => (
                 <p key={o.team}>
-                  {o.team} · {o.name} · {o.retained.length} retained
+                  {o.team} Â· {o.name} Â· {o.retained.length} retained
                 </p>
               ))}
               {draft.host ? (
@@ -853,6 +922,10 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
             <span className="ar-chip"><Users size={13} /> Humans: <b>{draft.owners.length}/10</b></span>
             {draft.spectatorCount ? <span className="ar-chip"><Eye size={13} /> Spectators: <b>{draft.spectatorCount}</b></span> : null}
             <span className="ar-chip">{(draft.visibility ?? "competitive").toUpperCase()}</span>
+            <span className="ar-chip ar-stream-chip">
+              <span className="ar-dot" />
+              {liveFeedMode === "sse" ? "SSE LIVE" : "LIVE SYNC"}
+            </span>
             <span className="ar-grow" />
             {draft.host && !state.done && (
               <>
@@ -885,12 +958,97 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                   <div>
                     <strong>{b.code}</strong>
                     <b>{money(b.purseCr)}</b>
-                    <small>({b.squad.length}/{draft.rules.slots})</small>
+                    <small>({b.squad.length}/{draft.rules.slots} · OS {b.overseas}/{draft.rules.maxOverseas})</small>
+                    <span className="ar-purse-bar" aria-hidden="true">
+                      <i style={{ width: `${Math.min(100, Math.max(0, Math.round((b.purseCr / Math.max(1, draft.rules.purse)) * 100)))}%`, background: t?.accent ?? "#dfc28a" }} />
+                    </span>
                   </div>
                 </div>
               );
             })}
           </div>
+          {setSummaries.length > 1 && (
+            <div className="ar-set-strip" aria-label="Auction sets">
+              <button
+                type="button"
+                className="ar-btn ar-allsets-btn"
+                onClick={() => {
+                  const active = setSummaries.find((s) => s.active);
+                  setExpandedSet(active?.code ?? setSummaries[0]?.code ?? null);
+                  setAllSetsOpen(true);
+                }}
+              >
+                All sets ({setSummaries.length})
+              </button>
+              <div className="ar-set-pills">
+                {setSummaries.map((s) => (
+                  <button
+                    key={s.code}
+                    type="button"
+                    className={`ar-set-pill${s.active ? " active" : ""}`}
+                    onClick={() => {
+                      setExpandedSet(s.code);
+                      setAllSetsOpen(true);
+                    }}
+                  >
+                    <strong>{s.code}</strong>
+                    <small>{s.sold + s.unsold}/{s.lots.length}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {allSetsOpen && (
+            <div className="ar-modal-backdrop" role="dialog" aria-modal="true" aria-label="All auction sets">
+              <div className="ar-modal">
+                <div className="ar-modal-head">
+                  <div>
+                    <h3>All sets &amp; lots</h3>
+                    <small>{state.lots.length} players across {setSummaries.length} sets</small>
+                  </div>
+                  <button type="button" className="ar-btn" onClick={() => setAllSetsOpen(false)}>Close</button>
+                </div>
+                <div className="ar-modal-body">
+                  {setSummaries.map((s) => {
+                    const isOpen = expandedSet === s.code;
+                    return (
+                      <div key={s.code} className={`ar-set-group${s.active ? " active" : ""}`}>
+                        <button
+                          type="button"
+                          className="ar-set-group-head"
+                          aria-expanded={isOpen}
+                          onClick={() => setExpandedSet(isOpen ? null : s.code)}
+                        >
+                          <span>
+                            <strong>{s.code}</strong>
+                            {s.active && <em className="ar-tag warn">Live Set</em>}
+                          </span>
+                          <small>{s.sold} sold · {s.unsold} unsold · {s.lots.length - s.sold - s.unsold} left</small>
+                        </button>
+                        {isOpen && (
+                          <div className="ar-set-lot-list">
+                            {s.lots.map((l) => {
+                              const res = resultById.get(l.id);
+                              const onBlock = !state.done && lot?.id === l.id;
+                              const pName = byId.get(l.id)?.name ?? l.name;
+                              return (
+                                <div key={l.id} className="ar-set-lot-row">
+                                  <span>{pName} <small>({ROLE_LABEL[l.role]})</small></span>
+                                  <strong className={res?.winner ? "ar-green" : res ? "ar-muted" : onBlock ? "ar-gold" : ""}>
+                                    {res?.winner ? `${res.winner} ${money(res.priceCr)}` : res ? "Unsold" : onBlock ? "On the block" : `Base ${money(l.baseCr)}`}
+                                  </strong>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="ar-grid">
             <aside className="ar-card ar-mine">
               <div className="ar-mine-head">
@@ -907,16 +1065,33 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               <div className="ar-reqs">
                 {me && Object.entries(state.config.plan).map(([r, n]) => {
                   const open = Math.max(0, n - me.roles[r as A.Role]);
-                  const tag = open === 0 ? ["Covered", "ok"] : open === 1 ? ["Required", "warn"] : [`Critical · ${open}`, "bad"];
+                  const tag = open === 0 ? ["Covered", "ok"] : open === 1 ? ["Required", "warn"] : [`Critical Â· ${open}`, "bad"];
                   return <p key={r}><span>{ROLE_LABEL[r as A.Role]}</span><em className={`ar-tag ${tag[1]}`}>{tag[0]}</em></p>;
                 })}
               </div>
               <button className="ar-row" onClick={() => setRetentionOpen(!retentionOpen)}><Users size={16} />My Squad ({me?.squad.length ?? 0})<ChevronRight size={16} /></button>
               {retentionOpen && (
                 <div className="ar-squad">
-                  {me?.squad.map((id) => (
-                    <p key={id}>{byId.get(id)?.name ?? id}<small>{resultById.has(id) ? money(resultById.get(id)!.priceCr) : "Retained"}</small></p>
-                  ))}
+                  {(["WK", "BAT", "AR", "BOWL"] as A.Role[]).map((rKey) => {
+                    const rolePlayers = (me?.squad ?? []).filter((id) => (byId.get(id)?.role ?? "BAT") === rKey);
+                    const needCount = me ? Math.max(0, state.config.plan[rKey] - me.roles[rKey]) : 0;
+                    return (
+                      <div key={rKey} className="ar-squad-group">
+                        <div className="ar-squad-group-head">
+                          <span>{ROLE_LABEL[rKey]} ({rolePlayers.length})</span>
+                          <em className={`ar-tag ${needCount === 0 ? "ok" : "warn"}`}>
+                            {needCount === 0 ? "✓ done" : `${needCount} to buy`}
+                          </em>
+                        </div>
+                        {rolePlayers.map((id) => (
+                          <p key={id}>
+                            {byId.get(id)?.name ?? id}
+                            <small>{resultById.has(id) ? money(resultById.get(id)!.priceCr) : "Kept"}</small>
+                          </p>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
               <button className="ar-row" onClick={() => openBoard("Watchlist")}><Target size={16} />Target List <span className="ar-blue">({watch.length})</span><ChevronRight size={16} /></button>
@@ -930,16 +1105,24 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                     <span className="ar-lotno">ROOM ORDER {Math.min(state.index + 1, state.lots.length)} / {state.lots.length}</span>
                     {player.listSrNo != null && <span className="ar-set">OFFICIAL SERIAL {player.listSrNo}</span>}
                     {player.setCode && <span className="ar-set">SET {player.setCode}</span>}
+                    {player.rating > 0 && !(draft.visibility === "competitive" && !state.done) && (
+                      <span className="ar-form-pill">FORM {Math.min(99, Math.round(player.rating))}</span>
+                    )}
                     {scout && scout !== lot?.id && <button type="button" className="ar-btn" onClick={() => setScout(null)}>Back to live player</button>}
                     {player.overseas && <span className="ar-os">OVERSEAS</span>}
                   </div>
                   <div className="ar-lot-body">
+                    {banner && (
+                      <div className={`ar-stamp ${banner.kind}`} aria-hidden="true">
+                        <strong>{banner.title}</strong>
+                      </div>
+                    )}
                     <div className="ar-photo">
                       {hidden ? <span>?</span> : player.photo ? <img src={player.photo} alt={player.name} /> : <span>{player.name.split(" ").map((n) => n[0]).join("")}</span>}
                     </div>
                     <div className="ar-lot-copy">
                       <h2>{hidden ? (lot?.name ?? "Mystery Lot") : <>{player.name.split(" ")[0]}<br /><em>{player.name.split(" ").slice(1).join(" ")}</em></>}</h2>
-                      <p className="ar-meta">{player.country ?? "Country unverified"} · {ROLE_LABEL[player.role]}{player.team && !hidden ? ` · Prev: ${player.team}` : ""}</p>
+                      <p className="ar-meta">{player.country ?? "Country unverified"} Â· {ROLE_LABEL[player.role]}{player.team && !hidden ? ` Â· Prev: ${player.team}` : ""}</p>
                       <div className="ar-price-row">
                         <div><small>Base Price</small><b className="ar-gold">{money(player.baseCr)}</b></div>
                         <div className="ar-ratings">
@@ -949,7 +1132,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                           ) : (
                             <>
                               <p><b>{player.rating}</b><span>Scout rating</span></p>
-                              <p><b className="ar-sm">{money(player.marketLow)}–{money(player.marketHigh)}</b><span>Model range</span></p>
+                              <p><b className="ar-sm">{money(player.marketLow)}â€“{money(player.marketHigh)}</b><span>Model range</span></p>
                             </>
                           )}
                           <p><span>Evidence</span><b className="ar-green ar-sm">{player.confidence}</b></p>
@@ -972,8 +1155,8 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                         if (!games) return <p className="ar-muted" style={{ gridColumn: "1 / -1", padding: "14px 0" }}>No IPL record in the last three seasons.</p>;
                         return (
                           <>
-                            <div><small>Batting (last {s.length || 3} seasons)</small><b>{runs}</b><span>Runs · SR {balls ? ((runs / balls) * 100).toFixed(1) : "—"}</span></div>
-                            <div><small>Bowling</small><b>{wk}</b><span>Wkts · Econ {bb ? ((br / bb) * 6).toFixed(1) : "—"}</span></div>
+                            <div><small>Batting (last {s.length || 3} seasons)</small><b>{runs}</b><span>Runs Â· SR {balls ? ((runs / balls) * 100).toFixed(1) : "â€”"}</span></div>
+                            <div><small>Bowling</small><b>{wk}</b><span>Wkts Â· Econ {bb ? ((br / bb) * 6).toFixed(1) : "â€”"}</span></div>
                             <div><small>IPL games</small><b>{games}</b><span>Matches</span></div>
                           </>
                         );
@@ -1002,6 +1185,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               {lot && !state.done ? (
                 <>
                   <BidRing deadline={draft.deadline} paused={draft.paused} pauseLeft={draft.pauseLeft} offset={offset} total={draft.rules.seconds} />
+                  <p className="ar-callout" aria-live="polite">{auctioneerCallout}</p>
                   <small className="ar-muted">Current Bid</small>
                   <strong className="ar-bidval">{money(draft.price)}</strong>
                   <p className="ar-leading">Leading: {draft.leader ? <><img src={`/${LOGO[draft.leader]}`} alt="" /><b>{draft.leader}</b></> : <b>No bids yet</b>}</p>
@@ -1098,12 +1282,12 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                     {draft.log.map((r, i) => (
                       <details key={r.lotId}>
                         <summary>
-                          {i + 1}. {byId.get(r.lotId)?.name} ·{" "}
-                          {r.winner ?? "Unsold"} · {money(r.priceCr)}
+                          {i + 1}. {byId.get(r.lotId)?.name} Â·{" "}
+                          {r.winner ?? "Unsold"} Â· {money(r.priceCr)}
                         </summary>
                         {r.bids.map((b, j) => (
                           <p key={j}>
-                            {b.team} · {money(b.price)}
+                            {b.team} Â· {money(b.price)}
                           </p>
                         ))}
                       </details>
@@ -1114,7 +1298,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                     <div className="aw-filters">
                       <input
                         aria-label="Search pool"
-                        placeholder="Search players…"
+                        placeholder="Search playersâ€¦"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                       />
@@ -1151,7 +1335,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                         <option>All</option>
                         {[0.3, 0.5, 1, 2].map((v) => (
                           <option key={v} value={v}>
-                            Base ≤ {v} Cr
+                            Base â‰¤ {v} Cr
                           </option>
                         ))}
                       </select>
@@ -1168,7 +1352,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                       </select>
                     </div>
                     <small className="aw-note">
-                      {filtered.length} players · age and current availability
+                      {filtered.length} players Â· age and current availability
                       are unverified and excluded from filters.
                     </small>
                     <div className="aw-table-scroll">
@@ -1181,7 +1365,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                             <th>Base</th>
                             <th>Model range</th>
                             <th>Status</th>
-                            <th>☆</th>
+                            <th>â˜†</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1205,10 +1389,10 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                                 </button>
                               </td>
                               <td>{p.role}</td>
-                              <td>{p.country ?? "—"}</td>
+                              <td>{p.country ?? "â€”"}</td>
                               <td>{money(p.baseCr)}</td>
                               <td>
-                                {money(p.marketLow)}–{money(p.marketHigh)}
+                                {money(p.marketLow)}â€“{money(p.marketHigh)}
                               </td>
                               <td>
                                 {lot?.id === p.id
@@ -1247,7 +1431,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                                     )
                                   }
                                 >
-                                  {watch.includes(p.id) ? "★" : "☆"}
+                                  {watch.includes(p.id) ? "â˜…" : "â˜†"}
                                 </button>
                               </td>
                             </tr>
@@ -1301,7 +1485,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                   <div className="aw-sim-banner">
                     <span>SIMULATED IPL CHAMPION</span>
                     <strong>{draft.tournament.champion}</strong>
-                    <small>Runner-up: {draft.tournament.runnerUp} · {draft.tournament.note}</small>
+                    <small>Runner-up: {draft.tournament.runnerUp} Â· {draft.tournament.note}</small>
                   </div>
                   <div className="aw-sim-grid">
                     <div className="aw-table-wrap">
@@ -1343,9 +1527,9 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                 <div className="aw-matches-strip">
                   {draft.matches.slice(0, 4).map((m, i) => (
                     <div key={i} className="aw-match-card">
-                      <small>Simulated T20 · Toss: {m.tossWinner} ({m.tossDecision})</small>
+                      <small>Simulated T20 Â· Toss: {m.tossWinner} ({m.tossDecision})</small>
                       <strong>{m.winner} won by {m.margin}</strong>
-                      <span>{m.innings1.team} {m.innings1.runs}/{m.innings1.wickets} ({m.innings1.overs}) · {m.innings2.team} {m.innings2.runs}/{m.innings2.wickets} ({m.innings2.overs})</span>
+                      <span>{m.innings1.team} {m.innings1.runs}/{m.innings1.wickets} ({m.innings1.overs}) Â· {m.innings2.team} {m.innings2.runs}/{m.innings2.wickets} ({m.innings2.overs})</span>
                     </div>
                   ))}
                 </div>
@@ -1375,7 +1559,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                         <strong>{ev.overallScore}/100</strong>
                       </h3>
                       <p>
-                        {ev.squadCount} players · {ev.overseasCount} OS · {money(ev.purseLeftCr)} left
+                        {ev.squadCount} players Â· {ev.overseasCount} OS Â· {money(ev.purseLeftCr)} left
                       </p>
                       <div className="aw-comp-bars">
                         <span>XI {ev.components.bestXiQuality}</span>
@@ -1398,11 +1582,11 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                               : "No feasible XI from this squad."}
                           </p>
                           <p>
-                            Phase coverage: PP {rep.coverage.powerplay}% · Mid {rep.coverage.middle}% · Death {rep.coverage.death}%
+                            Phase coverage: PP {rep.coverage.powerplay}% Â· Mid {rep.coverage.middle}% Â· Death {rep.coverage.death}%
                           </p>
                         </>
                       )}
-                      {ev.weaknesses.length > 0 && <p className="aw-warn">{ev.weaknesses.join(" · ")}</p>}
+                      {ev.weaknesses.length > 0 && <p className="aw-warn">{ev.weaknesses.join(" Â· ")}</p>}
                       {b.code === draft.you && watch.length > 0 && (
                         <p>
                           Missed watchlist:{" "}
@@ -1440,7 +1624,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       )}
       <p className="aw-note">
         Data: CRICFIELD canonical registry and intelligence snapshot. All bids
-        are simulated. Private rooms recover after refresh or server restart;
+        are simulated. Solo games saved in this browser recover after refresh or server restart;
         they expire after two hours of inactivity.
       </p>
     </GameShell>

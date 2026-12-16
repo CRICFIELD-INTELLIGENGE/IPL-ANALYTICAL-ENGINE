@@ -235,3 +235,38 @@
   .aw-page .ar-photo img { max-height: 220px; }
   .aw-page .ar-bid-actions { background: #121616; }
 }
+
+/* Hammer XI-inspired purse bars, set strip, modal, callout & hammer stamp */
+.aw-page .ar-stream-chip { display: inline-flex; align-items: center; gap: 6px; color: #86efac; border-color: rgba(134, 239, 172, 0.35); }
+.aw-page .ar-purse-bar { display: block; width: 100%; height: 4px; margin-top: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.aw-page .ar-purse-bar i { display: block; height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+.aw-page .ar-set-strip { display: flex; align-items: center; gap: 8px; margin: 10px 0 12px; }
+.aw-page .ar-allsets-btn { flex-shrink: 0; font-weight: 800; }
+.aw-page .ar-set-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.aw-page .ar-set-pill { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; min-height: 36px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: #141818; color: #cbd5e1; font-size: 11px; cursor: pointer; }
+.aw-page .ar-set-pill.active { border-color: var(--ar-gold); background: rgba(223, 194, 138, 0.18); color: #fff; }
+.aw-page .ar-set-pill small { opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+.aw-page .ar-modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(5, 8, 15, 0.78); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; }
+.aw-page .ar-modal { width: min(680px, 100%); max-height: 82dvh; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--ar-line); background: #141819; color: #f1eee7; overflow: hidden; }
+.aw-page .ar-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.aw-page .ar-modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.aw-page .ar-modal-head small { color: var(--ar-muted); }
+.aw-page .ar-modal-body { padding: 12px 18px; overflow-y: auto; display: grid; gap: 8px; }
+.aw-page .ar-set-group { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; background: #101314; overflow: hidden; }
+.aw-page .ar-set-group.active { border-color: var(--ar-gold); }
+.aw-page .ar-set-group-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: transparent; color: inherit; border: 0; cursor: pointer; text-align: left; font-size: 13px; }
+.aw-page .ar-set-group-head span { display: inline-flex; align-items: center; gap: 8px; }
+.aw-page .ar-set-lot-list { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 12px; display: grid; gap: 6px; }
+.aw-page .ar-set-lot-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; padding: 3px 0; }
+.aw-page .ar-set-lot-row small { color: var(--ar-muted); }
+
+.aw-page .ar-lot-body { position: relative; }
+.aw-page .ar-stamp { position: absolute; right: 12px; top: 12px; z-index: 4; padding: 6px 14px; border-radius: 8px; border: 2px solid currentColor; font-size: 13px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; transform: rotate(-6deg); pointer-events: none; background: rgba(11, 15, 20, 0.9); }
+.aw-page .ar-stamp.sold { color: #34d399; }
+.aw-page .ar-stamp.unsold { color: #fb7185; }
+.aw-page .ar-form-pill { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12); color: #7dd3fc; font-size: 10px; font-weight: 800; }
+.aw-page .ar-callout { margin: 6px 0 4px; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(223, 194, 138, 0.25); background: rgba(223, 194, 138, 0.08); color: #f6e7c7; font-size: 12px; font-weight: 600; text-align: center; }
+.aw-page .ar-squad-group { margin-bottom: 8px; }
+.aw-page .ar-squad-group-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--ar-muted); text-transform: uppercase; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }

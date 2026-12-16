@@ -8,7 +8,7 @@ export const SITE = {
   instagram: "https://www.instagram.com/cricfield.in/",
   linkedin: "https://www.linkedin.com/company/145487971/",
   /** Official business email; omitted when not configured. */
-  email: "",
+  email: "contact@cricfield.in",
 } as const;
 
 export const hasLink = (v: string) => v.trim().length > 0;

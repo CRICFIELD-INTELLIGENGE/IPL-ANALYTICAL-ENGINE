@@ -341,32 +341,7 @@ export function MobileOverviewTab({
               </div>
             </div>
 
-            {model.season === 2027 ? (
-              <ol className="space-y-1.5 text-[11px]">
-                {HUB_EVENTS.map((ev) => (
-                  <li key={ev.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="font-mono text-[10px]" style={{ color: "var(--mp-muted)" }}>
-                      {ev.date ?? "TBA"}
-                    </span>
-                    <span className="font-bold">{ev.title}</span>
-                    <span className="text-[9.5px] font-mono uppercase text-amber-400">
-                      {ev.status === "provisional" ? "TBA" : ev.status}
-                    </span>
-                    {ev.sourceUrl && (
-                      <a
-                        href={ev.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[10px]"
-                        style={{ color: "var(--mp-accent)" }}
-                      >
-                        source <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            ) : (
+            {model.season !== 2027 && (
               <div className="text-[11px] space-y-0.5" style={{ color: "var(--mp-muted)" }}>
                 <div>Venue: {model.foundation?.venue ?? "Etihad Arena, Abu Dhabi"}</div>
                 <div>
