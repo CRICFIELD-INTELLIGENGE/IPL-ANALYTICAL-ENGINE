@@ -1,27 +1,183 @@
-import { denyConsent, grantConsent, hasAnalytics, hasAds } from "@/lib/analytics";
 /**
- * PRIVACY — what the site does and doesn't collect. Kept in step with
- * src/lib/analytics.ts (consent-gated Google tags), the API request logger
- * (method, path, status only), the article click counter and the consent-gated
- * Getty Images Embedded Viewer (src/lib/embed-consent.ts).
+ * Privacy Policy — reflects actual CricField data processing, consent-gated
+ * Google Analytics / AdSense, Getty Images embeds, optional Supabase accounts,
+ * browser-local storage, Cookie Settings (#cookie-settings) and Data Deletion
+ * (#data-deletion).
  */
+import { useState, useSyncExternalStore } from "react";
+import { Check, Trash2 } from "lucide-react";
+import { Bullets, ExtLink, InLink, InfoPage, Section } from "@/components/site/info-page";
+import {
+  denyConsent,
+  grantConsent,
+  hasAds,
+  hasAnalytics,
+  readConsent,
+} from "@/lib/analytics";
+import {
+  denyEmbedConsent,
+  grantEmbedConsent,
+  resetEmbedConsent,
+  useEmbedConsent,
+} from "@/lib/embed-consent";
+import { supabaseConfigured } from "@/lib/supabase";
 
-import { Bullets, InLink, InfoPage, Section } from "@/components/site/info-page";
-import { SITE } from "@/lib/site-profile";
-import { resetEmbedConsent, grantEmbedConsent, denyEmbedConsent, useEmbedConsent } from "@/lib/embed-consent";
+function useGoogleConsentState() {
+  return useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("cf:ads-consent", cb);
+      window.addEventListener("storage", cb);
+      return () => {
+        window.removeEventListener("cf:ads-consent", cb);
+        window.removeEventListener("storage", cb);
+      };
+    },
+    () => readConsent(),
+    () => null,
+  );
+}
 
-function EmbedChoice() {
-  const consent = useEmbedConsent();
-  const btn = "rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10";
+function CookieControls() {
+  const googleConsent = useGoogleConsentState();
+  const embedConsent = useEmbedConsent();
+  const [cmpMessage, setCmpMessage] = useState<string | null>(null);
+
+  const btn =
+    "rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 min-h-[40px]";
+
+  const openCmp = () => {
+    if (typeof window !== "undefined" && typeof window.__tcfapi === "function") {
+      window.__tcfapi("displayConsentUi", 2, () => {});
+      setCmpMessage(null);
+    } else {
+      setCmpMessage("No external Consent Management Platform (CMP) dialog is currently loaded on this deployment.");
+    }
+  };
+
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-white/60">
-        Embedded photos are currently{" "}
-        <b className="text-white">{consent === "granted" ? "allowed" : consent === "denied" ? "blocked" : "not yet decided"}</b>.
-      </span>
-      {consent !== "granted" && <button type="button" className={btn} onClick={grantEmbedConsent}>Allow Getty photos</button>}
-      {consent !== "denied" && <button type="button" className={btn} onClick={denyEmbedConsent}>Block Getty photos</button>}
-      {consent !== null && <button type="button" className={btn} onClick={resetEmbedConsent}>Ask me again</button>}
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
+      <div className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+          Analytics &amp; Advertising (Google Consent Mode)
+        </div>
+        <p className="text-sm text-slate-300">
+          Current status:{" "}
+          <b className="text-white">
+            {googleConsent === "granted"
+              ? "Allowed"
+              : googleConsent === "denied"
+                ? "Blocked"
+                : "Not yet set (defaults to denied)"}
+          </b>
+          {!hasAnalytics && !hasAds && " · Google Analytics and AdSense are not active on this build."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btn} onClick={() => void grantConsent()}>
+            Accept optional analytics &amp; ads
+          </button>
+          <button type="button" className={btn} onClick={denyConsent}>
+            Reject optional analytics &amp; ads
+          </button>
+          {hasAds && (
+            <button type="button" className={btn} onClick={openCmp}>
+              Manage ad privacy (CMP)
+            </button>
+          )}
+        </div>
+        {cmpMessage && <p className="text-xs text-slate-400">{cmpMessage}</p>}
+      </div>
+
+      <div className="border-t border-white/10 pt-4 space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+          Third-Party Editorial Embeds (Getty Images)
+        </div>
+        <p className="text-sm text-slate-300">
+          Embedded photos are currently{" "}
+          <b className="text-white">
+            {embedConsent === "granted"
+              ? "allowed"
+              : embedConsent === "denied"
+                ? "blocked"
+                : "not yet decided"}
+          </b>
+          .
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {embedConsent !== "granted" && (
+            <button type="button" className={btn} onClick={grantEmbedConsent}>
+              Allow Getty embeds
+            </button>
+          )}
+          {embedConsent !== "denied" && (
+            <button type="button" className={btn} onClick={denyEmbedConsent}>
+              Block Getty embeds
+            </button>
+          )}
+          {embedConsent !== null && (
+            <button type="button" className={btn} onClick={resetEmbedConsent}>
+              Reset embed choice
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LocalDataControls() {
+  const [cleared, setCleared] = useState(false);
+
+  const clearLocalBrowserData = () => {
+    try {
+      const localKeys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) localKeys.push(k);
+      }
+      for (const k of localKeys) {
+        if (
+          k.startsWith("cf:") ||
+          k.startsWith("cf-") ||
+          k.startsWith("cricfield") ||
+          k.startsWith("iae:") ||
+          k.startsWith("mock-auction") ||
+          k.startsWith("sb-")
+        ) {
+          localStorage.removeItem(k);
+        }
+      }
+      sessionStorage.clear();
+      window.dispatchEvent(new Event("cf:ads-consent"));
+      window.dispatchEvent(new Event("cf:embed-consent"));
+      setCleared(true);
+    } catch {
+      setCleared(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-3">
+      <div className="text-sm text-slate-300">
+        {supabaseConfigured ? (
+          <p>
+            Optional accounts are enabled on this deployment via Supabase. To request deletion of a server-side account profile or notification subscription, submit a request through <InLink href="/contact">Contact Us</InLink>. You can also clear all CricField browser-local preferences, consent choices and mock auction saves below.
+          </p>
+        ) : (
+          <p>
+            Public user accounts are <b className="text-white">not active</b> on this deployment, so CricField does not maintain public user account profiles on its servers. Preferences, consent choices and mock auction saves are stored locally in your browser.
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={clearLocalBrowserData}
+          className="inline-flex items-center gap-2 rounded-lg border border-rose-400/40 bg-rose-500/15 px-4 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25 transition-colors min-h-[40px]"
+        >
+          {cleared ? <Check className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
+          {cleared ? "Browser-local CricField data cleared" : "Clear browser-local CricField data"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -29,54 +185,54 @@ function EmbedChoice() {
 export default function PrivacyPage() {
   return (
     <InfoPage
-      eyebrow="Privacy"
-      title="Privacy"
-      intro={<>The short version: browsing does not require an account. Optional accounts, when enabled, use Supabase to handle sign-in and store your email and display name. Analytics and advertising cookies, and embedded photographs from Getty Images, load only if you accept them.</>}
-      updated="29 October 2026"
+      eyebrow="Legal & Privacy"
+      title="Privacy Policy"
+      intro="This Privacy Policy explains what information CricField processes, why it is processed, which infrastructure and third-party providers may receive it, and how you can manage your choices or clear stored data."
+      updated="16 December 2026"
     >
-      <Section title="What the site's own server keeps">
+      <Section title="What CricField processes &amp; why">
         <Bullets items={[
-          "Request logs record the method, the page or API path (without query strings) and the response status, to keep the site running. They do not record IP addresses or cookies.",
-          "Clicks on articles in the insights section are counted per article, with the time of the last click. Nothing about who clicked is stored.",
-          "Questions typed into Ask the database are sent to the server to be answered and are not saved.",
-          "Messages in the auction game's room chat are held in the server's memory while the session runs and are not saved.",
+          <><b>Hosting &amp; infrastructure logs:</b> CricField is hosted on Vercel. Standard HTTP request metadata (such as IP address, user agent, requested path and response status) may be processed in server and CDN security/access logs to deliver pages, prevent abuse and maintain reliability.</>,
+          <><b>API &amp; live auction state:</b> Public analytical queries and live auction state endpoints run through CricField&apos;s API and Upstash Redis cache to serve match, player and auction data.</>,
+          <><b>Article clicks &amp; usage measurements:</b> When first-party usage measurement is enabled by the user, CricField records broad feature interactions and a daily hashed browser-session token (retained up to 30 days) without search queries or account IDs.</>,
+          <><b>Ask &amp; AI features:</b> Questions submitted to analytical search/AI tools are sent to the server to generate responses and are not linked to a public profile.</>,
+          <><b>Browser-local storage:</b> Your selected franchise theme, colour mode, cookie/embed consent choices (<code>iae:consent:v1</code>, <code>cf:consent:embeds:v1</code>) and mock auction simulation state are saved in your browser&apos;s <code>localStorage</code> / <code>sessionStorage</code>.</>,
+          <><b>Third-party image &amp; media providers:</b> Player avatars and team assets are served from configured static/CDN paths or attributed third-party embeds when permitted.</>,
         ]} />
-        <p>The hosting provider may keep its own standard access logs under its own privacy policy.</p>
       </Section>
 
-      <div id="cookie-settings" className="scroll-mt-20" /><Section title="Cookies, analytics and advertising">
-        {(hasAnalytics || hasAds) && <div className="flex flex-wrap gap-3"><button className="border rounded p-3" onClick={()=>void grantConsent()}>Allow Google services</button><button className="border rounded p-3" onClick={denyConsent}>Block Google services</button></div>}
-        <p>Advertising also requires a configured certified consent platform. Use its privacy control to change advertising purposes. Blocking Google services here prevents future ad requests and reloads the page if a tag was already loaded. Previously collected data is not deleted by this choice.</p>
-        <p>The site can use Google Analytics 4 (to count visits) and Google AdSense (to show ads). Neither loads unless it has been configured and you choose <b className="text-white">Accept</b> in the cookie banner. If you choose <b className="text-white">Decline</b>, no Google tag loads and the site works exactly the same. If neither is configured, no banner appears because there is nothing to consent to.</p>
-        <p>Your choice is stored in your own browser (local storage) so you aren't asked again. Use the controls above to change it. Clearing your browser's site data also resets it. Data collected by Google after you accept is handled under <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline decoration-cyan-300/40 underline-offset-2">Google's privacy policy</a>.</p>
+      <Section id="cookie-settings" title="Cookie Settings, Analytics &amp; Google Advertising">
+        <p>
+          CricField supports consent-gated Google Analytics 4 and Google AdSense. By default, Google Consent Mode initialises with <code>analytics_storage</code>, <code>ad_storage</code>, <code>ad_user_data</code> and <code>ad_personalization</code> set to <code>denied</code>. Optional Google tags load only when configured and after you grant consent (and for AdSense, when a certified TCF Consent Management Platform confirms consent where required).
+        </p>
+        <p>
+          When Google advertising or analytics is active, Google and its partners may use cookies or device identifiers. Learn more about{" "}
+          <ExtLink href="https://policies.google.com/technologies/partner-sites">
+            how Google uses information from sites or apps that use its services
+          </ExtLink>{" "}
+          and manage personalised ad settings via{" "}
+          <ExtLink href="https://myadcenter.google.com/">Google My Ad Center</ExtLink>.
+        </p>
+        <CookieControls />
       </Section>
 
-      <Section title="Embedded photographs from Getty Images">
-        <p>Some Dugout articles show news photographs through Getty Images' official Embedded Viewer. The viewer is third-party content: when it loads, your browser requests a script and an image frame from Getty Images' servers, and Getty Images (or companies acting for it) may collect data about that use, set cookies or similar identifiers, and show its own advertising inside the viewer. CricField does not control or receive that data.</p>
-        <p>No Getty content is requested until you choose <b className="text-white">Accept</b> in the cookie banner or <b className="text-white">Show photos</b> on an article. If you decline, articles show original CricField illustrations instead. Each embedded photograph keeps Getty's own attribution and links to its page on Getty Images. Data collected through the viewer is handled under <a href="https://www.gettyimages.com/company/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline decoration-cyan-300/40 underline-offset-2">Getty Images' privacy policy</a>; its use is governed by <a href="https://www.gettyimages.com/company/terms" target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline decoration-cyan-300/40 underline-offset-2">Getty Images' site terms</a>.</p>
-        <p>Advertising and sponsor modules are separate from editorial photographs. Only photographs authorized for their intended use are displayed; visitor consent does not grant image usage rights.</p>
-        <EmbedChoice />
+      <Section title="Optional accounts &amp; alerts">
+        <p>
+          When optional account sign-in is configured via Supabase, Supabase processes your email address and stores an authentication session in your browser. Notification preferences (when enabled) store your chosen alerts in the operations database until you unsubscribe or request removal.
+        </p>
       </Section>
 
-      <Section title="Optional AI features">
-        <p>When enabled by CricField, optional AI commentary sends your question and selected context through CricField's server to the configured model service (currently local Ollama; cloud providers are optional). Provider credentials remain on the server. Questions are not saved by this feature. Avoid entering private information. Commentary can be inaccurate; use computed statistics for factual checks.</p>
+      <Section title="Retention, Indian privacy law &amp; user rights">
+        <p>
+          Browser-local data remains on your device until you clear it. First-party opted-in usage records are retained for up to 30 days. Hosting and third-party providers (such as Vercel, Google, Getty Images, or Supabase where active) retain data according to their own policies and applicable law, including India&apos;s Digital Personal Data Protection Act, 2023 (DPDP Act) and regional consent frameworks where applicable.
+        </p>
+        <p>
+          Depending on your jurisdiction, you may request access, correction, withdrawal of consent, or deletion of personal data processed by CricField through <InLink href="/contact">Contact Us</InLink>. Note that CricField cannot directly delete logs or cookies held independently by third-party providers once consent was granted.
+        </p>
       </Section>
 
-      <Section title="Optional accounts">
-        <p>When accounts are enabled, Supabase processes your email address for sign-in links and stores your account profile. Your session is stored in this browser so you stay signed in. Profile access is restricted to the account owner. You can sign out from the Account page. Contact the site owner through Contact for account deletion requests.</p>
-      </Section>
-
-      <Section title="Alerts and measured usage">
-        <p>Notification subscriptions store your account ID, confirmed email, chosen events and channels, and an optional WhatsApp phone number in the server’s private operations database. Queued notifications and delivery outcomes are retained for operation and troubleshooting. Email delivery uses Resend when configured; WhatsApp uses Meta only after consent, phone verification and template setup. Change preferences in Account or use the email unsubscribe link.</p>
-        <p>The footer’s separate usage checkbox controls first-party measurements. When enabled, CricField records broad feature names, page views, engagement actions and a daily hashed browser-session identifier for up to 30 days. This is pseudonymous data. Daily browser-session counts are estimates, not unique people: tabs, devices and days can count separately. Only broad sections are sent, without search queries or page titles. Heartbeats measure recently active opted-in browsers. No question text or account ID is included in these usage events. Switch the checkbox off to stop new measurements. The public account count is an aggregate of confirmed Supabase accounts; usage counts exclude untracked visitors and are not bot-verified.</p>
-      </Section>
-      <div id="data-deletion" className="scroll-mt-20" /><Section title="Your choices">
-        <Bullets items={[
-          "Decline cookies in the banner, or clear this site's data in your browser to be asked again.",
-          "Allow, block or reset embedded Getty photographs at any time with the buttons in the section above.",
-          "Use a content blocker or your browser's privacy settings — the site does not depend on any tracker.",
-          <>Questions about this policy can go to {SITE.fullName} through the <InLink href="/contact">Contact</InLink> page.</>,
-        ]} />
+      <Section id="data-deletion" title="Account &amp; Data Deletion">
+        <LocalDataControls />
       </Section>
     </InfoPage>
   );

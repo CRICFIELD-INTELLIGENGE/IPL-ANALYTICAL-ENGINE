@@ -10,6 +10,7 @@ import foundation from "@/data/auction-2026-foundation.json";
 // Lot numbers, auction sets and the 79 unsold players for 2026 (Wikipedia sold tables + Olympics.com unsold list).
 import lotSheet2026 from "@/data/auction-2026-lots.json";
 import { isEligibleFor2027Auction } from "./ipl-2027-eligibility";
+import { NOT_RECOMMENDED } from "./not-recommended";
 // The official BCCI shortlist (written by api-server/scripts/auction-2027/build-registry.ts).
 import officialList2027 from "@/data/auction-2027-official-list.json";
 
@@ -57,7 +58,9 @@ export interface CanonicalPulseCoverage {
   players?: { srNo: number; status: "sold" | "unsold" | "withdrawn" | "deferred"; team: string | null; priceLakh: number | null }[];
 }
 /** Still to come under the hammer: shortlisted lots not yet presented, desk "pending" lots and deferred lots. */
-const isUpcoming = (row: PulseLot) => row.status === "shortlisted" || row.status === "pending" || row.status === "deferred";
+const isUpcoming = (row: PulseLot) =>
+  (row.status === "shortlisted" || row.status === "pending" || row.status === "deferred") &&
+  (row.lot == null || !NOT_RECOMMENDED.has(row.lot));
 export function buildPulseModel(season: number, records: AuctionRecord[], squads: SquadsBySeason, bios: Record<string, PlayerBio>, desk?: DeskSummary, coverage?: CanonicalPulseCoverage) {
   const historical = season !== 2027;
   const seasonSquads = squads[String(season)] ?? {};

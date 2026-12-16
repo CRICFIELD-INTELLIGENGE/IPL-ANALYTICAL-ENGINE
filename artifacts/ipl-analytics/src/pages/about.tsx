@@ -1,34 +1,47 @@
 /**
- * CricField's current coverage, tools, data approach and public profile.
+ * About CricField — independent cricket intelligence, statistics, scouting,
+ * franchise recruitment strategy, and analytical tools.
  */
 import { Bullets, ExtLink, InLink, InfoPage, Section } from "@/components/site/info-page";
 import { useOverview } from "@/lib/aggregates";
 import { SITE, hasLink } from "@/lib/site-profile";
 
-const MODULES = [
-  { phase: "Explore the game", items: [
-    { href: "/stats", name: "Stats Centre", what: "Explore historical player, team and match records with filters for the question you want to answer." },
-    { href: "/venues", name: "Venue Intelligence", what: "Compare innings patterns, pace and spin, player records and match history at each ground." },
-    { href: "/scores", name: "Scores", what: "Follow fixtures and open match scorecards and commentary." },
-  ] },
-  { phase: "Scout with context", items: [
-    { href: "/pressurelab", name: "Pressure Lab", what: "Study performance in specific match situations and compare players across your selected seasons." },
-    { href: "/scout", name: "Scout Lab", what: "Explore player options through roles, performance filters and the available scouting data." },
-    { href: "/ai-analyst", name: "Decision Intelligence", what: "Explore database questions, opposition analysis, simulations and auction valuation tools." },
-  ] },
-  { phase: "Build for IPL 2027", items: [
-    { href: "/retentions", name: "Retentions", what: "Explore franchise retention and release information for the upcoming season." },
-    { href: "/retention-room", name: "Retention Room", what: "Review the squad core, available places and recruitment needs." },
-    { href: "/auction", name: "Auction", what: "Follow auction coverage, team updates and the live blog." },
-    { href: "/auction-strategy", name: "Auction Strategy", what: "Connect player choices, budgets and squad needs to a recruitment plan." },
-  ] },
-  { phase: "Read the bigger picture", items: [
-    { href: "/tactics", name: "Tactics", what: "Explore team combinations, roles and tactical choices." },
-    { href: "/dugout", name: "Dugout", what: "Read CricField's cricket analysis, articles and franchise stories." },
-    { href: "/storylines", name: "Storylines", what: "Follow the players, rivalries and decisions shaping the next season." },
-  ] },
+const CAPABILITIES = [
+  {
+    phase: "Historical cricket statistics",
+    items: [
+      { href: "/stats", name: "Stats Centre", what: "Explore historical player, team and match records with phase, venue and season filters." },
+      { href: "/venues", name: "Venue Intelligence", what: "Compare innings scoring patterns, pace-versus-spin trends and ground-level match history." },
+      { href: "/scores", name: "Scores", what: "Follow fixtures, match scorecards and ball-by-ball recaps." },
+    ],
+  },
+  {
+    phase: "Tactical player analysis & scouting",
+    items: [
+      { href: "/pressurelab", name: "Pressure Lab", what: "Evaluate batter and bowler performance under specific match-state and scoreboard pressure." },
+      { href: "/scout", name: "Scout Lab", what: "Screen players across tactical roles, phase outputs and historical benchmarks." },
+      { href: "/dugout", name: "Dugout & Tactics", what: "Read independent tactical essays, player profiles and franchise breakdowns." },
+    ],
+  },
+  {
+    phase: "Franchise recruitment & auction predictions",
+    items: [
+      { href: "/pulse", name: "Auction Pulse", what: "Track confirmed auction results, franchise purses, remaining slots and live tactical recommendations." },
+      { href: "/ai-analyst/auction-nexus", name: "Auction Nexus", what: "Explore franchise recruitment strategies, role rankings, set timelines and expected hammer-price ranges." },
+      { href: "/squad-hq", name: "Squad HQ", what: "Review retained cores, auction acquisitions and tactical playing XI balance." },
+    ],
+  },
+  {
+    phase: "Interactive tools & cricket simulations",
+    items: [
+      { href: "/ai-analyst", name: "Decision Intelligence", what: "Run database queries, matchup analysis, scenario projections and valuation models." },
+      { href: "/mock-auction", name: "Mock Auction", what: "Test recruitment strategies in interactive simulated auction rooms." },
+      { href: "/data-sources", name: "Data Sources & Methodology", what: "Inspect dataset provenance, attribution terms and statistical definitions." },
+    ],
+  },
 ];
-const number = (value?: number) => value == null ? "—" : value.toLocaleString("en-IN");
+
+const number = (value?: number) => (value == null ? "—" : value.toLocaleString("en-IN"));
 
 export default function AboutPage() {
   const overview = useOverview();
@@ -39,49 +52,69 @@ export default function AboutPage() {
     { label: "Runs recorded", value: number(data?.totalRuns) },
     { label: "Wickets recorded", value: number(data?.totalWickets) },
   ];
-  return <InfoPage eyebrow="About CricField" title="Beyond the Boundary"
-    intro={<>CricField brings cricket data, scouting, strategy and storytelling together. Explore the IPL record, understand what changes under pressure, and connect player performance to decisions about squads, auctions and tactics.</>}>
-    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Historical data coverage">
-      {stats.map(s => <div key={s.label} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-        <dd className="font-display font-black text-xl text-white tabular-nums">{s.value}</dd>
-        <dt className="text-[11px] text-slate-400 mt-0.5">{s.label}</dt>
-      </div>)}
-    </dl>
-    {overview.isLoading && <p role="status">Loading historical coverage…</p>}
-    {overview.isError && <p role="alert">Historical coverage could not load. <button onClick={() => overview.refetch()} className="text-cyan-300 underline">Try again</button></p>}
 
-    <Section title="Cricket intelligence, connected">
-      <p>A player's numbers mean more when you know their role, the ground, the opposition and the match situation. CricField connects those views so you can move from a stat to a scouting question, a squad choice or a tactical idea.</p>
-      <div className="grid sm:grid-cols-2 gap-3 pt-1">
-        {MODULES.map(group => <div key={group.phase} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
-          <h3 className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">{group.phase}</h3>
-          <ul className="space-y-3">{group.items.map(item => <li key={item.href} className="text-sm">
-            <InLink href={item.href}>{item.name}</InLink>
-            <p className="text-slate-400 text-[13px] leading-snug">{item.what}</p>
-          </li>)}</ul>
-        </div>)}
-      </div>
-    </Section>
-    <Section title="How we use data">
-      <Bullets items={[
-        <>Historical analysis starts with Cricsheet ball-by-ball records in the CricField warehouse. Player profiles, squad updates and other records are joined where matching information is available. See <InLink href="/data-sources">Data Sources</InLink>.</>,
-        <>Season, role and match-situation filters define the sample. Rates are calculated from that sample, and a small sample deserves more caution than a long record.</>,
-        <>Reported retention and auction information is distinct from CricField's own scouting views and model outputs. An analytical recommendation is a judgement, not an official franchise decision.</>,
-        <>Simulations and projections describe possible outcomes. Explore the assumptions and calculations on the <InLink href="/methodology">Methodology</InLink> page.</>,
-      ]} />
-    </Section>
-    <Section title="Built by Srihari">
-      <p>CricField is an independent cricket analytics project designed and built by <b className="text-white">{SITE.fullName}</b>, bringing together data engineering, product thinking and a love for the game.</p>
-      <p>From the first ball in the database to a decision in the auction room, the aim is simple: make cricket analysis useful and clear.</p>
-      <p className="flex flex-wrap gap-x-4 gap-y-2">
-        {hasLink(SITE.github) && <ExtLink href={SITE.github}>GitHub</ExtLink>}
-        {hasLink(SITE.linkedin) && <ExtLink href={SITE.linkedin}>LinkedIn</ExtLink>}
-        {hasLink(SITE.repo) && <ExtLink href={SITE.repo}>Source code</ExtLink>}
-        <InLink href="/contact">Contact</InLink>
-      </p>
-    </Section>
-    <Section title="Follow CricField">
-      <p>Follow <ExtLink href={SITE.instagram}>@cricfield.in on Instagram</ExtLink> for cricket stories, analysis and updates from the project.</p>
-    </Section>
-  </InfoPage>;
+  return (
+    <InfoPage
+      eyebrow="About Us"
+      title="Independent Cricket Intelligence"
+      intro={<>CricField is an independent cricket statistics, tactical analytics and franchise intelligence platform. We combine ball-by-ball historical data, player scouting, auction valuation models and interactive simulations to make cricket decisions clear.</>}
+      updated="16 December 2026"
+    >
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Historical data coverage">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <dd className="font-display font-black text-xl text-white tabular-nums">{s.value}</dd>
+            <dt className="text-[11px] text-slate-400 mt-0.5">{s.label}</dt>
+          </div>
+        ))}
+      </dl>
+      {overview.isLoading && <p role="status">Loading historical coverage…</p>}
+      {overview.isError && (
+        <p role="alert">
+          Historical coverage could not load.{" "}
+          <button type="button" onClick={() => overview.refetch()} className="text-cyan-300 underline">
+            Try again
+          </button>
+        </p>
+      )}
+
+      <Section title="What CricField builds">
+        <p>A raw scorecard rarely explains why a player fits a role or what a franchise needs at an auction table. CricField connects ball-by-ball history, tactical role classification, price forecasting and interactive tools in one place.</p>
+        <div className="grid sm:grid-cols-2 gap-3 pt-1">
+          {CAPABILITIES.map((group) => (
+            <div key={group.phase} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
+              <h3 className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">{group.phase}</h3>
+              <ul className="space-y-3">
+                {group.items.map((item) => (
+                  <li key={item.href} className="text-sm">
+                    <InLink href={item.href}>{item.name}</InLink>
+                    <p className="text-slate-400 text-[13px] leading-snug">{item.what}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Independence &amp; methodology">
+        <Bullets items={[
+          <>CricField is an independent platform. It is not affiliated with, endorsed by or partnered with the IPL, BCCI, ICC or any cricket franchise.</>,
+          <>Historical analysis starts with attributed ball-by-ball records in the CricField warehouse. See <InLink href="/data-sources">Data Sources</InLink> for dataset licences and attribution.</>,
+          <>Confirmed auction events and retention lists are kept strictly separate from CricField&apos;s analytical projections, role rankings and price estimates.</>,
+          <>Simulations, win probabilities and mock auctions explore statistical scenarios rather than guaranteed outcomes. Read more on <InLink href="/methodology">Methodology</InLink>.</>,
+        ]} />
+      </Section>
+
+      <Section title="Follow CricField">
+        <p>Connect with CricField on our official channels or reach out via <InLink href="/contact">Contact Us</InLink>:</p>
+        <p className="flex flex-wrap gap-x-5 gap-y-2">
+          {hasLink(SITE.x) && <ExtLink href={SITE.x}>X (@Cricfield_in)</ExtLink>}
+          {hasLink(SITE.instagram) && <ExtLink href={SITE.instagram}>Instagram (@cricfield.in)</ExtLink>}
+          {hasLink(SITE.linkedin) && <ExtLink href={SITE.linkedin}>LinkedIn</ExtLink>}
+          <InLink href="/contact">Contact Us</InLink>
+        </p>
+      </Section>
+    </InfoPage>
+  );
 }

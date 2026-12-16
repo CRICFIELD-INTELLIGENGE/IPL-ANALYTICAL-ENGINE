@@ -33,7 +33,6 @@ const PLAYER_IMAGES = [
 const PRIMARY_NAV_LINKS: Array<{ label: string; href: string; hideOnMd?: boolean }> = [
   { label: "Home", href: "/home" },
   { label: "Auction", href: "/pulse" },
-  { label: "Mock Auction", href: "/mock-auction" },
   { label: "Scores", href: "/scores" },
   { label: "Stats", href: "/stats" },
   { label: "Pressure Lab", href: "/pressurelab" },
@@ -237,7 +236,7 @@ export function Layout({
           {/^\/(players|venues|match|matches|scout\/player|dugout\/articles)\//.test(window.location.pathname)&&<ReturnNavigator fallbackPath={window.location.pathname.startsWith('/players')?'/stats':window.location.pathname.startsWith('/pressurelab')?'/pressurelab':window.location.pathname.startsWith('/dugout')?'/dugout':'/scores'}/>}
           {children}
         </div>
-        <SiteFooter />
+        {!mobileShell && <SiteFooter />}
       </main>
       <AssistantLauncher />
       <MobileNavigation />

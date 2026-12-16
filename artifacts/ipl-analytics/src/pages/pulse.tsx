@@ -11,8 +11,8 @@ import { teamColor, playerSlug } from "@/lib/aggregates";
 import { paletteForCode } from "@/lib/team-palette";
 import { isTeamCode, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 import { AdVessel } from "@/components/ad-vessel";
-import { PulseSourceStrip } from "@/components/pulse-source-strip";
 import { usePulseAuction, pulseMoney, lotValue, PULSE_TABS, type PulseTab, type PulseLot, type PulseModel, type PulseTeam, type PulseStatus } from "@/lib/pulse-auction";
+import { NOT_RECOMMENDED } from "@/lib/not-recommended";
 import { TransferFlowSankey } from "@/components/visualizations/sankey-diagram";
 import { KnowledgeGraphSimple } from "@/components/visualizations/knowledge-graph";
 import {
@@ -183,8 +183,6 @@ export default function PulsePage() {
             />
           </div>
         </div>
-
-        {active === 2027 && <PulseSourceStrip />}
 
         {/* SECTION 3: STICKY NAVIGATION TABS & UPCOMING BANNER */}
         <div className="space-y-4">
@@ -1352,7 +1350,7 @@ function PlayerPool({ model }: { model: PulseModel }) {
   const statuses = [...new Set(model.rows.map(r => r.status))];
   const rows = model.rows.filter(r =>
     (!q || r.player.toLowerCase().includes(q.toLowerCase())) && (!role || roleBand(r.role) === role) && (!country || r.country === country)
-    && (!base || baseBand(r.base) === base) && (!team || r.team === team) && (!status ? r.status !== "withdrawn" : r.status === status));
+    && (!base || baseBand(r.base) === base) && (!team || r.team === team) && (!status ? r.status !== "withdrawn" && (r.lot == null || !NOT_RECOMMENDED.has(r.lot)) : r.status === status));
   const sel = "bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white";
   const opt = (v: string, t = v) => <option key={v} value={v} className="bg-white dark:bg-[#0B1020] text-slate-900 dark:text-white">{t}</option>;
   return (

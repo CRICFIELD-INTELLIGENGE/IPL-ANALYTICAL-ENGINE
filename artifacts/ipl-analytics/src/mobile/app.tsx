@@ -6,6 +6,7 @@ import { Route, Switch, useLocation } from "wouter";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { MobileChromeContext } from "./gate";
 import { BottomTabs, Loading, TopBar } from "./shell";
+import { SiteFooter } from "@/components/site-footer";
 import { UsageTracker } from "./usage";
 import "./mobile.css";
 
@@ -143,6 +144,7 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
             </motion.div>
           </AnimatePresence>
         </Suspense>
+        <SiteFooter />
       </main>
       <BottomTabs />
     </div>

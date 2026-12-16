@@ -18,7 +18,7 @@ function answer(_q: string) {
 
 export function AIAnalystPanel() {
   const [messages, setMessages] = useState<{ role: "user" | "ai"; text: string }[]>([
-    { role: "ai", text: "Hi Srihari, what would you like to analyze today?" },
+    { role: "ai", text: "Welcome to CricField Intelligence — what would you like to analyze today?" },
   ]);
   const [input, setInput] = useState("");
 

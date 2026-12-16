@@ -7,6 +7,7 @@ import { Sheet } from "@/mobile/shell";
 import { playerSlug } from "@/lib/aggregates";
 import { stamp } from "@/lib/ipl-2027-desk";
 import { pulseMoney, type PulseLot, type PulseModel } from "@/lib/pulse-auction";
+import { NOT_RECOMMENDED } from "@/lib/not-recommended";
 import {
   BASE_BANDS,
   STATUS_LABEL,
@@ -375,7 +376,7 @@ export function MobilePlayerPoolTab({ model }: { model: PulseModel }) {
             (!country || r.country === country) &&
             (!base || baseBand(r.base) === base) &&
             (!team || r.team === team) &&
-            (!status ? r.status !== "withdrawn" : r.status === status),
+            (!status ? r.status !== "withdrawn" && (r.lot == null || !NOT_RECOMMENDED.has(r.lot)) : r.status === status),
         ),
     [model.rows, q, role, country, base, team, status],
   );
