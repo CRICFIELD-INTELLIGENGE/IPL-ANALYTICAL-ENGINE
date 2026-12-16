@@ -43,9 +43,9 @@ test("limited-availability players stay available but are downgraded as full-sea
 
 test("founder assumptions never change the administrative purses by themselves and are labelled as assumptions", () => {
   const base = resolveBaseline();
-  assert.equal(base.totals.purseLakh, 30530);
-  assert.equal(base.totals.slots, 68);
-  assert.equal(base.totals.overseasSlots, 27);
+  assert.equal(base.totals.purseLakh, 31130);
+  assert.equal(base.totals.slots, 69);
+  assert.equal(base.totals.overseasSlots, 28);
   assert.equal(base.teams.CSK.purseLakh, 3405);
   const retained = base.founderAssumptions.filter((a) => a.kind === "retained_unavailable").map((a) => `${a.team}:${a.player}`).sort();
   assert.deepEqual(retained, ["LSG:Mitchell Marsh", "PBKS:Marco Jansen"]);
@@ -59,11 +59,10 @@ test("founder assumptions never change the administrative purses by themselves a
 test("CSK Livingstone: conditional route on the baseline purse, funded slot only when refund and slot release are entered", () => {
   const baseline = getFranchiseStrategy("CSK", { livingstoneAvailable: false });
   const slot = baseline.budgetPools.find((p) => p.id === "os_middle_power");
-  assert.ok(slot && slot.initialLakh === 0 && !slot.essential, "no money of its own on the 6-slot baseline");
-  assert.equal(baseline.vacancies, 6);
+  assert.ok(slot && slot.initialLakh === 600 && slot.essential, "released by default: the slot is funded");
+  assert.equal(baseline.vacancies, 7);
 
   const c = { livingstoneAvailable: false, livingstoneRefundApproved: true, livingstoneSlotReleased: true };
-  assert.ok(!getFranchiseStrategy("CSK", {}).budgetPools.some((p) => p.id === "os_middle_power"), "no replacement while he is in the squad");
   const expanded = getFranchiseStrategy("CSK", c);
   const funded = expanded.budgetPools.find((p) => p.id === "os_middle_power")!;
   assert.ok(funded.initialLakh === 600 && funded.essential);
