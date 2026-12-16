@@ -13,6 +13,7 @@ const MHome = lazy(() => import("./screens/home"));
 const MDiscover = lazy(() => import("./screens/discover"));
 const MNews = lazy(() => import("./screens/news"));
 const MPulse = lazy(() => import("./screens/pulse"));
+const MAuctionNexus = lazy(() => import("./screens/auction-nexus"));
 const MDugout = lazy(() => import("./screens/franchise-dugout"));
 const MStats = lazy(() => import("./screens/stats"));
 const MPlayer = lazy(() => import("./screens/player"));
@@ -118,6 +119,12 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
             </Route>
             <Route path="/visualizations">
               <MPulse />
+            </Route>
+            <Route path="/ai-analyst/auction-nexus">
+              <MAuctionNexus />
+            </Route>
+            <Route path="/ai-analyst/auction-war-room">
+              <MAuctionNexus />
             </Route>
             <Route path="/ai-analyst">
               <MAi />
