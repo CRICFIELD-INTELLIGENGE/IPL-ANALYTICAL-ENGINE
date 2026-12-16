@@ -2222,7 +2222,6 @@
         "Josh Inglis",
         "Kuldeep Yadav",
         "Mayank Yadav",
-        "Mitchell Marsh",
         "Mohsin Khan",
         "Mukul Choudhary",
         "Nicholas Pooran",
@@ -2251,7 +2250,6 @@
         "Josh Inglis": 860,
         "Kuldeep Yadav": 1325,
         "Mayank Yadav": 1100,
-        "Mitchell Marsh": 340,
         "Mohsin Khan": 400,
         "Mukul Choudhary": 260,
         "Nicholas Pooran": 2100,
@@ -2263,9 +2261,9 @@
         "Kuldeep Yadav",
         "Sam Curran"
       ],
-      "purseLakh": 4745,
-      "capDebitLakh": 8255,
-      "overseas": 5,
+      "purseLakh": 5085,
+      "capDebitLakh": 7915,
+      "overseas": 4,
       "notes": [
         "Squad and available purse: IPLT20 announcement. Player salaries: IPLT20 retained-player PDF. These are retained squads, not final post-auction squads."
       ]
