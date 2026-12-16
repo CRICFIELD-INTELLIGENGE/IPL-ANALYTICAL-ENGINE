@@ -146,6 +146,7 @@ function Router() {
       {/* Top-level intelligence & coverage categories */}
       <Route path="/auction" component={PulsePage} />
       <Route path="/auction-strategy" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
+      <Route path="/mock-auction" component={AuctionRoomGame} />
       <Route path="/auction-arena" component={AuctionRoomGame} />
       <Route path="/arcade/auction-room" component={AuctionRoomGame} />
       <Route path="/auction/live" component={AuctionPage} />

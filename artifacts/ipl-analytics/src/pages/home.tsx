@@ -778,7 +778,7 @@ export default function HomePage() {
 
           {/* AUCTION GAME (desktop): below Explore IPL 2027 coverage */}
           <Link
-            href="/auction-arena"
+            href="/mock-auction"
             className="hidden lg:flex relative overflow-hidden rounded-[24px] border border-white/10 bg-[#081322] shadow-2xl group items-center gap-5 p-6 min-h-[150px]"
           >
             <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105" />

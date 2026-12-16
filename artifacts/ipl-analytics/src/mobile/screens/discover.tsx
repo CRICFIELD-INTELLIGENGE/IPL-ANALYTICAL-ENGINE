@@ -149,11 +149,11 @@ export default function MobileDiscover() {
         <img src="/auction-gavel.jpg" alt="" className="mm-auction-art" loading="lazy" />
         <div className="mm-auction-copy">
           <span className="mm-auction-badge">IPL 2027 Auction</span>
-          <h3>Auction Room</h3>
+          <h3>Auction Arena</h3>
           <p>Latest updates, registered players, transactions &amp; squad impact</p>
         </div>
-        <Link href="/auction" className="mm-auction-cta">
-          Open Auction <ArrowRight size={13} aria-hidden="true" />
+        <Link href="/mock-auction" className="mm-auction-cta">
+          Play Mock Auction <ArrowRight size={13} aria-hidden="true" />
         </Link>
       </section>
 
