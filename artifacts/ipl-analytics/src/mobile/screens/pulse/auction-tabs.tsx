@@ -41,7 +41,7 @@ export function MobileLiveAuctionTab({
     ? model.rows[Math.min(snapIdx, Math.max(0, model.rows.length - 1))]
     : model.onBlock ??
       [...model.rows]
-        .filter((r) => r.recordedAt)
+        .filter((r) => r.recordedAt && r.status !== "withdrawn")
         .sort((a, b) => b.recordedAt!.localeCompare(a.recordedAt!))[0];
 
   const recent = historical
@@ -367,15 +367,16 @@ export function MobilePlayerPoolTab({ model }: { model: PulseModel }) {
 
   const rows = useMemo(
     () =>
-      model.rows.filter(
-        (r) =>
-          (!q || r.player.toLowerCase().includes(q.toLowerCase())) &&
-          (!role || roleBand(r.role) === role) &&
-          (!country || r.country === country) &&
-          (!base || baseBand(r.base) === base) &&
-          (!team || r.team === team) &&
-          (!status || r.status === status),
-      ),
+      model.rows
+        .filter(
+          (r) =>
+            (!q || r.player.toLowerCase().includes(q.toLowerCase())) &&
+            (!role || roleBand(r.role) === role) &&
+            (!country || r.country === country) &&
+            (!base || baseBand(r.base) === base) &&
+            (!team || r.team === team) &&
+            (!status ? r.status !== "withdrawn" : r.status === status),
+        ),
     [model.rows, q, role, country, base, team, status],
   );
 

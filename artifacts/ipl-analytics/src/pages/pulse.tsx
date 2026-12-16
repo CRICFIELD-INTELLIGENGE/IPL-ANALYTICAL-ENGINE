@@ -1352,7 +1352,7 @@ function PlayerPool({ model }: { model: PulseModel }) {
   const statuses = [...new Set(model.rows.map(r => r.status))];
   const rows = model.rows.filter(r =>
     (!q || r.player.toLowerCase().includes(q.toLowerCase())) && (!role || roleBand(r.role) === role) && (!country || r.country === country)
-    && (!base || baseBand(r.base) === base) && (!team || r.team === team) && (!status || r.status === status));
+    && (!base || baseBand(r.base) === base) && (!team || r.team === team) && (!status ? r.status !== "withdrawn" : r.status === status));
   const sel = "bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white";
   const opt = (v: string, t = v) => <option key={v} value={v} className="bg-white dark:bg-[#0B1020] text-slate-900 dark:text-white">{t}</option>;
   return (
