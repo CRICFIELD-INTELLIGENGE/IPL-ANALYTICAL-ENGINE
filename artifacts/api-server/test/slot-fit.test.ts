@@ -12,6 +12,8 @@ test("a player only fills a row of their own category", () => {
   assert.equal(fitsSlot("Indian death / dual-phase pacer", pacer), true);
   assert.equal(fitsSlot("Indian left-handed batting backup", { overseas: false, specialism: "BATTER", battingHand: "LHB" }), true);
   assert.equal(fitsSlot("Overseas spinner", { overseas: true, specialism: "BOWLER", bowlingStyle: "RIGHT ARM Off Spin" }), true);
+  assert.equal(fitsSlot("Attacking wrist / mystery spin", { overseas: false, specialism: "ALL-ROUNDER", arOrientation: "bowling-first", bowlingStyle: "LEFT ARM Slow Orthodox" }), false);
+  assert.equal(fitsSlot("Indian backup opening batter", { overseas: false, specialism: "ALL-ROUNDER", arOrientation: "batting-first" }), false);
 });
 
 test("live purchases never sit in a mismatched row, for any team", () => {

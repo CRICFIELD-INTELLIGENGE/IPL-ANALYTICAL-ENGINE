@@ -20,6 +20,9 @@ export function fitsSlot(label: string, p: SlotPlayer): boolean {
     if (/(finisher|finishing|hitter)[^/]*\//.test(l) && batting && !ar) return true;
     return ar && styleOk;
   }
+  if (/wrist/.test(l) && !/leg|unorthodox|chinaman|wrist/.test(style)) return false;
+  // Openers are specialist batters or keepers, never an all-rounder.
+  if (/open(er|ing)/.test(l) && !/all-rounder|\bar\b/.test(l)) return p.specialism === "BATTER" || p.specialism === "WICKETKEEPER";
   if (wantsPace || wantsSpin || /bowler/.test(l)) return (bowler || (ar && p.arOrientation === "bowling-first")) && styleOk;
   if (/wicketkeeper/.test(l)) return p.specialism === "WICKETKEEPER";
   return batting;
