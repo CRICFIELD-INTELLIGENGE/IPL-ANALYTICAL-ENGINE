@@ -407,8 +407,8 @@ function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConf
  * Expanded branch (refund AND slot release entered): +₹6 Cr, 7 slots, 3 OS and a funded overseas middle-order power slot.
  */
 function buildCskStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
-  if (c.livingstoneAvailable ?? true) return CSK_STRATEGY;
-  const refund = c.livingstoneRefundApproved ?? false, slot = c.livingstoneSlotReleased ?? false;
+  if (c.livingstoneAvailable ?? false) return CSK_STRATEGY;
+  const refund = c.livingstoneRefundApproved ?? true, slot = c.livingstoneSlotReleased ?? true;
   const funded = refund && slot;
   return {
     ...CSK_STRATEGY,

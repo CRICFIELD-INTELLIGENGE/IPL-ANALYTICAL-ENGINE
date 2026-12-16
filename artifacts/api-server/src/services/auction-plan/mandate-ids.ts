@@ -129,7 +129,7 @@ const GT: Slot[] = [
 export function franchiseSlots(team: Team, c: BaselineContingencies = {}): Slot[] {
   switch (team) {
     // The Livingstone slot only exists while he is unavailable.
-    case "CSK": return (c.livingstoneAvailable ?? true) ? CSK.filter((r) => r[3] !== "os_middle_power") : CSK;
+    case "CSK": return (c.livingstoneAvailable ?? false) ? CSK.filter((r) => r[3] !== "os_middle_power") : CSK;
     case "SRH": return (c.cumminsAvailable ?? true) ? SRH_DEFAULT : SRH_NO_CUMMINS;
     case "KKR": return KKR;
     case "MI": return MI;
