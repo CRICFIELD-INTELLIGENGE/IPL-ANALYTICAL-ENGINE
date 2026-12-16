@@ -1,3 +1,5 @@
+import { withSignings, type Signed } from "@/lib/with-signings";
+import { apiGet } from "@/lib/discovery-api";
 /**
  * Squad HQ 2.0: /squad-hq/:team?tab=overview|official|tactical|builder (Auction Strategy lives on the Auction War Room page)
  * One franchise context shared by four tabs. Official facts come from the published retention release;
@@ -110,6 +112,9 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   useEffect(() => { if (movedStrategy) go(strategyHref(team), { replace: true }); }, [movedStrategy, team, go]);
 
   const official = useQuery({ queryKey: ["retention-official", 2027, team], queryFn: () => fetchOfficialRoom(2027, team), staleTime: 300_000, initialData: () => publishedOfficialRoom(team), initialDataUpdatedAt: 0, retry: false });
+  const signed = useQuery({ queryKey: ["auction", "plan-vs-actual"], queryFn: () => apiGet<{ teams: (Signed & { team: string })[] }>("/api/auction-plan/plan-vs-actual"), refetchInterval: 60_000 });
+  const mine = signed.data?.teams.find((t) => t.team === team);
+  const room = useMemo(() => (official.data && mine?.signings?.length ? withSignings(official.data, mine) : official.data), [official.data, mine]);
   const dna = useRoleDna();
   const intel = useFranchiseIntelligence(team);
   const tactical = useTacticalDna(team);
@@ -118,14 +123,14 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const theme = TEAM_REGISTRY[team];
   // One current state for purse, squad size and overseas: the canonical tracker Pulse also shows. The retention
   // snapshot is only the fallback before that tracker loads.
-  const tracker = pulse.model?.teams.find((t) => t.code === team);
+  const tracker = mine?.signings?.length ? undefined : pulse.model?.teams.find((t) => t.code === team);
   const auctionBuys = tracker?.purchases.length ?? 0;
-  const auctionHeld = (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
+  const auctionHeld = !!mine?.signings?.length || (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
 
   const switchTeam = (t: TeamCode) => go(`/squad-hq/${t}?tab=${url.tab}`);
   const props: TabProps = {
     team,
-    official: official.data,
+    official: room,
     url,
     setUrl,
     dna,
@@ -140,7 +145,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const content = (
     <div className="squad-hq recruitment-workspace hq-workspace mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
       style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
-      <Header mobile={mobile} official={official.data} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
+      <Header mobile={mobile} official={room} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (room?.players.filter(isActive).length ?? 0) + auctionBuys} />
 
       <nav aria-label="Franchise" className="hq-franchises overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
         <div className="flex w-max items-center gap-2">
@@ -154,7 +159,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
         </div>
       </nav>
 
-      <Banner team={team} official={official.data} auctionBuys={auctionBuys} tracker={tracker} signatureTactic={intel.data?.team?.signatureTactic} />
+      <Banner team={team} official={room} auctionBuys={auctionBuys} tracker={tracker} signatureTactic={intel.data?.team?.signatureTactic} />
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
       <nav aria-label="Squad HQ sections" className={`hq-section-nav sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>

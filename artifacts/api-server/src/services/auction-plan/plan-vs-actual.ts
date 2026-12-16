@@ -44,7 +44,12 @@ export function planVsActual(st: State = buildState()) {
         };
       });
       const t = st.teams[team];
-      return { team, purseLakh: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, signed: t.bought.length, roles, otherSignings: budget.otherSignings ?? [] };
+      return { team, purseLakh: t.purse, slots: t.slots, overseasSlots: t.overseasSlots, signed: t.bought.length, roles,
+        signings: t.bought.map((b) => {
+          const p = ctx().bySr.get(b.srNo)!;
+          const group = p.specialism === "BOWLER" ? (/fast|medium/i.test(p.bowlingStyle ?? "") ? "pace" : p.bowlingStyle ? "spin" : "bowler") : p.specialism.toLowerCase();
+          return { srNo: b.srNo, name: p.displayName, priceLakh: b.priceLakh, overseas: p.overseas, country: p.country, canonicalId: p.identity.canonicalId, group };
+        }), otherSignings: budget.otherSignings ?? [] };
     }),
   };
 }
