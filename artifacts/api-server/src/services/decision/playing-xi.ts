@@ -180,6 +180,13 @@ function byName(name: string, meta: ReturnType<typeof getPlayerMeta>): number | 
   return hits.length === 1 ? hits[0].playerId : undefined;
 }
 
+/** Warehouse id for an auction-list player: Cricsheet id first, else an unambiguous name match. */
+export function warehouseId(cricsheetId: string | null | undefined, name: string): number | undefined {
+  const meta = getPlayerMeta();
+  const id = cricsheetId ? warehouseIdByCricsheet().get(cricsheetId) : byName(name, meta);
+  return id !== undefined && meta.has(id) ? id : undefined;
+}
+
 export function listFranchises(season: string): Franchise[] {
   const teams = teamRows();
   if (season === SQUAD_SEASON) {

@@ -6,6 +6,7 @@ import { playerSlug } from "@/lib/aggregates";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
+import { ExpectedXi } from "./expected-xi";
 import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
 import { strategyHref } from "@/lib/squad-hq-model";
 
@@ -46,6 +47,8 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
 
   return (
     <div className="space-y-4">
+      <ExpectedXi team={team} />
+
       {/* 01. Executive Verdict & Key Numbers */}
       <div className="grid gap-4 lg:grid-cols-12">
         {intel && (
@@ -211,7 +214,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
               </button>
             ) : <span className="text-[11px] text-white/60">{xiFilled}/11 · {xiOverseas} OS</span>
           }>
-            {xiView === "xi" ? "Preferred Playing XI" : "Impact Player Options"}
+            {xiView === "xi" ? "Pre-auction Preferred XI" : "Impact Player Options"}
           </Title>
           {xiView === "impact" ? (
             <>
