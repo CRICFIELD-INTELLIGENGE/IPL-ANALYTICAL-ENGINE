@@ -32,4 +32,5 @@ test("rewrite params only in a pre-set req.query (as on Vercel) are stripped", (
 test("pages that 404ed on production are on the function allowlist", async () => {
   const { analystMethod } = await import("../src/lib/analytics-routes");
   for (const p of ["/api/tactics/matchup", "/api/dugout/franchise", "/api/dugout/squad", "/api/retention/2027/players/cs:f29185a1"]) assert.equal(analystMethod(p), "GET", p);
+  assert.equal(analystMethod("/api/intelligence/squad/strength"), "POST"); // Squad Builder league-strength panel
 });
