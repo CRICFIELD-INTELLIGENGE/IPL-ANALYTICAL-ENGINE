@@ -5,8 +5,6 @@ import { feedStatus, ingest, ledgerLotUpdates, liveFeedView, pollOnce, providerI
 import { registerEnvProviders } from "../services/auction-ingest/providers";
 import { discoverNews } from "../services/auction-ingest/news-discovery";
 import { OFFICIAL_ID, officialReconciliation, registerOfficialProvider } from "../services/auction-ingest/official-ipl";
-import { expectedXi } from "../services/auction-plan/expected-xi";
-import { isTeam } from "../services/auction-plan/plan";
 import { planVsActual } from "../services/auction-plan/plan-vs-actual";
 import { FAN_TRACKER_ID, registerFanTrackerProvider } from "../services/auction-ingest/fan-tracker";
 import { refreshLedger } from "../services/auction-ingest/store";
@@ -79,15 +77,6 @@ router.get("/auction-plan/plan-vs-actual", async (_req, res) => {
   await refreshSources();
   res.setHeader("Cache-Control", "no-store");
   res.json(planVsActual());
-});
-
-router.get("/auction-plan/expected-xi/:team", async (req, res) => {
-  const team = req.params.team.toUpperCase();
-  if (!isTeam(team)) return void res.status(404).json({ error: "team_not_found" });
-  await refreshLedger();
-  await refreshSources();
-  res.setHeader("Cache-Control", "no-store");
-  res.json(expectedXi(team));
 });
 
 router.post("/auction-plan/ingest/poll", requireAdmin, async (_req, res) => {

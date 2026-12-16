@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiGet } from "@/lib/discovery-api";
 import { panel, Title } from "./hq-shared";
 
 type Data = { feasible: boolean; message: string | null; impactPlayer: string | null; unrated: string[]; xi: { name: string; role: string; overseas: boolean; keeper: boolean; signed: boolean }[] };
 
 export function ExpectedXi({ team }: { team: string }) {
-  const { data } = useQuery({ queryKey: ["squad-hq", "expected-xi", team], queryFn: () => apiGet<Data>(`/api/auction-plan/expected-xi/${team}`), refetchInterval: 60_000 });
+  const { data: file } = useQuery({ queryKey: ["squad-hq", "expected-xi"], queryFn: async () => (await fetch(`${import.meta.env.BASE_URL}data/expected-xi.json`)).json() as Promise<{ builtAt: string; teams: Record<string, Data | null> }> });
+  const data = file?.teams[team];
   if (!data) return null;
   return (
     <section className={panel} aria-label="Expected playing XI after the auction">
@@ -21,7 +21,7 @@ export function ExpectedXi({ team }: { team: string }) {
         </ol>
       ) : <p className="mt-2 text-[12px] text-amber-300">{data.message}</p>}
       <p className="mt-2 text-[11px] text-white/45">
-        Picked from the retained players and auction signings on IPL record, with core starters kept in. Highlighted names were bought at this auction.
+        Picked from the retained players and auction signings (as of {new Date(file.builtAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}) on IPL record, with core starters kept in. Highlighted names were bought at this auction.
         {data.unrated.length > 0 && ` No IPL record, so not rated: ${data.unrated.join(", ")}.`}
       </p>
     </section>
