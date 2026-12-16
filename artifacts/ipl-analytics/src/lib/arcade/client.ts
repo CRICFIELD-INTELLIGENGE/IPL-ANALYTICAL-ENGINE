@@ -57,7 +57,7 @@ const FRIENDLY: Record<string, string> = {
   run_finished: "That game has already finished.",
   sign_in_required: "Sign in to save Arcade progress.",
   arcade_unavailable:
-    "The Arcade data service is warming up. Try again in a moment.",
+    "The game service could not complete this request. Retry, or create a new room if your session has expired.",
   not_found: "That game session has expired. Start a new one.",
 };
 

@@ -503,6 +503,12 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
             </div>
           </div>
 
+          {selectedSetNo === "ACCEL" && (
+            <div className="mb-3">
+              <AcceleratedViews team={team} />
+            </div>
+          )}
+
           {setProspects.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-200 dark:border-white/10 p-6 text-center text-xs text-slate-500">
               No unresolved Plan {pk} priority targets appear in {selectedSetNo === "ACCEL" ? "the Accelerated window" : `Set ${selectedSetNo}`}. Select another set in the timeline above to inspect active execution targets.
@@ -777,9 +783,6 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
           </section>
         </div>
       </div>
-
-      <SetOpportunities team={team} />
-      <AcceleratedViews team={team} />
 
       {/* Row 6: AI Execution Insight */}
       <section className="rounded-xl border border-amber-400/30 bg-amber-400/[0.04] p-3.5 flex flex-wrap items-center justify-between gap-3">

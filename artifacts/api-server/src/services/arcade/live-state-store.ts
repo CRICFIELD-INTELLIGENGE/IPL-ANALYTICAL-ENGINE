@@ -1,9 +1,16 @@
 import { platform } from "../platform/store";
+import { DatabaseSync } from "node:sqlite";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+let serverlessDb: DatabaseSync | undefined;
 
 // Separate from the read-only cricket warehouse. Persist private room state in
 // the existing platform database so refreshes and API restarts keep the match.
 function db() {
-  const d = platform().db;
+  const d = process.env.VERCEL
+    ? (serverlessDb ??= new DatabaseSync(path.join(tmpdir(), "cricfield-arcade-rooms.sqlite")))
+    : platform().db;
   d.exec(`CREATE TABLE IF NOT EXISTS arcade_live_states (
     kind TEXT NOT NULL, code TEXT NOT NULL, state TEXT NOT NULL,
     expires_at INTEGER NOT NULL, PRIMARY KEY(kind, code)

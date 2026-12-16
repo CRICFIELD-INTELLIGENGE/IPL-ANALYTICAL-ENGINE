@@ -206,3 +206,32 @@
   .aw-page *, .aw-page *::before, .aw-page *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
 .aw-page .ar-advisor { margin: 4px 0; padding: 8px; border: 1px solid var(--ar-line); border-radius: 8px; color: #e8eef7; font-size: 12px; } .aw-page .ar-advisor strong { color: var(--ar-gold); }
+/* Auction house palette and stage hierarchy. */
+.aw-page { --ar-panel: #181a1b; --ar-line: #b69a6238; --ar-gold: #dfc28a; --ar-muted: #a8aaa7; background: #101213; color: #f1eee7; }
+.aw-page .ar-hero { min-height: 170px; border: 1px solid var(--ar-line); border-radius: 18px; background: radial-gradient(ellipse at 85% 10%, #b4914930, transparent 55%), #171a1a; padding: 30px; }
+.aw-page .ar-hero h1 { font-style: normal; letter-spacing: -.045em; font-size: clamp(30px, 4vw, 56px); }
+.aw-page .ar-hero h1 em { font-style: normal; }
+.aw-page .ar-hero p { font-style: normal; color: #b9b7af; }
+.aw-page .ar-hero-gavel { width: 42px; height: 42px; filter: none; }
+.aw-page .aw-entry { max-width: 1050px; margin: 24px auto; padding: clamp(16px, 3vw, 32px); border-radius: 18px; border: 1px solid var(--ar-line); background: #181a1b; }
+.aw-page .aw-entry-head h2 { font-size: clamp(24px, 3vw, 38px); letter-spacing: -.035em; line-height: 1.15; }
+.aw-page .aw-mode-card { background: #111515; border-color: #ffffff16; border-radius: 12px; padding: 18px; }
+.aw-page .aw-mode-card.active { border-color: #dfc28a; background: #24251f; box-shadow: none; }
+.aw-page .aw-eyebrow { color: #dfc28a; }
+.aw-page .ar-card { background: #181a1b; border-color: var(--ar-line); border-radius: 14px; box-shadow: 0 12px 30px #00000020; }
+.aw-page .ar-photo { background: radial-gradient(ellipse at center bottom, #a18a4d36, #111515 75%); border-radius: 10px; }
+.aw-page .ar-photo img { object-fit: contain; }
+.aw-page .ar-lot-copy h2, .aw-page .ar-lot-copy h2 em { font-style: normal; letter-spacing: -.04em; }
+.aw-page .ar-bidval { font-variant-numeric: tabular-nums; font-size: clamp(32px, 4vw, 48px); letter-spacing: -.04em; }
+.aw-page .ar-bid-btn { background: #dfc28a; box-shadow: none; color: #151713; }
+.aw-page .ar-chip, .aw-page .ar-btn, .aw-page .ar-ratings, .aw-page .ar-stats > div { background: #121616; border-color: #ffffff1c; }
+.aw-page .ar-team { background: #171c1b; border-color: #ffffff1c; }
+.aw-page .ar-team.leading { border-color: var(--ar-gold); background: #29291e; }
+.aw-page button:focus-visible, .aw-page a:focus-visible { outline: 2px solid #dfc28a; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .aw-page .ar-hero { min-height: 120px; padding: 20px 16px; border-radius: 12px; }
+  .aw-page .ar-lot-body { grid-template-columns: minmax(90px, 35%) minmax(0, 1fr); gap: 12px; min-height: 190px; }
+  .aw-page .ar-lot-copy h2 { font-size: clamp(20px, 6vw, 30px); }
+  .aw-page .ar-photo img { max-height: 220px; }
+  .aw-page .ar-bid-actions { background: #121616; }
+}
