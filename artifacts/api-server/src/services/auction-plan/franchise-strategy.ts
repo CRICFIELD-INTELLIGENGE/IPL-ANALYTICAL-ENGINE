@@ -121,8 +121,8 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   budgetPools: [
     { id: "pace_pair", label: "Complementary frontline pace pair", initialLakh: 1600, stretchLakh: 1600, essential: true, minFloorLakh: 200 },
     { id: "ind_ar_pair", label: "Indian all-rounder pair (Spin AR + Flex/Seam AR)", initialLakh: 800, stretchLakh: 1200, essential: true, minFloorLakh: 60 },
-    { id: "lhb_backup", label: "Left-handed batting backup", initialLakh: 200, stretchLakh: 400, essential: false, minFloorLakh: 30 },
-    { id: "flex_os", label: "Flexible overseas acquisition", initialLakh: 200, stretchLakh: 200, essential: false, minFloorLakh: 30 },
+    { id: "lhb_backup", label: "Indian left-handed batting backup", initialLakh: 200, stretchLakh: 400, essential: false, minFloorLakh: 30 },
+    { id: "flex_os", label: "Overseas spinner", initialLakh: 200, stretchLakh: 200, essential: false, minFloorLakh: 30 },
   ],
   paceRoutes: [
     {
