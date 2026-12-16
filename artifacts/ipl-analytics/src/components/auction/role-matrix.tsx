@@ -1,4 +1,5 @@
 // Player Tactical Role Matrix: detailed classification of all 282 candidates and where each fits for the ten franchises.
+import { NOT_RECOMMENDED } from "@/lib/not-recommended";
 import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Grid3x3, SlidersHorizontal } from "lucide-react";
@@ -76,7 +77,9 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
       (!s || p.name.toLowerCase().includes(s) || p.set.toLowerCase().includes(s)) && (!cat || p.recruitment === cat) && (!ev || p.evidence === ev)
       && (!slot || p.batting.slots.some((x) => x.slot === slot && x.basis !== "adaptation")) && (!team || !openOnly || p.matrix.some((m) => m.team === team)) && (!linked || linkedSet.has(p.listSrNo)));
     const by = { list: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.listSrNo - b.listSrNo, name: (a: ClassifiedPlayer, b: ClassifiedPlayer) => a.name.localeCompare(b.name), wanted: (a: ClassifiedPlayer, b: ClassifiedPlayer) => b.matrix.length - a.matrix.length || a.listSrNo - b.listSrNo };
-    return out.sort(team && sort === "wanted" ? (a, b) => (b.matrix.find((m) => m.team === team)?.score ?? 0) - (a.matrix.find((m) => m.team === team)?.score ?? 0) : by[sort]);
+    const order = team && sort === "wanted" ? (a: ClassifiedPlayer, b: ClassifiedPlayer) => (b.matrix.find((m) => m.team === team)?.score ?? 0) - (a.matrix.find((m) => m.team === team)?.score ?? 0) : by[sort];
+    // Withdrawn and limited-availability players never sit at the top of a ranking.
+    return out.sort((a, b) => Number(NOT_RECOMMENDED.has(a.listSrNo)) - Number(NOT_RECOMMENDED.has(b.listSrNo)) || order(a, b));
   }, [q.data, text, team, cat, slot, ev, sort, linked, linkedSet, openOnly]);
 
   if (q.isError) return <ErrorBanner error={q.error} />;
@@ -141,7 +144,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
         const qText = v10Search.trim().toLowerCase();
         const filtered = rawEntries.filter((e) => {
           if (qText && !e.name.toLowerCase().includes(qText) && !e.set.toLowerCase().includes(qText)) return false;
-          if (v10AvailOnly && (e.availability === "withdrawn" || e.availability === "unavailable")) return false;
+          if (v10AvailOnly && (NOT_RECOMMENDED.has(e.lot) || e.availability === "withdrawn" || e.availability === "unavailable")) return false;
           if (v10Capped && e.cappedStatus !== v10Capped) return false;
           if (v10Ev && e.evidence !== v10Ev) return false;
           if (v10Win && e.window !== v10Win) return false;
@@ -182,7 +185,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
 
           if (!checks.length) return true;
           return v10MatchMode === "all" ? checks.every(Boolean) : checks.some(Boolean);
-        });
+        }).sort((a, b) => Number(NOT_RECOMMENDED.has(a.lot)) - Number(NOT_RECOMMENDED.has(b.lot)));
 
         const hasSub = Boolean(qText || v10Hand || v10Wk || v10Arm || v10Phase || v10SpinType || v10Member || v10DualSkill || v10Capped || v10Age || v10Ev || v10Win || v10MaxBase);
         return (

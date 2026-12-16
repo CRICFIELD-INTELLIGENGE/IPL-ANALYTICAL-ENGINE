@@ -6,6 +6,8 @@ import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import type { FranchiseStrategyProfile, PaceRouteConfig } from "./franchise-strategy";
 import { available, ctx, marketOf, type State } from "./plan";
+import { departmentPool } from "./mandate-pool";
+import { NOT_RECOMMENDED } from "./not-recommended";
 
 export interface PaceCandidateEval {
   srNo: number;
@@ -155,6 +157,10 @@ export function evaluatePacePairs(
   const ts = st.teams[strategy.team];
   const [routeACfg, routeBCfg] = strategy.paceRoutes;
 
+  // Order comes from the approved boards (the department pool); the phase score only separates players off them.
+  const order = new Map(departmentPool(strategy.team, st, "pace_pair", "Complementary frontline pace pair", "P0").pool.map((e, i) => [e.srNo, i]));
+  const pos = (sr: number) => order.get(sr) ?? 999;
+
   // Identify pace bowlers already acquired by this franchise in confirmed/scenario state
   const acquiredPacers = ts.bought
     .map((b) => ({ b, p: c.bySr.get(b.srNo)! }))
@@ -185,6 +191,7 @@ export function evaluatePacePairs(
     const osNames = new Set(cfg.overseasCandidates.map((n) => n.toLowerCase()));
     const isPaceEligible = (p: RegistryPlayer) =>
       available(st, p.listSrNo) &&
+      !NOT_RECOMMENDED.has(p.listSrNo) &&
       !p.tactical?.identitySafeguard.quarantined &&
       !p.tactical?.excludeFromBowlingPools &&
       /fast|medium/i.test(p.bowlingStyle ?? "") &&
@@ -193,14 +200,14 @@ export function evaluatePacePairs(
     const indPool = c.players
       .filter((p) => !p.overseas && isPaceEligible(p) && (indNames.has(p.displayName.toLowerCase()) || p.tactical?.primaryBowlPhases.includes(cfg.indianPhase)))
       .map((p) => evaluateCandidate(p, cfg.indianPhase, acquiredPacers.length ? partnerBudgetLakh : remainingPaceBudgetLakh, strategy.regularWindowMaxLot, indNames.has(p.displayName.toLowerCase())))
-      .sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || b.overallScore - a.overallScore)
+      .sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || pos(a.srNo) - pos(b.srNo) || b.overallScore - a.overallScore)
       .slice(0, 12);
 
     const osPool = ts.overseasSlots > 0
       ? c.players
           .filter((p) => p.overseas && isPaceEligible(p) && (osNames.has(p.displayName.toLowerCase()) || p.tactical?.primaryBowlPhases.includes(cfg.overseasPhase)))
           .map((p) => evaluateCandidate(p, cfg.overseasPhase, acquiredPacers.length ? partnerBudgetLakh : remainingPaceBudgetLakh, strategy.regularWindowMaxLot, osNames.has(p.displayName.toLowerCase())))
-          .sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || b.overallScore - a.overallScore)
+          .sort((a, b) => Number(b.baseFeasible) - Number(a.baseFeasible) || pos(a.srNo) - pos(b.srNo) || b.overallScore - a.overallScore)
           .slice(0, 15)
       : [];
 
@@ -260,8 +267,11 @@ export function evaluatePacePairs(
   };
   if (activeRoute !== "route_b") addPairs(routeA);
   if (activeRoute !== "route_a") addPairs(routeB);
+  const seen = new Set<string>();
+  for (let i = pairs.length - 1; i >= 0; i--) { const k = `${pairs[i]!.indian.srNo}-${pairs[i]!.overseas.srNo}`; if (seen.has(k)) pairs.splice(i, 1); else seen.add(k); }
   const tier = (x: ComplementaryPair) => Number(x.reserveAffordable) + Number(x.expectedAffordable) + Number(x.competitiveAffordable);
-  pairs.sort((a, b) => tier(b) - tier(a) || b.pairScore - a.pairScore);
+  const rank = (x: ComplementaryPair) => pos(x.indian.srNo) + pos(x.overseas.srNo);
+  pairs.sort((a, b) => tier(b) - tier(a) || rank(a) - rank(b) || b.pairScore - a.pairScore);
 
   const recommendedRoute: "route_a" | "route_b" =
     activeRoute === "route_a" ? "route_a"

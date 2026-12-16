@@ -48,7 +48,7 @@ test("founder assumptions never change the administrative purses by themselves a
   assert.equal(base.totals.overseasSlots, 27);
   assert.equal(base.teams.CSK.purseLakh, 2805);
   const retained = base.founderAssumptions.filter((a) => a.kind === "retained_unavailable").map((a) => `${a.team}:${a.player}`).sort();
-  assert.deepEqual(retained, ["CSK:Liam Livingstone", "LSG:Mitchell Marsh", "PBKS:Marco Jansen"]);
+  assert.deepEqual(retained, ["LSG:Mitchell Marsh", "PBKS:Marco Jansen"]);
   assert.ok(base.founderAssumptions.every((a) => a.basis === "founder_assumption"));
   assert.ok(base.founderAssumptions.some((a) => a.player === "Brydon Carse" && a.kind === "conditional"));
   assert.equal(base.contingencies.cumminsAvailable, true, "Cummins is available");
@@ -57,12 +57,13 @@ test("founder assumptions never change the administrative purses by themselves a
 });
 
 test("CSK Livingstone: conditional route on the baseline purse, funded slot only when refund and slot release are entered", () => {
-  const baseline = getFranchiseStrategy("CSK", {});
+  const baseline = getFranchiseStrategy("CSK", { livingstoneAvailable: false });
   const slot = baseline.budgetPools.find((p) => p.id === "os_middle_power");
   assert.ok(slot && slot.initialLakh === 0 && !slot.essential, "no money of its own on the 6-slot baseline");
   assert.equal(baseline.vacancies, 6);
 
-  const c = { livingstoneRefundApproved: true, livingstoneSlotReleased: true };
+  const c = { livingstoneAvailable: false, livingstoneRefundApproved: true, livingstoneSlotReleased: true };
+  assert.ok(!getFranchiseStrategy("CSK", {}).budgetPools.some((p) => p.id === "os_middle_power"), "no replacement while he is in the squad");
   const expanded = getFranchiseStrategy("CSK", c);
   const funded = expanded.budgetPools.find((p) => p.id === "os_middle_power")!;
   assert.ok(funded.initialLakh === 600 && funded.essential);
@@ -78,7 +79,7 @@ test("CSK Livingstone: conditional route on the baseline purse, funded slot only
 });
 
 test("the new CSK replacement department resolves to a real overseas candidate pool", () => {
-  const st = buildState([], { livingstoneRefundApproved: true, livingstoneSlotReleased: true });
+  const st = buildState([], { livingstoneAvailable: false, livingstoneRefundApproved: true, livingstoneSlotReleased: true });
   const d = getFranchiseStrategy("CSK", st.baseline.contingencies).budgetPools.find((p) => p.id === "os_middle_power")!;
   const { requirements, pool } = departmentPool("CSK", st, d.id, d.label, "P0");
   assert.ok(requirements.length > 0, "label must map to a tactical requirement");
