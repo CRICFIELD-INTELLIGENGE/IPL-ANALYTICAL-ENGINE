@@ -27,6 +27,11 @@ import { buildFranchiseMilestones } from "@/lib/franchise-milestones";
 import { milestonePhotography } from "@/lib/milestone-photography";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { pulseMoney, usePulseAuction } from "@/lib/pulse-auction";
+import { useAuctionCampaign } from "@/lib/auction-campaign";
+import { AuctionLiveTicker } from "@/components/auction/auction-live-ticker";
+import { AuctionLatestResultsSection } from "@/components/auction/auction-latest-results";
+import { fetchNexus } from "@/lib/auction-nexus";
+import { Gavel, Network, Shield } from "lucide-react";
 import foundation2026 from "@/data/auction-2026-foundation.json";
 import {
   CANONICAL_TEAM_CODES,
@@ -212,7 +217,12 @@ export default function MobileHome() {
   }, [v2All, currentHero, topStories, selectedTeam]);
 
   // Section 3: Verified IPL 2027 Auction Event & Live Pulse state
-  const pulse2027 = usePulseAuction(2027);
+  const campaign = useAuctionCampaign();
+  const pulse2027 = campaign.pulse2027;
+  const nexusQ = useQuery({ queryKey: ["auction-nexus"], queryFn: fetchNexus, staleTime: 30_000, enabled: campaign.active });
+  const totalRegistered = nexusQ.data?.market.candidates ?? pulse2027.model.rows.length;
+  const availablePlayers = pulse2027.model.pending;
+  const totalSets = nexusQ.data?.market.sets ?? 40;
   const pulse2026 = usePulseAuction(2026);
   const auctionEvent = HUB_EVENTS.find((e) => e.id === "auction");
   const auctionCountdown = useMemo(() => {
@@ -319,8 +329,61 @@ export default function MobileHome() {
     "--ref-secondary": theme?.secondary ?? "#f4b547",
   } as CSSProperties;
 
+  const promoCampaign =
+    campaign.mode === "live"
+      ? { title: "The auction is live — Follow every confirmed sale.", cta: "Live Pulse", href: "/pulse" }
+      : campaign.mode === "post"
+        ? { title: "The squads are ready — Explore team grades and squad analysis.", cta: "Squad HQ", href: selectedTeam ? `/squad-hq/${selectedTeam}` : "/squad-hq" }
+        : { title: "The countdown begins — Explore all ten franchise strategies.", cta: "Auction Nexus", href: "/ai-analyst/auction-nexus" };
+
   return (
     <div className="ref-home" style={homeStyle} data-testid="mobile-home-page">
+      {/* LIVE AUCTION TICKER */}
+      {campaign.active && (
+        <section className="ref-section pt-2" aria-label="Live Auction Ticker" data-home-section="auction-ticker">
+          <AuctionLiveTicker
+            mode={campaign.mode}
+            pulse={pulse2027}
+            liveFeed={campaign.liveFeed.data}
+            countdownLabel={auctionCountdown.daysLeft != null && auctionCountdown.daysLeft > 0 ? `${auctionCountdown.daysLeft}d left` : undefined}
+          />
+        </section>
+      )}
+
+      {/* AUCTION SPECIAL HERO */}
+      {campaign.active && (
+        <section className="ref-section" aria-label="CricField Auction Special" data-home-section="auction-special-hero">
+          <div className="relative overflow-hidden rounded-[20px] border border-amber-400/35 bg-gradient-to-br from-[#0B1528] via-[#070E1C] to-[#131C3A] p-4 shadow-xl space-y-3">
+            <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+            <div className="relative z-10 space-y-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[9.5px] font-mono font-black uppercase tracking-widest text-amber-300">
+                <Gavel size={11} /> CRICFIELD AUCTION SPECIAL
+              </span>
+              <h1 className="text-xl font-black uppercase tracking-tight text-white leading-tight">
+                The Auction Room — <span className="text-amber-400">IPL 2027</span>
+              </h1>
+              <p className="text-xs text-slate-300">
+                Every player. Every sale. Every tactical decision.
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10px] font-mono text-slate-200">
+                <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5"><b>{totalRegistered}</b> Players</span>
+                <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5"><b>{availablePlayers}</b> Avail</span>
+                <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5"><b>10</b> Teams</span>
+                <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5"><b>{totalSets}</b> Sets</span>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1.5">
+                <Link href="/pulse" className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-slate-950">
+                  Follow Auction Live <ArrowRight size={13} />
+                </Link>
+                <Link href="/ai-analyst/auction-nexus" className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-xs font-bold text-white">
+                  Explore Auction Intelligence
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* SECTION 2 — FEATURED INTELLIGENCE CAROUSEL */}
       <section className="ref-section" aria-label="Featured Intelligence" data-home-section="featured">
         <div className="ref-featured-wrap">
@@ -468,7 +531,38 @@ export default function MobileHome() {
           </h2>
         </div>
         <div className="ref-workspaces-grid">
-          {WORKSPACE_TILES.map((ws) => {
+          {(campaign.active
+            ? [
+                {
+                  id: "auction-pulse",
+                  title: "Auction Pulse",
+                  homeSub: "Live results · Sales · Purses · Predictions",
+                  href: "/pulse",
+                  img: "/auction-gavel.jpg",
+                  tone: "amber",
+                  icon: Gavel,
+                },
+                {
+                  id: "auction-nexus",
+                  title: "Auction Nexus",
+                  homeSub: "Strategy · Player intel · Price forecasts",
+                  href: "/ai-analyst/auction-nexus",
+                  img: "/auction-art.jpg",
+                  tone: "violet",
+                  icon: Network,
+                },
+                {
+                  id: "squad-hq",
+                  title: "Squad HQ",
+                  homeSub: "Squads · Acquisitions · Tactical balance",
+                  href: selectedTeam ? `/squad-hq/${selectedTeam}` : "/squad-hq",
+                  img: "/ipl-trophy-cup.jpg",
+                  tone: "emerald",
+                  icon: Shield,
+                },
+              ]
+            : WORKSPACE_TILES
+          ).map((ws) => {
             const Icon = ws.icon;
             return (
               <Link
@@ -491,6 +585,13 @@ export default function MobileHome() {
           })}
         </div>
       </section>
+
+      {/* LATEST AUCTION RESULTS / UPCOMING PREDICTIONS */}
+      {campaign.active && (
+        <section className="ref-section" data-home-section="auction-latest-results">
+          <AuctionLatestResultsSection pulse={pulse2027} />
+        </section>
+      )}
 
       {/* SECTION 5 — TOP STORIES (2-UP HORIZONTAL SNAP CAROUSEL) */}
       <section className="ref-section" aria-labelledby="home-top-stories-h" data-home-section="top-stories">
@@ -700,20 +801,20 @@ export default function MobileHome() {
         )}
       </section>
 
-      {/* SECTION 11 — STAY AHEAD WITH CRICFIELD */}
-      <section className="ref-section" aria-label="CricField account alerts" data-home-section="promo">
+      {/* SECTION 11 — INTERNAL AUCTION CAMPAIGN / ALERTS */}
+      <section className="ref-section" aria-label="CricField campaign" data-home-section="promo">
         <div className="ref-promo-card">
           <div className="ref-promo-left">
             <span className="ref-promo-ico" aria-hidden="true">
-              <Mail size={17} />
+              {campaign.active ? <Gavel size={17} /> : <Mail size={17} />}
             </span>
             <div>
-              <strong>Stay Ahead with CricField</strong>
-              <small>Match alerts, auction moves &amp; weekly insights via your account.</small>
+              <strong>{campaign.active ? "CricField Auction Special" : "Stay Ahead with CricField"}</strong>
+              <small>{campaign.active ? promoCampaign.title : "Match alerts, auction moves & weekly insights via your account."}</small>
             </div>
           </div>
-          <Link href="/account?tab=notifications" className="ref-promo-cta">
-            Manage Alerts <ArrowRight size={12} aria-hidden="true" />
+          <Link href={campaign.active ? promoCampaign.href : "/account?tab=notifications"} className="ref-promo-cta">
+            {campaign.active ? promoCampaign.cta : "Manage Alerts"} <ArrowRight size={12} aria-hidden="true" />
           </Link>
         </div>
       </section>

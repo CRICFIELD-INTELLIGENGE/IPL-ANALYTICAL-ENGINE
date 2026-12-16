@@ -11,6 +11,7 @@ import {
 import { Link, useLocation } from "wouter";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   ChevronDown,
   Compass,
@@ -41,6 +42,56 @@ import { playerSlug } from "@/lib/aggregates";
 import { CricfieldLogo } from "@/components/cricfield-logo";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { readCampaignOverride } from "@/lib/auction-campaign";
+
+export const CAMPAIGN_TABS: {
+  href: string;
+  label: string;
+  icon: typeof House;
+  match: (p: string) => boolean;
+  color: string;
+  cls?: string;
+}[] = [
+  {
+    href: "/home",
+    label: "Home",
+    icon: House,
+    color: "#ff8c00",
+    match: (p: string) => p === "/" || p === "/home",
+  },
+  {
+    href: "/editorials",
+    label: "Stories",
+    icon: BookOpen,
+    color: "#38bdf8",
+    match: (p: string) => /^\/(editorials|intelligence|storylines|dugout\/articles|articles)/.test(p),
+  },
+  {
+    href: "/pulse",
+    label: "Auction",
+    icon: Radio,
+    color: "#f59e0b",
+    cls: "cfm-tab--featured",
+    match: (p: string) => /^\/(pulse|auction)(?:\/|$)/.test(p) || p === "/visualizations",
+  },
+  {
+    href: "/teams",
+    label: "Teams",
+    icon: Shield,
+    color: "#10b981",
+    match: (p: string) => /^\/(teams|dugout|squad-hq|retention-room)/.test(p),
+  },
+  {
+    href: "/discover",
+    label: "More",
+    icon: LayoutGrid,
+    color: "#f54888",
+    match: (p: string) =>
+      /^\/(discover|more|stats|players|scores|match|scout|auction-strategy|pressurelab|feed|venues|tactics|account|about|terms|privacy|contact|reports|blogs|ai-analyst)/.test(
+        p,
+      ),
+  },
+];
 
 export const TABS: {
   href: string;
@@ -385,7 +436,8 @@ export function BottomTabs() {
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const mountedRef = useRef(false);
 
-  const activeIndex = TABS.findIndex((t) => t.match(path));
+  const activeTabs = readCampaignOverride() === "disabled" ? TABS : CAMPAIGN_TABS;
+  const activeIndex = activeTabs.findIndex((t) => t.match(path));
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -433,7 +485,7 @@ export function BottomTabs() {
     <nav
       ref={navRef}
       className={`cfm-tabs ${activeIndex < 0 ? "cfm-tabs--none" : ""}`}
-      style={{ "--mobile-tab-count": TABS.length } as CSSProperties}
+      style={{ "--mobile-tab-count": activeTabs.length } as CSSProperties}
       aria-label="CRICFIELD sections"
     >
       <div className="cfm-tabs-notch-clip" aria-hidden="true">
@@ -444,7 +496,7 @@ export function BottomTabs() {
         />
       </div>
 
-      {TABS.map((t, index) => {
+      {activeTabs.map((t, index) => {
         const on = index === activeIndex;
         return (
           <Link

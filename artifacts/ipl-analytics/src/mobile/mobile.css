@@ -625,6 +625,15 @@ html:not(.dark) .cfm .cfm-tab,
   background-color: transparent;
   transition: background-color var(--duration), transform var(--timeOut, var(--duration)) cubic-bezier(0.22, 1, 0.36, 1);
 }
+.cfm .cfm-tab--featured:not(.active) .cfm-tab-orb::before {
+  transform: scale(0.92);
+  background: radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.28), rgba(67, 67, 245, 0.2));
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+.cfm .cfm-tab--featured .cfm-tab-label {
+  color: #fbbf24;
+  font-weight: 800;
+}
 .cfm .cfm-tab.active .cfm-tab-orb { transform: translate3d(0, calc(var(--tab-u) * -1.62), 0); }
 .cfm .cfm-tab.active .cfm-tab-orb::before {
   transform: scale(1);
