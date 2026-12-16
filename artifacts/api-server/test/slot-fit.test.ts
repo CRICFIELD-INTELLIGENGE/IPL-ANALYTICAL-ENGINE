@@ -16,6 +16,16 @@ test("a player only fills a row of their own category", () => {
   assert.equal(fitsSlot("Indian backup opening batter", { overseas: false, specialism: "ALL-ROUNDER", arOrientation: "batting-first" }), false);
 });
 
+test("every purchase is listed somewhere, and nobody unaffordable is offered", () => {
+  const sr = (n: string) => ctx().players.find((p) => p.displayName === n)!.listSrNo;
+  const csk: any = buildWarRoomState("CSK", buildState(["Prashant Veer", "Daksh Kamra"].map((n) => ({ type: "sold" as const, srNo: sr(n), team: "CSK" as const, priceLakh: 30 }))));
+  const shown = [...csk.budget.departments.flatMap((d: any) => d.filledBy), ...csk.budget.otherSignings].map((x: any) => x.name);
+  assert.ok(shown.includes("Daksh Kamra") && shown.includes("Prashant Veer"));
+  const purse = buildState([]).teams.MI.purse;
+  const mi: any = buildWarRoomState("MI", buildState([{ type: "sold", srNo: sr("Daksh Kamra"), team: "MI", priceLakh: purse - 15 }]));
+  for (const d of mi.assuranceReport.departments) assert.equal(d.topFive.length, 0, d.departmentLabel);
+});
+
 test("live purchases never sit in a mismatched row, for any team", () => {
   const sold = ctx().players.filter((_, i) => i % 7 === 0).map((p, i) => ({ type: "sold" as const, srNo: p.listSrNo, team: TEAMS[i % TEAMS.length]!, priceLakh: p.reservePriceLakh }));
   const ok: typeof sold = [];

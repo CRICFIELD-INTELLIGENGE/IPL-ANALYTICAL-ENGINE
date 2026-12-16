@@ -455,6 +455,7 @@ export function computeDynamicBudget(
   return {
     team,
     activeRouteLabel,
+    otherSignings,
     actualRemainingPurseLakh: actualPurseLakh,
     moneySpentLakh: spentLakh,
     unallocatedReserveLakh: strategy.unallocatedReserveLakh,
