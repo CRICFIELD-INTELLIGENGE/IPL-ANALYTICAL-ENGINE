@@ -104,7 +104,7 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
         {q.data.v10Boards && q.data.v10Boards.length > 0 && (
           <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 text-xs">
             <button type="button" onClick={() => setViewMode("matrix")} className={`px-2.5 py-1 rounded-md font-semibold ${viewMode === "matrix" ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
-              282 Matrix
+              {q.data.players.length} Matrix
             </button>
             <button type="button" onClick={() => setViewMode("v10")} className={`px-2.5 py-1 rounded-md font-semibold ${viewMode === "v10" ? "bg-amber-400/20 text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
               Tactical Role Rankings
@@ -280,7 +280,55 @@ export default function RoleMatrix({ open, team }: { open: (id: number) => void;
               </div>
             )}
 
-            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+            {/* Mobile compact ranked list (< 768px) */}
+            <div className="space-y-2 md:hidden">
+              {filtered.map((e, i) => {
+                const isOpen = v10Expanded === e.lot;
+                const mTeam = v10MandateTeam ? e.matrix?.find((m) => m.team === v10MandateTeam) : null;
+                return (
+                  <div key={`m-${e.boardNat}-${e.lot}`} className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setV10Expanded(isOpen ? null : e.lot)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-start gap-2.5 text-left"
+                    >
+                      <div className="w-8 text-center shrink-0 pt-0.5">
+                        <div className="text-sm font-black text-cyan-600 dark:text-cyan-300">#{e.rank}</div>
+                        {hasSub && <div className="text-[9px] text-slate-500">F#{i + 1}</div>}
+                      </div>
+                      <PlayerAvatar pool="auction-2027" name={e.name} auctionLot={e.lot} className="w-9 h-9 rounded-lg shrink-0 overflow-hidden bg-slate-200 dark:bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="font-bold text-slate-900 dark:text-white truncate">{e.name}</span>
+                          <span className="font-bold tabular-nums shrink-0">{cr(e.reservePriceLakh)}</span>
+                        </div>
+                        <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                          {e.primaryTacticalRole || e.registeredRole || "—"} · {e.set} · {e.country || e.boardNat}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                          <span className={`font-semibold ${EVIDENCE_CLS[e.evidence ?? "profile"]}`}>{EVIDENCE_LABEL[e.evidence ?? "profile"]}</span>
+                          {e.availability && e.availability !== "available" && <span className="text-rose-500 font-semibold">{e.availability}</span>}
+                          {mTeam && <span className="text-amber-500 font-semibold">{mTeam.priority} fit {mTeam.score}</span>}
+                        </div>
+                      </div>
+                    </button>
+                    {isOpen && (
+                      <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                        <div><b>Skills:</b> {[e.battingHand, e.wkCapability, e.bowlingStyle].filter(Boolean).join(" · ") || "—"}</div>
+                        {e.bowlingPhases && e.bowlingPhases.length > 0 && <div><b>Phases:</b> {e.bowlingPhases.join(" · ")}</div>}
+                        {e.tacticalSkills && e.tacticalSkills.length > 0 && <div><b>Strengths:</b> {e.tacticalSkills.join(" · ")}</div>}
+                        <button type="button" onClick={() => open(e.lot)} className="min-h-[36px] inline-flex items-center font-semibold text-amber-500 hover:underline">
+                          Open full scouting dossier &amp; Price Lab →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
               <table className="w-full min-w-[980px] text-xs tabular-nums">
                 <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                   <tr>

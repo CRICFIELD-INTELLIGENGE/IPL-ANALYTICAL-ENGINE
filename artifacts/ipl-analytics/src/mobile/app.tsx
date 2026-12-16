@@ -113,6 +113,12 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
             <Route path="/auction">
               <MPulse />
             </Route>
+            <Route path="/pulse">
+              <MPulse />
+            </Route>
+            <Route path="/visualizations">
+              <MPulse />
+            </Route>
             <Route path="/ai-analyst">
               <MAi />
             </Route>

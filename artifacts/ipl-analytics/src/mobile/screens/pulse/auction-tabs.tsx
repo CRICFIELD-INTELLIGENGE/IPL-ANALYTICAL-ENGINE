@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Brain, ChevronDown, Gavel, Radio, Search, SlidersHorizontal, Users, X } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { Sheet } from "@/mobile/shell";
 import { playerSlug } from "@/lib/aggregates";
 import { stamp } from "@/lib/ipl-2027-desk";
@@ -93,17 +94,47 @@ export function MobileLiveAuctionTab({
               <div className="text-[11px] font-semibold text-cyan-400">{lot.set}</div>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-              <Link
-                href={`/players/${playerSlug(lot.player)}`}
-                className="text-xl font-black tracking-tight hover:underline min-w-0 truncate"
-              >
-                {lot.player}
-              </Link>
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PlayerAvatar pool="auction-2027" name={lot.player} auctionLot={lot.lot ?? undefined} className="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                <Link
+                  href={`/players/${playerSlug(lot.player)}`}
+                  className="text-lg font-black tracking-tight hover:underline min-w-0 truncate"
+                >
+                  {lot.player}
+                </Link>
+              </div>
               {lot.status === "sold" && lot.team && (
                 <TeamLogo team={lot.team} size="w-7 h-7 shrink-0" />
               )}
             </div>
+
+            {!historical && pulse.intel?.onBlockIntel && pulse.intel.onBlockIntel.srNo === lot.lot && (
+              <div className="rounded-lg border border-purple-500/25 bg-purple-500/[0.06] p-2.5 space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-extrabold uppercase tracking-wider text-[9.5px] text-purple-300">
+                    CricField Prediction · {pulse.intel.onBlockIntel.competitionIntensity}
+                  </span>
+                  <span className="font-mono font-bold text-purple-200">
+                    {pulseMoney(pulse.intel.onBlockIntel.expectedRangeLakh[0])}–{pulseMoney(pulse.intel.onBlockIntel.expectedRangeLakh[1])}
+                  </span>
+                </div>
+                {pulse.intel.onBlockIntel.likelyBidders.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {pulse.intel.onBlockIntel.likelyBidders.slice(0, 4).map((b) => (
+                      <span key={b.team} className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-bold">
+                        <TeamLogo team={b.team} size="w-3.5 h-3.5 shrink-0" />
+                        <span>{b.team}</span>
+                        <span className="text-emerald-400 font-mono">≤{pulseMoney(b.strategicCeilingLakh)}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {pulse.intel.onBlockIntel.keyReasons[0] && (
+                  <div style={{ color: "var(--mp-muted)" }}>{pulse.intel.onBlockIntel.keyReasons[0]}</div>
+                )}
+              </div>
+            )}
 
             <div className="mp-kpi-grid-3">
               <div className="mp-kpi">
@@ -228,6 +259,7 @@ export function MobileLiveAuctionTab({
               return (
                 <div key={item.id} className="py-2">
                   <div className="flex items-center gap-2">
+                    <PlayerAvatar pool="auction-2027" name={item.player} auctionLot={item.lot ?? undefined} className="w-7 h-7 rounded-lg overflow-hidden shrink-0 bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
                     {item.team && <TeamLogo team={item.team} size="w-5 h-5 shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <Link
@@ -283,13 +315,16 @@ export function MobileLiveAuctionTab({
           <div className="mp-list-divider">
             {model.upcoming.slice(0, 10).map((u) => (
               <div key={u.id} className="flex items-center justify-between gap-2 py-2 text-xs">
-                <div className="min-w-0">
-                  <Link href={`/players/${playerSlug(u.player)}`} className="font-bold truncate block">
-                    {u.player}
-                  </Link>
-                  <span className="text-[10px]" style={{ color: "var(--mp-muted)" }}>
-                    {roleBand(u.role)} {u.lot != null ? `· Lot #${u.lot}` : ""}
-                  </span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <PlayerAvatar pool="auction-2027" name={u.player} auctionLot={u.lot ?? undefined} className="w-7 h-7 rounded-lg overflow-hidden shrink-0 bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                  <div className="min-w-0">
+                    <Link href={`/players/${playerSlug(u.player)}`} className="font-bold truncate block">
+                      {u.player}
+                    </Link>
+                    <span className="text-[10px]" style={{ color: "var(--mp-muted)" }}>
+                      {roleBand(u.role)} {u.lot != null ? `· Lot #${u.lot}` : ""}
+                    </span>
+                  </div>
                 </div>
                 <span className="font-mono text-[11px] shrink-0" style={{ color: "var(--mp-muted)" }}>
                   {pulseMoney(u.base, u.baseUsd)}

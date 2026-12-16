@@ -96,7 +96,90 @@ export default function CompetitionIndex({ open, team, onPosition }: { open: (id
         <span className="text-slate-500">Hover a level or cell for its rule.</span>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+      {/* Mobile compact competition cards (< 768px) */}
+      <div className="mt-3 space-y-2 md:hidden">
+        {view === "roles" && positions.map((r) => (
+          <details key={r.id} className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-xs">
+            <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+              <div className="min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white truncate">{ROLE_EMOJI[r.id] ?? "•"} {r.label}</div>
+                <div className="text-[10.5px] text-slate-500">{r.demand} teams chasing · {r.pool} players fit</div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {r.byTeam.filter((c) => c.names.length > 0).slice(0, 4).map((c) => (
+                  <span key={c.team} className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${CELL[c.level]}`}>
+                    {c.team}
+                  </span>
+                ))}
+              </div>
+            </summary>
+            <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 grid grid-cols-2 gap-1.5 text-[11px]">
+              {r.byTeam.filter((c) => c.names.length > 0).map((c) => (
+                <button
+                  key={c.team}
+                  type="button"
+                  onClick={() => onPosition?.(r.id, c.team)}
+                  className="flex items-center justify-between gap-1 rounded border border-slate-200 dark:border-white/10 px-2 py-1.5 text-left"
+                >
+                  <span className="inline-flex items-center gap-1 font-bold"><TeamLogo team={c.team} size="w-3.5 h-3.5" />{c.team}</span>
+                  <span className={`rounded px-1 text-[10px] font-bold ${CELL[c.level]}`}>{c.names.length}</span>
+                </button>
+              ))}
+            </div>
+          </details>
+        ))}
+
+        {view === "players" && players.slice(0, 80).map((p) => (
+          <details key={p.listSrNo} className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-xs">
+            <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+              <div className="min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white truncate">{p.name} {p.overseas ? <span className="text-[10px] text-slate-500">OS</span> : null}</div>
+                <div className="text-[10.5px] text-slate-500">{p.set} · Est. {cr(p.p50)} · {p.rivals} rivals</div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {p.byTeam.filter((c) => ACTIVE.has(c.level)).slice(0, 4).map((c) => (
+                  <span key={c.team} className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${CELL[c.level]}`}>{c.team}</span>
+                ))}
+              </div>
+            </summary>
+            <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 space-y-1.5 text-[11px]">
+              <div className="flex flex-wrap gap-1">
+                {p.byTeam.filter((c) => ACTIVE.has(c.level)).map((c) => (
+                  <span key={c.team} className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${CELL[c.level]}`}>
+                    {c.team} {SHORT[c.level]}{c.plan ? `·${c.plan}` : ""}
+                  </span>
+                ))}
+              </div>
+              <button type="button" onClick={() => open(p.listSrNo)} className="min-h-[36px] inline-flex items-center font-semibold text-amber-500">
+                Open in Price Lab →
+              </button>
+            </div>
+          </details>
+        ))}
+
+        {view === "sets" && d.sets.map((s) => (
+          <details key={s.setNo} className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-xs">
+            <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+              <span className="font-bold text-slate-900 dark:text-white">Set {s.setNo} · {s.code}</span>
+              <span className="text-[11px] text-slate-500">{s.players} players</span>
+            </summary>
+            <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 space-y-1.5 text-[11px]">
+              {s.byTeam.filter((c) => c.targets.length > 0).map((c) => (
+                <div key={c.team} className="flex flex-wrap items-center gap-1">
+                  <span className="inline-flex items-center gap-1 font-bold w-12 shrink-0"><TeamLogo team={c.team} size="w-3.5 h-3.5" />{c.team}</span>
+                  {c.targets.map((t) => (
+                    <button key={t.srNo} type="button" onClick={() => open(t.srNo)} className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${CELL[t.level]}`}>
+                      {SHORT[t.level]} {t.name.split(" ").slice(-1)[0]}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <div className="mt-3 hidden md:block overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
         {view === "roles" && (
           <table className="w-full min-w-[900px] text-xs tabular-nums">
             {head(["Position", "Teams chasing", "Players who fit"])}

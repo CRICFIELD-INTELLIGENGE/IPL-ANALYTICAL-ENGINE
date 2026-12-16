@@ -83,16 +83,16 @@ export default function AuctionNexusPage() {
         {q.isLoading && <Loading label="Loading simulated auctions…" />}
         {n && (
           <div className="nexus-shell">
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
               <Tile label="Players for sale" value={String(n.market.candidates)} />
               <Tile label="Sale groups (sets)" value={String(n.market.sets)} />
-              <Tile label="Squad places to fill" value={String(n.market.slots)} sub={`${n.market.overseasSlots} for overseas players`} />
+              <Tile label="Squad places to fill" value={String(n.market.slots)} sub={`${n.market.overseasSlots} overseas`} />
               <Tile label="Money all 10 teams have" value={cr(n.market.purseLakh)} />
               <Tile label="Simulated auctions" value={n.runs.valid.toLocaleString("en-IN")} />
               <Tile label="Likely to be sold" value={`~${n.market.expectedSold}`} sub={`of ${n.market.candidates} players`} />
               <Tile label="Likely total spend" value={cr(n.market.expectedSpendLakh)} sub="typical simulated auction" />
             </div>
-            <AuctionTabs value={tab} onChange={(t) => go(t)} />
+            <AuctionTabs value={tab} onChange={(t) => go(t)} team={team} />
             <section aria-label="Auction workspace" className="nexus-main space-y-4 min-w-0">
               <FranchiseBar n={n} team={team} all={allTeams} setTeam={(t) => { if (t) chooseTeam(t); else { setAllTeams(true); writeParams({ scope: "all" }); } }} />
             {allTeams && NEEDS_TEAM.has(tab) && <PickTeam n={n} onPick={chooseTeam} />}
@@ -167,7 +167,7 @@ function Market({ n, team, open, pickTeam }: { n: Nexus; team: string; open: (id
           <Segmented label="Cohort" value={cohort} onChange={setCohort} options={[{ value: "all", label: "All" }, { value: "indian", label: "Indian" }, { value: "overseas", label: "Overseas" }, { value: "uncapped", label: "Uncapped" }]} />
         </div>
         <div className="mt-3 space-y-2">
-          {hot.map((x) => <PlayerLine key={x.id} x={x} onClick={() => open(x.id)} right={<div className="hidden sm:flex items-center gap-3"><Buyers x={x} n={2} /><PriceRange x={x} /></div>} />)}
+          {hot.map((x) => <PlayerLine key={x.id} x={x} onClick={() => open(x.id)} right={<div className="flex items-center gap-3"><div className="hidden sm:block"><Buyers x={x} n={2} /></div><PriceRange x={x} /></div>} />)}
         </div>
       </Card>
       <div className="lg:col-span-2 space-y-5">
@@ -179,7 +179,7 @@ function Market({ n, team, open, pickTeam }: { n: Nexus; team: string; open: (id
               <tbody>
                 {roles.map((r) => (
                   <tr key={r}>
-                    <td className="pr-2 py-0.5 text-slate-500 dark:text-muted-foreground whitespace-nowrap">{ROLE_LABEL[r] ?? r}</td>
+                    <td className="sticky left-0 z-10 bg-white dark:bg-[#0b1220] pr-2 py-0.5 text-slate-500 dark:text-muted-foreground whitespace-nowrap">{ROLE_LABEL[r] ?? r}</td>
                     {n.teams.map((t) => { const v = t.need[r] ?? 0; return <td key={t.team} className="p-0.5"><div title={`${t.team}: ${v} open priority role${v === 1 ? "" : "s"} (${ROLE_LABEL[r] ?? r}); buys ${t.sim.roleBuys[r] ?? 0} on average in the simulation`} className="h-6 rounded flex items-center justify-center font-bold text-slate-900 dark:text-white" style={{ background: v ? `rgba(245, 158, 11, ${0.12 + 0.6 * v / maxNeed})` : "transparent" }}>{v || "·"}</div></td>; })}
                   </tr>
                 ))}
@@ -307,9 +307,29 @@ function Sets({ n, team, byId, open }: { n: Nexus; team: string; byId: Map<numbe
           <SectionTitle icon={<Layers className="w-4 h-4 text-amber-400" />} title={`Set ${s.setNo} · ${s.code}`} sub={team ? `${s.players.length} players, in ${team}'s order. A high rank means ${team} would look at him first, not that it will bid.` : `${s.players.length} players`} />
           <div className="flex gap-2"><Tile label="Likely sold" value={s.expectedSold.toFixed(1)} /><Tile label="Likely spend" value={cr(s.expectedSpendLakh)} /></div>
         </div>
-        <div className="mt-3 overflow-x-auto">
+        {/* Mobile compact set list (< 768px) */}
+        <div className="mt-3 space-y-2 md:hidden">
+          {ps.map((x) => (
+            <button key={x.id} type="button" onClick={() => open(x.id)} className="w-full flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-left text-xs">
+              <div className="min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white truncate">
+                  {team && ranks?.get(x.id)?.rank != null ? `#${ranks.get(x.id)!.rank} ` : ""}{x.name} {x.overseas ? <span className="text-[10px] text-slate-500">({x.country})</span> : null}
+                </div>
+                <div className="text-[10.5px] text-slate-500">
+                  Reserve {cr(x.reserve)} · Sold {pct(x.sold)} · Heat {x.heat}
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="font-bold tabular-nums text-slate-900 dark:text-white">{x.price ? cr(x.price.p50) : cr(x.reserve)}</div>
+                {x.price && <div className="text-[10px] text-slate-500">{cr(x.price.p10)}–{cr(x.price.p90)}</div>}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 hidden md:block overflow-x-auto">
           <table className="w-full text-xs tabular-nums min-w-[640px]">
-            <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground"><tr className="text-left">{team && <th className="py-1.5 pr-2" title="His place in this team's 1–282 order">{team} rank</th>}<th className="py-1.5">Player</th><th>Reserve</th><th>Sold</th><th>Price (80%)</th><th title="His place on each team's target list (A/B/C = first to third choice, list = good fit lower down, maybe = outside option) and how often that team buys him in simulated auctions">On team lists</th><th title="Median price if he comes up in the first half of the set, then the second half">Early → late</th><th>Heat</th></tr></thead>
+            <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground"><tr className="text-left">{team && <th className="py-1.5 pr-2" title="His place in this team's order">{team} rank</th>}<th className="py-1.5">Player</th><th>Reserve</th><th>Sold</th><th>Price (80%)</th><th title="His place on each team's target list (A/B/C = first to third choice, list = good fit lower down, maybe = outside option) and how often that team buys him in simulated auctions">On team lists</th><th title="Median price if he comes up in the first half of the set, then the second half">Early → late</th><th>Heat</th></tr></thead>
             <tbody>{ps.map((x) => (
               <tr key={x.id} className="border-t border-slate-200 dark:border-white/5 hover:bg-amber-400/5 cursor-pointer" onClick={() => open(x.id)}>
                 {team && <td className="py-1.5 pr-2 whitespace-nowrap" title={ranks?.get(x.id)?.note}><b className="text-slate-900 dark:text-white">#{ranks?.get(x.id)?.rank ?? "…"}</b></td>}
@@ -484,9 +504,27 @@ function PickTeam({ n, onPick }: { n: Nexus; onPick: (t: string) => void }) {
 
 /** Franchises with "All teams": one comparison row per team; click a row to open that team. */
 function LeagueTable({ n, onPick }: { n: Nexus; onPick: (t: string) => void }) {
+  const sorted = [...n.teams].sort((a, b) => b.purseLakh - a.purseLakh);
   return (
     <section className="strategy-card">
-      <div className="strategy-table"><table>
+      <div className="space-y-2 md:hidden">
+        {sorted.map((t) => (
+          <button key={t.team} type="button" onClick={() => onPick(t.team)} className="w-full flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-3 text-left text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <TeamLogo team={t.team} size="w-7 h-7 shrink-0" />
+              <div className="min-w-0">
+                <div className="font-bold text-slate-900 dark:text-white truncate">{CODE_NAMES[t.team] ?? t.team}</div>
+                <div className="text-[10.5px] text-slate-500">{t.slots} slots ({t.overseasSlots} OS) · {pct(t.sim.squad.full)} fills 25</div>
+              </div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className="font-bold tabular-nums text-emerald-500">{cr(t.purseLakh)}</div>
+              <div className="text-[10px] text-slate-500">Est. {cr(t.sim.spend.p50)}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+      <div className="strategy-table hidden md:block"><table>
         <thead><tr><th>Franchise</th><th>Purse</th><th>Slots</th><th>Overseas slots</th><th>Likely spend</th><th>Fills all 25</th></tr></thead>
         <tbody>{[...n.teams].sort((a, b) => b.purseLakh - a.purseLakh).map((t) => (
           <tr key={t.team} className="strategy-board-row" tabIndex={0} onClick={() => onPick(t.team)} onKeyDown={(e) => { if (e.key === "Enter") onPick(t.team); }}>

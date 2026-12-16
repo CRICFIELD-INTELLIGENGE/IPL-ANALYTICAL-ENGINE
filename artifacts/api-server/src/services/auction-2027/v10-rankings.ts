@@ -212,7 +212,7 @@ type BoardQ = Pick<Requirement, "overseas" | "discipline" | "bat" | "bowl" | "ph
 export function boardSplitForRequirement(q: BoardQ): { primary: V10BoardKey[]; secondary: V10BoardKey[] } {
   if (q.discipline === "ar") {
     const nat = q.overseas ? "OS" : "IND";
-    const low = q.role.toLowerCase();
+    const low = (q.role ?? "").toLowerCase();
     const bowlFirst = /bowling[- ]first|jansen|holder|death|pp|powerplay/.test(low) && !/batting[- ]first|finish/.test(low);
     const batFirst = !bowlFirst && /batting|batter|finish/.test(low);
     const types = q.bowl === "pace" ? ["p"] : q.bowl === "spin" ? ["s"] : ["p", "s"];

@@ -13,6 +13,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
+import { PlayerAvatar } from "@/components/player-avatar";
+import { useLiveFeed } from "@/lib/live-auction-sync";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { playerSlug } from "@/lib/aggregates";
 import { pulseMoney, type PulseModel, type PulseTab } from "@/lib/pulse-auction";
@@ -60,8 +62,185 @@ export function MobileOverviewTab({
   const votedOption = votes[currentQ.id];
   const latestAnnouncement = pulse.desk.data?.announcements?.[0] ?? null;
 
+  const liveFeed = useLiveFeed(model.season === 2027);
+  const intel = pulse.intel;
+  const onBlock = intel?.onBlockIntel ?? null;
+  const latestSale = intel?.postSaleIntel?.[0] ?? null;
+  const activeFranchiseIntel =
+    model.season === 2027 && activeTeam
+      ? intel?.franchiseIntel?.find((f) => f.team === activeTeam.code) ?? null
+      : null;
+
+  const officialProvider = liveFeed.data?.feed.providers.find((p) => p.id === "ipl-official");
+  const liveStatusLabel = intel?.auctionCompleted || liveFeed.data?.auctionCompleted
+    ? "COMPLETED"
+    : officialProvider?.delayed || pulse.isStale
+      ? "DELAYED"
+      : intel?.auctionStarted || liveFeed.data?.auctionStarted
+        ? "LIVE"
+        : "NOT STARTED";
+  const liveStatusTone =
+    liveStatusLabel === "LIVE"
+      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+      : liveStatusLabel === "DELAYED"
+        ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+        : liveStatusLabel === "COMPLETED"
+          ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
+          : "bg-white/10 text-white/70 border-white/15";
+  const lastUpdatedText = (intel?.lastConfirmedUpdate ?? liveFeed.data?.lastConfirmedUpdate)
+    ? new Date(intel?.lastConfirmedUpdate ?? liveFeed.data!.lastConfirmedUpdate!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : pulse.lastRefreshedAt
+      ? new Date(pulse.lastRefreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : "Awaiting";
+
   return (
     <div className="space-y-3" data-testid="pulse-tab-overview">
+      {/* 0. Mobile-First Live Auction Command Card (2027) */}
+      {model.season === 2027 && (
+        <section className="mp-card space-y-3" data-testid="pulse-live-command">
+          {/* Live Status Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-black tracking-wider ${liveStatusTone}`}>
+                {liveStatusLabel === "LIVE" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
+                {liveStatusLabel}
+              </span>
+              <span className="text-[11px] font-mono truncate" style={{ color: "var(--mp-muted)" }}>
+                {onBlock ? `${onBlock.setCode} · Lot #${onBlock.srNo}` : model.upcoming[0]?.set ?? "Sets 1–40"}
+              </span>
+            </div>
+            <span className="text-[10px] font-mono" style={{ color: "var(--mp-muted)" }}>
+              Updated {lastUpdatedText} · {officialProvider && !officialProvider.delayed ? "Official" : "Observed"}
+            </span>
+          </div>
+
+          {/* Current Auction Player */}
+          {onBlock ? (
+            <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.04] p-3 space-y-2.5">
+              <div className="flex items-start gap-3">
+                <PlayerAvatar pool="auction-2027" name={onBlock.name} auctionLot={onBlock.srNo} className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">
+                    On The Block · {onBlock.setCode}
+                  </div>
+                  <Link href={`/players/${playerSlug(onBlock.name)}`} className="block text-base font-black tracking-tight truncate hover:underline">
+                    {onBlock.name}
+                  </Link>
+                  <div className="text-[11px]" style={{ color: "var(--mp-muted)" }}>
+                    {onBlock.role} · {onBlock.overseas ? `${onBlock.country} (OS)` : "India"} · Base {pulseMoney(onBlock.basePriceLakh)}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-[9.5px] font-mono uppercase" style={{ color: "var(--mp-muted)" }}>
+                    {onBlock.currentBidLakh != null ? "Current Bid" : "Expected"}
+                  </div>
+                  <div className="font-mono font-black text-sm text-emerald-400">
+                    {onBlock.currentBidLakh != null
+                      ? `${pulseMoney(onBlock.currentBidLakh)}${onBlock.currentBidder ? ` · ${onBlock.currentBidder}` : ""}`
+                      : `${pulseMoney(onBlock.expectedRangeLakh[0])}–${pulseMoney(onBlock.expectedRangeLakh[1])}`}
+                  </div>
+                </div>
+              </div>
+
+              {/* CricField Prediction */}
+              <div className="rounded-lg border border-purple-500/25 bg-purple-500/[0.06] p-2.5 space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-extrabold uppercase tracking-wider text-[9.5px] text-purple-300">
+                    CricField Prediction · {onBlock.competitionIntensity} Competition
+                  </span>
+                  <span className="font-mono text-[10.5px] font-bold text-purple-200">
+                    Est. {pulseMoney(onBlock.expectedRangeLakh[0])}–{pulseMoney(onBlock.expectedRangeLakh[1])}
+                  </span>
+                </div>
+                {onBlock.likelyBidders.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap gap-1.5">
+                      {onBlock.likelyBidders.slice(0, 4).map((b) => (
+                        <span key={b.team} className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-bold">
+                          <TeamLogo team={b.team} size="w-3.5 h-3.5 shrink-0" />
+                          <span>{b.team}</span>
+                          <span className="text-emerald-400 font-mono">≤{pulseMoney(b.strategicCeilingLakh)}</span>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="text-[10.5px]" style={{ color: "var(--mp-muted)" }}>
+                      Best fit: <b className="text-white">{onBlock.likelyBidders[0].team}</b> ({onBlock.likelyBidders[0].classification}) · {onBlock.likelyBidders[0].reason}
+                    </div>
+                  </div>
+                )}
+                {onBlock.keyReasons.length > 0 && (
+                  <div className="text-[10.5px]" style={{ color: "var(--mp-muted)" }}>
+                    {onBlock.keyReasons[0]}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-cyan-400">
+                  {liveStatusLabel === "NOT STARTED" ? "Pre-Auction · Top Contested Watch" : "Awaiting Next Nomination"}
+                </span>
+                <button type="button" onClick={() => go("Live Auction")} className="mp-text-link text-[11px]">
+                  <span>Live Desk</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {intel?.marketIntel?.mostContestedUpcoming?.[0] ? (() => {
+                const top = intel.marketIntel.mostContestedUpcoming[0];
+                return (
+                  <div className="flex items-center gap-3">
+                    <PlayerAvatar pool="auction-2027" name={top.name} auctionLot={top.srNo} className="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/players/${playerSlug(top.name)}`} className="block text-sm font-black truncate hover:underline">
+                        {top.name}
+                      </Link>
+                      <div className="text-[10.5px]" style={{ color: "var(--mp-muted)" }}>
+                        {top.setCode} · {top.biddersCount} likely bidders ({top.topBidders.slice(0, 3).join(", ")})
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-[9.5px] font-mono uppercase" style={{ color: "var(--mp-muted)" }}>Est. Range</div>
+                      <div className="font-mono font-bold text-xs text-amber-400">
+                        {pulseMoney(top.expectedRangeLakh[0])}–{pulseMoney(top.expectedRangeLakh[1])}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })() : (
+                <div className="text-xs" style={{ color: "var(--mp-muted)" }}>
+                  Live lot nominations and CricField bid ceilings appear here as soon as the hammer starts.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Latest Confirmed Result */}
+          {latestSale && (
+            <div className="rounded-xl border p-2.5 flex items-center gap-2.5" style={teamCardStyle(latestSale.team)}>
+              <PlayerAvatar pool="auction-2027" name={latestSale.name} auctionLot={latestSale.srNo} className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-[9.5px] font-mono uppercase font-bold text-emerald-400">
+                  <span>Latest Confirmed</span>
+                  <span>·</span>
+                  <span>{latestSale.assessment}</span>
+                </div>
+                <div className="text-xs font-black truncate">{latestSale.name} → {latestSale.team}</div>
+                {latestSale.mandateFulfilled && (
+                  <div className="text-[10px] truncate" style={{ color: "var(--mp-muted)" }}>
+                    Fills: {latestSale.mandateFulfilled}
+                  </div>
+                )}
+              </div>
+              <div className="text-right shrink-0">
+                <TeamLogo team={latestSale.team} size="w-5 h-5 ml-auto mb-0.5" />
+                <div className="font-mono font-black text-xs text-emerald-400">{pulseMoney(latestSale.priceLakh)}</div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* 1. Compact Auction Snapshot */}
       <section className="mp-card">
         <div className="mp-card-head">
@@ -293,6 +472,24 @@ export function MobileOverviewTab({
                   Squad: {activeTeam.squad ?? "—"} · OS: {activeTeam.overseas ?? "—"}
                 </span>
               </div>
+
+              {activeFranchiseIntel && (
+                <div className="pt-2 border-t border-white/10 space-y-1 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="font-semibold text-amber-300">{activeFranchiseIntel.activeRouteLabel}</span>
+                    {activeFranchiseIntel.nextRelevantSet && (
+                      <span className="font-mono text-[10px]" style={{ color: "var(--mp-muted)" }}>
+                        Next: {activeFranchiseIntel.nextRelevantSet}
+                      </span>
+                    )}
+                  </div>
+                  {activeFranchiseIntel.unresolvedRoles.length > 0 && (
+                    <div className="text-[10.5px]" style={{ color: "var(--mp-muted)" }}>
+                      Open needs: {activeFranchiseIntel.unresolvedRoles.slice(0, 3).join(" · ")}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>

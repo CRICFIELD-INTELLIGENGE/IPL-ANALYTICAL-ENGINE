@@ -363,7 +363,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs tabular-nums w-full sm:w-auto">
             <div className="rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-1.5">
               <div className="text-[9px] uppercase tracking-wider text-slate-500">Purse</div>
               <div className="font-bold text-slate-900 dark:text-white">{cr(wr.budget.actualRemainingPurseLakh)}</div>
@@ -516,7 +516,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
                   <div
                     key={p.srNo}
                     onClick={() => { setSelectedSrNo(p.srNo); setExpandedCardSr(isExpanded ? null : p.srNo); }}
-                    className={`min-w-[250px] sm:min-w-[260px] max-w-[280px] snap-start rounded-xl border p-3 cursor-pointer transition-all shrink-0 flex flex-col justify-between ${
+                    className={`min-w-[250px] sm:min-w-[260px] max-w-[85vw] sm:max-w-[280px] snap-start rounded-xl border p-3 cursor-pointer transition-all shrink-0 flex flex-col justify-between ${
                       isSelected
                         ? "border-amber-400 bg-amber-400/[0.04] ring-1 ring-amber-400/30"
                         : "border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02] hover:border-amber-400/50"

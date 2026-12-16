@@ -35,7 +35,7 @@ const TONE: Record<Call, string> = {
   pass: "border-slate-300 dark:border-white/10 text-slate-500",
 };
 const BOX = "rounded-xl border border-slate-200 dark:border-white/10 p-3.5 space-y-2.5";
-const chip = (on: boolean, tone = TONE.pass) => `shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold ${tone} ${on ? "bg-amber-400/15 ring-1 ring-amber-400" : ""}`;
+const chip = (on: boolean, tone = TONE.pass) => `shrink-0 min-h-[40px] rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${tone} ${on ? "bg-amber-400/15 ring-1 ring-amber-400" : ""}`;
 const Note = ({ error }: { error?: unknown }) => <p role={error ? "alert" : "status"} className="text-xs text-slate-500">{error ? `Could not load: ${(error as Error).message}` : "Loading…"}</p>;
 
 export function SetOpportunities({ team, setNo, onOpen }: { team: string; setNo?: number; onOpen?: (srNo: number) => void }) {

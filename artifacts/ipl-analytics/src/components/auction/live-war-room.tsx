@@ -7,6 +7,7 @@ import { Bot, ChevronDown, ChevronRight, Filter, Radio, RotateCcw, Send, Trash2 
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
 import { useFranchiseRanks } from "@/lib/franchise-rank";
 import { TeamLogo } from "@/components/team-logo";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { cr, type NexusPlayer } from "@/lib/auction-nexus";
 import { apiPost } from "@/lib/discovery-api";
 import { writeScenario } from "@/lib/scenario-events";
@@ -150,13 +151,15 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
           ))}
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <Select label="Nominated player" value={srNo} onChange={(v) => choose(Number(v))} className="min-w-[260px]"
+      <div className="mt-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2.5 sm:gap-3">
+        <Select label="Nominated player" value={srNo} onChange={(v) => choose(Number(v))} className="w-full sm:w-auto sm:min-w-[260px]"
           options={order.map((p) => ({ value: p.id, label: `${p.set} · ${p.name}${done.has(p.id) ? " (entered)" : ""}` }))} />
-        <label className="text-xs text-slate-500 dark:text-slate-300">Current bid (₹ lakh)
-          <input inputMode="numeric" value={bidText} onChange={(e) => setBidText(e.target.value.replace(/\D/g, ""))} placeholder={r ? String(r.player.reserveLakh) : "reserve"}
-            className="mt-1 block w-28 rounded-md border border-slate-300 dark:border-white/15 bg-transparent px-2 py-1.5 text-sm tabular-nums" /></label>
-        <button onClick={next} className="rounded-md border border-slate-300 dark:border-white/15 px-2.5 py-1.5 text-xs hover:border-amber-400">Next player →</button>
+        <div className="flex items-end gap-2">
+          <label className="text-xs text-slate-500 dark:text-slate-300">Current bid (₹ lakh)
+            <input inputMode="numeric" value={bidText} onChange={(e) => setBidText(e.target.value.replace(/\D/g, ""))} placeholder={r ? String(r.player.reserveLakh) : "reserve"}
+              className="mt-1 block w-28 min-h-[40px] rounded-md border border-slate-300 dark:border-white/15 bg-transparent px-2 py-1.5 text-sm tabular-nums" /></label>
+          <button onClick={next} className="min-h-[40px] rounded-md border border-slate-300 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:border-amber-400">Next player →</button>
+        </div>
         <span className="text-[11px] text-slate-500">{r ? `${r.events.official} official event${r.events.official === 1 ? "" : "s"} · ${r.events.scenario} entered by you` : ""}</span>
       </div>
 
@@ -164,11 +167,103 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
       {!r && q.isLoading && <Loading label="Working out calls for all ten franchises…" />}
       {r && (
         <>
-          <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">
-            <b className="text-slate-900 dark:text-white">{r.player.name}</b> ({r.player.set}, {r.player.overseas ? r.player.country : "Indian"}) · reserve {cr(r.player.reserveLakh)} · bid now <b>{cr(r.bidLakh)}</b> · expected {cr(r.player.price.p50)} ({cr(r.player.price.p10)}–{cr(r.player.price.p90)}, model estimate) · ability {r.player.ability ?? "—"} · form {r.player.form ?? "—"}
-            {q.isFetching && <span className="ml-2 text-amber-500">updating…</span>}
-          </p>
-          <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+          {/* Current Player + Selected Franchise Decision Hero Card (Mobile & Desktop) */}
+          {(() => {
+            const myCall = calls.find((c) => c.team === team);
+            const np = byId.get(r.player.srNo);
+            return (
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] p-3 flex items-start gap-3">
+                  <PlayerAvatar pool="auction-2027" name={r.player.name} auctionLot={r.player.srNo} className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-200 dark:bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-sm font-bold text-slate-900 dark:text-white truncate">{r.player.name}</span>
+                      <span className="rounded border border-slate-200 dark:border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">{r.player.status}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {r.player.set} · {r.player.overseas ? `${r.player.country} (OS)` : "India"}{np ? ` · ${np.role}` : ""}
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums">
+                      <span>Base: <b>{cr(r.player.reserveLakh)}</b></span>
+                      <span>Bid: <b className="text-emerald-500">{cr(r.bidLakh)}</b></span>
+                      <span>Est: <b>{cr(r.player.price.p10)}–{cr(r.player.price.p90)}</b></span>
+                    </div>
+                    {q.isFetching && <div className="text-[10px] text-amber-500">updating…</div>}
+                  </div>
+                </div>
+
+                {myCall && (
+                  <div className="rounded-xl border border-amber-400/35 bg-amber-400/[0.04] p-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <TeamLogo team={myCall.team} size="w-5 h-5 shrink-0" />
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">{myCall.team} Decision</span>
+                      </div>
+                      <span className={`rounded border px-2 py-0.5 text-[11px] font-bold ${CALL_CLS[myCall.call]}`}>
+                        {myCall.withdrawal ? myCall.withdrawal.recommendedAction : myCall.call}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300">
+                      <span>Max bid: <b className="text-slate-900 dark:text-white">{myCall.maxBidLakh != null ? cr(myCall.maxBidLakh) : "—"}</b></span>
+                      <span>Purse: <b>{cr(myCall.state.purse)}</b></span>
+                      <span>Slots: <b>{myCall.state.slots} ({myCall.state.overseasSlots} OS)</b></span>
+                    </div>
+                    {myCall.mandate && (
+                      <div className="text-[11px] text-slate-700 dark:text-slate-200">
+                        <b>{myCall.mandate.priority}</b> {myCall.mandate.role} (fit {myCall.mandate.fit})
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">{myCall.reason}</p>
+                    {myCall.alternatives.length > 0 && (
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                        Later alternatives: {myCall.alternatives.slice(0, 3).map((a) => `${a.name} (${a.set}, ~${cr(a.p50)})`).join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Mobile expandable 10-franchise call cards (< 768px) */}
+          <div className="mt-3 space-y-1.5 md:hidden">
+            {calls.map((c) => {
+              const open = expanded === c.team;
+              const x = ranks?.get(c.team)?.get(r.player.srNo);
+              return (
+                <div key={c.team} className="rounded-lg border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-white/[0.02]">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(open ? null : c.team)}
+                    aria-expanded={open}
+                    className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 text-left text-xs"
+                  >
+                    <span className="inline-flex items-center gap-2 font-bold min-w-0">
+                      {open ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
+                      <TeamLogo team={c.team} size="w-4 h-4 shrink-0" />
+                      <span>{c.team}</span>
+                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${CALL_CLS[c.call]}`}>{c.call}</span>
+                    </span>
+                    <span className="tabular-nums font-bold shrink-0">
+                      {c.maxBidLakh != null ? cr(c.maxBidLakh) : "—"}
+                    </span>
+                  </button>
+                  {open && (
+                    <div className="px-3 pb-2.5 pt-1 border-t border-slate-100 dark:border-white/5 text-[11px] text-slate-600 dark:text-slate-300 space-y-1">
+                      <div><b>Purse · Slots:</b> {cr(c.state.purse)} · {c.state.slots} ({c.state.overseasSlots} OS){x ? ` · Rank #${x.rank} of ${x.of}` : ""}</div>
+                      {c.mandate && <div><b>Role:</b> {c.mandate.priority} {c.mandate.role} (fit {c.mandate.fit})</div>}
+                      <div>{c.reason}</div>
+                      <div><b>If won:</b> {c.ifWin}</div>
+                      <div><b>If lost:</b> {c.ifLose}</div>
+                      {c.alternatives.length > 0 && <div><b>Later:</b> {c.alternatives.map((a) => `${a.name} (${a.set}, ~${cr(a.p50)})`).join(" · ")}</div>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-2 hidden md:block overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[900px] text-xs tabular-nums">
               <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                 <tr><th className={th}>Team</th><th className={th}>Call</th><th className={th}>Max bid</th><th className={th} title="His place in that team's 1–282 order, whether or not it will bid">Rank on their table</th><th className={th}>Role it fills</th><th className={th}>Why</th><th className={th}>Purse · slots</th></tr>

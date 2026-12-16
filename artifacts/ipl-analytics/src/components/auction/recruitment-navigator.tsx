@@ -3,8 +3,9 @@
 // Data from /api/auction-2027/navigator (static fallback /data/auction-navigator.json).
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Compass, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, X } from "lucide-react";
 import { Card, ErrorBanner, Loading, SectionTitle, Select } from "@/components/decision/module-shell";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";
 import { cr } from "@/lib/auction-nexus";
 import { fetchClassification } from "@/lib/auction-classification";
@@ -55,6 +56,10 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const [pos, setPos] = useState(focus?.pos ?? "opener");
   useEffect(() => { if (focus?.pos) setPos(focus.pos); }, [focus?.pos]);
   const [rolesOpen, setRolesOpen] = useState(true);
+  const [search, setSearch] = useState("");
+  const [avail, setAvail] = useState<"" | "available" | "unavailable">("");
+  const [sortBy, setSortBy] = useState<"default" | "price_asc" | "price_desc" | "form" | "ability">("default");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [tier, setTier] = useState("");
   const [nat, setNat] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -85,10 +90,14 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
   const sets = useMemo(() => [...new Map(Object.values(q.data?.players ?? {}).map((p) => [p.setNo, p.set])).entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c), [q.data]);
   const keep = useMemo(() => (c: Snap["positions"][number]["candidates"][number]) => {
     const p = q.data!.players[c.listSrNo];
+    const s = search.trim().toLowerCase();
+    const isUnavail = p.outlook === "Withdrawn" || p.availability === "withdrawn" || p.availability === "unavailable";
     // Show all candidates for the position every time (no fit-depth hiding).
-    return (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
+    return (!s || p.name.toLowerCase().includes(s) || p.set.toLowerCase().includes(s))
+      && (!avail || (avail === "available" ? !isUnavail : isUnavail))
+      && (!team || !onlyTeam || teamOrder.has(c.listSrNo)) && (!tier || p.tier === tier) && (!nat || (nat === "OS") === p.overseas)
       && (!maxPrice || p.price.p50 <= Number(maxPrice)) && (!minForm || (p.form ?? -1) >= Number(minForm)) && (!set || p.set === set) && (!advice || c.advice === advice);
-  }, [q.data, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, teamOrder]);
+  }, [q.data, search, avail, team, onlyTeam, tier, nat, maxPrice, minForm, set, advice, teamOrder]);
   const v10RankForPos = useMemo(() => {
     const m = new Map<number, { rank: number; nat: "IND" | "OS"; label: string }>();
     const keys = V10_BOARDS_FOR_POS[pos] ?? [];
@@ -114,8 +123,14 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
     const v10 = (sr: number) => v10RankForPos.get(sr)?.rank ?? Infinity;
     const key = (sr: number) => [inSet.get(sr) ?? Infinity, buy(sr), onlyTeam ? (teamOrder.get(sr) ?? Infinity) : v10(sr), v10(sr), teamOrder.get(sr) ?? Infinity];
     return (position?.candidates ?? []).filter(keep).map((c, i) => ({ c, i, k: key(c.listSrNo) }))
-      .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3] || a.k[4] - b.k[4] || a.i - b.i).map((x) => x.c);
-  }, [position, keep, set, pos, q.data, teamOrder, teamBuy, onlyTeam, v10RankForPos]);
+      .sort((a, b) => {
+        if (sortBy === "price_asc") return q.data!.players[a.c.listSrNo].price.p50 - q.data!.players[b.c.listSrNo].price.p50;
+        if (sortBy === "price_desc") return q.data!.players[b.c.listSrNo].price.p50 - q.data!.players[a.c.listSrNo].price.p50;
+        if (sortBy === "form") return (q.data!.players[b.c.listSrNo].form ?? -1) - (q.data!.players[a.c.listSrNo].form ?? -1);
+        if (sortBy === "ability") return (q.data!.players[b.c.listSrNo].ability ?? -1) - (q.data!.players[a.c.listSrNo].ability ?? -1);
+        return a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3] || a.k[4] - b.k[4] || a.i - b.i;
+      }).map((x) => x.c);
+  }, [position, keep, set, pos, q.data, teamOrder, teamBuy, onlyTeam, v10RankForPos, sortBy]);
   // A team role opened from Auction Strategy fills this same table, in that team's list order.
   // A role opened from Auction Strategy belongs to one franchise: never show it once another team is selected.
   const focusRole = focus?.id && (!focus.pos || focus.pos === pos) ? ledgerQ.data?.roles.find((r) => r.roleId === focus.id && (!team || r.team === team)) : undefined;
@@ -155,17 +170,96 @@ export default function RecruitmentNavigator({ open, team, focus, onClearFocus }
               {onClearFocus && <button type="button" onClick={onClearFocus} aria-label="Close this role" className="ml-auto rounded p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"><X className="w-4 h-4" /></button>}
             </p>
           )}
-          <div className="mt-2 flex flex-wrap items-end gap-3">
+          {/* Search + Mobile Filter Toggle + Quick Chips */}
+          <div className="mt-2 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex-1 min-w-[180px] flex items-center gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1020] px-2.5 min-h-[40px]">
+                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search player or set…" aria-label="Search players" className="w-full bg-transparent outline-none text-xs text-slate-900 dark:text-white min-w-0" />
+              </label>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                aria-expanded={mobileFiltersOpen}
+                className="md:hidden min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
+                Filters
+              </button>
+            </div>
+            {(tier || nat || maxPrice || minForm || set || advice || avail || onlyTeam) && (
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                {nat && <button type="button" onClick={() => setNat("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">{nat === "OS" ? "Overseas" : "Indian"} <X className="w-3 h-3" /></button>}
+                {tier && <button type="button" onClick={() => setTier("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">{TIER_SHORT[tier as Tier] ?? tier} <X className="w-3 h-3" /></button>}
+                {avail && <button type="button" onClick={() => setAvail("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">{avail} <X className="w-3 h-3" /></button>}
+                {set && <button type="button" onClick={() => setSet("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">Set: {set} <X className="w-3 h-3" /></button>}
+                {maxPrice && <button type="button" onClick={() => setMaxPrice("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">≤{cr(Number(maxPrice))} <X className="w-3 h-3" /></button>}
+                {minForm && <button type="button" onClick={() => setMinForm("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">Form {minForm}+ <X className="w-3 h-3" /></button>}
+                {advice && <button type="button" onClick={() => setAdvice("")} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">{advice} <X className="w-3 h-3" /></button>}
+                {onlyTeam && <button type="button" onClick={() => setOnlyTeam(false)} className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">{team} only <X className="w-3 h-3" /></button>}
+              </div>
+            )}
+          </div>
+          <div className={`mt-2 ${mobileFiltersOpen ? "flex" : "hidden md:flex"} flex-wrap items-end gap-3`}>
             <Select label="Experience" value={tier} onChange={setTier} options={[{ value: "", label: "All" }, { value: "Capped international", label: "Capped international" }, { value: "Uncapped domestic", label: "Uncapped domestic" }, { value: "Emerging prospect", label: "Emerging prospect" }]} />
             <Select label="Nationality" value={nat} onChange={setNat} options={[{ value: "", label: "All" }, { value: "IND", label: "Indian" }, { value: "OS", label: "Overseas" }]} />
+            <Select label="Availability" value={avail} onChange={(v) => setAvail(v as "" | "available" | "unavailable")} options={[{ value: "", label: "All" }, { value: "available", label: "Available" }, { value: "unavailable", label: "Withdrawn / Unavail" }]} />
+            <Select label="Sort" value={sortBy} onChange={(v) => setSortBy(v as typeof sortBy)} options={[{ value: "default", label: "Role Rank" }, { value: "price_asc", label: "Price: Low → High" }, { value: "price_desc", label: "Price: High → Low" }, { value: "form", label: "Form" }, { value: "ability", label: "Ability" }]} />
             <Select label="Max price" value={maxPrice} onChange={setMaxPrice} options={[{ value: "", label: "Any" }, { value: "50", label: "₹50 L" }, { value: "100", label: "₹1 Cr" }, { value: "200", label: "₹2 Cr" }, { value: "500", label: "₹5 Cr" }]} />
             <Select label="Min form" value={minForm} onChange={setMinForm} options={[{ value: "", label: "Any" }, { value: "50", label: "50+" }, { value: "70", label: "70+" }, { value: "85", label: "85+" }]} />
             <Select label="Set" value={set} onChange={setSet} options={[{ value: "", label: "All" }, ...sets.map((s) => ({ value: s, label: s }))]} />
             <Select label="Advice" value={advice} onChange={setAdvice} options={[{ value: "", label: "All" }, ...(["Buy early", "Wait for later set", "Uncapped alternative", "Selective"] as const).map((a) => ({ value: a, label: a }))]} />
-            {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s list for this role</label>}
+            {team && <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300 min-h-[36px]"><input type="checkbox" checked={onlyTeam} onChange={(e) => setOnlyTeam(e.target.checked)} /> Only {team}'s list for this role</label>}
             <span className="text-[11px] text-slate-500">{rows.length} of {position?.candidates.length ?? 0} players{position?.unscored ? ` (${position.unscored} unscored, from the owner's showcase, listed after the scored ones)` : ""}{team && onlyTeam ? ` · ${team}'s list, in its plan order` : ""}</span>
           </div>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+
+          {/* Mobile compact player cards (< 768px) */}
+          <div className="mt-3 space-y-2 md:hidden">
+            {!focusRole && rows.map((c, idx) => {
+              const p = d.players[c.listSrNo];
+              const isOpen = expanded === c.listSrNo;
+              const buyTag = teamBuy.get(c.listSrNo);
+              return (
+                <div key={c.listSrNo} className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(isOpen ? null : c.listSrNo)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-start gap-2.5 text-left"
+                  >
+                    <PlayerAvatar pool="auction-2027" name={p.name} auctionLot={p.listSrNo} className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-slate-200 dark:bg-white/10" imgClassName="w-full h-full object-cover object-top" disableHover />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-bold text-slate-900 dark:text-white truncate">#{idx + 1} {p.name}</span>
+                        <span className="font-bold tabular-nums text-slate-900 dark:text-white shrink-0">{cr(p.price.p50)}</span>
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                        {p.overseas ? p.country : "IND"} · #{p.listSrNo} {p.set} · {TIER_SHORT[p.tier]}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {c.fit != null && <span className="rounded border border-slate-200 dark:border-white/15 px-1.5 py-px text-[10px] font-bold">Fit {c.fit}</span>}
+                        <span className={`rounded border px-1.5 py-px text-[10px] font-semibold ${buyTag ? BUY_CLS[buyTag] : ADVICE_CLS[c.advice]}`}>{buyTag ?? c.advice}</span>
+                        <span className={`text-[10px] ${OUTLOOK_CLS[p.outlook] ?? "text-slate-500"}`}>{p.outlook}</span>
+                      </div>
+                    </div>
+                  </button>
+                  {isOpen && (
+                    <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 space-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                      <div><b>Base → Est:</b> {cr(p.reserveLakh)} → {cr(p.price.p10)}–{cr(p.price.p90)} · Ability {p.ability ?? "—"} · Form {p.form ?? "—"}</div>
+                      <div><b>{c.advice}:</b> {c.why}</div>
+                      {c.reasons.length > 0 && <div><b>Fit:</b> {c.reasons.join(" · ")}</div>}
+                      {c.pedigree && <div><b>IPL pedigree:</b> {c.pedigree}</div>}
+                      <button type="button" onClick={() => open(c.listSrNo)} className="min-h-[36px] inline-flex items-center font-semibold text-amber-500 hover:underline">
+                        Price range and likely buyers →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 hidden md:block overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
             <table className="w-full min-w-[980px] text-xs tabular-nums">
               <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                 <tr><th className={th}>#</th><th className={th}>Player</th><th className={th}>Set</th><th className={th}>Experience</th><th className={th}>Fit</th><th className={th} title="Pool percentile, last 3 seasons">Ability</th><th className={th} title="Pool percentile, last 12 months">Form</th><th className={th}>Price if sold</th><th className={th}>Advice</th><th className={th} title="His place on each team's list for this kind of role (A/B/C = first, second, third choice; list = good fit lower down; maybe = outside option) and the share of simulated auctions that team buys him">On team lists</th></tr>

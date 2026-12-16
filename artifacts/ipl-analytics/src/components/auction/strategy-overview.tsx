@@ -341,7 +341,7 @@ export default function StrategyOverview({
                   {isSimulated ? `Scenario Preview${activePreset ? ` · ${activePreset.label}` : ""}` : "Confirmed Live State"}
                 </span>
                 <span className="rounded-full border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                  {wr.phase === "accelerated" ? "Accelerated Window" : `Regular Window (Lots 1–${ar.regularCutoffLot})`}
+                  {wr.phase === "accelerated" ? "Accelerated Window" : "Regular Window (Sets 1–12)"}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{wr.strategy.philosophy}</p>
@@ -379,11 +379,11 @@ export default function StrategyOverview({
             { icon: <Zap className="w-4 h-4 text-amber-400" />, val: cr(ar.acceleratedReserveLakh), lbl: "ACCELERATED RESERVE" },
             { icon: <Target className="w-4 h-4 text-amber-400" />, val: `${filledMandates.length}/${totalMandates} · ${cr(b.minimumRequiredForUnfulfilledLakh)}`, lbl: "MIN ASSURANCE FLOOR" },
           ].map((k) => (
-            <div key={k.lbl} className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] px-3 py-2.5 flex items-center gap-2.5">
-              {k.icon}
+            <div key={k.lbl} className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] px-3 py-2.5 flex items-center gap-2.5 min-w-0">
+              <span className="shrink-0">{k.icon}</span>
               <div className="min-w-0">
-                <div className="text-sm sm:text-base font-bold tabular-nums text-slate-900 dark:text-white truncate">{k.val}</div>
-                <div className="text-[9px] font-semibold tracking-wider text-slate-500 dark:text-slate-400 truncate">{k.lbl}</div>
+                <div className="text-xs sm:text-base font-bold tabular-nums text-slate-900 dark:text-white break-words">{k.val}</div>
+                <div className="text-[9px] font-semibold tracking-wider text-slate-500 dark:text-slate-400 leading-tight">{k.lbl}</div>
               </div>
             </div>
           ))}
@@ -411,7 +411,7 @@ export default function StrategyOverview({
 
             <div className="mt-4 relative">
               <div className="hidden sm:block absolute top-2 left-6 right-6 h-px bg-slate-200 dark:bg-white/15" aria-hidden="true" />
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div className="flex flex-col sm:grid sm:grid-cols-5 gap-2">
                 {ar.conditionalRoadmap.slice(0, 5).map((step, idx) => {
                   const urgency = step.stance === "primary" || step.stance === "scarcity" ? "High"
                     : step.stance === "recovery" || step.stance === "bargain" ? "Medium" : "Low";
@@ -430,16 +430,18 @@ export default function StrategyOverview({
                           ?? ar.departments.find((x) => x.status !== "Filled") ?? ar.departments[0];
                         onRole(d?.departmentId ?? "", d ? navPosForDept(d.departmentId, d.departmentLabel) : "middle");
                       }}
-                      className={`group text-left rounded-lg border p-2.5 transition-colors hover:border-amber-400/60 ${
+                      className={`group text-left rounded-lg border p-2.5 transition-colors hover:border-amber-400/60 flex items-center justify-between gap-2 sm:block ${
                         idx === 0 ? "border-amber-400/50 bg-amber-500/[0.06]" : "border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02]"
                       }`}
                     >
                       <div className="hidden sm:flex justify-center mb-2">
                         <span className={`w-2.5 h-2.5 rounded-full border ${idx === 0 ? "bg-amber-400 border-amber-300" : "bg-slate-400 dark:bg-slate-600 border-white/20"}`} />
                       </div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white text-center">Set {step.setNo} · {step.setCode}</div>
-                      <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 text-center line-clamp-2 min-h-[28px]">{step.headline}</div>
-                      <div className="mt-2 flex justify-center">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white sm:text-center">Set {step.setNo} · {step.setCode}</div>
+                        <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 sm:text-center line-clamp-2 sm:min-h-[28px]">{step.headline}</div>
+                      </div>
+                      <div className="shrink-0 sm:mt-2 flex sm:justify-center">
                         <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${urgCls}`}>{urgency}</span>
                       </div>
                     </button>
@@ -559,7 +561,52 @@ export default function StrategyOverview({
               </div>
             </div>
 
-              <div className="mt-3 overflow-x-auto">
+              {/* Mobile expandable recruitment department cards */}
+              <div className="mt-3 space-y-2 sm:hidden">
+                {ar.departments.map((d) => {
+                  const primary = d.topFive[0];
+                  const alts = d.topFive.slice(1, 3);
+                  return (
+                    <details key={d.departmentId} className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] p-2.5 text-xs">
+                      <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-amber-500">{d.priority}</span>
+                            <span className="font-semibold text-slate-900 dark:text-white truncate">{d.departmentLabel}</span>
+                          </div>
+                          <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                            {d.status === "Filled" ? `Filled: ${d.filledBy[0]?.name ?? "Secured"}` : `Primary: ${primary?.name ?? "—"}`}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-bold tabular-nums text-slate-900 dark:text-white">
+                            {d.status === "Filled" ? cr(d.filledBy[0]?.priceLakh ?? 0) : primary ? cr(primary.conditionalMaxBidLakh) : "—"}
+                          </div>
+                          <div className="text-[9.5px] text-slate-500">Alloc {cr(d.currentAllocationLakh)}</div>
+                        </div>
+                      </summary>
+                      <div className="mt-2 pt-2 border-t border-slate-200 dark:border-white/10 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                        <div className="flex flex-wrap justify-between gap-1">
+                          <span>Status: <b>{d.status}</b> ({d.attainability})</span>
+                          <span>Slot: <b>{d.priority === "P0" || d.priority === "P1" ? "Starter" : "Backup / Flex"}</b></span>
+                        </div>
+                        {alts.length > 0 && (
+                          <div>Alternatives: {alts.map((a) => `${a.name} (≤${cr(a.conditionalMaxBidLakh)})`).join(" · ")}</div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onRole(d.departmentId, navPosForDept(d.departmentId, d.departmentLabel))}
+                          className="min-h-[36px] inline-flex items-center gap-1 font-semibold text-amber-500"
+                        >
+                          Open in Navigator →
+                        </button>
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+
+              <div className="mt-3 hidden sm:block overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-white/10 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">

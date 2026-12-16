@@ -99,7 +99,12 @@ export default function AdminAuctionOperator() {
     if (!window.confirm(`Record ${what}? Check the source first.`)) return;
     void send({ eventType: s.kind === "sold" ? "PLAYER_SOLD" : "PLAYER_UNSOLD", srNo: s.srNo, ...(s.kind === "sold" ? { team: s.team, priceLakh: s.priceLakh } : {}), note: `Confirmed from ${s.source ?? "media report"}: ${s.link}`.slice(0, 280) }, what);
   };
-  const undo = () => { const e = view?.recentEvents.find((x) => !x.voided && x.type !== "EVENT_VOIDED"); if (e) void send({ eventType: "EVENT_VOIDED", targetEventId: e.eventId }, `undo ${e.type} ${e.team ?? ""}`); };
+  const undo = () => {
+    const e = view?.recentEvents.find((x) => !x.voided && x.type !== "EVENT_VOIDED");
+    if (!e) return;
+    if (!window.confirm(`Undo last event (${e.type.replace("PLAYER_", "")}${e.srNo ? ` #${e.srNo}` : ""}${e.team ? ` ${e.team}` : ""})?`)) return;
+    void send({ eventType: "EVENT_VOIDED", targetEventId: e.eventId }, `undo ${e.type} ${e.team ?? ""}`);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -142,11 +147,22 @@ export default function AdminAuctionOperator() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
-        <section className="space-y-3 rounded-2xl border border-white/10 bg-[#0B1020] p-4">
-          <div className="flex gap-2">
-            <input id="lot-input" inputMode="numeric" placeholder="Lot no. ( / to focus )" value={lotInput} onChange={(e) => setLotInput(e.target.value.replace(/\D/g, ""))} className="w-40 rounded-lg border border-white/20 bg-transparent px-3 py-2" aria-label="Lot number" />
-            <button disabled={!lot || busy} onClick={() => lotEvent("PLAYER_ON_BLOCK", { player: lot?.name })} className="rounded-lg bg-amber-400 px-4 py-2 font-bold text-black disabled:opacity-40">Put on block</button>
-            <button disabled={!lotNo || busy} onClick={() => setLotInput(String((lotNo ?? 0) + 1))} className="rounded-lg border border-white/20 px-3 py-2">Next ▸</button>
+        <section className="space-y-3 rounded-2xl border border-white/10 bg-[#0B1020] p-3 sm:p-4 min-w-0">
+          <div className="flex flex-wrap gap-2">
+            <select
+              aria-label="Select player"
+              value={lotNo ?? ""}
+              onChange={(e) => setLotInput(e.target.value)}
+              className="w-full sm:flex-1 min-h-[44px] rounded-lg border border-white/20 bg-[#070c16] px-3 py-2 text-sm"
+            >
+              <option value="">Select player…</option>
+              {lots.map((l) => (
+                <option key={l.srNo} value={l.srNo}>#{l.srNo} · {l.name} ({l.setCode})</option>
+              ))}
+            </select>
+            <input id="lot-input" inputMode="numeric" placeholder="Lot no." value={lotInput} onChange={(e) => setLotInput(e.target.value.replace(/\D/g, ""))} className="w-24 min-h-[44px] rounded-lg border border-white/20 bg-transparent px-3 py-2 text-sm" aria-label="Lot number" />
+            <button disabled={!lot || busy} onClick={() => lotEvent("PLAYER_ON_BLOCK", { player: lot?.name })} className="min-h-[44px] rounded-lg bg-amber-400 px-4 py-2 font-bold text-black disabled:opacity-40">Put on block</button>
+            <button disabled={!lotNo || busy} onClick={() => setLotInput(String((lotNo ?? 0) + 1))} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Next ▸</button>
           </div>
           <div className="rounded-xl bg-white/5 p-3">
             <div className="text-[10px] font-black uppercase tracking-widest text-amber-400">{onBlock ? "On the block" : "Nothing on the block"}</div>
@@ -154,35 +170,35 @@ export default function AdminAuctionOperator() {
             <div className="text-sm text-white/70">{onBlock ? `${onBlock.setCode} · reserve ${cr(onBlock.reserveLakh)}${onBlock.overseas ? " · overseas" : ""}` : lot ? `${lot.setCode} · reserve ${cr(lot.reserveLakh)}` : ""}</div>
             <div className="mt-1 text-2xl font-black text-emerald-400">{onBlock?.currentBidLakh != null ? `${cr(onBlock.currentBidLakh)} · ${leader}` : "No bid reported"}</div>
           </div>
-          <div className="grid grid-cols-5 gap-2" role="group" aria-label="Franchise bid buttons">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" role="group" aria-label="Franchise bid buttons">
             {TEAMS.map((t, i) => (
-              <button key={t} disabled={busy || !lot} onClick={() => bid(t)} aria-keyshortcuts={KEYS[i]} className={`rounded-xl border px-2 py-3 text-sm font-black disabled:opacity-40 ${leader === t ? "border-emerald-400 bg-emerald-400/20" : "border-white/15 bg-white/5"}`}>
-                {t}<span className="block text-[10px] font-normal text-white/50">[{KEYS[i]}]</span>
+              <button key={t} disabled={busy || !lot} onClick={() => bid(t)} aria-keyshortcuts={KEYS[i]} className={`min-h-[44px] rounded-xl border px-2 py-2.5 text-sm font-black disabled:opacity-40 ${leader === t ? "border-emerald-400 bg-emerald-400/20" : "border-white/15 bg-white/5"}`}>
+                {t}<span className="hidden sm:block text-[10px] font-normal text-white/50">[{KEYS[i]}]</span>
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <label className="flex items-center gap-1">Step
-              <select value={step ?? ""} onChange={(e) => setStep(e.target.value ? Number(e.target.value) : null)} className="rounded border border-white/20 bg-[#0B1020] px-2 py-1">
+            <label className="flex items-center gap-1.5">Step
+              <select value={step ?? ""} onChange={(e) => setStep(e.target.value ? Number(e.target.value) : null)} className="min-h-[40px] rounded border border-white/20 bg-[#0B1020] px-2 py-1">
                 <option value="">Auto (5/10/20/25 L)</option>{[5, 10, 20, 25, 50, 100].map((s) => <option key={s} value={s}>+{s} L</option>)}
               </select></label>
-            <label className="flex items-center gap-1">Direct ₹Cr
-              <input inputMode="decimal" value={direct} onChange={(e) => setDirect(e.target.value.replace(/[^\d.]/g, ""))} placeholder="e.g. 7.5" className="w-24 rounded border border-white/20 bg-transparent px-2 py-1" /></label>
+            <label className="flex items-center gap-1.5">Direct ₹Cr
+              <input inputMode="decimal" value={direct} onChange={(e) => setDirect(e.target.value.replace(/[^\d.]/g, ""))} placeholder="e.g. 7.5" className="w-24 min-h-[40px] rounded border border-white/20 bg-transparent px-2 py-1" /></label>
             <span className="text-white/50">Next bid: {lot ? cr(price ?? nextBid(onBlock?.srNo === lotNo ? onBlock.currentBidLakh : null, lot.reserveLakh, step)) : "—"}</span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button disabled={busy || !leader} onClick={sold} className="rounded-lg bg-emerald-500 px-4 py-2 font-black text-black disabled:opacity-40">Sold [S]</button>
-            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_UNSOLD")} className="rounded-lg bg-red-500 px-4 py-2 font-black disabled:opacity-40">Unsold [U]</button>
-            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_WITHDRAWN")} className="rounded-lg border border-white/20 px-3 py-2">Withdrawn</button>
-            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_DEFERRED")} className="rounded-lg border border-white/20 px-3 py-2">Deferred</button>
-            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_RECALLED")} className="rounded-lg border border-white/20 px-3 py-2">Recall</button>
-            <button disabled={busy} onClick={undo} className="rounded-lg border border-amber-400 px-3 py-2 text-amber-400">Undo last [Z]</button>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <button disabled={busy || !leader} onClick={sold} className="min-h-[44px] rounded-lg bg-emerald-500 px-4 py-2 font-black text-black disabled:opacity-40">Sold <span className="hidden sm:inline">[S]</span></button>
+            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_UNSOLD")} className="min-h-[44px] rounded-lg bg-red-500 px-4 py-2 font-black disabled:opacity-40">Unsold <span className="hidden sm:inline">[U]</span></button>
+            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_WITHDRAWN")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Withdrawn</button>
+            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_DEFERRED")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Deferred</button>
+            <button disabled={busy || !lotNo} onClick={() => lotEvent("PLAYER_RECALLED")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Recall</button>
+            <button disabled={busy} onClick={undo} className="min-h-[44px] rounded-lg border border-amber-400 px-3 py-2 text-amber-400">Undo last <span className="hidden sm:inline">[Z]</span></button>
           </div>
-          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3 text-sm">
-            <button disabled={busy || view?.auctionStarted} onClick={() => void send({ eventType: "AUCTION_STARTED" }, "auction started")} className="rounded-lg border border-white/20 px-3 py-2 disabled:opacity-40">Start auction</button>
-            <button disabled={busy} onClick={() => void send({ eventType: "ROUND_CHANGED", phase: "accelerated" }, "accelerated round")} className="rounded-lg border border-white/20 px-3 py-2">Accelerated round</button>
-            <button disabled={busy} onClick={() => void send({ eventType: "ROUND_CHANGED", phase: "regular" }, "regular round")} className="rounded-lg border border-white/20 px-3 py-2">Back to regular</button>
-            <button disabled={busy} onClick={() => window.confirm("Mark the auction complete?") && void send({ eventType: "AUCTION_COMPLETED", phase: "complete" }, "auction completed")} className="rounded-lg border border-white/20 px-3 py-2">Auction complete</button>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 border-t border-white/10 pt-3 text-sm">
+            <button disabled={busy || view?.auctionStarted} onClick={() => void send({ eventType: "AUCTION_STARTED" }, "auction started")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2 disabled:opacity-40">Start auction</button>
+            <button disabled={busy} onClick={() => void send({ eventType: "ROUND_CHANGED", phase: "accelerated" }, "accelerated round")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Accelerated round</button>
+            <button disabled={busy} onClick={() => void send({ eventType: "ROUND_CHANGED", phase: "regular" }, "regular round")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Back to regular</button>
+            <button disabled={busy} onClick={() => window.confirm("Mark the auction complete?") && void send({ eventType: "AUCTION_COMPLETED", phase: "complete" }, "auction completed")} className="min-h-[44px] rounded-lg border border-white/20 px-3 py-2">Auction complete</button>
           </div>
         </section>
 

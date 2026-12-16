@@ -7,6 +7,7 @@ import { Sheet } from "@/mobile/shell";
 import { PulseSourceStrip } from "@/components/pulse-source-strip";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { PULSE_TABS, usePulseAuction, type PulseTab } from "@/lib/pulse-auction";
+import { useLiveFeed } from "@/lib/live-auction-sync";
 import { auctionPhase } from "@/lib/pulse-helpers";
 import { PULSE_CATEGORIES, categoryForTab, type PulseCategoryId } from "./pulse/nav-config";
 import { MobileOverviewTab } from "./pulse/overview-tab";
@@ -55,7 +56,11 @@ export default function MobilePulse() {
 
   const active = season ?? 2027;
   const pulse = usePulseAuction(active);
+  const liveFeed = useLiveFeed(active === 2027);
   const { model } = pulse;
+  const hasInitialData = active === 2027 ? Boolean(pulse.desk.data || pulse.intel) : Boolean(pulse.archive.data);
+  const showInitialSkeleton = pulse.loading && !hasInitialData;
+  const showConnectivityWarning = active === 2027 && (pulse.isStale || liveFeed.isError);
 
   const activeCategory = useMemo(() => categoryForTab(tab), [tab]);
 
@@ -179,40 +184,38 @@ export default function MobilePulse() {
           </div>
         </div>
 
-        {/* Compact Upcoming Event Banner */}
-        <div className="mp-upcoming-bar">
-          <div className="mp-upcoming-info">
-            <div className="mp-upcoming-kicker">
-              <Gavel className="w-3 h-3" />
-              <span>
-                IPL 2027 Auction
-                {daysLeft != null && daysLeft > 0 ? ` · ${daysLeft}d left` : ""}
-              </span>
-            </div>
-            <div className="mp-upcoming-sub">
+        {/* Compact Action Strip (keeps live info near the top) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: "var(--mp-muted)" }}>
+            <Gavel className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+            <span>
               {active === 2027
-                ? "Viewing upcoming 2027 tracking desk"
-                : `${upcomingAuction?.date ?? "Date TBA"} · 2026 shown as reference`}
-            </div>
+                ? `IPL 2027${daysLeft != null && daysLeft > 0 ? ` · ${daysLeft}d left` : ""}`
+                : `${upcomingAuction?.date ?? "Date TBA"} · 2026 Archive`}
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSeason(active === 2027 ? 2026 : 2027)}
-            className="mp-upcoming-cta"
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSeason(active === 2027 ? 2026 : 2027)}
+              className="mp-upcoming-cta min-h-[36px] px-2.5"
+            >
+              {active === 2027 ? "2026 Archive" : "Open 2027"}
+            </button>
+            <Link href="/auction-arena" className="mp-upcoming-cta min-h-[36px] px-2.5 inline-flex items-center">
+              Mock Auction
+            </Link>
+          </div>
+        </div>
+        {showConnectivityWarning && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300"
           >
-            {active === 2027 ? "View 2026" : "Open 2027"}
-          </button>
-        </div>
-        <div className="mp-upcoming-bar">
-          <div className="mp-upcoming-info">
-            <div className="mp-upcoming-kicker">
-              <Gavel className="w-3 h-3" />
-              <span>Mock Auction</span>
-            </div>
-            <div className="mp-upcoming-sub">Bid against rival franchises and build your squad</div>
+            Connectivity interrupted — showing last confirmed auction data while reconnecting.
           </div>
-          <Link href="/auction-arena" className="mp-upcoming-cta">Play Mock Auction</Link>
-        </div>
+        )}
         {active === 2027 && <PulseSourceStrip />}
       </header>
 
@@ -269,11 +272,16 @@ export default function MobilePulse() {
 
       {/* Active Subtab Content */}
       <div className="mp-body">
-        {pulse.loading ? (
-          <section className="mp-card py-8 text-center text-xs" style={{ color: "var(--mp-muted)" }}>
-            Loading IPL {active} auction records…
+        {showInitialSkeleton ? (
+          <section className="mp-card py-6 space-y-3" aria-busy="true" aria-label="Loading auction records">
+            <div className="h-4 w-1/3 rounded bg-white/10 animate-pulse" />
+            <div className="h-20 w-full rounded-xl bg-white/5 animate-pulse" />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="h-14 rounded-lg bg-white/5 animate-pulse" />
+              <div className="h-14 rounded-lg bg-white/5 animate-pulse" />
+            </div>
           </section>
-        ) : pulse.error ? (
+        ) : pulse.error && !hasInitialData ? (
           <section className="mp-card py-8 text-center text-xs" style={{ color: "var(--mp-bad)" }}>
             Auction records are unavailable right now. Please try again shortly.
           </section>
