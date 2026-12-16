@@ -12,7 +12,7 @@ import { TradeLedger } from "./trade-ledger";
 
 const DECISION_TONE: Record<string, string> = {
   retained: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300", traded_in: "border-sky-400/50 bg-sky-500/15 text-sky-300",
-  released: "border-rose-400/40 bg-rose-500/10 text-rose-300", traded_out: "border-amber-400/40 bg-amber-500/10 text-amber-300",
+  released: "border-rose-400/40 bg-rose-500/10 text-rose-300", traded_out: "border-amber-400/40 bg-amber-500/10 text-amber-300", bought: "border-violet-400/50 bg-violet-500/15 text-violet-300",
 };
 type SortKey = "name" | "role" | "tactical" | "status" | "contract" | "form";
 const BOWL_FILTER: Record<string, (d?: DnaEntry) => boolean> = {
@@ -94,6 +94,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
                 { id: "all-active", label: "Active", v: "current" as const, st: "all" },
                 { id: "retained", label: "Retained", v: "current" as const, st: "retained" },
                 { id: "traded_in", label: "New / Traded In", v: "current" as const, st: "traded_in" },
+                { id: "bought", label: "Auction Buys", v: "current" as const, st: "bought" },
                 { id: "released", label: "Released", v: "departures" as const, st: "released" },
                 { id: "traded_out", label: "Traded Out", v: "departures" as const, st: "traded_out" },
               ].map((b) => {
@@ -120,7 +121,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
           <input aria-label="Search players" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} className={`${sel} w-40`} />
           <select aria-label="Status" className={sel} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All statuses</option>
-            {(view === "current" ? ["retained", "traded_in"] : ["released", "traded_out"]).map((v) => <option key={v} value={v}>{decisionLabel(v)}</option>)}
+            {(view === "current" ? ["retained", "traded_in", "bought"] : ["released", "traded_out"]).map((v) => <option key={v} value={v}>{decisionLabel(v)}</option>)}
           </select>
           <select aria-label="Origin" className={sel} value={origin} onChange={(e) => setOrigin(e.target.value)}><option value="all">Indian and overseas</option><option value="indian">Indian</option><option value="overseas">Overseas</option></select>
           <select aria-label="Role" className={sel} value={role} onChange={(e) => setUrl({ role: e.target.value === "all" ? undefined : e.target.value })}>

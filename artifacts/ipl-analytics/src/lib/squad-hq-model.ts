@@ -14,7 +14,7 @@ export interface DnaEntry {
 export interface DnaFile { version: string; window: { from: string; to: string }; method: string; matched: number; total: number; players: Record<string, DnaEntry> }
 
 export const SQUAD_MAX = 25, SQUAD_MIN = 18, OVERSEAS_MAX = 8, XI_OVERSEAS_MAX = 4, IMPACT_SUBS = 5;
-export const isActive = (p: { decision: string }) => p.decision === "retained" || p.decision === "traded_in";
+export const isActive = (p: { decision: string }) => p.decision === "retained" || p.decision === "traded_in" || p.decision === "bought";
 
 export function handOf(v?: string | null): "Left" | "Right" | null {
   const s = (v ?? "").toLowerCase();
