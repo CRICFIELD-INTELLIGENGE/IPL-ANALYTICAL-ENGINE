@@ -1,3 +1,4 @@
+import { deflateSync, inflateSync } from "node:zlib";
 import { isWithdrawn } from "../auction-2027/late-additions";
 import {
   loadLiveState,
@@ -5,7 +6,7 @@ import {
   pruneLiveStates,
 } from "./live-state-store";
 import { bestSide, type SquadCandidate } from "../intelligence/squad-optimizer";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { auction as A, seeded } from "@workspace/arcade-rules";
@@ -201,6 +202,7 @@ export function create(
   solo: boolean,
   opts?: { seasonMode?: A.SeasonMode; visibility?: A.VisibilityMode; difficulty?: A.DifficultyMode; team?: string },
 ) {
+  if (process.env.VERCEL && !solo) fail("multiplayer_unavailable");
   pruneLiveStates();
   for (const [k, r] of drafts)
     if (Date.now() - r.lastActive > 7200000) drafts.delete(k);
@@ -807,3 +809,33 @@ const auctionClock = setInterval(() => {
   }
 }, 500);
 auctionClock.unref();
+
+// Solo checkpoints travel encrypted with the owner, avoiding server-instance affinity.
+function checkpointKey() {
+  const secret = process.env.ADMIN_API_TOKEN;
+  if (!secret) throw new Error("checkpoint_key_unavailable");
+  return createHash("sha256").update("cricfield-solo-checkpoint-v1|" + secret).digest();
+}
+export function checkpoint(code: string): string | undefined {
+  const d = locate(code);
+  if (!d?.solo || !process.env.VERCEL) return undefined;
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", checkpointKey(), iv);
+  const data = Buffer.concat([cipher.update(deflateSync(Buffer.from(JSON.stringify(d)))), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64url");
+}
+export function restoreCheckpoint(value: string, code: string, token: string) {
+  if (value.length > 1500000) fail("invalid_checkpoint");
+  let d: Draft;
+  try {
+    const bytes = Buffer.from(value, "base64url");
+    const decipher = createDecipheriv("aes-256-gcm", checkpointKey(), bytes.subarray(0, 12));
+    decipher.setAuthTag(bytes.subarray(12, 28));
+    d = JSON.parse(inflateSync(Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]), { maxOutputLength: 2000000 }).toString());
+  } catch { return fail("invalid_checkpoint"); }
+  if (!d.solo || d.code !== code.toUpperCase() || !d.owners.some(o => o.token === token))
+    fail("invalid_checkpoint");
+  if (Date.now() - d.lastActive > 7200000) fail("room_expired");
+  drafts.set(d.code, d);
+  saveLiveState("auction", d.code, d, d.lastActive + 7200000);
+}

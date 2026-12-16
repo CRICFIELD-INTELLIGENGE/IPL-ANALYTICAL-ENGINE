@@ -37,7 +37,13 @@ const wrap = (fn: (req: Request, res: Response, user: User) => Promise<unknown> 
     if (roomGame && roomBody.roomCode && roomBody.roomToken) {
       (req as Request & { arcadeRoomSeed?: string }).arcadeRoomSeed = Rooms.prepare(String(roomBody.roomCode), String(roomBody.roomToken), roomGame, roomBody);
     }
+    if (req.path.startsWith("/draft/") && roomBody.checkpoint) {
+      Draft.restoreCheckpoint(String(roomBody.checkpoint), String(req.params.code ?? roomBody.code ?? ""), String(roomBody.token ?? ""));
+    }
     const out = await fn(req, res, user);
+    if (out && typeof out === "object" && "code" in out && req.path.startsWith("/draft/")) {
+      Object.assign(out, { checkpoint: Draft.checkpoint(String(out.code)) });
+    }
     if (roomGame && roomBody.roomCode && roomBody.roomToken && out && typeof out === "object" && "runId" in out) Rooms.attach(String(roomBody.roomCode), String(roomBody.roomToken), String(out.runId));
     if (out !== undefined && !res.headersSent) res.json(out);
   } catch (err) {
@@ -529,6 +535,10 @@ router.post("/draft/join", wrap(req => {
     spectator: z.boolean().optional(),
   }), req);
   return Draft.join(b.code, b.name, Boolean(b.spectator));
+}));
+router.post("/draft/resume", wrap(req => {
+  const b = body(z.object({code: z.string().regex(/^[A-Fa-f0-9]{8}$/), token: z.string().uuid()}), req);
+  return Draft.read(b.code, b.token);
 }));
 router.get("/draft/:code", wrap(req => Draft.read(String(req.params.code), String(req.query.token ?? ""))));
 router.post("/draft/:code/action", wrap(req => {
