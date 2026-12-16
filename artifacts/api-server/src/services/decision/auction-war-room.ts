@@ -30,7 +30,8 @@ import { squadProfile } from "./squad-dna";
 import { franchiseOf, getFranchiseRefs, resolveFranchise } from "./stats-engine";
 import { getSnapshot, playerByWarehouseId, retentionEnvelope, valueAssessment } from "../intelligence/service";
 import { pickFor } from "../retention/service";
-import { marketFor, type Market } from "../auction-nexus/market";
+import type { Market } from "../auction-nexus/market";
+import { available, buildState, marketAt } from "../auction-plan/plan";
 
 export type AuctionView = "backtest" | "live";
 export type Signal = "BUY" | "HOLD" | "AVOID" | "SCOUT";
@@ -332,11 +333,14 @@ type Listing = { srNo: number; set: string; reserveLakh: number; releasedBy: str
 function auctionListing(): { byId: Map<number, Listing>; listed: number } {
   const reg = getRegistry(), byCs = warehouseIdByCricsheet();
   const byId = new Map<number, Listing>();
-  for (const p of reg?.players ?? []) {
+  if (!reg) return { byId, listed: 0 };
+  const state = buildState();
+  for (const p of reg.players) {
+    if (!available(state, p.listSrNo)) continue;
     const cs = p.identity?.status === "matched" ? p.identity.cricsheetId : null;
     const id = cs ? byCs.get(cs) : undefined;
     const fit = p.fit?.teams ?? [];
-    if (id !== undefined) byId.set(id, { srNo: p.listSrNo, set: p.setCode, reserveLakh: p.reservePriceLakh, releasedBy: p.team2026 ?? null, fit, market: marketFor(p) });
+    if (id !== undefined) byId.set(id, { srNo: p.listSrNo, set: p.setCode, reserveLakh: p.reservePriceLakh, releasedBy: p.team2026 ?? null, fit, market: marketAt(state, p) });
   }
   return { byId, listed: reg?.players.length ?? 0 };
 }

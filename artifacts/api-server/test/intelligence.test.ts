@@ -1,3 +1,5 @@
+import { buildState as auctionState, available as auctionAvailable, marketAt as auctionMarket } from "../src/services/auction-plan/plan";
+import { getRegistry as officialRegistry } from "../src/services/auction-2027/registry";
 // Player Intelligence: identity, point-in-time features, the optimizer, model status rules, the API and the
 // promise that matters most: one player reads the same on every page.
 //
@@ -288,18 +290,18 @@ test("cross-page: Auction Intelligence, Scout Lab, Squad Builder and player prof
     assert.equal(price, p.market.lakh);
     assert.equal(scout.priceLakh, price);
     assert.equal(squad.priceLakh, price);
-    assert.equal(war.market, price);
+    assert.equal(war, undefined, "retained player has no live auction listing");
     assert.equal(intel.market, price);
-    assert.deepEqual(war.marketRange, { low: profile.market.uncertainty.low, high: profile.market.uncertainty.high });
+    assert.deepEqual(intel.marketRange, { low: profile.market.uncertainty.low, high: profile.market.uncertainty.high });
     assert.equal(scout.priceLow, profile.market.uncertainty.low);
     assert.equal(squad.priceHigh, profile.market.uncertainty.high);
     assert.equal(scout.rar, profile.raw.rar);
     assert.equal(squad.rar, profile.raw.rar);
-    assert.equal(war.iar, Math.round(profile.raw.rar * 10) / 10);
+    assert.equal(intel.iar, Math.round(profile.raw.rar * 10) / 10);
     assert.equal(scout.retentionBand, profile.retention.band);
     assert.equal(squad.retentionBand, profile.retention.band);
-    assert.equal(war.contract, profile.retention.band);
-    assert.equal(war.verdict, profile.value.verdict);
+    assert.equal(intel.contract, profile.retention.band);
+    assert.equal(intel.verdict, profile.value.verdict);
     assert.equal(scout.verdict, profile.value.verdict);
     assert.equal(profile.modelVersion, s.version);
     assert.equal(profile.market.modelVersion, s.version);
@@ -307,13 +309,26 @@ test("cross-page: Auction Intelligence, Scout Lab, Squad Builder and player prof
   }
 });
 
-test("cross-page: a franchise's fit in the player record matches the War Room fit for that team", () => {
-  const s = getSnapshot()!;
-  const p = s.players.find((x) => x.name === "JJ Bumrah")!;
-  const fit = (playerIntelligence(p.id) as any).franchise.teams.find((t: any) => t.team === "GT");
-  const row = auctionBoard({ view: "live", team: "GT", q: "JJ Bumrah" }).rows.find((r) => r.playerId === p.warehouseId)!;
-  assert.equal(row.fit!.score, fit.increment);
-  assert.equal(listPlayers({ fitTeam: "GT", q: "JJ Bumrah" })!.rows[0].fit!.increment, fit.increment);
+test("cross-page: the live War Room uses the active registry and canonical market, including 2027 franchise fit", () => {
+  const board = auctionBoard({ view: "live", team: "GT" });
+  const state = auctionState();
+  const entries = new Map(officialRegistry()!.players.map(player => [player.listSrNo, player]));
+  assert.ok(board.rows.length > 0);
+  let fits = 0;
+  for (const row of board.rows) {
+    assert.ok(row.listing);
+    const player = entries.get(row.listing.srNo)!;
+    assert.ok(player && auctionAvailable(state, player.listSrNo));
+    const market = auctionMarket(state, player);
+    assert.equal(row.market, market.p50);
+    assert.deepEqual(row.marketRange, { low: market.p10, high: market.p90 });
+    const fit = player.fit?.teams.find(entry => entry.team === "GT");
+    if (fit) {
+      assert.equal(row.fit?.score, Math.round(fit.runsPerMatch * 100) / 100);
+      fits++;
+    }
+  }
+  assert.ok(fits > 0, "the comparison must cover a real franchise fit");
 });
 
 test("AI Analyst: valuation tools return the computed values and an unknown player gets none", async () => {
