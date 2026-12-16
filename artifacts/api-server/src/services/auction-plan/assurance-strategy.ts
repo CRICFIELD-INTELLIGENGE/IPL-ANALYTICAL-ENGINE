@@ -140,14 +140,13 @@ export function mandateForPool(team: Team, poolId: string) {
 
 export interface PoolMatch { eligible: boolean; fitScore: number; tier?: "exact" | "secondary" | "alternative"; board?: string | null; approvedRank?: number | null }
 /** Departments of the ten franchise profiles are matched through the approved boards; custom (CSK-style) departments keep the label rules below. */
-const MANDATE_STYLE_ID = /^[A-Z]{2,4}-\d{2}$/;
 export function poolMatchesPlayer(
   team: Team,
   poolId: string,
   poolLabel: string,
   p: RegistryPlayer,
 ): PoolMatch {
-  if (MANDATE_STYLE_ID.test(poolId) && departmentRequirements(team, poolId, poolLabel).length > 0) {
+  if (departmentRequirements(team, poolId, poolLabel).length > 0) {
     if (p.tactical?.identitySafeguard.quarantined) return { eligible: false, fitScore: 0 };
     const hit = departmentEligibility(team, poolId, poolLabel, ctx().reqs.get(team)?.find((x) => x.mandateId === poolId)?.priority ?? "P1", p.listSrNo);
     return hit ? { eligible: true, fitScore: hit.fit, tier: hit.tier, board: hit.board, approvedRank: hit.approvedRank } : { eligible: false, fitScore: 0 };
@@ -157,7 +156,8 @@ export function poolMatchesPlayer(
   if (tac?.identitySafeguard.quarantined) return { eligible: false, fitScore: 0 };
 
   const low = poolLabel.toLowerCase();
-  const natFlexible = /indian\s*\/\s*os|os\s*\/\s*indian|flexible/i.test(low);
+  // "flexible" opens both nationalities only when the label names neither ("Flexible overseas acquisition" is overseas).
+  const natFlexible = /indian\s*\/\s*os|os\s*\/\s*indian/i.test(low) || (/flexible/i.test(low) && !/\boverseas\b|\bos\b|\bindian\b|\bind\b/i.test(low));
   if (!natFlexible) {
     if (/\boverseas\b|\bos\b/i.test(low) && !p.overseas) return { eligible: false, fitScore: 0 };
     if (/\bindian\b|\bind\b|\blhb\b/i.test(low) && p.overseas) return { eligible: false, fitScore: 0 };
