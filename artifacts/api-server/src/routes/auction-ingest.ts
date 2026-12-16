@@ -5,6 +5,7 @@ import { feedStatus, ingest, ledgerLotUpdates, liveFeedView, pollOnce, providerI
 import { registerEnvProviders } from "../services/auction-ingest/providers";
 import { discoverNews } from "../services/auction-ingest/news-discovery";
 import { OFFICIAL_ID, officialReconciliation, registerOfficialProvider } from "../services/auction-ingest/official-ipl";
+import { planVsActual } from "../services/auction-plan/plan-vs-actual";
 import { FAN_TRACKER_ID, registerFanTrackerProvider } from "../services/auction-ingest/fan-tracker";
 import { refreshLedger } from "../services/auction-ingest/store";
 import { getRegistry } from "../services/auction-2027/registry";
@@ -69,6 +70,13 @@ router.post("/auction-plan/ingest/events", requireAdmin, async (req, res) => {
   const down = results.some((r) => r.reason === "ledger_not_writable" || r.reason === "ledger_unavailable");
   res.setHeader("Cache-Control", "no-store");
   res.status(down ? 503 : 200).json({ results, view: liveFeedView() });
+});
+
+router.get("/auction-plan/plan-vs-actual", async (_req, res) => {
+  await refreshLedger();
+  await refreshSources();
+  res.setHeader("Cache-Control", "no-store");
+  res.json(planVsActual());
 });
 
 router.post("/auction-plan/ingest/poll", requireAdmin, async (_req, res) => {

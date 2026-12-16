@@ -24,6 +24,7 @@ const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
   ] },
   { title: "4 · Auction day", tabs: [
     ["live", "Live room", "A player is up for sale now: bid, wait or skip?"],
+    ["actual", "Plan vs Actual", "Who did each team buy, and where was that player on our list?"],
   ] },
 ];
 
@@ -39,6 +40,7 @@ const MOBILE_CATEGORIES: {
       { id: "strategy", label: "Auction Strategy" },
       { id: "playbook", label: "Strategy Playbook" },
       { id: "live", label: "Live Room" },
+      { id: "actual", label: "Plan vs Actual" },
     ],
   },
   {
