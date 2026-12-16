@@ -15,7 +15,7 @@ const CSK: Slot[] = [
   ["IND_SPIN_AR_NO7", "Indian batting-capable spin all-rounder, No. 7", "P0", "ind_ar_pair", 600, 1000],
   ["IND_LHB_BACKUP", "Indian left-handed middle / lower-order batting backup", "P1", "lhb_backup"],
   ["IND_DEPTH_FLEX", "Indian flexible pace AR / death pacer / batting depth", "P1", "ind_ar_pair", 200, 200],
-  ["OS_FLEX_COVER", "Overseas flexible spinner / pace AR / bowling insurance", "P2", "flex_os"],
+  ["OS_FLEX_COVER", "Overseas spinner", "P2", "flex_os"],
   ["OS_MIDDLE_ORDER_POWER", "Overseas No. 4-6 middle-order power hitter / batting AR", "P0", "os_middle_power", 600, 600],
 ];
 

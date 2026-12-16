@@ -392,7 +392,7 @@ export function computeDynamicBudget(
     },
     {
       id: "lhb_backup",
-      label: "Left-handed batting backup",
+      label: "Indian left-handed batting backup",
       originalLakh: 200,
       currentAllocationLakh: lhbAlloc,
       spentLakh: lhbSpent,
@@ -403,7 +403,7 @@ export function computeDynamicBudget(
     },
     {
       id: "flex_os",
-      label: "Flexible overseas acquisition",
+      label: "Overseas spinner",
       originalLakh: 200,
       currentAllocationLakh: flexOsAlloc,
       spentLakh: flexOsSpent,

@@ -616,20 +616,30 @@ export default function StrategyOverview({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                    {ar.departments.slice(0, 5).map((d) => (
-                      <tr key={d.departmentId} className="hover:bg-amber-500/5 cursor-pointer" onClick={() => onRole(d.departmentId, navPosForDept(d.departmentId, d.departmentLabel))}>
+                    {ar.departments.slice(0, 5).flatMap((d) => {
+                      // A two-slot pair shows one line per slot: best Indian and best overseas until one is bought.
+                      const list = d.pool ?? d.topFive;
+                      const filled = d.filledBy.map((f) => ({ slot: "", filled: f, target: undefined }));
+                      const open = !/2 slots/i.test(d.departmentLabel)
+                        ? d.status === "Filled" ? [] : [{ slot: "", filled: undefined, target: d.topFive[0] }]
+                        : filled.length === 0
+                          ? [false, true].map((os) => ({ slot: os ? "Overseas" : "Indian", filled: undefined, target: list.find((p) => p.overseas === os) }))
+                          : filled.length === 1 ? [{ slot: "Partner", filled: undefined, target: d.topFive[0] }] : [];
+                      return [...filled, ...open].map((row, i) => (
+                      <tr key={`${d.departmentId}-${i}`} className="hover:bg-amber-500/5 cursor-pointer" onClick={() => onRole(d.departmentId, navPosForDept(d.departmentId, d.departmentLabel))}>
                         <td className="py-1.5 pr-2">
                           <span className="font-semibold text-amber-500 mr-1">{d.priority}</span>
-                          <span className="font-medium text-slate-900 dark:text-white">{d.departmentLabel}</span>
+                          <span className="font-medium text-slate-900 dark:text-white">{d.departmentLabel.replace(/ \(2 slots\)/i, "")}{row.slot && ` · ${row.slot}`}</span>
                         </td>
                         <td className="py-1.5 text-slate-600 dark:text-slate-300">
-                          {d.status === "Filled" ? `Filled: ${d.filledBy[0]?.name}` : (d.topFive[0]?.name ?? "—")}
+                          {row.filled ? `Filled: ${row.filled.name}` : (row.target?.name ?? "—")}
                         </td>
                         <td className="py-1.5 text-right tabular-nums font-semibold">
-                          {d.status === "Filled" ? cr(d.filledBy[0]?.priceLakh ?? 0) : d.topFive[0] ? cr(d.topFive[0].conditionalMaxBidLakh) : "—"}
+                          {row.filled ? cr(row.filled.priceLakh) : row.target ? cr(row.target.conditionalMaxBidLakh) : "—"}
                         </td>
                       </tr>
-                    ))}
+                      ));
+                    })}
                   </tbody>
                 </table>
               </div>
