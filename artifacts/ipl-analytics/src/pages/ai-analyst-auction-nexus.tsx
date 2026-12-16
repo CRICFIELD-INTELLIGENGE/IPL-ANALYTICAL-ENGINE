@@ -8,6 +8,7 @@ import { Link } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dices, Flame, Gauge, Layers, Network, Search, Shuffle, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { useLiveTeams } from "@/lib/use-live-teams";
 import { AuctionGlossary, AuctionTabs, auctionSection } from "@/components/auction/auction-guide";
 import { TeamLists } from "@/components/auction/team-lists";
 import { SourcedEvidence } from "@/components/auction/sourced-evidence";
@@ -60,11 +61,12 @@ export default function AuctionNexusPage() {
   const events = useScenarioEvents();
   const scen = useQuery({ queryKey: ["auction-competition", events], queryFn: () => apiPost<{ players: { listSrNo: number; price: { p10: number; p50: number; p90: number; scenario: unknown } }[] }>("/api/auction-2027/competition", { events }), enabled: events.length > 0, staleTime: 30_000, placeholderData: (prev) => prev });
   // Saved what-if scenario: prices that moved with demand replace the simulated range; the baseline file is untouched.
-  const n = useMemo(() => {
+  const merged = useMemo(() => {
     if (!q.data || !events.length || !scen.data) return q.data;
     const moved = new Map(scen.data.players.filter((x) => x.price.scenario).map((x) => [x.listSrNo, x.price]));
     return { ...q.data, players: q.data.players.map((x) => { const m = moved.get(x.id); return m && x.price ? { ...x, price: { ...x.price, p10: m.p10, p50: m.p50, p90: m.p90 } } : x; }) };
   }, [q.data, scen.data, events.length]);
+  const n = useLiveTeams(merged);
   const byId = useMemo(() => new Map((n?.players ?? []).map((x) => [x.id, x])), [n]);
   const go = (t: Tab, extra: Record<string, string | null> = {}) => { setTab(t); writeParams({ tab: t, ...extra }); };
   const openPlayer = (id: number) => { setPlayer(id); go("players", { player: String(id) }); };

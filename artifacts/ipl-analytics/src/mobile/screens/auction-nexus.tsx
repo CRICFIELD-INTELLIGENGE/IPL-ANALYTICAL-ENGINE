@@ -21,6 +21,7 @@ import {
 
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
 const LiveWarRoom = lazy(() => import("@/components/auction/live-war-room"));
+import { useLiveTeams } from "@/lib/use-live-teams";
 const PlanVsActual = lazy(() => import("@/components/auction/plan-vs-actual"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
 const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
@@ -141,7 +142,7 @@ export default function MobileAuctionNexus() {
 
   const activeCat = categoryFor(tab);
   const currentCatDef = CATEGORIES.find((c) => c.id === activeCat)!;
-  const n = nexusQ.data;
+  const n = useLiveTeams(nexusQ.data);
   const byId = useMemo(() => new Map((n?.players ?? []).map((x) => [x.id, x])), [n]);
 
   return (
