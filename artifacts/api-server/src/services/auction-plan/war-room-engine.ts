@@ -3,6 +3,7 @@
 // 5-axis player-franchise-department rankings, accelerated-round nomination cards,
 // and structured player decision explanations from the active auction State.
 
+import { fitsSlot, slotSize } from "./slot-fit";
 import { NOT_RECOMMENDED } from "./not-recommended";
 import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
@@ -32,6 +33,7 @@ export interface DynamicBudgetSnapshot {
   activeRouteLabel: string;
   actualRemainingPurseLakh: number;
   moneySpentLakh: number;
+  otherSignings?: { srNo: number; name: string; priceLakh: number }[];
   unallocatedReserveLakh: number;
   remainingVacancies: number;
   remainingIndianVacancies: number;
@@ -197,16 +199,27 @@ export function computeDynamicBudget(
     warnings.push("Overseas vacancies are exhausted; all overseas targets are eliminated.");
   }
 
-  // Classify actual confirmed/scenario buys
+  // Classify actual confirmed/scenario buys: each row takes only players of its own category, up to its size.
   const byDept = new Map<string, { srNo: number; name: string; priceLakh: number }[]>();
-  for (const b of ts.bought) {
-    const p = c.bySr.get(b.srNo);
-    if (!p) continue;
-    const dept = classifyPurchaseDepartment(p, strategy);
-    const list = byDept.get(dept) ?? [];
-    list.push({ srNo: b.srNo, name: p.displayName, priceLakh: b.priceLakh });
-    byDept.set(dept, list);
+  const unplaced = new Map(ts.bought.map((b) => [b.srNo, b]));
+  // CSK's two all-rounder roles share one money line but are separate rows.
+  const rows = strategy.team !== "CSK" ? strategy.budgetPools : [
+    { id: "pace_pair", label: "Complementary frontline pace pair (2 slots)" }, { id: "ind_spin_ar", label: "Indian spin all-rounder" },
+    { id: "ind_flex_ar", label: "Indian seam all-rounder" }, { id: "lhb_backup", label: "Indian left-handed batting backup" },
+    { id: "flex_os", label: "Overseas spinner" }, ...strategy.budgetPools.filter((x) => x.id === "os_middle_power"),
+  ];
+  // All-rounder rows choose first, so a pace all-rounder is not used up by a pace row.
+  const isAr = (x: { label: string }) => Number(/all-rounder|\bar\b/i.test(x.label));
+  for (const pool of [...rows].sort((x, y) => isAr(y) - isAr(x))) {
+    const picks = [...unplaced.values()]
+      .filter((b) => { const p = c.bySr.get(b.srNo)!; return fitsSlot(pool.label, { ...p, arOrientation: p.tactical?.arOrientation }); })
+      .map((b) => ({ b, hit: departmentEligibility(strategy.team, pool.id, pool.label, "P1", b.srNo) }))
+      .sort((x, y) => (y.hit?.fit ?? 0) - (x.hit?.fit ?? 0) || y.b.priceLakh - x.b.priceLakh)
+      .slice(0, slotSize(pool.label));
+    for (const { b } of picks) unplaced.delete(b.srNo);
+    if (picks.length) byDept.set(pool.id, picks.map(({ b }) => ({ srNo: b.srNo, name: c.bySr.get(b.srNo)!.displayName, priceLakh: b.priceLakh })));
   }
+  const otherSignings = [...unplaced.values()].map((b) => ({ srNo: b.srNo, name: c.bySr.get(b.srNo)!.displayName, priceLakh: b.priceLakh }));
 
   if (team !== "CSK") {
     let savedLakh = 0;
@@ -242,7 +255,8 @@ export function computeDynamicBudget(
     return {
       team,
       activeRouteLabel: strategy.signatureTactic,
-      actualRemainingPurseLakh: actualPurseLakh,
+      otherSignings,
+    actualRemainingPurseLakh: actualPurseLakh,
       moneySpentLakh: spentLakh,
       unallocatedReserveLakh: strategy.unallocatedReserveLakh,
       remainingVacancies,

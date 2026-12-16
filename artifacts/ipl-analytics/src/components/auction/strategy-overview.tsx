@@ -616,7 +616,7 @@ export default function StrategyOverview({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                    {ar.departments.slice(0, 6).flatMap((d) => {
+                    {ar.departments.flatMap((d) => {
                       // A two-slot pair shows one line per slot: best Indian and best overseas until one is bought.
                       const list = d.pool ?? d.topFive;
                       const filled = d.filledBy.map((f) => ({ slot: "", filled: f, target: undefined }));
@@ -640,6 +640,12 @@ export default function StrategyOverview({
                       </tr>
                       ));
                     })}
+                    {wr.budget.otherSignings?.length ? (
+                      <tr>
+                        <td className="py-1.5 pr-2 font-medium text-slate-900 dark:text-white">Other signings</td>
+                        <td className="py-1.5 text-slate-600 dark:text-slate-300" colSpan={2}>{wr.budget.otherSignings.map((o) => `${o.name} ${cr(o.priceLakh)}`).join(" · ")}</td>
+                      </tr>
+                    ) : null}
                   </tbody>
                 </table>
               </div>
