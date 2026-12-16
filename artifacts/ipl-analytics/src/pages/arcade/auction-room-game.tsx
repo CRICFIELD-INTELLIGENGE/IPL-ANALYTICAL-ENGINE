@@ -244,7 +244,13 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [offset, setOffset] = useState(0),
-    [query, setQuery] = u
+    [query, setQuery] = useState(""),
+    [role, setRole] = useState("All"),
+    [nation, setNation] = useState("All"),
+    [status, setStatus] = useState("All"),
+    [tab, setTab] = useState("Pool"),
+    [detail, setDetail] = useState("Overview"),
+    [watch, setWatch] = useState<string[]>([]),
     [scout, setScout] = useState<string | null>(null),
     [maxBase, setMaxBase] = useState("All"),
     [retentionOpen, setRetentionOpen] = useState(false),
@@ -253,6 +259,8 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     setTab(t);
     document.getElementById("ar-board")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const checkpoint = useRef<string | undefined>(undefined);
   const generation = useRef(0),
     lock = useRef(false),
     latest = useRef<Draft | null>(null);
@@ -302,7 +310,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       const pName = pool.find((x) => x.id === settled.lotId)?.name ?? settled.lotId;
       if (settled.winner) {
         if (!muted) playAuctionSound("sold");
-        setBanner({ kind: "sold", title: `SOLD TO ${settled.winner}`, sub: `${pName} · ${money(settled.priceCr)}` });
+        setBanner({ kind: "sold", title: `SOLD TO ${settled.winner}`, sub: `${pName} Â· ${money(settled.priceCr)}` });
       } else {
         if (!muted) playAuctionSound("unsold");
         setBanner({ kind: "unsold", title: "UNSOLD", sub: pName });
@@ -311,6 +319,10 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     } else if (prev && r.bids.length > prev.bids.length && !muted) {
       playAuctionSound("bid");
     }
+    checkpoint.current = r.checkpoint;
+    try {
+      if (r.checkpoint) localStorage.setItem("cricfield-solo-draft", JSON.stringify({ code: r.code, token: r.token ?? (JSON.parse(localStorage.getItem("cricfield-solo-draft") ?? "null")?.token || token), checkpoint: r.checkpoint }));
+    } catch { /* Games remain playable when browser storage is unavailable. */ }
     latest.current = r;
     if (changed) setDraft(r);
     const nextOffset = serverClockOffset(r.serverNow, sentAt, Date.now());
@@ -324,53 +336,22 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
       epoch = generation.current;
     try {
       const saved = JSON.parse(
-        sessionStorage.getItem("cricfield-live-draft") ?? "null",
+        localStorage.getItem("cricfield-solo-draft") ?? sessionStorage.getItem("cricfield-live-draft") ?? "null",
       );
       if (saved) {
         const sentAt = Date.now();
         setToken(saved.token);
         api<Draft>(
-          `/draft/${saved.code}?token=${encodeURIComponent(saved.token)}`,
-          { signal: ctl.signal },
+          "/draft/resume",
+          { signal: ctl.signal, body: { code: saved.code, token: saved.token, checkpoint: saved.checkpoint } },
         )
           .then((r) => {
             if (alive) receive(r, sentAt, epoch);
           })
-          .catch(() => {
+          .catch((e) => {
+            if (alive) setError((e as Error).message);
             try {
               localStorage.removeItem("cricfield-solo-draft");
-              sessionStorage.removeItem("cricfield-live-draft");
-            } catch {}
-          });
-      }
-    } catch {
-      /* Storage is optional. */
-    }
-    return () => {
-      alive = false;
-      ctl.abort();
-    };
-  }, []);
-  useEffect(() => {
-    if (!draft || !token) return;
-    let alive = true,
-      timer: ReturnType<typeof setTimeout> | undefined;
-    const epoch = generation.current,
-      ctl = new AbortController();
-    const refresh = async () => {
-      const sentAt = Date.now();
-      try {
-        const r = await api<Draft>(
-          `/draft/${draft.code}?token=${encodeURIComponent(token)}`,
-          { signal: ctl.signal },
-        );
-        if (alive) receive(r, sentAt, epoch);
-      } catch (e) {
-        if (alive && (e as Error).name !== "AbortError")
-          setError((e as Error).message);
-      } finally {
-        if (alive) timer = s setError((e as Error).message);
-            try {
               localStorage.removeItem("cricfield-solo-draft");
               sessionStorage.removeItem("cricfield-live-draft");
             } catch {}
