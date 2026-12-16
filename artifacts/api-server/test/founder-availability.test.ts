@@ -46,7 +46,7 @@ test("founder assumptions never change the administrative purses by themselves a
   assert.equal(base.totals.purseLakh, 30530);
   assert.equal(base.totals.slots, 68);
   assert.equal(base.totals.overseasSlots, 27);
-  assert.equal(base.teams.CSK.purseLakh, 2805);
+  assert.equal(base.teams.CSK.purseLakh, 3405);
   const retained = base.founderAssumptions.filter((a) => a.kind === "retained_unavailable").map((a) => `${a.team}:${a.player}`).sort();
   assert.deepEqual(retained, ["LSG:Mitchell Marsh", "PBKS:Marco Jansen"]);
   assert.ok(base.founderAssumptions.every((a) => a.basis === "founder_assumption"));

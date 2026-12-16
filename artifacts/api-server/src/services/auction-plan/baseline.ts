@@ -151,7 +151,11 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     teams.DC.overseasSlots = 5;
   }
 
-  // CSK — Livingstone (₹6 Cr) is already reflected in official-2027.json (₹34.05 Cr, 7 slots, 3 OS).
+  // CSK — a released contract: ₹6 Cr back and one more overseas slot (₹34.05 Cr, 7 slots, 3 OS, as in official-2027.json).
+  if (contingencies.livingstoneRefundApproved) {
+    teams.CSK.purseLakh = 3405;
+    teams.CSK.regularEnvelopeLakh = 2800;
+  }
   if (contingencies.livingstoneSlotReleased) {
     teams.CSK.slots = 7;
     teams.CSK.overseasSlots = 3;

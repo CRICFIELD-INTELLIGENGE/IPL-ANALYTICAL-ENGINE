@@ -48,7 +48,7 @@ test("official state: purses and slots match the Nexus inputs; nothing is sold w
   const st = buildState();
   assert.equal(st.events.filter((e) => e.source === "scenario").length, 0);
   for (const t of TEAMS) assert.ok(st.teams[t].purse > 0);
-  assert.equal(st.teams.CSK.purse, 2805);
+  assert.equal(st.teams.CSK.purse, 3405);
 });
 
 test("team plan: Plan A/B/C, budgets inside the purse, max bids on the ladder and above reserve", () => {

@@ -100,7 +100,7 @@ test("Section 13.5 & 13.6: All Set 4 targets missed -> no purse deduction; Set 6
     { type: "unsold", srNo: tushar },
   ]);
   const wrMiss = buildWarRoomState("CSK", stMiss);
-  assert.equal(wrMiss.budget.actualRemainingPurseLakh, 2805);
+  assert.equal(wrMiss.budget.actualRemainingPurseLakh, 3405);
   assert.ok(wrMiss.budget.roadmapTrigger.includes("Set 6–7 recovery"));
 
   const rana = srByName("Nitish Rana");
@@ -145,7 +145,7 @@ test("Section 13.11–13.18: Set 9 recovery, ₹2 Cr partner feasibility, rival 
   const wrAfterRival = buildWarRoomState("CSK", afterRival);
   assert.ok(!wrAfterRival.rankings.some((r) => r.srNo === deepak));
   // Confirmed state not mutated
-  assert.equal(buildWarRoomState("CSK", before).budget.actualRemainingPurseLakh, 2805);
+  assert.equal(buildWarRoomState("CSK", before).budget.actualRemainingPurseLakh, 3405);
 
   // Unsold player recalled in accelerated round
   const baartman = srByName("Ottneil Baartman");
