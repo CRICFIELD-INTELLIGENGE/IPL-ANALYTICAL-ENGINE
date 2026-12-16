@@ -260,7 +260,7 @@ function Banner({ team, official, auctionBuys, tracker, signatureTactic }: { tea
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">
-                Squad HQ · IPL 2027 Pre-Auction
+                Squad HQ · IPL 2027 {auctionBuys || official?.players.some((p) => p.decision === "bought") ? "Post-Auction" : "Pre-Auction"}
               </span>
               <Link href="/auction" className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold text-[#dbe4f0] hover:border-[var(--team-accent)] hover:text-white">
                 <Gavel className="h-3 w-3 text-[var(--team-accent)]" /> Auction Arena
