@@ -3,6 +3,7 @@
 // 5-axis player-franchise-department rankings, accelerated-round nomination cards,
 // and structured player decision explanations from the active auction State.
 
+import { NOT_RECOMMENDED } from "./not-recommended";
 import { isRegularWindowLot } from "./auction-procedure";
 import type { RegistryPlayer } from "../auction-2027/registry";
 import { getFranchiseStrategy, type FranchiseStrategyProfile } from "./franchise-strategy";
@@ -480,7 +481,7 @@ export function buildWarRoomState(
   const openLhb = (budget.departments.find((d) => d.id === "lhb_backup")?.filledBy.length ?? 0) === 0;
 
   for (const p of c.players) {
-    if (!available(st, p.listSrNo)) continue;
+    if (!available(st, p.listSrNo) || NOT_RECOMMENDED.has(p.listSrNo)) continue;
     if (p.tactical?.identitySafeguard.quarantined) continue;
     if (ts.slots <= 0) continue;
     if (p.overseas && ts.overseasSlots <= 0) continue;
