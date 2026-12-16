@@ -33,6 +33,7 @@ const PLAYER_IMAGES = [
 const PRIMARY_NAV_LINKS: Array<{ label: string; href: string; hideOnMd?: boolean }> = [
   { label: "Home", href: "/home" },
   { label: "Auction", href: "/auction" },
+  { label: "Mock Auction", href: "/mock-auction" },
   { label: "Scores", href: "/scores" },
   { label: "Stats", href: "/stats" },
   { label: "Pressure Lab", href: "/pressurelab" },

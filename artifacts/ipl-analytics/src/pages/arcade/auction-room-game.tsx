@@ -7,7 +7,7 @@ import { auction as A } from "@workspace/arcade-rules";
 import { GameShell } from "@/components/arcade/kit";
 import { api } from "@/lib/arcade/client";
 import "./auction-workspace.css";
-import { useSearch } from "wouter";
+import { Link, useSearch } from "wouter";
 import { OfficialAuctionReadiness } from "@/components/retention/auction-readiness";
 import { TEAM_REGISTRY, type TeamCode } from "@/lib/team-context";
 import { ArrowRight, BarChart3, Binoculars, ChevronRight, ClipboardList, Copy, Eye, FastForward, Gavel, Link2, Maximize2, Pause, Play, Target, Users, Volume2, VolumeX } from "lucide-react";
@@ -226,6 +226,7 @@ export default function AuctionRoomGame() {
 }
 
 function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: string; initialCode: string }) {
+  const [selectedTeam, setSelectedTeam] = useState(A.FRANCHISES.some(({ code }) => code === initialTeam) ? initialTeam : "CSK");
   const [draft, setDraft] = useState<Draft | null>(null),
     [token, setToken] = useState(""),
     [pool, setPool] = useState<Player[]>([]),
@@ -236,7 +237,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     [seasonMode, setSeasonMode] = useState<A.SeasonMode>("ipl-2027"),
     [visibility, setVisibility] = useState<A.VisibilityMode>("competitive"),
     [difficulty, setDifficulty] = useState<A.DifficultyMode>("pro"),
-    [muted, setMuted] = useState(false),
+    [muted, setMuted] = useState(true),
     [banner, setBanner] = useState<{ kind: "sold" | "unsold"; title: string; sub: string } | null>(null),
     [simOpponent, setSimOpponent] = useState("MI"),
     [error, setError] = useState(""),
@@ -400,7 +401,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
             name: name.trim() || "Cricket fan",
             ...(isJoin
               ? { code: code.trim().toUpperCase(), spectator: kind === "spectate" }
-              : { solo: kind === "solo", seasonMode, visibility, difficulty, team: initialTeam }),
+              : { solo: kind === "solo", seasonMode, visibility, difficulty, team: selectedTeam }),
           },
         },
       );
@@ -467,6 +468,18 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
     )
       ? Math.min(safe, franchiseValue)
       : 0;
+  const nextBid = lot && draft ? (draft.leader ? A.nextPrice(draft.price) : lot.baseCr) : null;
+  const canAffordNextBid = !!(lot && me && state && nextBid != null && A.canBid(me, lot, state.config, nextBid));
+  const advisor = !draft || !lot || !me || !state || draft.spectator ? null
+    : draft.paused ? { action: "WAIT", reason: "The auction is paused." }
+    : draft.passed?.includes(draft.you) ? { action: "PASS", reason: "You have passed on this player." }
+    : draft.leader === draft.you ? { action: "WAIT", reason: "You already lead the bidding." }
+    : !canAffordNextBid ? { action: "PASS", reason: "The next bid exceeds your available budget or squad capacity." }
+    : Math.max(0, state.config.plan[lot.role] - me.roles[lot.role]) === 0
+      ? { action: "WAIT", reason: "Your squad already covers this role." }
+      : draft.visibility === "analyst" && player?.id === lot.id && nextBid != null && nextBid <= safeAdvice
+        ? { action: "BID", reason: "This fills an open role within your current bid ceiling." }
+        : { action: "WAIT", reason: "This role is open. Check the price and alternatives before bidding." };
   const hidden = draft?.visibility === "mystery" && !state?.done && (!scout || scout === lot?.id);
   const retainedIds = new Set(draft?.owners.flatMap((o) => o.retained) ?? []);
   const availableIds = new Set(
@@ -548,16 +561,16 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
         <section className="aw-entry">
           <div className="aw-entry-head">
             <span className="aw-eyebrow">CRICFIELD AUCTION ARENA</span>
-            <h2>Command the Auction Table.</h2>
+            <h2>Your franchise. Your strategy. Your auction.</h2>
             <p>
-              Take on nine archetype-driven AI franchises or invite friends to a real-time multiplayer bidding warhead.
+              Take control of an IPL franchise and compete against nine recruitment teams.
             </p>
           </div>
-          <div className="aw-mode-grid" role="radiogroup" aria-label="Select auction mode">
+          <div className="aw-mode-grid" role="group" aria-label="Select auction mode">
             {([
               ["ipl-2027", "IPL 2027 Mock", "Official revised auction list in set order with official reserve prices, real retained cores & purses. Bids are simulated"],
               ["mega", "Mega Auction", "Equal ₹120 Cr purse, fresh pool, 2 RTM cards per franchise"],
-              ["quick", "Quick Auction", "Curated 75-player fast draft for 15-minute sessions"],
+              ["quick", "Auction Sprint", "Curated 75-player fast draft for 15-minute sessions"],
               ["mystery", "Mystery Auction", "Hidden identities during bidding — scout by stats alone"],
               ["historical", "Historical Replay", "Replay historical IPL auction pools with era cutoffs"],
               ["custom", "Custom Rules", "Configure custom purse, squad limits, timer & RTM"],
@@ -578,6 +591,20 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               </button>
             ))}
           </div>
+          <fieldset className="ar-franchise-picker" id="arena-franchise">
+            <legend>Choose your franchise</legend>
+            <div>
+              {A.FRANCHISES.map(({ code }) => (
+                <label key={code} style={{ "--tc": TEAM_REGISTRY[code as TeamCode]?.accent ?? "#facc15" } as React.CSSProperties}>
+                  <input type="radio" name="arena-franchise" value={code} checked={selectedTeam === code} onChange={() => setSelectedTeam(code)} />
+                  <span><img src={`/${LOGO[code]}`} alt="" />{code}</span>
+                </label>
+              ))}
+            </div>
+            {seasonMode === "ipl-2027" && <Link href={`/mock-auction?readiness=2027&team=${selectedTeam}`}>
+              Inspect {selectedTeam} retained squad and purse
+            </Link>}
+          </fieldset>
           <div className="aw-lobby-options">
             <label>
               Your name
@@ -614,7 +641,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
           </div>
           <div className="aw-actions">
             <button disabled={busy} onClick={() => void enter("solo")}>
-              {entering === "solo" ? "Preparing Arena..." : `Play Solo (${initialTeam})`}
+              {entering === "solo" ? "Preparing Arena..." : `Play Now · ${selectedTeam}`}
             </button>
             <button disabled={busy} onClick={() => void enter("create")}>
               {entering === "create"
@@ -630,6 +657,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
             }}
           >
             <input
+              aria-label="Eight-character room code"
               placeholder="8-char Room Code"
               required
               pattern="[A-Fa-f0-9]{8}"
@@ -650,7 +678,7 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
             </button>
           </form>
           <p className="aw-note">
-            Competitive mode enforces server-side rating hiding until the auction concludes. IPL 2027 Mock auctions only the official BCCI shortlist (3 Dec 2026) in official order at reserve prices, with retained squads and purses from the official retention release. No RTM (mini auction). Every bid, price and result is simulated.
+            IPL 2027 uses the available auction registry and retention baseline. Every bid and result in the Arena is simulated.
           </p>
         </section>
       ) : !state ? (
@@ -843,6 +871,11 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               <span>{banner.sub}</span>
             </div>
           )}
+          {!state.done && me && <div className="ar-mobile-status" aria-label="Your franchise status">
+            <strong>{me.code}</strong><span>{money(me.purseCr)}</span>
+            <span>{Math.max(0, draft.rules.slots - me.squad.length)} vacancies</span>
+            <span>{Math.max(0, draft.rules.maxOverseas - me.overseas)} overseas</span>
+          </div>}
           <div className="ar-teams">
             {state.bidders.map((b) => {
               const t = TEAM_REGISTRY[b.code as TeamCode];
@@ -894,9 +927,10 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
               {player ? (
                 <>
                   <div className="ar-lot-top">
-                    <span className="ar-lotno">LOT {String(Math.min(state.index + 1, state.lots.length)).padStart(2, "0")} / {state.lots.length}</span>
+                    <span className="ar-lotno">ROOM ORDER {Math.min(state.index + 1, state.lots.length)} / {state.lots.length}</span>
+                    {player.listSrNo != null && <span className="ar-set">OFFICIAL SERIAL {player.listSrNo}</span>}
                     {player.setCode && <span className="ar-set">SET {player.setCode}</span>}
-                    {scout && scout !== lot?.id && <span className="ar-set">SCOUTING</span>}
+                    {scout && scout !== lot?.id && <button type="button" className="ar-btn" onClick={() => setScout(null)}>Back to live player</button>}
                     {player.overseas && <span className="ar-os">OVERSEAS</span>}
                   </div>
                   <div className="ar-lot-body">
@@ -971,21 +1005,22 @@ function HistoricalAuctionRoom({ initialTeam, initialCode }: { initialTeam: stri
                   <small className="ar-muted">Current Bid</small>
                   <strong className="ar-bidval">{money(draft.price)}</strong>
                   <p className="ar-leading">Leading: {draft.leader ? <><img src={`/${LOGO[draft.leader]}`} alt="" /><b>{draft.leader}</b></> : <b>No bids yet</b>}</p>
+                  {advisor && <p className="ar-advisor"><strong>{advisor.action}</strong> {advisor.reason}</p>}
                   {!draft.spectator && (() => {
-                    const next = draft.leader ? A.nextPrice(draft.price) : lot.baseCr;
-                    const canBid = !busy && !draft.paused && draft.leader !== draft.you && !!me && A.canBid(me, lot, state.config, next);
+                    const next = nextBid ?? lot.baseCr;
+                    const canBid = (!scout || scout === lot.id) && !busy && !draft.paused && draft.leader !== draft.you && !draft.passed?.includes(draft.you) && canAffordNextBid;
                     return (
-                      <>
+                      <div className="ar-bid-actions" aria-label="Bidding controls">
                         <button className="ar-bid-btn" disabled={!canBid} onClick={() => void act("bid", { expectedLot: lot.id, expectedPrice: draft.price })}>
                           <Gavel size={20} /><span>Bid {money(next)}<small>{draft.leader ? `(+${money(next - draft.price)})` : "(opening bid)"}</small></span>
                         </button>
                         {draft.rtmEnabled && lot.team === draft.you && draft.leader && draft.leader !== draft.you && (draft.rtmLeft?.[draft.you] ?? 0) > 0 && (
-                          <button className="ar-pass-btn" disabled={busy || draft.paused || !me || !A.canBid(me, lot, state.config, draft.price)} onClick={() => void act("rtm")}>Use RTM ({draft.rtmLeft?.[draft.you]} left)</button>
+                          <button className="ar-pass-btn" disabled={!!(scout && scout !== lot.id) || busy || draft.paused || !me || !A.canBid(me, lot, state.config, draft.price)} onClick={() => void act("rtm")}>Use RTM ({draft.rtmLeft?.[draft.you]} left)</button>
                         )}
-                        <button className="ar-pass-btn" disabled={busy || draft.paused || draft.passed?.includes(draft.you)} onClick={() => { setScout(null); void act("pass"); }}>
+                        <button className="ar-pass-btn" disabled={!!(scout && scout !== lot.id) || busy || draft.paused || draft.passed?.includes(draft.you)} onClick={() => { setScout(null); void act("pass"); }}>
                           {draft.passed?.includes(draft.you) ? "Passed" : "Pass"}
                         </button>
-                      </>
+                      </div>
                     );
                   })()}
                 </>

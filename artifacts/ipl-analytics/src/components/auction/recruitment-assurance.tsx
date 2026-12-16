@@ -50,7 +50,7 @@ export function RecruitmentAssurance({team:controlled,onTeamChange,events=[],cur
     <details><summary>Strategy Health and Live Pivot Recommendations</summary><p>{r.flags.join(" · ")}. Purse left {money(s.purseLakh)} · protected floors {money(s.protectedLakh)} · spent {money(s.spentLakh)} ({percent(s.purseUtilizationPct)}).</p><Table label="Live pivot recommendations" columns={["Department","Priority","Recommendation","Reason"]} rows={r.pivots.map(p=>[p.role,p.priority,p.action,p.reason])}/></details>
     </>}
     {currentId!=null&&<details open><summary>Current player: bid, wait or withdraw</summary><Table label="Current nominated player decisions" columns={["Department","Preference","Bid ceiling","Scarcity allowance","Action"]} rows={r.departments.flatMap(d=>d.recommendations.filter(x=>x.id===currentId).map(x=>[d.role,"Plan "+x.preference,money(x.ceilingLakh),money(x.premiumLakh),x.action]))}/></details>}
-    <nav aria-label="Connected recruitment tools"><Link href={"/squad-hq/"+team}>Squad HQ ↗</Link><Link href={"/scout?team="+team}>Scout Lab ↗</Link><Link href={"/ai-analyst/auction-nexus?tab=live&team="+team}>Auction War Room ↗</Link><Link href={"/arcade/auction-room?team="+team}>Auction Arena ↗</Link></nav>
+    <nav aria-label="Connected recruitment tools"><Link href={"/squad-hq/"+team}>Squad HQ ↗</Link><Link href={"/scout?team="+team}>Scout Lab ↗</Link><Link href={"/ai-analyst/auction-nexus?tab=live&team="+team}>Auction War Room ↗</Link><Link href={"/mock-auction?team="+team}>Auction Arena ↗</Link></nav>
   </section>;
 }
 /** Headline assurance numbers for one franchise in the official state (shares the tracker's cached input). */

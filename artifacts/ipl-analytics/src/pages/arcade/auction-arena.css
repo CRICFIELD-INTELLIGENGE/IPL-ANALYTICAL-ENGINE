@@ -173,3 +173,36 @@
   .aw-page .ar-links { grid-template-columns: 1fr; }
   .aw-page .ar-stats { grid-template-columns: 1fr 1fr 1fr; }
 }
+
+.aw-page .ar-franchise-picker { min-width: 0; margin: 18px 0; padding: 12px; border: 1px solid var(--ar-line); border-radius: 12px; }
+.aw-page .ar-franchise-picker legend { padding-inline: 6px; font-weight: 800; }
+.aw-page .ar-franchise-picker > div { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.aw-page .ar-franchise-picker label { position: relative; cursor: pointer; }
+.aw-page .ar-franchise-picker input { position: absolute; opacity: 0; }
+.aw-page .ar-franchise-picker label span { display: grid; justify-items: center; gap: 3px; min-height: 48px; padding: 6px 2px; border: 1px solid var(--ar-line); border-radius: 8px; font-size: 11px; font-weight: 800; }
+.aw-page .ar-franchise-picker label img { width: 23px; height: 23px; object-fit: contain; }
+.aw-page .ar-franchise-picker input:checked + span { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 22%, transparent); }
+.aw-page .ar-franchise-picker input:focus-visible + span { outline: 2px solid var(--ar-gold); outline-offset: 2px; }
+.aw-page .ar-franchise-picker > a { display: inline-flex; align-items: center; min-height: 44px; }
+.aw-page .ar-bid-actions { display: grid; width: 100%; gap: 6px; }
+.aw-page .ar-mobile-status { display: none; }
+
+@media (max-width: 700px) {
+  .aw-page .ar-franchise-picker > div { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .aw-page .ar-mobile-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 10px; margin: 6px 0; background: var(--ar-panel); border-radius: 8px; color: #e8eef7; font-size: 12px; }
+  .aw-page .ar-teams { display: flex; overflow-x: auto; }
+  .aw-page .ar-team { flex: 0 0 auto; }
+  .aw-page .ar-grid { padding-bottom: calc(85px + env(safe-area-inset-bottom, 0px)); }
+  .aw-page .ar-lot { grid-row: 1; }
+  .aw-page .ar-bid { grid-row: 2; }
+  .aw-page .ar-bid-actions { position: fixed; z-index: 45; inset: auto 0 0; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #0b1424; border-top: 1px solid #ffffff30; }
+  .aw-page .ar-bid-actions button { min-height: 48px; }
+  .aw-page .ar-bid-actions .ar-bid-btn { grid-column: 2; grid-row: 1; }
+  .aw-page .ar-bid-actions .ar-pass-btn:last-child { grid-column: 1; grid-row: 1; }
+  .aw-page .ar-bid-actions .ar-pass-btn:not(:last-child) { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aw-page *, .aw-page *::before, .aw-page *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}
+.aw-page .ar-advisor { margin: 4px 0; padding: 8px; border: 1px solid var(--ar-line); border-radius: 8px; color: #e8eef7; font-size: 12px; } .aw-page .ar-advisor strong { color: var(--ar-gold); }

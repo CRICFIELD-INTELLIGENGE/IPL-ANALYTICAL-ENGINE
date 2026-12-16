@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchOfficialRoom, formatPurse } from "@/lib/retention-official-api";
 import { isTeamCode, useTeamTheme } from "@/lib/team-context";
 
-const desks = [["Retention Room", "/retention-room"], ["Auction", "/auction"], ["Live Auction Arena", "/arcade/auction-room"], ["Tactics", "/tactics"], ["Pulse", "/pulse"], ["Storylines", "/storylines"]] as const;
+const desks = [["Retention Room", "/retention-room"], ["Auction", "/auction"], ["Mock Auction Arena", "/mock-auction"], ["Tactics", "/tactics"], ["Pulse", "/pulse"], ["Storylines", "/storylines"]] as const;
 
 export function FranchiseDesk({ team, summary = true }: { team?: string; summary?: boolean }) {
   const requested = new URLSearchParams(useSearch()).get("team")?.toUpperCase() ?? "";
@@ -25,7 +25,7 @@ export function FranchiseDesk({ team, summary = true }: { team?: string; summary
   return <section className="my-3 rounded-xl border border-current/15 p-3" aria-label="Franchise desk">
     <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" aria-label="IPL franchise pages">
       <strong>{code} · IPL 2027</strong>
-      {desks.map(([label, path]) => <Link key={path} className={path === "/arcade/auction-room" ? "inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 text-amber-300 font-semibold no-underline hover:bg-amber-400/25" : "underline underline-offset-4"} href={path === "/retention-room" ? `/retention-room/${code}` : `${path}?team=${code}`}>{label}</Link>)}
+      {desks.map(([label, path]) => <Link key={path} className={path === "/mock-auction" ? "inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2.5 py-0.5 text-amber-300 font-semibold no-underline hover:bg-amber-400/25" : "underline underline-offset-4"} href={path === "/retention-room" ? `/retention-room/${code}` : `${path}?team=${code}`}>{label}</Link>)}
     </nav>
     {summary && (room.data ? <details className="mt-2 text-sm"><summary className="cursor-pointer">
       {room.data.summary.retained} retained · {room.data.summary.released} released · Purse {formatPurse(room.data.purse.valueLakh)} ({purseLabel})

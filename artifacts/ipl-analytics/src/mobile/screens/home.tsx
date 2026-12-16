@@ -508,7 +508,7 @@ export default function MobileHome() {
             <div className="ref-auction-date">Run your IPL 2027 auction</div>
             <p className="ref-auction-sub">Bid against rival franchises • Build your squad</p>
           </div>
-          <Link href="/auction-arena" className="ref-auction-cta">
+          <Link href="/mock-auction" className="ref-auction-cta">
             Play Mock Auction <ArrowRight size={12} aria-hidden="true" />
           </Link>
         </div>
