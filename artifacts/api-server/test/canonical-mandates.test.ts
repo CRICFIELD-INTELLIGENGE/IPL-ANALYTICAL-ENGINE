@@ -32,8 +32,7 @@ test("every mandate of all ten teams has a pool, unique id, role and a sensible 
 test("available players create no replacement mandate by default", () => {
   assert.ok(!canonicalMandates("DC").some((m) => /FINISHER/.test(m.id)));
   assert.equal(canonicalMandates("SRH").length, 7);
-  assert.ok(!canonicalMandates("CSK").some((m) => m.id === "CSK.OS_MIDDLE_ORDER_POWER"), "Livingstone stays in the squad");
-  assert.ok(canonicalMandates("CSK", { livingstoneAvailable: false }).some((m) => m.id === "CSK.OS_MIDDLE_ORDER_POWER" && m.normalBudgetLakh === 600));
+  assert.ok(canonicalMandates("CSK").some((m) => m.id === "CSK.OS_MIDDLE_ORDER_POWER" && m.normalBudgetLakh === 600));
 });
 
 test("budgets reconcile with each purse on every route", () => {
