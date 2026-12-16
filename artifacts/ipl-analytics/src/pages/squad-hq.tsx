@@ -140,7 +140,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const content = (
     <div className="squad-hq recruitment-workspace hq-workspace mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
       style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
-      <Header official={official.data} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
+      <Header mobile={mobile} official={official.data} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
 
       <nav aria-label="Franchise" className="hq-franchises overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
         <div className="flex w-max items-center gap-2">
@@ -188,7 +188,7 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
-function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom; auctionHeld: boolean; squadSize: number }) {
+function Header({ mobile, official, auctionHeld, squadSize }: { mobile?: boolean; official?: OfficialRoom; auctionHeld: boolean; squadSize: number }) {
   const auction = HUB_EVENTS.find((e) => e.id === "auction");
   // Each stage turns on only from a published fact: the retention release, recorded auction sales, a legal squad.
   const steps = [
@@ -198,6 +198,21 @@ function Header({ official, auctionHeld, squadSize }: { official?: OfficialRoom;
     { label: "Squad Ready", when: auctionHeld && squadSize >= 18 ? `${squadSize} players` : "After the auction", done: auctionHeld && squadSize >= 18 },
   ];
   const current = steps.findIndex((s) => !s.done);
+  if (mobile) {
+    return (
+      <header className="flex items-center justify-between gap-2 rounded-xl border border-[#1d3456] bg-[#091528]/90 px-3 py-2.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[18px] font-black tracking-tight text-white">Squad HQ</h1>
+            <span className="rounded-md bg-[var(--team-accent)]/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-[var(--team-accent)]">IPL 2027</span>
+          </div>
+        </div>
+        <span className="truncate text-[11px] font-semibold text-[#8fa2bc]">
+          {current >= 0 ? steps[current].label : "Squad ready"}
+        </span>
+      </header>
+    );
+  }
   return (
     <header className="hq-masthead hq-hero">
       <div>

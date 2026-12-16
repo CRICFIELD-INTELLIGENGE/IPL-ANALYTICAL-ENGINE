@@ -146,9 +146,9 @@ function Router() {
       {/* Top-level intelligence & coverage categories */}
       <Route path="/auction" component={PulsePage} />
       <Route path="/auction-strategy" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
-      <Route path="/mock-auction" component={AuctionRoomGame} />
-      <Route path="/auction-arena" component={AuctionRoomGame} />
-      <Route path="/arcade/auction-room" component={AuctionRoomGame} />
+      <Route path="/mock-auction"><Redirect to="/pulse" /></Route>
+      <Route path="/auction-arena"><Redirect to="/pulse" /></Route>
+      <Route path="/arcade/auction-room"><Redirect to="/pulse" /></Route>
       <Route path="/auction/live" component={AuctionPage} />
       <Route path="/tactics" component={() => <FeedCategoryPage params={{ category: "tactics" }} />} />
       <Route path="/venues" component={() => <FeedCategoryPage params={{ category: "venues" }} />} />
@@ -251,7 +251,7 @@ function Router() {
         </Route>
         {/* Shop & merchandise: a commercial zone, so editorial (Getty-sourced) photos never render here. */}
         
-        <Route path="/account" component={AccountPage} />
+        <Route path="/account"><Redirect to="/home" /></Route>
         <Route path="/admin/analytics" component={AdminAnalytics} />
         <Route path="/about" component={AboutPage} />
         <Route path="/methodology" component={MethodologyPage} />

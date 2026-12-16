@@ -151,11 +151,7 @@ export function resolveBaseline(input: BaselineContingencies = {}): ResolvedBase
     teams.DC.overseasSlots = 5;
   }
 
-  // CSK — Livingstone (₹6 Cr). The expanded branch needs both the refund and the slot release to be entered explicitly.
-  if (contingencies.livingstoneRefundApproved) {
-    teams.CSK.purseLakh += 600;
-    teams.CSK.regularEnvelopeLakh += 600;
-  }
+  // CSK — Livingstone (₹6 Cr) is already reflected in official-2027.json (₹34.05 Cr, 7 slots, 3 OS).
   if (contingencies.livingstoneSlotReleased) {
     teams.CSK.slots = 7;
     teams.CSK.overseasSlots = 3;

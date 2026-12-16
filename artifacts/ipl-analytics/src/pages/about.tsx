@@ -35,7 +35,6 @@ const CAPABILITIES = [
     phase: "Interactive tools & cricket simulations",
     items: [
       { href: "/ai-analyst", name: "Decision Intelligence", what: "Run database queries, matchup analysis, scenario projections and valuation models." },
-      { href: "/mock-auction", name: "Mock Auction", what: "Test recruitment strategies in interactive simulated auction rooms." },
       { href: "/data-sources", name: "Data Sources & Methodology", what: "Inspect dataset provenance, attribution terms and statistical definitions." },
     ],
   },

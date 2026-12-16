@@ -726,26 +726,6 @@ export default function HomePage() {
             </section>
           )}
 
-          {/* AUCTION GAME (desktop): below Explore IPL 2027 coverage */}
-          <Link
-            href="/mock-auction"
-            className="hidden lg:flex relative overflow-hidden rounded-[24px] border border-white/10 bg-[#081322] shadow-2xl group items-center gap-5 p-6 min-h-[150px]"
-          >
-            <img src="/assets/auction-war-room-hero.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#081322] via-[#081322]/80 to-transparent" />
-            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#00D2FF]/40 bg-[#00D2FF]/10 text-[#00D2FF]">
-              <Gavel size={26} />
-            </div>
-            <div className="relative min-w-0 flex-1">
-              <span className="text-[10px] font-mono font-black uppercase tracking-wider text-[#00D2FF]">Auction Game</span>
-              <h3 className="mt-1 text-xl font-black text-white leading-tight">Run your franchise's IPL 2027 auction</h3>
-              <p className="mt-1 text-xs text-slate-300">Bid against rival franchises and build your squad within the purse.</p>
-            </div>
-            <span className="relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#00D2FF] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-950 transition-all group-hover:bg-[#00D2FF]/90">
-              Play now <ArrowRight size={14} />
-            </span>
-          </Link>
-
           {/* ═════════════════════════════════════════════════════════════════════
               SECTION 3: FEATURED EDITORIAL, RETENTION TRACKER & AUCTION PURSE WATCH
           ═════════════════════════════════════════════════════════════════════ */}

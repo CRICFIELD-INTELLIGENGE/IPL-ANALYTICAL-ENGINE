@@ -157,39 +157,15 @@ export default function MobileDiscover() {
         </Link>
       </section>
 
-      {/* 5. Account & CricField */}
+      {/* 5. CricField */}
       <section className="mm-card-group" aria-labelledby="mm-account-heading">
         <div className="mm-group-head">
           <span className="mm-bar" aria-hidden="true" />
           <div className="mm-group-titles">
-            <h2 id="mm-account-heading">Account &amp; CricField</h2>
+            <h2 id="mm-account-heading">CricField</h2>
           </div>
         </div>
         <div className="mm-account-list">
-          <Link href="/account" className="mm-account-row">
-            <UserRound size={18} className="mm-acc-ico" aria-hidden="true" />
-            <span className="mm-acc-copy">
-              <strong>My Account</strong>
-              <small>Profile, fan passport &amp; preferences</small>
-            </span>
-            <ChevronRight size={17} className="mm-acc-chev" aria-hidden="true" />
-          </Link>
-          <Link href="/account?tab=saved" className="mm-account-row">
-            <Bookmark size={18} className="mm-acc-ico" aria-hidden="true" />
-            <span className="mm-acc-copy">
-              <strong>Saved Content</strong>
-              <small>Shortlists, stats saves &amp; retention picks</small>
-            </span>
-            <ChevronRight size={17} className="mm-acc-chev" aria-hidden="true" />
-          </Link>
-          <Link href="/account?tab=notifications" className="mm-account-row">
-            <Bell size={18} className="mm-acc-ico" aria-hidden="true" />
-            <span className="mm-acc-copy">
-              <strong>Notifications</strong>
-              <small>Alerts, updates &amp; account preferences</small>
-            </span>
-            <ChevronRight size={17} className="mm-acc-chev" aria-hidden="true" />
-          </Link>
           <Link href="/about" className="mm-account-row">
             <Info size={18} className="mm-acc-ico" aria-hidden="true" />
             <span className="mm-acc-copy">

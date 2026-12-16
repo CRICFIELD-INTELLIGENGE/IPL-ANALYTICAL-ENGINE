@@ -204,9 +204,6 @@ export default function MobilePulse() {
             <Link href="/ai-analyst/auction-nexus" className="mp-upcoming-cta min-h-[36px] px-2.5 inline-flex items-center">
               Auction Nexus
             </Link>
-            <Link href="/mock-auction" className="mp-upcoming-cta min-h-[36px] px-2.5 inline-flex items-center">
-              Mock Auction
-            </Link>
           </div>
         </div>
         {showConnectivityWarning && (
