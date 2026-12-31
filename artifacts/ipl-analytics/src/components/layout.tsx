@@ -3,6 +3,7 @@ import { MobileNavigation } from './mobile-navigation';
 import {AnalystWorkspace} from "@/components/decision/analyst-workspace";
 import {PreseasonRecruitment} from "@/components/scout/preseason-recruitment";
 import { supabaseConfigured } from "@/lib/supabase";
+import { SIGN_IN_OPEN } from "@/lib/sign-in";
 import "./layout-editorial.css";
 import React, { useState, useEffect, useContext } from "react";
 import { useLocation } from "wouter";
@@ -172,7 +173,7 @@ export function Layout({
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5 shrink-0">
           <UniversalHeaderSearch />
           <TeamSwitcher />
-          <Link href="/account" aria-label="Sign in or open your account" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-bold text-white/85 hover:border-primary/60 hover:text-white"><UserRound className="h-4 w-4" aria-hidden="true" /><span className="hidden lg:inline">Sign in</span></Link>
+          {SIGN_IN_OPEN && <Link href="/account" aria-label="Sign in or open your account" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-bold text-white/85 hover:border-primary/60 hover:text-white"><UserRound className="h-4 w-4" aria-hidden="true" /><span className="hidden lg:inline">Sign in</span></Link>}
         </div>
       </motion.header>
       )}

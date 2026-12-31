@@ -1,3 +1,4 @@
+import { SIGN_IN_OPEN } from "@/lib/sign-in";
 import { legacyTeamHref } from "@/lib/legacy-team-links";
 import { RouteMetadata } from './components/route-metadata';
 import { CricfieldSplash } from "@/components/cricfield-splash";
@@ -277,7 +278,7 @@ function Router() {
         </Route>
         {/* Shop & merchandise: a commercial zone, so editorial (Getty-sourced) photos never render here. */}
         
-        <Route path="/account" component={AccountPage} />
+        {SIGN_IN_OPEN ? <Route path="/account" component={AccountPage} /> : <Route path="/account"><Redirect to="/home" /></Route>}
         <Route path="/admin/analytics" component={AdminAnalytics} />
         <Route path="/about" component={AboutPage} />
         <Route path="/methodology" component={MethodologyPage} />

@@ -2,6 +2,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "@/components/site-link";
 import { whatsappHref } from "@/components/assistant-launcher";
+import { SIGN_IN_OPEN } from "@/lib/sign-in";
 import {
   Bell,
   Bookmark,
@@ -78,7 +79,7 @@ export default function MobileDiscover() {
           </div>
         </div>
         <div className="mm-tools-grid">
-          <Link href="/account" className="mm-tool-card" data-testid="more-account"><span className="mm-tool-ico" aria-hidden="true"><UserRound size={17} /></span><div className="mm-tool-copy"><strong>Sign in</strong><small>Google or email</small></div></Link>
+          {SIGN_IN_OPEN && <Link href="/account" className="mm-tool-card" data-testid="more-account"><span className="mm-tool-ico" aria-hidden="true"><UserRound size={17} /></span><div className="mm-tool-copy"><strong>Sign in</strong><small>Google or email</small></div></Link>}
           <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mm-tool-card" data-testid="more-whatsapp"><span className="mm-tool-ico" aria-hidden="true"><MessageCircle size={17} /></span><div className="mm-tool-copy"><strong>Reply on WhatsApp</strong><small>Message us directly</small></div></a>
         </div>
         <div className="mm-special">
