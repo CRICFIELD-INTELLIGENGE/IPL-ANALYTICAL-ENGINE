@@ -1,4 +1,4 @@
-// Builds data/ipl-league.db: the IPL slice of the warehouse (ball by ball included) that the
+// Builds data/ipl-league.sqlite3: the IPL slice of the warehouse (ball by ball included) that the
 // /api/league routes and the analyst's sql_query tool read. Re-run after the warehouse is refreshed:
 //   node scripts/build-league-db.mjs [path/to/global.db]
 import { DatabaseSync } from "node:sqlite";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, "..", "data", "ipl-league.db");
+const out = join(here, "..", "data", "ipl-league.sqlite3");
 const src = resolve(process.argv[2] ?? join(here, "..", "..", "..", "lib", "cricket-data", "global", "warehouse", "global.db"));
 if (!existsSync(src)) throw new Error(`warehouse not found: ${src}`);
 rmSync(out, { force: true });
