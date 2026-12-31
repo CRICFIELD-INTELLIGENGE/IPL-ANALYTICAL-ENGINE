@@ -727,3 +727,22 @@ html:not(.dark),
   background: linear-gradient(90deg, color-mix(in oklab, var(--team-accent) 16%, transparent), rgba(255, 255, 255, 0.03));
   border-left: 3px solid var(--team-accent);
 }
+
+/* Home page cut shapes. Latest Insights: ticket stub (side notches at the photo edge, perforated divider, franchise-coloured glowing title). */
+.cf-ticket-wrap { filter: drop-shadow(0 6px 14px color-mix(in oklab, var(--tone) 22%, transparent)); transition: filter .2s; }
+.cf-ticket-wrap:hover { filter: drop-shadow(0 10px 24px color-mix(in oklab, var(--tone) 45%, transparent)); }
+.cf-ticket {
+  --r: 9px; --y: calc(10rem + 1px);
+  -webkit-mask: radial-gradient(circle at 0 var(--y), #0000 var(--r), #000 calc(var(--r) + .5px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% var(--y), #0000 var(--r), #000 calc(var(--r) + .5px)) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 var(--y), #0000 var(--r), #000 calc(var(--r) + .5px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% var(--y), #0000 var(--r), #000 calc(var(--r) + .5px)) right / 51% 100% no-repeat;
+  border-top: 3px solid var(--tone);
+  --y: calc(10rem + 3px);
+}
+.cf-ticket-body {
+  border-top: 2px dashed color-mix(in oklab, var(--tone) 55%, transparent);
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--tone) 9%, transparent) 0 1px, transparent 1px 11px);
+}
+.cf-ticket-title { color: var(--tone); text-shadow: 0 0 14px color-mix(in oklab, var(--tone) 60%, transparent), 0 0 2px color-mix(in oklab, var(--tone) 40%, transparent); }
+
+/* Season in numbers: chamfered corners (top-right and bottom-left cut on the diagonal). */
+.cf-chamfer { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); border-left: 3px solid var(--team-accent, #00d2ff); }

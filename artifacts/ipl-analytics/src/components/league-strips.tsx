@@ -97,7 +97,7 @@ interface Card { label: string; big: string; unit: string; who: string; sub: str
 
 function NumberCard({ c }: { c: Card }) {
   return (
-    <Link href={c.href} className="group relative flex min-h-[148px] w-[84%] shrink-0 snap-center sm:w-auto sm:min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0C1428] md:bg-black/30 md:backdrop-blur-sm transition-colors hover:border-[var(--home-accent,#00D2FF)]/40">
+    <Link href={c.href} className="cf-chamfer group relative flex min-h-[148px] w-[84%] shrink-0 snap-center sm:w-auto sm:min-w-0 overflow-hidden rounded-none border border-white/10 bg-[#0C1428] md:bg-black/30 md:backdrop-blur-sm transition-colors hover:border-[var(--home-accent,#00D2FF)]/40">
       <div className="absolute inset-0 opacity-30" style={{ background: `radial-gradient(circle at 85% 100%, ${c.tone}, transparent 62%)` }} aria-hidden="true" />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between p-4 pr-0">
         <div className="font-mono text-[10px] font-bold uppercase tracking-wider" style={{ color: c.tone }}>{c.label}</div>

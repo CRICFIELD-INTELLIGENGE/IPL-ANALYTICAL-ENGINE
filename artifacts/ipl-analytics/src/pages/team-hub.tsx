@@ -8,6 +8,8 @@
  * The old /teams/:slug, /dugout/:team, /squad-hq/:team and /ai-analyst/opposition-map routes still work unchanged.
  */
 import { Activity, BarChart3, CalendarDays, Crosshair, Dices, Layers, MapPin, Medal, Shield, Sparkles, Swords, Target, ThumbsDown, ThumbsUp, Trophy, Users } from "lucide-react";
+import { PlayerAvatar } from "@/components/player-avatar";
+import { playerSlug } from "@/lib/aggregates";
 import { Link, Redirect, useLocation, useRoute, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
@@ -277,6 +279,48 @@ function Overview({ d }: { d: Hub }) {
   );
 }
 
+type BoardRow = { id: number; name: string; value: string; unit: string; pct: number; chips: [string, string][] };
+/** Top three as photo cards (giant rank behind the figure), the rest as compact rows with a small portrait. */
+function PlayerBoard({ rows, wide = false }: { rows: BoardRow[]; wide?: boolean }) {
+  const podium = wide ? [] : rows.slice(0, 3), rest = wide ? rows : rows.slice(3);
+  return (
+    <div className="space-y-3 sm:space-y-4">
+      {podium.length > 0 && (
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          {podium.map((r, i) => (
+            <Link key={r.id} href={`/players/${playerSlug(r.name)}`} className="group relative isolate flex min-h-[150px] overflow-hidden rounded-2xl border transition-transform hover:-translate-y-0.5 sm:min-h-[210px] sm:flex-col"
+              style={{ borderColor: i === 0 ? "var(--team-accent)" : "color-mix(in oklab, var(--team-accent) 28%, rgba(255,255,255,0.08))", background: "linear-gradient(160deg, color-mix(in oklab, var(--team-accent) 24%, #0b1426), #070d1a 78%)", boxShadow: i === 0 ? "0 14px 34px -18px var(--team-accent)" : undefined }}>
+              <span aria-hidden="true" className="pointer-events-none absolute -left-1 top-0 -z-10 select-none text-[120px] font-black leading-none sm:text-[150px]" style={{ color: "transparent", WebkitTextStroke: "1.5px color-mix(in oklab, var(--team-accent) 55%, transparent)", opacity: 0.45 }}>{i + 1}</span>
+              <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-end p-3 sm:p-4">
+                <div className="truncate text-sm font-black text-white sm:text-base">{r.name}</div>
+                <div className="mt-0.5 flex items-baseline gap-1.5"><span className="text-3xl font-black tabular-nums leading-none text-white sm:text-4xl" style={{ color: i === 0 ? "var(--team-accent)" : undefined }}>{r.value}</span><span className="text-[10px] font-bold uppercase tracking-wider text-white/50">{r.unit}</span></div>
+                <div className="mt-2 flex gap-3">{r.chips.map(([k, v]) => <div key={k}><div className="text-[9px] font-black uppercase tracking-widest text-white/35">{k}</div><div className="text-xs font-bold tabular-nums text-white/85">{v}</div></div>)}</div>
+              </div>
+              <div className="relative z-10 w-[42%] shrink-0 self-end sm:absolute sm:bottom-0 sm:right-0 sm:h-[75%] sm:w-[55%]">
+                <PlayerAvatar name={r.name} framing="chest" disableHover className="h-[150px] w-full sm:h-full" imgClassName="" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className={wide ? "grid gap-2 lg:grid-cols-2" : "space-y-2"}>
+        {rest.map((r, i) => (
+          <Link key={r.id} href={`/players/${playerSlug(r.name)}`} className="group flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 transition-colors hover:border-white/20">
+            <span className="w-5 text-center text-[11px] font-black text-white/30">{i + 1 + podium.length}</span>
+            <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/10 bg-black/30"><PlayerAvatar name={r.name} framing="avatar" disableHover className="h-full w-full" imgClassName="h-full w-full object-cover" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-bold text-white">{r.name}</div>
+              <div className="mt-1 h-1 rounded-full bg-white/5"><div className="h-full rounded-full" style={{ width: `${Math.max(3, r.pct)}%`, background: "var(--team-accent)" }} /></div>
+            </div>
+            <div className="hidden gap-3 sm:flex">{r.chips.map(([k, v]) => <div key={k} className="text-right"><div className="text-[9px] font-black uppercase tracking-widest text-white/30">{k}</div><div className="text-[12px] font-bold tabular-nums text-white/80">{v}</div></div>)}</div>
+            <div className="w-16 text-right"><div className="text-sm font-black tabular-nums text-white">{r.value}</div><div className="text-[9px] font-black uppercase tracking-widest text-white/30">{r.unit}</div></div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Players({ d }: { d: Hub }) {
   const bat = d.players.batters, bowl = d.players.bowlers, used = d.players.mostUsed;
   const top = (n: number[]) => Math.max(1, ...n);
@@ -291,11 +335,11 @@ function Players({ d }: { d: Hub }) {
         ))}
       </div>
       <section className={`${card} ${show("runs")}`}><Heading icon={Trophy} title="Top run-scorers" sub="Most runs for the franchise in this selection" />
-        <div className="space-y-2">{bat.map((p, i) => <RankRow key={p.id} rank={i + 1} who={<Player id={p.id} name={p.player} />} value={p.runs.toLocaleString()} unit="runs" pct={(p.runs / top(bat.map((x) => x.runs))) * 100} chips={[["Avg", f(p.avg)], ["SR", f(p.strikeRate)]]} />)}</div></section>
+        <PlayerBoard rows={bat.map((p) => ({ id: p.id, name: p.player, value: p.runs.toLocaleString(), unit: "runs", pct: (p.runs / top(bat.map((x) => x.runs))) * 100, chips: [["Avg", f(p.avg)], ["SR", f(p.strikeRate)]] }))} /></section>
       <section className={`${card} ${show("wkts")}`}><Heading icon={Crosshair} title="Top wicket-takers" sub="Most wickets for the franchise in this selection" />
-        <div className="space-y-2">{bowl.map((p, i) => <RankRow key={p.id} rank={i + 1} who={<Player id={p.id} name={p.player} />} value={p.wickets} unit="wkts" pct={(p.wickets / top(bowl.map((x) => x.wickets))) * 100} chips={[["Econ", f(p.economy)], ["Avg", f(p.average)]]} />)}</div></section>
+        <PlayerBoard rows={bowl.map((p) => ({ id: p.id, name: p.player, value: String(p.wickets), unit: "wkts", pct: (p.wickets / top(bowl.map((x) => x.wickets))) * 100, chips: [["Econ", f(p.economy)], ["Avg", f(p.average)]] }))} /></section>
       <section className={`${card} lg:col-span-2 ${show("used")}`}><Heading icon={Users} title="Most-used players" sub="Matches batted or bowled" />
-        <div className="grid gap-2 lg:grid-cols-2">{used.map((p, i) => <RankRow key={p.id} rank={i + 1} who={<Player id={p.id} name={p.player} />} value={p.matches} unit="matches" pct={(p.matches / top(used.map((x) => x.matches))) * 100} chips={[["Runs", p.runs.toLocaleString()], ["Wkts", String(p.wickets)]]} />)}</div></section>
+        <PlayerBoard wide rows={used.map((p) => ({ id: p.id, name: p.player, value: String(p.matches), unit: "matches", pct: (p.matches / top(used.map((x) => x.matches))) * 100, chips: [["Runs", p.runs.toLocaleString()], ["Wkts", String(p.wickets)]] }))} /></section>
     </div>
   );
 }
