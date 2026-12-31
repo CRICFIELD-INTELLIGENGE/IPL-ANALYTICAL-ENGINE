@@ -29,6 +29,11 @@ test("rewrite params only in a pre-set req.query (as on Vercel) are stripped", (
     assert.equal((await fetch(`${base}?team=CSK&pageSize=5`)).status, 200);
   }));
 
+test("home, player and team pages' endpoints are on the function allowlist", async () => {
+  const { analystMethod } = await import("../src/lib/analytics-routes");
+  for (const p of ["/api/wpa/chase", "/api/wpa/leaderboard", "/api/wpa/player", "/api/impact/player", "/api/impact/team", "/api/impact/leaderboard", "/api/player-hub", "/api/team-hub", "/api/ganjoo-ipl", "/api/ipl/matchup-opponents"]) assert.equal(analystMethod(p), "GET", p);
+});
+
 test("pages that 404ed on production are on the function allowlist", async () => {
   const { analystMethod } = await import("../src/lib/analytics-routes");
   for (const p of ["/api/tactics/matchup", "/api/dugout/franchise", "/api/dugout/squad", "/api/retention/2027/players/cs:f29185a1"]) assert.equal(analystMethod(p), "GET", p);
