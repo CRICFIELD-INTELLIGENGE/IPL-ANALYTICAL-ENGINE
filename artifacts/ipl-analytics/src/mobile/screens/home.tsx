@@ -563,7 +563,7 @@ export default function MobileHome() {
             <span className="ref-accent-bar" aria-hidden="true" />
             <span>{dugoutClub.name}</span>
           </h2>
-          <Link href={`/dugout/${dugoutSlug}`} className="ref-head-link">
+          <Link href={`/team/${dugoutCode}`} className="ref-head-link">
             Explore team <ArrowRight size={13} aria-hidden="true" />
           </Link>
         </div>

@@ -90,15 +90,15 @@ export default function ScoutLabWorkspace({ mobile = false }: { mobile?: boolean
       </nav>
 
       {/* 2 · Hero: team mark, title, mandate, four verified stats, radar globe */}
-      <section className={`relative overflow-hidden ${card} px-4 py-4`} style={{ borderColor: `${accent}55` }}>
+      <section className={`relative overflow-hidden ${card} px-3 py-3 sm:px-4 sm:py-4`} style={{ borderColor: `${accent}55` }}>
         <img src="/scout-globe.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute -right-8 top-1/2 h-[160%] -translate-y-1/2 opacity-25 mix-blend-screen" />
-        <div className="relative flex flex-col xl:flex-row xl:items-center gap-4">
+        <div className="relative flex flex-col xl:flex-row xl:items-center gap-2.5 sm:gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             {!mobile && <TeamLogo team={team} size="w-24 h-24" className="rounded-2xl drop-shadow-[0_0_18px_rgba(250,204,21,0.25)]" />}
-            <div className="min-w-0 space-y-1.5">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-cyan-300">Scout Lab 3.0 · IPL 2027 recruitment intelligence</div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Recruiting for <span style={{ color: accent }}>{TEAMS_NAME(team)}</span></h1>
-              {ov.data && <p className="text-[11px] text-slate-400"><a className="underline decoration-white/20 hover:text-white" href={ov.data.source.articleUrl} target="_blank" rel="noreferrer">{ov.data.source.title}</a> · Registry {ov.data.version} · Form to {ov.data.cutoff} · Cricsheet (ODC-BY)</p>}
+            <div className="min-w-0 space-y-1 sm:space-y-1.5">
+              <div className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-[0.14em] sm:tracking-[0.2em] text-cyan-300">Scout Lab 3.0 · IPL 2027<span className="hidden sm:inline"> recruitment intelligence</span></div>
+              <h1 className="text-lg sm:text-3xl font-black leading-tight tracking-tight">Recruiting for <span style={{ color: accent }}>{TEAMS_NAME(team)}</span></h1>
+              {ov.data && <p className="hidden sm:block text-[11px] text-slate-400"><a className="underline decoration-white/20 hover:text-white" href={ov.data.source.articleUrl} target="_blank" rel="noreferrer">{ov.data.source.title}</a> · Registry {ov.data.version} · Form to {ov.data.cutoff} · Cricsheet (ODC-BY)</p>}
               {m && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5" aria-label="Recruitment mandate">
                   <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-300">Mandate</span>
@@ -110,7 +110,7 @@ export default function ScoutLabWorkspace({ mobile = false }: { mobile?: boolean
             </div>
           </div>
           {ov.data && m && (
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0 xl:mr-28">
+            <dl className="grid grid-cols-4 gap-1.5 sm:gap-2 shrink-0 xl:mr-28">
               <Stat icon={Users} k="Auction pool" v={`${ov.data.counts.players}`} s={`${ov.data.counts.sets} sets · ${ov.data.counts.overseas} overseas`} />
               <Stat icon={Layers} k="League slots" v={`${ov.data.counts.slots}`} s={`${ov.data.counts.overseasSlots} overseas`} />
               <Stat icon={Wallet} k={`${team} purse`} v={m.purseLakh == null ? "Unverified" : crore(m.purseLakh)} s={m.purseStatus} ok={m.purseStatus === "verified"} />
@@ -176,11 +176,11 @@ export default function ScoutLabWorkspace({ mobile = false }: { mobile?: boolean
 
 const TEAMS_NAME = (t: string) => TEAM_REGISTRY[t as TeamCode]?.name ?? t;
 const Stat = ({ icon: Icon, k, v, s, ok }: { icon: React.ComponentType<{ className?: string }>; k: string; v: string; s: string; ok?: boolean }) => (
-  <div className="min-w-[110px] rounded-xl border border-white/15 bg-[#0a1628]/90 px-3 py-2 text-center backdrop-blur">
-    <Icon className="mx-auto h-4 w-4 text-slate-300" />
-    <dd className="mt-0.5 font-mono text-xl font-black leading-tight">{v}</dd>
-    <dt className="text-[9px] font-mono uppercase tracking-wider text-slate-300">{k}</dt>
-    <div className={`mt-0.5 flex items-center justify-center gap-1 text-[10px] ${ok ? "text-emerald-300" : "text-slate-400"}`}>{ok && <Check className="h-3 w-3" />}<span className="capitalize">{s}</span></div>
+  <div className="min-w-0 sm:min-w-[110px] rounded-xl border border-white/15 bg-[#0a1628]/90 px-1.5 py-1.5 sm:px-3 sm:py-2 text-center backdrop-blur">
+    <Icon className="mx-auto hidden h-4 w-4 text-slate-300 sm:block" />
+    <dd className="sm:mt-0.5 whitespace-nowrap font-mono text-[12px] sm:text-xl font-black leading-tight">{v}</dd>
+    <dt className="truncate text-[8px] sm:text-[9px] font-mono uppercase tracking-wide sm:tracking-wider text-slate-300">{k}</dt>
+    <div className={`mt-0.5 hidden sm:flex items-center justify-center gap-1 text-[10px] ${ok ? "text-emerald-300" : "text-slate-400"}`}>{ok && <Check className="h-3 w-3" />}<span className="capitalize">{s}</span></div>
   </div>
 );
 

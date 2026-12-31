@@ -1,3 +1,5 @@
+import { useTeamTheme } from "@/lib/team-context";
+import { venueTone } from "@/lib/home-grounds";
 import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Link } from "@/components/site-link";
@@ -23,6 +25,9 @@ const CITY: Record<string, string> = { "wankhede-stadium": "Mumbai", "eden-garde
 
 export function VenueStadiumDashboard({ summary, matches }: { summary: VenueSummary; matches: MatchSummary[] }) {
   const [, navigate] = useLocation();
+  const { selectedTeam } = useTeamTheme();
+  // Home club's colour blended with the colour the visitor picked, in place of the fixed purple.
+  const tone = venueTone(summary.venue, selectedTeam);
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
   const gridStroke = isDark ? "#1e3647" : "#e2e8f0";
@@ -137,7 +142,7 @@ export function VenueStadiumDashboard({ summary, matches }: { summary: VenueSumm
     { label: "Pace economy", recent: fmt(intel.data?.recent.paceEconomy, 2), all: fmt(intel.data?.allTime.paceEconomy, 2) },
     { label: "Spin economy", recent: fmt(intel.data?.recent.spinEconomy, 2), all: fmt(intel.data?.allTime.spinEconomy, 2) },
   ];
-  return <div className="venue-dashboard" id="vd-overview" data-lead={lead} data-pit={pit}>
+  return <div className="venue-dashboard" id="vd-overview" data-lead={lead} data-pit={pit} style={tone ? ({ "--vd-purple": tone } as React.CSSProperties) : undefined}>
     <div className="vd-breadcrumb"><Link href="/venues">Venues</Link><ChevronRight size={11} /><span>{name}</span><label>EXPLORE A GROUND<select aria-label="Switch venue" value={name} onChange={e => navigate(venueHref(e.target.value))}>{browse.map(v => <option key={v}>{v}</option>)}</select></label></div>
     <section className="vd-hero"><div className="vd-hero-background" style={image ? { backgroundImage: `url("${image}")` } : { background: "radial-gradient(ellipse at 65% 30%,#5b2995,#071120)" }} /><div className="vd-hero-shade" /><div className="vd-hero-copy"><div className="vd-chips"><span>IPL VENUE</span><span><MapPin size={11} />{city}</span></div><span className="vd-kicker">EVERY GROUND HAS A DIFFERENT GAME.</span><h1>{name}</h1><p><b>{summary.matches}</b> historical matches <i />{seasons.length} seasons of cricket intelligence</p><span className="vd-hero-caption">Read the surface. Decode the patterns. Build your advantage.</span></div><aside className="vd-snapshot"><div className="vd-snapshot-top"><Flag size={17} /><h2>VENUE SNAPSHOT</h2><span>ALL TIME</span></div><StadiumSketch /><div className="vd-snapshot-grid"><Snapshot label="Avg 1st innings" value={fmt(all.data?.innings.firstAvg ?? summary.avg1stInn)} /><Snapshot label="Avg 2nd innings" value={fmt(all.data?.innings.secondAvg ?? summary.avg2ndInn)} /><Snapshot label="Bat first win" value={`${fmt(firstWin, 1)}%`} /><Snapshot label="Chase win" value={`${fmt(chaseWin, 1)}%`} /></div></aside></section>
     <nav className="vd-tabs" aria-label="Venue sections">{[["overview", "Overview"], ["pitch", "Pitch analytics"], ["teams", "Teams & impact"], ["groundrec", "Ground records"], ["history", "Match history"], ["innings", "Innings profile"], ["records", "Player records"]].map(([id, label]) => <button key={id} onClick={() => jump(id)} className={active === id ? "active" : ""}>{label}</button>)}<Link href={`/feed/tactics?${context}`}>Tactics & sim <Swords size={12} /></Link><Link href={`/ai-analyst/opposition-map?${context}`}>Opposition brief <ArrowRight size={12} /></Link><Link href={venueHubHref(name)}>Venue hub & stories <ArrowRight size={12} /></Link></nav>

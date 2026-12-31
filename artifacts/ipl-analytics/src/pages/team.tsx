@@ -37,7 +37,7 @@ const PERF_INDEX_SECTIONS = [
   { id: "11", num: "11", label: "Head to Head", sub: "Rival records & last 5" },
 ] as const;
 
-interface HubLite { overview: { played: number; won: number; winPct: number | null; highestTotal: number | null; lowestTotal: number | null; runsScored: number; runsConceded: number; bySeason: { season: string; played: number; won: number; winPct: number | null }[] } }
+interface HubLite { overview: { played: number; won: number; winPct: number | null; highestTotal: number | null; lowestTotal: number | null; runsScored: number; runsConceded: number; battingSr?: number | null; bowlingEcon?: number | null; bySeason: { season: string; played: number; won: number; winPct: number | null }[] } }
 const EmbedShell = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 /** `embeddedTeam`: rendered as a tab of the unified Team page — no page chrome or back link. */
@@ -103,7 +103,10 @@ export default function TeamProfilePage({ embeddedTeam, part, range, filters, sc
 
   // One definition of "win" on the whole Team page: wins (super-overs included) out of matches with a result.
   // The older teams file counts a no-result as not won and misses super-over wins, hence 143 / 50.0% vs 145 / 51.2%.
-  const teamData = useMemo(() => (baseTeamData && embeddedTeam && hub.data && filters ? { ...baseTeamData, matches: hub.data.overview.played, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? 0, highest: hub.data.overview.highestTotal ?? 0, lowest: hub.data.overview.lowestTotal ?? 0, runsScored: hub.data.overview.runsScored, runsConceded: hub.data.overview.runsConceded } : baseTeamData && embeddedTeam && hub.data && !range ? { ...baseTeamData, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? baseTeamData.winPct } : baseTeamData && embeddedTeam && hub.data && range ? { ...baseTeamData, matches: hub.data.overview.played, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? 0, highest: hub.data.overview.highestTotal ?? 0, lowest: hub.data.overview.lowestTotal ?? 0, runsScored: hub.data.overview.runsScored, runsConceded: hub.data.overview.runsConceded } : baseTeamData), [baseTeamData, embeddedTeam, hub.data, range, filters]);
+  const teamData0 = useMemo(() => (baseTeamData && embeddedTeam && hub.data && filters ? { ...baseTeamData, matches: hub.data.overview.played, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? 0, highest: hub.data.overview.highestTotal ?? 0, lowest: hub.data.overview.lowestTotal ?? 0, runsScored: hub.data.overview.runsScored, runsConceded: hub.data.overview.runsConceded } : baseTeamData && embeddedTeam && hub.data && !range ? { ...baseTeamData, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? baseTeamData.winPct } : baseTeamData && embeddedTeam && hub.data && range ? { ...baseTeamData, matches: hub.data.overview.played, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? 0, highest: hub.data.overview.highestTotal ?? 0, lowest: hub.data.overview.lowestTotal ?? 0, runsScored: hub.data.overview.runsScored, runsConceded: hub.data.overview.runsConceded } : baseTeamData), [baseTeamData, embeddedTeam, hub.data, range, filters]);
+  // Bat SR and Econ follow the same filters as matches and wins (the older teams file only has all-time values).
+  const hubOv = hub.data?.overview;
+  const teamData = useMemo(() => (teamData0 && embeddedTeam && (filters || range) && hubOv?.battingSr != null && hubOv?.bowlingEcon != null ? { ...teamData0, battingSr: hubOv.battingSr, bowlingEcon: hubOv.bowlingEcon } : teamData0), [teamData0, embeddedTeam, filters, range, hubOv]);
 
   const teamMatches = useMemo(() => {
     if (!matches.data || !teamData) return [];
@@ -236,7 +239,7 @@ export default function TeamProfilePage({ embeddedTeam, part, range, filters, sc
         {showTop && <>
         {/* HERO CINEMATIC HEADER */}
         <div className="rounded-[16px] overflow-hidden" style={{ borderLeft: `4px solid ${pColor}` }}>
-          <GlassCard className="p-3.5 sm:p-6 relative overflow-hidden group">
+          <GlassCard className="p-3 sm:p-4 relative overflow-hidden group">
             {/* Decorative Glow */}
             <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full blur-[160px] opacity-20 pointer-events-none -mr-40 -mt-40 transition-colors duration-1000" style={{ backgroundColor: pColor }} />
             
@@ -244,18 +247,18 @@ export default function TeamProfilePage({ embeddedTeam, part, range, filters, sc
               <div className="flex items-center gap-3 sm:gap-5 flex-1 min-w-0">
                 {/* Franchise crest — compact on mobile, full card on desktop */}
                 <div
-                  className="w-16 h-16 sm:w-28 sm:h-28 md:w-40 md:h-40 rounded-2xl sm:rounded-[28px] border-2 shrink-0 shadow-xl flex flex-col items-center justify-center gap-0.5 sm:gap-2 relative overflow-hidden"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 shrink-0 shadow-xl flex flex-col items-center justify-center gap-0.5 sm:gap-2 relative overflow-hidden"
                   style={{ borderColor: `${pColor}40`, background: `linear-gradient(135deg, ${pColor}20, transparent)` }}
                 >
-                  <TeamLogo team={teamData.team} size="w-9 h-9 sm:w-16 sm:h-16 md:w-24 md:h-24" />
-                  <span className="text-[10px] sm:text-base md:text-xl font-black uppercase tracking-widest relative z-10 leading-none" style={{ color: pColor }}>
+                  <TeamLogo team={teamData.team} size="w-8 h-8 sm:w-10 sm:h-10" />
+                  <span className="hidden" style={{ color: pColor }}>
                     {pShort}
                   </span>
                   <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
                 </div>
 
                 {/* Profile Summary Column */}
-                <div className="flex-1 min-w-0 text-left space-y-1.5 sm:space-y-3">
+                <div className="flex-1 min-w-0 text-left space-y-1 sm:space-y-1.5">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span className="px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider bg-white/5 border border-white/10 text-white/80 flex items-center gap-1">
                       <Medal className="w-2.5 h-2.5 sm:w-3 sm:h-3" style={{ color: pColor }} />
@@ -270,7 +273,7 @@ export default function TeamProfilePage({ embeddedTeam, part, range, filters, sc
                   </div>
 
                   <div>
-                    <h1 className="text-xl sm:text-3xl md:text-5xl font-black tracking-tight text-white leading-tight truncate">
+                    <h1 className="text-lg sm:text-xl md:text-2xl font-black tracking-tight text-white leading-tight truncate">
                       {teamData.team}
                     </h1>
                     <p className="text-[11px] sm:text-sm font-bold text-white/50 tracking-wide uppercase mt-0.5">
@@ -311,22 +314,22 @@ export default function TeamProfilePage({ embeddedTeam, part, range, filters, sc
               </Link>}
 
               {/* High-fidelity Highlights Banner */}
-              <div className="grid grid-cols-4 md:grid-cols-2 gap-1.5 sm:gap-3 w-full md:w-[320px] shrink-0">
-                <div className="bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
+              <div className="grid grid-cols-4 gap-1.5 w-full md:w-[360px] shrink-0">
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-2 sm:p-2.5 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-white/40 leading-tight">Matches</span>
-                  <span className="text-sm sm:text-2xl font-black text-white mt-0.5 sm:mt-1 tabular-nums">{teamData.matches}</span>
+                  <span className="text-sm sm:text-lg font-black text-white mt-0.5 sm:mt-1 tabular-nums">{teamData.matches}</span>
                 </div>
-                <div className="bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-2 sm:p-2.5 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-white/40 leading-tight">Wins</span>
-                  <span className="text-sm sm:text-2xl font-black mt-0.5 sm:mt-1 tabular-nums" style={{ color: pColor }}>{teamData.wins}</span>
+                  <span className="text-sm sm:text-lg font-black mt-0.5 sm:mt-1 tabular-nums" style={{ color: pColor }}>{teamData.wins}</span>
                 </div>
-                <div className="bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-2 sm:p-2.5 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-white/40 leading-tight">Bat SR</span>
-                  <span className="text-sm sm:text-2xl font-black text-white/80 mt-0.5 sm:mt-1 tabular-nums">{teamData.battingSr.toFixed(1)}</span>
+                  <span className="text-sm sm:text-lg font-black text-white/80 mt-0.5 sm:mt-1 tabular-nums">{teamData.battingSr.toFixed(1)}</span>
                 </div>
-                <div className="bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-2 sm:p-2.5 flex flex-col items-center justify-center text-center hover:bg-white/[0.04] transition-colors">
                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-white/40 leading-tight">Econ</span>
-                  <span className="text-sm sm:text-2xl font-black text-white/80 mt-0.5 sm:mt-1 tabular-nums">{teamData.bowlingEcon.toFixed(2)}</span>
+                  <span className="text-sm sm:text-lg font-black text-white/80 mt-0.5 sm:mt-1 tabular-nums">{teamData.bowlingEcon.toFixed(2)}</span>
                 </div>
               </div>
             </div>

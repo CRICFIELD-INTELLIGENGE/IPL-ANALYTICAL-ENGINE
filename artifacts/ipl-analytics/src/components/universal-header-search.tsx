@@ -86,7 +86,7 @@ export function UniversalHeaderSearch() {
             title: info.name || code,
             subtitle: `${info.shortName || code} · Indian Premier League Franchise`,
             badge: code,
-            url: `/dugout/${code.toLowerCase()}`,
+            url: `/team/${code.toUpperCase()}`,
             score: nameScore + 5,
             teamCode: code,
           });

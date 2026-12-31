@@ -416,7 +416,7 @@ export default function TeamHubPage() {
         <div className="team-embed" style={{ "--team-accent": t.accent } as React.CSSProperties}>
           <Suspense fallback={<div className="h-48" />}>
             <Dugout embeddedTeam={code} part="hero" sections={VIEWS.map(([k, l]) => ({ id: k, label: l, href: tabHref(k), current: view === k }))} switcher={
-              <nav aria-label="Choose a team" className="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible [scrollbar-width:none] gap-1.5">
+              <nav aria-label="Choose a team" className="max-w-full min-w-0 flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible [scrollbar-width:none] gap-1.5">
             {(Object.keys(TEAM_REGISTRY) as TeamCode[]).map((c) => (
               <Link key={c} href={`/team/${c}?view=${view}`} aria-current={c === code ? "page" : undefined} className={`flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-extrabold ${c === code ? "text-white" : "border-white/10 text-white/40 hover:text-white"}`} style={c === code ? { borderColor: t.accent, background: `${t.accent}25` } : undefined}>
                 <TeamLogo team={c} size="w-4 h-4" />{c}

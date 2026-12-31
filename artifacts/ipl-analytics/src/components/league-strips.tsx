@@ -9,6 +9,8 @@ import { TeamLogo } from "@/components/team-logo";
 import { apiGet } from "@/lib/discovery-api";
 import { getMatchScoreLine, useLiveAllMatches } from "@/lib/live";
 import { PosterBand } from "@/components/home-poster";
+import { useTeamTheme, TEAM_REGISTRY } from "@/lib/team-context";
+import { teamCodeOf } from "@/lib/legacy-team-links";
 import { IPL, IPL_ACCENT, IPL_ACCENT_HEX, TONES, isIplLive, useLeaders } from "@/lib/league";
 
 /** The season the home page reports on; the Verdict strip uses the same year. */
@@ -40,9 +42,11 @@ function TeamLine({ team, score, won }: { team: string; score: string; won: bool
 }
 
 export function JustFinished() {
+  const { selectedTeam: team } = useTeamTheme();
   const live = useLiveAllMatches();
-  const warehouse = useQuery({ queryKey: ["league-recent", IPL], queryFn: () => apiGet<Recent>(`/api/league/${IPL}/recent?limit=6`), staleTime: 3_600_000 });
-  const done = (live.data?.matches ?? []).filter((m) => isIplLive(m.matchInfo) && /^complete$/i.test(m.matchInfo.state)).sort((a, b) => b.matchInfo.startDate - a.matchInfo.startDate).slice(0, 6);
+  const warehouse = useQuery({ queryKey: ["league-recent", IPL, team], queryFn: () => apiGet<Recent>(`/api/league/${IPL}/recent?limit=6${team ? `&team=${team}` : ""}`), staleTime: 3_600_000 });
+  const mine = (m: { matchInfo: { team1: { teamName: string }; team2: { teamName: string } } }) => !team || teamCodeOf(m.matchInfo.team1.teamName) === team || teamCodeOf(m.matchInfo.team2.teamName) === team;
+  const done = (live.data?.matches ?? []).filter((m) => isIplLive(m.matchInfo) && /^complete$/i.test(m.matchInfo.state) && mine(m)).sort((a, b) => b.matchInfo.startDate - a.matchInfo.startDate).slice(0, 6);
   const provisional = done.length > 0;
   const rows: Row[] = provisional
     ? done.map((m) => {
@@ -59,10 +63,10 @@ export function JustFinished() {
   if (!rows.length) return null;
   return (
     <section aria-label="Just finished"><PosterBand side="right" className="space-y-3">
-      <SectionHead title="Just finished" note={provisional ? "Live feed · provisional until the ball-by-ball record is added" : `Ball-by-ball results through ${warehouse.data?.through ? day(warehouse.data.through) : "the latest match"}`} />
+      <SectionHead title={team ? `Just finished · ${team}` : "Just finished"} note={provisional ? "Live feed · provisional until the ball-by-ball record is added" : `Ball-by-ball results through ${warehouse.data?.through ? day(warehouse.data.through) : "the latest match"}`} />
       <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:thin]">
         {rows.map((r) => (
-          <article key={r.key} className="w-[280px] sm:w-[300px] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0C1428] md:bg-black/30 md:backdrop-blur-sm">
+          <Link key={r.key} href="/scores" aria-label={`${r.a} v ${r.b}: open scores`} className="block w-[280px] sm:w-[300px] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0C1428] transition-colors hover:border-white/25 md:bg-black/30 md:backdrop-blur-sm">
             <div className="flex items-center justify-between gap-2 px-4 pt-3 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <span className="truncate">{r.title}</span>
               <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${provisional ? "bg-amber-500/20 text-amber-300" : "bg-[var(--home-accent,#00D2FF)]/10 text-[var(--home-accent,#00D2FF)]"}`}>{provisional ? "PROVISIONAL" : "FINAL"}</span>
@@ -72,7 +76,7 @@ export function JustFinished() {
               <TeamLine team={r.b} score={r.sb} won={r.winner ? r.winner === "b" : null} />
             </div>
             <div className="border-t border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold truncate" style={{ color: IPL_ACCENT }} title={r.result}>{r.result}</div>
-          </article>
+          </Link>
         ))}
       </div>
     </PosterBand></section>
@@ -102,24 +106,25 @@ function NumberCard({ c }: { c: Card }) {
 }
 
 export function SeasonInNumbers() {
+  const { selectedTeam: team } = useTeamTheme();
   const [tab, setTab] = useState<"bat" | "bowl">("bat");
-  const facts = useQuery({ queryKey: ["league-facts-season", IPL, SEASON], queryFn: () => apiGet<Facts>(`/api/league/${IPL}/facts?season=${SEASON}`), staleTime: 3_600_000 });
-  const runs = useLeaders(IPL, "bat", { season: SEASON, sort: "runs", limit: 1 }).data?.leaders[0];
-  const sixes = useLeaders(IPL, "bat", { season: SEASON, sort: "sixes", limit: 1 }).data?.leaders[0];
-  const sr = useLeaders(IPL, "bat", { season: SEASON, sort: "sr", limit: 1 }).data?.leaders[0];
-  const wkts = useLeaders(IPL, "bowl", { season: SEASON, sort: "wickets", limit: 1 }).data?.leaders[0];
-  const econ = useLeaders(IPL, "bowl", { season: SEASON, sort: "econ", limit: 1 }).data?.leaders[0];
-  const avg = useLeaders(IPL, "bowl", { season: SEASON, sort: "avg", limit: 1 }).data?.leaders[0];
+  const facts = useQuery({ queryKey: ["league-facts-season", IPL, SEASON, team], queryFn: () => apiGet<Facts>(`/api/league/${IPL}/facts?season=${SEASON}${team ? `&team=${team}` : ""}`), staleTime: 3_600_000 });
+  const runs = useLeaders(IPL, "bat", { season: SEASON, sort: "runs", limit: 1, team }).data?.leaders[0];
+  const sixes = useLeaders(IPL, "bat", { season: SEASON, sort: "sixes", limit: 1, team }).data?.leaders[0];
+  const sr = useLeaders(IPL, "bat", { season: SEASON, sort: "sr", limit: 1, team }).data?.leaders[0];
+  const wkts = useLeaders(IPL, "bowl", { season: SEASON, sort: "wickets", limit: 1, team }).data?.leaders[0];
+  const econ = useLeaders(IPL, "bowl", { season: SEASON, sort: "econ", limit: 1, team }).data?.leaders[0];
+  const avg = useLeaders(IPL, "bowl", { season: SEASON, sort: "avg", limit: 1, team }).data?.leaders[0];
   const f = facts.data;
-  const stats = `/stats?season=${SEASON}`;
+  const stats = `/stats?season=${SEASON}${team ? `&team=${encodeURIComponent(TEAM_REGISTRY[team].name)}` : ""}`;
   const bat: (Card | null)[] = [
-    runs ? { label: "Orange Cap", big: String(runs.runs), unit: "runs", who: runs.name, sub: `${runs.matches} matches · avg ${runs.avg?.toFixed(1) ?? "–"} · SR ${runs.sr?.toFixed(1) ?? "–"}`, tone: "#f97316", role: "bat", href: `${stats}&tab=batters` } : null,
+    runs ? { label: team ? "Most runs" : "Orange Cap", big: String(runs.runs), unit: "runs", who: runs.name, sub: `${runs.matches} matches · avg ${runs.avg?.toFixed(1) ?? "–"} · SR ${runs.sr?.toFixed(1) ?? "–"}`, tone: "#f97316", role: "bat", href: `${stats}&tab=batters` } : null,
     f?.topScore ? { label: "Highest score", big: String(f.topScore.runs), unit: `off ${f.topScore.balls}`, who: f.topScore.player, sub: `vs ${f.topScore.against} · ${day(f.topScore.date)}`, tone: TONES[0], role: "bat", href: `${stats}&tab=batters` } : null,
     sixes ? { label: "Most sixes", big: String(sixes.sixes), unit: "sixes", who: sixes.name, sub: `${sixes.innings} innings`, tone: TONES[4], role: "bat", href: `${stats}&tab=batters` } : null,
     sr ? { label: "Best strike rate", big: sr.sr?.toFixed(1) ?? "–", unit: "per 100", who: sr.name, sub: `${sr.runs} runs off ${sr.balls} balls`, tone: TONES[3], role: "bat", href: `${stats}&tab=batters` } : null,
   ];
   const bowl: (Card | null)[] = [
-    wkts ? { label: "Purple Cap", big: String(wkts.wickets), unit: "wickets", who: wkts.name, sub: `${wkts.matches} matches · econ ${wkts.econ?.toFixed(2) ?? "–"}`, tone: "#a855f7", role: "bowl", href: `${stats}&tab=bowlers` } : null,
+    wkts ? { label: team ? "Most wickets" : "Purple Cap", big: String(wkts.wickets), unit: "wickets", who: wkts.name, sub: `${wkts.matches} matches · econ ${wkts.econ?.toFixed(2) ?? "–"}`, tone: "#a855f7", role: "bowl", href: `${stats}&tab=bowlers` } : null,
     f?.bestFigures ? { label: "Best figures", big: `${f.bestFigures.wickets}/${f.bestFigures.runs}`, unit: `in ${Math.floor(f.bestFigures.balls / 6)}${f.bestFigures.balls % 6 ? `.${f.bestFigures.balls % 6}` : ""} ov`, who: f.bestFigures.player, sub: `vs ${f.bestFigures.against} · ${day(f.bestFigures.date)}`, tone: TONES[0], role: "bowl", href: `${stats}&tab=bowlers` } : null,
     econ ? { label: "Best economy", big: econ.econ?.toFixed(2) ?? "–", unit: "per over", who: econ.name, sub: `${econ.wickets} wickets · ${econ.balls} balls`, tone: TONES[3], role: "bowl", href: `${stats}&tab=bowlers` } : null,
     avg ? { label: "Best average", big: avg.avg?.toFixed(1) ?? "–", unit: "per wicket", who: avg.name, sub: `${avg.wickets} wickets`, tone: TONES[5], role: "bowl", href: `${stats}&tab=bowlers` } : null,
@@ -131,7 +136,7 @@ export function SeasonInNumbers() {
     <section aria-label="Season in numbers"><PosterBand side="left" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{SEASON} season in numbers <span className="ml-1.5 align-middle font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">Indian Premier League</span></h2>
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{SEASON} season in numbers{team ? ` · ${team}` : ""} <span className="ml-1.5 align-middle font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">Indian Premier League</span></h2>
         </div>
         <div className="flex gap-1.5" role="tablist" aria-label="Discipline">
           <button role="tab" aria-selected={tab === "bat"} className={pill(tab === "bat")} onClick={() => setTab("bat")}>Batting</button>

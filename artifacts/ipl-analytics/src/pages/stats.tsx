@@ -1835,97 +1835,6 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
             </div>
           </div>
         </div>
-
-        {/* ROW 2: SEASON CHART + TOP PERFORMERS PREVIEW */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-          {/* TOURNAMENT TELEMETRY PULSE (LEFT, 8 cols) */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#0B1020] rounded-[24px] border border-slate-200 dark:border-white/10 p-4 flex flex-col min-h-[220px] relative overflow-hidden group shadow-sm dark:shadow-xl">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-transparent pointer-events-none" />
-            <div className="flex items-center justify-between mb-3 shrink-0 relative z-10">
-              <div className="flex items-center gap-2">
-                <Activity className="w-4 h-4 text-blue-500 dark:text-blue-400 animate-pulse" />
-                <span className="text-[11px] font-black uppercase tracking-widest text-slate-700 dark:text-white/70">Tournament Telemetry Pulse</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-blue-500" /><span className="text-[9px] font-black text-slate-500 dark:text-white/50 uppercase">Runs Volume</span></div>
-                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-amber-500" /><span className="text-[9px] font-black text-slate-500 dark:text-white/50 uppercase">Six Intensity</span></div>
-              </div>
-            </div>
-            <div className="flex-1 h-[160px] min-h-[160px] relative z-10">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={seasonChart} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid stroke="currentColor" className="text-slate-200 dark:text-white/5" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="season" tick={{ fontSize: 9, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 9, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={tooltipStyle}
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="bg-white dark:bg-[#0B1020] border border-slate-200 dark:border-white/10 rounded-xl p-3 shadow-2xl backdrop-blur-md">
-                            <p className="text-[10px] font-black text-slate-500 dark:text-white/50 uppercase mb-2">Season 20{data.season} Analysis</p>
-                            <div className="flex flex-col gap-1.5">
-                              <div className="flex justify-between items-center gap-6">
-                                <span className="text-[9px] font-black text-slate-600 dark:text-white/60 uppercase">Run Volume</span>
-                                <span className="text-[12px] font-black text-slate-900 dark:text-white">{fmt(data.runs)}</span>
-                              </div>
-                              <div className="flex justify-between items-center gap-6">
-                                <span className="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase">Six Intensity</span>
-                                <span className="text-[12px] font-black text-amber-600 dark:text-amber-400 font-bold">{data.sixes}</span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="runs"
-                    stroke="#3b82f6"
-                    strokeWidth={2.5}
-                    dot={{ r: 0 }}
-                    activeDot={{ r: 4, stroke: "white", strokeWidth: 2 }}
-                  />
-                  <Line
-                    type="stepAfter"
-                    dataKey="sixes"
-                    stroke="#f59e0b"
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    dot={{ r: 0 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* TOP PERFORMERS PREVIEW (RIGHT, 4 cols) */}
-          <div className="lg:col-span-4 bg-white dark:bg-[#0B1020] rounded-[24px] border border-slate-200 dark:border-white/10 p-4 flex flex-col justify-between shadow-sm dark:shadow-xl">
-            <div className="flex items-center gap-2 mb-2 shrink-0">
-              <Trophy className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-              <span className="text-[11px] font-black uppercase tracking-widest text-slate-700 dark:text-white/70">Top Performers</span>
-            </div>
-            <div className="flex flex-col gap-1.5 flex-1 justify-between">
-              {(activeData.batters).slice(0, 5).map((b, i) => {
-                const displayName = b.player || b.player_name || b.name || (b.player_id ? `Player #${b.player_id}` : `IPL Batter #${i + 1}`);
-                return (
-                  <div key={displayName + i} className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 hover:border-blue-300 dark:hover:border-primary/20 transition-colors">
-                    <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-[#0A1329] to-[#040814] border border-slate-200 dark:border-white/10 shrink-0 relative">
-                      <PlayerAvatar name={displayName} playerImages={playerImages.data} bio={getBioFor(displayName)} imgClassName="w-full h-full object-cover select-none" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">{displayPlayerName(displayName, displayNames)}</div>
-                      <div className="text-[9px] text-slate-500 dark:text-white/40">{fmt(b.runs)} runs · SR {b.sr}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* STATIC DATA SECTION */}
@@ -4382,11 +4291,7 @@ function HeadToHeadView({
   return (
     <div className="flex flex-col gap-6">
 
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 stats-tool-panel shadow-xl">
-        <div className="flex items-center gap-2">
-          <Crosshair className="w-5 h-5 text-primary" />
-          <span className="text-[14px] font-black uppercase tracking-widest text-white/80">Compare</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex p-1 bg-white/5 border border-white/10 rounded-xl">
           <button
             onClick={() => setMode("players")}
@@ -4406,8 +4311,12 @@ function HeadToHeadView({
       {mode === "players" && (
         <div className="flex flex-col gap-4">
 
-          {/* Sub Filters Row */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 stats-tool-panel">
+          {/* Optional narrowing: closed by default so the page opens on just two pickers */}
+          <details className="stats-tool-panel group">
+            <summary className="cursor-pointer select-none list-none px-4 py-3 text-[11px] font-black uppercase tracking-widest text-white/60 hover:text-white">
+              Narrow the player lists by team, role or scope <span className="text-white/30 normal-case tracking-normal">(optional)</span>
+            </summary>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 pt-1">
             {/* Team A Filter */}
             <div className="space-y-1">
               <span className="text-[8px] font-black uppercase tracking-wider text-white/40">Team A Filter (Athlete 1)</span>
@@ -4474,6 +4383,7 @@ function HeadToHeadView({
               </div>
             </div>
           </div>
+          </details>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             {/* Player 1 Card with Search Option Along With Dropdown */}
@@ -4565,27 +4475,7 @@ function HeadToHeadView({
                   )}
                 </div>
 
-                {/* Dropdown Select for Athlete 1 */}
-                <select
-                  value={player1}
-                  onChange={e => setPlayer1(e.target.value)}
-                  className="w-full bg-[#080B16] border border-white/10 rounded-xl p-2.5 text-xs font-bold text-white outline-none focus:border-primary/50 cursor-pointer shadow-xl transition-colors"
-                  title="Select First Athlete"
-                >
-                  {filteredP1Options.every((b: any) => b.player !== player1) && player1 && (
-                    <option value={player1} className="bg-[#080B16] text-primary font-bold py-1">
-                      {displayPlayerName(player1, displayNames)} ({p1Data?.role || "Selected"})
-                    </option>
-                  )}
-                  {filteredP1Options.map((b: any) => (
-                    <option key={b.player} value={b.player} className="bg-[#080B16] text-white py-1">
-                      {displayPlayerName(b.player, displayNames)} ({b.role})
-                    </option>
-                  ))}
-                  {filteredP1Options.length === 0 && !player1 && (
-                    <option value="" disabled className="bg-[#080B16] text-white/40">No matching athletes</option>
-                  )}
-                </select>
+                
               </div>
 
               {/* Player 1 Avatar & Identity (Synced to Player Card Template) */}
@@ -4869,27 +4759,7 @@ function HeadToHeadView({
                   )}
                 </div>
 
-                {/* Dropdown Select for Athlete 2 */}
-                <select
-                  value={player2}
-                  onChange={e => setPlayer2(e.target.value)}
-                  className="w-full bg-[#080B16] border border-white/10 rounded-xl p-2.5 text-xs font-bold text-white outline-none focus:border-accent/50 cursor-pointer shadow-xl transition-colors"
-                  title="Select Second Athlete"
-                >
-                  {filteredP2Options.every((b: any) => b.player !== player2) && player2 && (
-                    <option value={player2} className="bg-[#080B16] text-accent font-bold py-1">
-                      {displayPlayerName(player2, displayNames)} ({p2Data?.role || "Selected"})
-                    </option>
-                  )}
-                  {filteredP2Options.map((b: any) => (
-                    <option key={b.player} value={b.player} className="bg-[#080B16] text-white py-1">
-                      {displayPlayerName(b.player, displayNames)} ({b.role})
-                    </option>
-                  ))}
-                  {filteredP2Options.length === 0 && !player2 && (
-                    <option value="" disabled className="bg-[#080B16] text-white/40">No matching athletes</option>
-                  )}
-                </select>
+                
               </div>
 
               {/* Player 2 Avatar & Identity (Synced to Player Card Template) */}

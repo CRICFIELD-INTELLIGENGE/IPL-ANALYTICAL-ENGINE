@@ -1,3 +1,5 @@
+import { useTeamTheme } from "@/lib/team-context";
+import { venueHomeTeam } from "@/lib/home-grounds";
 import { useContext, useMemo, useState } from "react";
 import { useSearch } from "wouter";
 import { Link } from "@/components/site-link";
@@ -37,7 +39,10 @@ export default function FeedVenuesPage() {
   const venues = useVenues();
   const grounds = useMemo(() => groupGrounds(venues.data ?? []), [venues.data]);
   const requested = params.get("venue");
-  const selected = grounds.find(g => g.slug === canonicalSlug(requested ?? "")) ?? grounds.find(g => g.slug === "wankhede-stadium") ?? grounds[0];
+  const { selectedTeam } = useTeamTheme();
+  // With no ground in the URL the page opens on the selected team's home ground.
+  const homeGround = selectedTeam ? grounds.find(g => venueHomeTeam(g.name) === selectedTeam) : undefined;
+  const selected = grounds.find(g => g.slug === canonicalSlug(requested ?? "")) ?? homeGround ?? grounds.find(g => g.slug === "wankhede-stadium") ?? grounds[0];
   const compareRequested = params.get("compare");
   const compare = grounds.find(g => g.slug === canonicalSlug(compareRequested ?? "") && g.slug !== selected?.slug) ?? grounds.find(g => g.slug === "eden-gardens" && g.slug !== selected?.slug) ?? grounds.find(g => g.slug !== selected?.slug);
   const [search, setSearch] = useState("");
