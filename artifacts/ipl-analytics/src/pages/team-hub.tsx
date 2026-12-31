@@ -290,13 +290,13 @@ function PlayerBoard({ rows, wide = false }: { rows: BoardRow[]; wide?: boolean 
           {podium.map((r, i) => (
             <Link key={r.id} href={`/players/${playerSlug(r.name)}`} className="group relative isolate flex min-h-[150px] overflow-hidden rounded-2xl border transition-transform hover:-translate-y-0.5 sm:min-h-[210px] sm:flex-col"
               style={{ borderColor: i === 0 ? "var(--team-accent)" : "color-mix(in oklab, var(--team-accent) 28%, rgba(255,255,255,0.08))", background: "linear-gradient(160deg, color-mix(in oklab, var(--team-accent) 24%, #0b1426), #070d1a 78%)", boxShadow: i === 0 ? "0 14px 34px -18px var(--team-accent)" : undefined }}>
-              <span aria-hidden="true" className="pointer-events-none absolute -left-1 top-0 -z-10 select-none text-[120px] font-black leading-none sm:text-[150px]" style={{ color: "transparent", WebkitTextStroke: "1.5px color-mix(in oklab, var(--team-accent) 55%, transparent)", opacity: 0.45 }}>{i + 1}</span>
+              <span aria-hidden="true" className="pointer-events-none absolute -left-1 top-0 -z-10 select-none text-[120px] font-black leading-none sm:top-[132px] sm:text-[110px]" style={{ color: "transparent", WebkitTextStroke: "1.5px color-mix(in oklab, var(--team-accent) 55%, transparent)", opacity: 0.45 }}>{i + 1}</span>
               <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-end p-3 sm:p-4">
                 <div className="truncate text-sm font-black text-white sm:text-base">{r.name}</div>
-                <div className="mt-0.5 flex items-baseline gap-1.5"><span className="text-3xl font-black tabular-nums leading-none text-white sm:text-4xl" style={{ color: i === 0 ? "var(--team-accent)" : undefined }}>{r.value}</span><span className="text-[10px] font-bold uppercase tracking-wider text-white/50">{r.unit}</span></div>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5"><span className="text-3xl font-black tabular-nums leading-none text-white sm:text-3xl xl:text-4xl" style={{ color: i === 0 ? "var(--team-accent)" : undefined }}>{r.value}</span><span className="text-[10px] font-bold uppercase tracking-wider text-white/50">{r.unit}</span></div>
                 <div className="mt-2 flex gap-3">{r.chips.map(([k, v]) => <div key={k}><div className="text-[9px] font-black uppercase tracking-widest text-white/35">{k}</div><div className="text-xs font-bold tabular-nums text-white/85">{v}</div></div>)}</div>
               </div>
-              <div className="relative z-10 w-[42%] shrink-0 self-end sm:absolute sm:bottom-0 sm:right-0 sm:h-[75%] sm:w-[55%]">
+              <div className="relative z-10 w-[42%] shrink-0 self-end sm:order-first sm:m-2 sm:h-[124px] sm:w-auto sm:self-stretch sm:overflow-hidden sm:rounded-xl sm:bg-black/25">
                 <PlayerAvatar name={r.name} framing="chest" disableHover className="h-[150px] w-full sm:h-full" imgClassName="" />
               </div>
             </Link>

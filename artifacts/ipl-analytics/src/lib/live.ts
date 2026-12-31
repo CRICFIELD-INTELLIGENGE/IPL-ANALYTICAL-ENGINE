@@ -67,11 +67,15 @@ async function fetchJson<T>(path: string): Promise<T> {
   return res.json();
 }
 
+// A 404 means this deployment does not serve the live routes (they are not allow-listed on Vercel); retrying cannot help.
+const retryUnlessMissing = (count: number, err: Error) => !err.message.endsWith(" 404") && count < 2;
+
 export function useLiveIplMatches() {
   return useQuery({
     queryKey: ["live", "ipl-matches"],
     queryFn: () => fetchJson<LiveMatchesResponse>("/live/ipl/matches"),
     refetchInterval: 30_000,
+    retry: retryUnlessMissing,
     staleTime: 25_000,
   });
 }
@@ -81,6 +85,7 @@ export function useLiveAllMatches() {
     queryKey: ["live", "all-matches"],
     queryFn: () => fetchJson<LiveMatchesResponse>("/live/matches"),
     refetchInterval: 30_000,
+    retry: retryUnlessMissing,
     staleTime: 25_000,
   });
 }
@@ -90,6 +95,7 @@ export function useLiveNews(category: "general" | "ipl" = "general") {
     queryKey: ["live", "news", category],
     queryFn: () => fetchJson<NewsResponse>(`/live/news?category=${category}`),
     refetchInterval: 5 * 60_000,
+    retry: retryUnlessMissing,
     staleTime: 60_000,
   });
 }
@@ -99,6 +105,7 @@ export function useLiveOrangeCap() {
     queryKey: ["live", "orange-cap"],
     queryFn: () => fetchJson<any[]>("/live/orange-cap"),
     refetchInterval: 60_000,
+    retry: retryUnlessMissing,
   });
 }
 
@@ -116,6 +123,7 @@ export function useLivePurpleCap() {
     queryKey: ["live", "purple-cap"],
     queryFn: () => fetchJson<any[]>("/live/purple-cap"),
     refetchInterval: 60_000,
+    retry: retryUnlessMissing,
   });
 }
 
@@ -124,6 +132,7 @@ export function useLiveTrending() {
     queryKey: ["live", "trending"],
     queryFn: () => fetchJson<any[]>("/live/trending"),
     refetchInterval: 30_000,
+    retry: retryUnlessMissing,
   });
 }
 
@@ -133,6 +142,7 @@ export function useLiveWinProbability(matchId?: number) {
     queryFn: () => fetchJson<any>(`/live/win-probability/${matchId}`),
     enabled: !!matchId,
     refetchInterval: 15_000,
+    retry: retryUnlessMissing,
   });
 }
 
@@ -142,6 +152,7 @@ export function useLiveVenueInsights(venueId?: number) {
     queryFn: () => fetchJson<any>(`/live/venue-insights/${venueId}`),
     enabled: !!venueId,
     refetchInterval: 60_000,
+    retry: retryUnlessMissing,
   });
 }
 

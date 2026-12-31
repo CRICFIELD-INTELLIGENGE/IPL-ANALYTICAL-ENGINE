@@ -4,6 +4,7 @@ import { useState, type ComponentType, type CSSProperties, type ReactNode } from
 import { Target } from "lucide-react";
 import { playerSlug, venueHref } from "@/lib/aggregates";
 import { TEAM_REGISTRY } from "@/lib/team-context";
+import { TeamLogo } from "@/components/team-logo";
 
 export type N = number | null;
 export const card = "glass rounded-xl p-4 sm:p-6 overflow-hidden";
@@ -119,7 +120,7 @@ export function Duel({ label, won, lost, filterHref }: { label: string; won: num
   const t = Math.max(1, won + lost);
   return (
     <div className="rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2">
-      <div className="flex items-baseline justify-between gap-2 text-[13px]"><span className="min-w-0 flex-1 truncate font-bold text-white"><Team code={label} /></span><span className="ml-auto shrink-0 font-black tabular-nums text-white/80"><span style={{ color: GOOD }}>{won}</span> – <span style={{ color: BAD }}>{lost}</span></span><Link href={filterHref} className={filterLink}>Filter</Link></div>
+      <div className="flex items-baseline justify-between gap-2 text-[13px]"><span className="flex min-w-0 flex-1 items-center gap-2 truncate font-bold text-white"><TeamLogo team={label} size="h-6 w-6 shrink-0" /><Team code={label} /></span><span className="ml-auto shrink-0 font-black tabular-nums text-white/80"><span style={{ color: GOOD }}>{won}</span> – <span style={{ color: BAD }}>{lost}</span></span><Link href={filterHref} className={filterLink}>Filter</Link></div>
       <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-white/5"><div style={{ width: `${(won / t) * 100}%`, background: GOOD }} /><div style={{ width: `${(lost / t) * 100}%`, background: BAD }} /></div>
     </div>
   );
@@ -131,7 +132,7 @@ export function MatchTile({ href, res, opp, score, note, when }: { href: string;
   return (
     <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5 hover:border-white/20">
       <Link href={href} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-black" style={{ background: `${c}26`, color: c }} title="Open the match">{res === "N" ? "NR" : res}</Link>
-      <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-bold text-white">v <Team code={opp} /></span><Link href={href} className="block truncate text-[10px] font-bold text-white/40 hover:text-[var(--team-accent)]">{when}{note ? ` · ${note}` : ""}</Link></span>
+      <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 truncate text-[13px] font-bold text-white">v <TeamLogo team={opp} size="h-5 w-5 shrink-0" /><Team code={opp} /></span><Link href={href} className="block truncate text-[10px] font-bold text-white/40 hover:text-[var(--team-accent)]">{when}{note ? ` · ${note}` : ""}</Link></span>
       {score && <Link href={href} className="shrink-0 text-right text-[11px] font-bold tabular-nums text-white/60 hover:text-[var(--team-accent)]">{score}</Link>}
     </div>
   );
