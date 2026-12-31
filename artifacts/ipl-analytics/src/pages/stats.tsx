@@ -904,6 +904,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   };
 
   const removeChainFilter = (key: string) => clearFilter(key as keyof typeof filters);
+  const latestSeason = String((seasons.data ?? []).map(x => String(x.season)).sort().at(-1) ?? "2026");
 
   // KPIs — computed dynamically from warehouse overview + active sliced fixtures/leaders
   const kpis = useMemo(() => {
@@ -1822,7 +1823,14 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
                 <Cpu className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white/70">Analytical KPI Strip</span>
               </div>
-              <span className="text-[8px] font-mono text-slate-400 dark:text-white/30">{matches.length > 0 && activeMatches.length < matches.length ? `FILTERED · ${activeMatches.length} MATCHES` : "TELEMETRY_v4.2"}</span>
+              <div role="group" aria-label="KPI period" className="flex items-center gap-1 rounded-full border border-slate-200 dark:border-white/10 p-0.5">
+                {([[latestSeason, latestSeason], ["All Seasons", "All time"]] as const).map(([val, label]) => (
+                  <button key={val} type="button" aria-pressed={filters.season === val} onClick={() => handleFilterChange("season", val)}
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider transition-colors ${filters.season === val ? "bg-[var(--team-accent,#3b82f6)] text-slate-950" : "text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white"}`}>
+                    {label}
+                  </button>))}
+              </div>
+              <span className="hidden sm:inline text-[8px] font-mono text-slate-400 dark:text-white/30">{matches.length > 0 && activeMatches.length < matches.length ? `FILTERED · ${activeMatches.length} MATCHES` : "TELEMETRY_v4.2"}</span>
             </div>
             <div className="flex-1 p-3 grid grid-cols-4 gap-2 content-center">
               {kpis.map(k => (
@@ -4152,9 +4160,9 @@ function HeadToHeadView({
   useEffect(() => {
     if (p1Options.length > 0) {
       if (!player1 || !p1Options.find((p: any) => p.player === player1)) {
-        const preferred =
-          p1Options.find((p: any) => p.role === "Batter" && (p.batting?.runs ?? 0) >= 1000) ??
-          p1Options[0];
+        // Opens on the biggest name in the list (most career runs); the user picks anyone else from there.
+        const byRuns = [...p1Options].sort((a: any, b: any) => (b.batting?.runs ?? 0) - (a.batting?.runs ?? 0));
+        const preferred = byRuns[0];
         setPlayer1(preferred.player);
       }
     }
@@ -4163,10 +4171,8 @@ function HeadToHeadView({
   useEffect(() => {
     if (p2Options.length > 0) {
       if (!player2 || !p2Options.find((p: any) => p.player === player2) || (p2Options.length > 1 && player2 === player1)) {
-        const distinct =
-          p2Options.find((p: any) => p.player !== player1 && p.role === "Bowler" && (p.bowling?.wickets ?? 0) >= 50) ??
-          p2Options.find((p: any) => p.player !== player1) ??
-          p2Options[0];
+        const byRuns = [...p2Options].sort((a: any, b: any) => (b.batting?.runs ?? 0) - (a.batting?.runs ?? 0));
+        const distinct = byRuns.find((p: any) => p.player !== player1) ?? byRuns[0];
         setPlayer2(distinct.player);
       }
     }
