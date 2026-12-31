@@ -822,11 +822,10 @@ export default function HomePage() {
                 // Each story takes its franchise's colour: title, chip and top edge.
                 const tone = TEAM_REGISTRY[item.franchise as TeamCode] ? vivid(TEAM_REGISTRY[item.franchise as TeamCode].accent) : "#00D2FF";
                 return (
+                <div key={item.id} className="cf-ticket-wrap h-full" style={{ "--tone": tone } as React.CSSProperties}>
                 <Link
-                  key={item.id}
                   href={item.href}
-                  style={{ borderTop: `3px solid ${tone}`, backgroundImage: `linear-gradient(180deg, color-mix(in oklab, ${tone} 14%, transparent), transparent 55%)` }}
-                  className="rounded-2xl border border-white/10 bg-[#081322] overflow-hidden hover:border-white/25 hover:bg-[#0D1C2E] transition-all flex flex-col group shadow-lg"
+                  className="cf-ticket h-full rounded-xl border border-white/10 bg-[#081322] overflow-hidden flex flex-col group"
                 >
                   <div className="relative">
                     <ArticleCardMedia
@@ -843,12 +842,12 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div className="cf-ticket-body p-4 flex-1 flex flex-col justify-between">
                     <div>
                       <span className="block text-[10px] font-mono font-bold uppercase tracking-wider mb-1" style={{ color: tone }}>
                         {ASPECT_LABELS[item.aspect] || item.tag}
                       </span>
-                      <h3 className="font-bold text-sm leading-snug text-white line-clamp-3 mb-3">
+                      <h3 className="cf-ticket-title font-bold text-sm leading-snug line-clamp-3 mb-3">
                         {item.title}
                       </h3>
                     </div>
@@ -859,6 +858,7 @@ export default function HomePage() {
                     </div>
                   </div>
                 </Link>
+                </div>
                 );
               })}
             </div>

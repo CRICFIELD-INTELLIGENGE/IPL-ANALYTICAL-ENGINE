@@ -48,7 +48,7 @@ export function MobileSlicingSystem({ state }: { state: MobileStatsHook }) {
   const [venueFilterText, setVenueFilterText] = useState("");
   const [batterFilterText, setBatterFilterText] = useState("");
   const [bowlerFilterText, setBowlerFilterText] = useState("");
-  const [openSection, setOpenSection] = useState<"A" | "B" | "C" | "D" | "E">("A");
+  const [openSection, setOpenSection] = useState<ReadonlySet<"A" | "B" | "C" | "D" | "E">>(new Set(["A"]));
 
   const openSheet = () => {
     setDraftFilters({ ...state.filters });
@@ -56,7 +56,7 @@ export function MobileSlicingSystem({ state }: { state: MobileStatsHook }) {
     setDraftMinBalls(state.minSliceBalls);
     setDraftMinInnings(state.minInnings);
     setDraftMinMatches(state.minMatches);
-    setOpenSection("A");
+    setOpenSection(new Set(["A"]));
     setOpen(true);
   };
 
@@ -467,7 +467,7 @@ export function MobileSlicingSystem({ state }: { state: MobileStatsHook }) {
                 ["E", "Group E — Advanced Conditions", "Batting Pos, Min Sample thresholds & Chase Match State"],
               ] as const
             ).map(([key, heading, sub]) => {
-              const isOpen = openSection === key;
+              const isOpen = openSection.has(key);
               return (
                 <div
                   key={key}
@@ -480,7 +480,8 @@ export function MobileSlicingSystem({ state }: { state: MobileStatsHook }) {
                 >
                   <button
                     type="button"
-                    onClick={() => setOpenSection(key)}
+                    onClick={() => setOpenSection((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; })}
+                    aria-expanded={isOpen}
                     style={{
                       width: "100%",
                       padding: "10px 12px",

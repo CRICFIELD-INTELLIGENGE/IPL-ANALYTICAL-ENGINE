@@ -905,6 +905,14 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
 
   const removeChainFilter = (key: string) => clearFilter(key as keyof typeof filters);
   const latestSeason = String((seasons.data ?? []).map(x => String(x.season)).sort().at(-1) ?? "2026");
+  // Desktop opens on the latest season; links that already carry filters keep theirs, and "All time" stays one click away.
+  const seasonPreset = useRef(false);
+  useEffect(() => {
+    if (seasonPreset.current || mobilePresentation || !seasons.data?.length) return;
+    seasonPreset.current = true;
+    if (Object.keys(sliceFromSearch(window.location.search).filters).length) return;
+    if (filters.season === "All Seasons" && !filters.seasonFrom) setFilter("season", latestSeason);
+  }, [seasons.data]);
 
   // KPIs — computed dynamically from warehouse overview + active sliced fixtures/leaders
   const kpis = useMemo(() => {
@@ -1391,6 +1399,16 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset
         </button>
       </div>
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40">Period</span>
+        <div role="group" aria-label="KPI period" className="flex items-center gap-1 rounded-full border border-slate-200 dark:border-white/10 p-0.5">
+                {([[latestSeason, latestSeason], ["All Seasons", "All time"]] as const).map(([val, label]) => (
+                  <button key={val} type="button" aria-pressed={filters.season === val} onClick={() => handleFilterChange("season", val)}
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider transition-colors ${filters.season === val ? "bg-[var(--team-accent,#3b82f6)] text-slate-950" : "text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white"}`}>
+                    {label}
+                  </button>))}
+              </div>
+      </div>
       <AnimatePresence initial={false}>
         {filtersOpen && (
           <motion.div id="slicing-filters" key="slicing-filters"
@@ -1822,13 +1840,6 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
               <div className="flex items-center gap-2">
                 <Cpu className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white/70">Analytical KPI Strip</span>
-              </div>
-              <div role="group" aria-label="KPI period" className="flex items-center gap-1 rounded-full border border-slate-200 dark:border-white/10 p-0.5">
-                {([[latestSeason, latestSeason], ["All Seasons", "All time"]] as const).map(([val, label]) => (
-                  <button key={val} type="button" aria-pressed={filters.season === val} onClick={() => handleFilterChange("season", val)}
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider transition-colors ${filters.season === val ? "bg-[var(--team-accent,#3b82f6)] text-slate-950" : "text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white"}`}>
-                    {label}
-                  </button>))}
               </div>
               <span className="hidden sm:inline text-[8px] font-mono text-slate-400 dark:text-white/30">{matches.length > 0 && activeMatches.length < matches.length ? `FILTERED · ${activeMatches.length} MATCHES` : "TELEMETRY_v4.2"}</span>
             </div>
@@ -2970,6 +2981,13 @@ function TeamDetailModalView({
 function RecordBookView({ activeData, playerImages, matches, isSliced, fixtureRecordsAvailable }: { activeData: any, playerImages: Record<string, string>, matches: any[], isSliced: boolean, fixtureRecordsAvailable: boolean }) {
   const [recordTab, setRecordTab] = useState("batting"); // "team", "batting", "bowling", "keepers", "partnerships"
   const [expandedRecord, setExpandedRecord] = useState<string | null>(null);
+  // The leaderboard replaces the card grid in place, so bring it (or the grid, on Back) into view.
+  const recordAnchor = useRef<HTMLDivElement>(null);
+  const firstRecordRender = useRef(true);
+  useEffect(() => {
+    if (firstRecordRender.current) { firstRecordRender.current = false; return; }
+    recordAnchor.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [expandedRecord]);
   const latestTeamResolver = usePlayerLatestTeamResolver();
   const displayNames = usePlayerDisplayNames();
 
@@ -3664,7 +3682,7 @@ function RecordBookView({ activeData, playerImages, matches, isSliced, fixtureRe
   if (expandedRecord && recordKeys.includes(expandedRecord)) {
     const current = recordsMap[expandedRecord];
     return (
-      <div className="flex flex-col gap-6">
+      <div ref={recordAnchor} className="flex scroll-mt-24 flex-col gap-6">
         <div className="flex items-center gap-4">
           <button
             onClick={() => setExpandedRecord(null)}
@@ -3787,7 +3805,7 @@ function RecordBookView({ activeData, playerImages, matches, isSliced, fixtureRe
 
 // Render cards grid
 return (
-    <div className="flex flex-col gap-6">
+    <div ref={recordAnchor} className="flex scroll-mt-24 flex-col gap-6">
       {/* Sub-Navigation */}
       <div className="flex flex-wrap gap-2 p-1 bg-white/5 border border-white/10 rounded-2xl w-fit">
         {RECORD_CATEGORIES.map(cat => (
