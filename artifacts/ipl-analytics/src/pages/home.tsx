@@ -782,8 +782,7 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-xl sm:text-2xl font-black tracking-tight bg-clip-text text-transparent"
-                    style={{ backgroundImage: "linear-gradient(90deg, var(--home-accent, #00D2FF), color-mix(in oklab, var(--home-accent, #00D2FF) 45%, #ffffff))" }}>
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
                     Latest Insights
                   </h2>
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00D2FF] bg-[#00D2FF]/10 border border-[#00D2FF]/25 px-2.5 py-0.5 rounded-full">
@@ -849,7 +848,7 @@ export default function HomePage() {
                       <span className="block text-[10px] font-mono font-bold uppercase tracking-wider mb-1" style={{ color: tone }}>
                         {ASPECT_LABELS[item.aspect] || item.tag}
                       </span>
-                      <h3 className="font-bold text-sm leading-snug transition-colors line-clamp-3 mb-3 group-hover:brightness-125" style={{ color: `color-mix(in oklab, ${tone} 38%, #ffffff)` }}>
+                      <h3 className="font-bold text-sm leading-snug text-white line-clamp-3 mb-3">
                         {item.title}
                       </h3>
                     </div>

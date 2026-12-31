@@ -705,3 +705,25 @@ html:not(.dark),
   background: linear-gradient(160deg, color-mix(in oklab, var(--team-accent) 11%, transparent), rgba(255, 255, 255, 0.015));
   border-color: color-mix(in oklab, var(--team-accent) 20%, rgba(255, 255, 255, 0.05));
 }
+
+/* Team stage: texture behind every card, ghost icons behind figures, tinted rows. */
+.team-stage .glass {
+  background:
+    radial-gradient(color-mix(in oklab, var(--team-accent) 20%, transparent) 1px, transparent 1.2px) 0 0 / 16px 16px,
+    linear-gradient(150deg, color-mix(in oklab, var(--team-accent) 14%, #0b1426), #070d1a 72%);
+}
+.hub-ghost, .hub-tile-ghost { display: none; }
+.team-stage .hub-ghost {
+  display: block; position: absolute; right: -10px; bottom: -26px; width: 150px; height: 150px;
+  color: var(--team-accent); opacity: 0.08; stroke-width: 1; pointer-events: none; z-index: -1;
+}
+.team-stage .hub-tile { position: relative; overflow: hidden; }
+.team-stage .hub-tile-ghost {
+  display: block; position: absolute; right: -8px; bottom: -10px; width: 64px; height: 64px;
+  color: var(--team-accent); opacity: 0.12; stroke-width: 1.2; pointer-events: none;
+}
+.team-stage .hub-val { font-size: clamp(22px, 2.4vw, 32px); letter-spacing: -0.02em; }
+.team-stage .glass .bg-white\/5 {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--team-accent) 16%, transparent), rgba(255, 255, 255, 0.03));
+  border-left: 3px solid var(--team-accent);
+}

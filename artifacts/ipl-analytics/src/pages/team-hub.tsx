@@ -264,14 +264,14 @@ function Overview({ d }: { d: Hub }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-4 gap-1 sm:gap-4">
-        <Stat label="Played" value={o.played} sub={`${o.noResult} no result`} />
-        <Stat label="Won" tone="good" value={o.won} sub={`${o.lost} lost`} />
-        <Stat label="Win %" tone="accent" value={pc(o.winPct)} sub="of matches with a result" />
-        <Stat label="Won the toss" value={pc(o.tossWonPct)} />
-        <Stat label="Chasing" value={pc(o.chasing.played ? (o.chasing.won / o.chasing.played) * 100 : null)} sub={`${o.chasing.won} won of ${o.chasing.played}`} />
-        <Stat label="Batting first" value={pc(o.battingFirst.played ? (o.battingFirst.won / o.battingFirst.played) * 100 : null)} sub={`${o.battingFirst.won} won of ${o.battingFirst.played}`} />
-        <Stat label="Avg score batting first" value={o.avgFirstInnings ?? "–"} />
-        <Stat label="Highest total" value={o.highestTotal ?? "–"} />
+        <Stat icon={CalendarDays} label="Played" value={o.played} sub={`${o.noResult} no result`} />
+        <Stat icon={Medal} label="Won" tone="good" value={o.won} sub={`${o.lost} lost`} pct={o.played ? (o.won / o.played) * 100 : null} />
+        <Stat icon={Target} label="Win %" tone="accent" value={pc(o.winPct)} sub="of matches with a result" pct={o.winPct} />
+        <Stat icon={Dices} label="Won the toss" value={pc(o.tossWonPct)} pct={o.tossWonPct} />
+        <Stat icon={Crosshair} label="Chasing" value={pc(o.chasing.played ? (o.chasing.won / o.chasing.played) * 100 : null)} sub={`${o.chasing.won} won of ${o.chasing.played}`} pct={o.chasing.played ? (o.chasing.won / o.chasing.played) * 100 : null} />
+        <Stat icon={Activity} label="Batting first" value={pc(o.battingFirst.played ? (o.battingFirst.won / o.battingFirst.played) * 100 : null)} sub={`${o.battingFirst.won} won of ${o.battingFirst.played}`} pct={o.battingFirst.played ? (o.battingFirst.won / o.battingFirst.played) * 100 : null} />
+        <Stat icon={BarChart3} label="Avg score batting first" value={o.avgFirstInnings ?? "–"} />
+        <Stat icon={Shield} label="Highest total" value={o.highestTotal ?? "–"} />
       </div>
     </div>
   );
