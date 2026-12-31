@@ -39,6 +39,7 @@
 
   /* TEAM THEME DYNAMIC TOKENS (DARK DEFAULT) */
   --team-accent: #A8B7C7;
+  --home-accent: var(--team-accent, #00D2FF); /* home stats sections follow the selected franchise */
   --team-secondary: #06B6D4;
   --team-glow: rgba(139, 92, 246, 0.25);
   --team-surface-tint: rgba(139, 92, 246, 0.12);

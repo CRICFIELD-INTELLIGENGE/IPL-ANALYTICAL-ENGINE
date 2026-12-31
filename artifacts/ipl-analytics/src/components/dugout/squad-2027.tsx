@@ -1,20 +1,26 @@
 import { Link } from "wouter";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/discovery-api";
+import { withSignings, type Signed } from "@/lib/with-signings";
 import { fetchOfficialRoom, formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { SegmentText } from "@/components/player/segment-tags";
 
-/** The franchise's 2027 pre-auction squad (retained and traded in), from the same official file as Squad HQ. */
+/** The franchise's current 2027 squad (retained, traded in and bought at the auction), from the same official file as Squad HQ. */
 export function Squad2027({ team, accent }: { team: string; accent: string }) {
   const q = useQuery({ queryKey: ["retention-official", 2027, team], queryFn: () => fetchOfficialRoom(2027, team), staleTime: 5 * 60_000, retry: 1 });
+  // same merge Squad HQ uses, so this list and the Squad Roster above it hold the same players
+  const signed = useQuery({ queryKey: ["auction", "plan-vs-actual"], queryFn: () => apiGet<{ teams: (Signed & { team: string })[] }>("/api/auction-plan/plan-vs-actual"), refetchInterval: 60_000 });
+  const mine = signed.data?.teams.find((x) => x.team === team);
+  const t = useMemo(() => (q.data && mine?.signings?.length ? withSignings(q.data, mine) : q.data), [q.data, mine]);
   if (q.isLoading) return <p className="text-xs text-white/50">Loading the 2027 squad…</p>;
-  const t = q.data;
   if (!t) return <p className="text-xs text-white/50">The 2027 retention list is unavailable right now.</p>;
-  const kept = t.players.filter((p) => p.decision === "retained" || p.decision === "traded_in");
+  const kept = t.players.filter((p) => p.decision === "retained" || p.decision === "traded_in" || p.decision === "bought");
   const released = t.players.filter((p) => p.decision === "released" || p.decision === "traded_out");
   return (
     <div className="space-y-3">
       <p className="text-[12px] text-white/70">
-        {kept.length} in the pre-auction squad · {released.length} released or traded out · {t.summary.slots} slots to fill
+        {kept.length} in the 2027 squad (retained, traded in and auction buys) · {released.length} released or traded out · {t.summary.slots} slots to fill
         {t.summary.overseasSlots != null ? ` (${t.summary.overseasSlots} overseas)` : ""} · purse {formatPurse(t.purse.valueLakh)}
         {t.purse.status !== "verified" ? ` (${t.purse.status})` : ""}
       </p>
@@ -41,7 +47,7 @@ export function Squad2027({ team, accent }: { team: string; accent: string }) {
       )}
       <p className="text-[10px] text-white/40">
         {t.status === "verified" ? "Decisions verified with primary sources." : "Partly verified; reported entries are marked."}{" "}
-        <Link href={`/squad-hq/${team}`} className="underline">Plan the auction in Squad HQ →</Link>
+        <Link href={`/team/${team}?view=squad`} className="underline">Plan the auction in the Squad tab →</Link>
       </p>
     </div>
   );

@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { type MatchScorecard, teamShort, teamColor, playerSlug } from "@/lib/aggregates";
 import { TeamLogo } from "@/components/team-logo";
 import { PlayerAvatar } from "@/components/player-avatar";

@@ -56,6 +56,8 @@ const FRIENDLY: Record<string, string> = {
 
   run_finished: "That game has already finished.",
   sign_in_required: "Sign in to save Arcade progress.",
+  multiplayer_unavailable: "Multiplayer rooms are being prepared. Play a solo auction for now.",
+  invalid_checkpoint: "This saved game could not be restored. Start a new auction.",
   arcade_unavailable:
     "The game service could not complete this request. Retry, or create a new room if your session has expired.",
   not_found: "That game session has expired. Start a new one.",

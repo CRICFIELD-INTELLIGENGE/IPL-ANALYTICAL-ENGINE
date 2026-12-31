@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import { GAP_TONE, type DnaFile, type GapClass } from "@/lib/squad-hq-model";
 
 // Tactical Board palette (panel #0a1629/#0d1c33, line #1d3456); accents follow the selected team.
-export const panel = "rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] p-4 min-w-0 shadow-[0_6px_24px_#0005]";
+export const panel = "rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] p-2.5 sm:p-4 min-w-0 shadow-[0_6px_24px_#0005]";
 export const h3 = "text-[13px] font-extrabold uppercase tracking-[1px] text-[#e8eef7]";
 export const btn = "inline-flex items-center gap-1.5 rounded-md border border-[#2a4468] bg-[#081325]/60 px-2.5 py-1.5 text-[12px] font-bold text-[#dbe4f0] hover:border-[#3aa8ff]/60 hover:text-white disabled:opacity-40 disabled:pointer-events-none";
 export const btnHi = "inline-flex items-center gap-1.5 rounded-md bg-[var(--team-accent)] px-3 py-1.5 text-[12px] font-extrabold text-[var(--team-ink,#fff)] hover:brightness-110 disabled:opacity-40";
@@ -25,7 +25,7 @@ export function useRoleDna() {
 export function Title({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-[15px] font-extrabold uppercase tracking-[1px] text-[#e8eef7]">{children}</h3>
+      <h3 className="text-[12px] sm:text-[15px] font-extrabold uppercase tracking-[0.5px] sm:tracking-[1px] text-[#e8eef7]">{children}</h3>
       {right}
     </div>
   );
@@ -70,9 +70,9 @@ export const GAP_HEX: Record<GapClass, string> = { Critical: "#F43F5E", High: "#
 /** Tactical Board KPI card: icon + label head, big centred value; the icon takes the team colour. */
 export function StatTile({ icon: Icon, label, value }: { icon: ComponentType<{ className?: string }>; label: string; value: ReactNode }) {
   return (
-    <div className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-3 py-2.5 text-center">
-      <div className="flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#dbe4f0]"><span className="text-[var(--team-accent)]"><Icon className="h-5 w-5" /></span><span className="truncate">{label}</span></div>
-      <div className="mt-1 text-[26px] font-extrabold leading-none tabular-nums text-white">{value}</div>
+    <div className="rounded-lg border border-[#2a4468] bg-[#081325]/60 px-1.5 py-1.5 sm:px-3 sm:py-2.5 text-center">
+      <div className="flex items-center justify-center gap-1 sm:gap-1.5 text-[10px] sm:text-[12px] font-semibold text-[#dbe4f0]"><span className="text-[var(--team-accent)]"><Icon className="h-3.5 w-3.5 sm:h-5 sm:w-5" /></span><span className="truncate">{label}</span></div>
+      <div className="mt-0.5 sm:mt-1 text-[18px] sm:text-[26px] font-extrabold leading-none tabular-nums text-white">{value}</div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Mobile Journal — "the cricket journal": a typographic magazine cover for the lead story (no stock photography),
 // franchise filters, and a reading list. Articles open in the existing long-form reader.
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { getV2Index } from "@/lib/editorial-v2";
 import { TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/team-context";
 

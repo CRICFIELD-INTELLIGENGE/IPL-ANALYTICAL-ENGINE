@@ -1,7 +1,7 @@
 // Dugout v2 article page: five-section structure, evidence-backed prose, charts, editorial
 // photography from the rights-gated manifest, verified JioHotstar "Watch the Moment" links.
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, BookOpen, Clock, ExternalLink, FlaskConical, Layers, Lightbulb, PlayCircle, ShieldCheck, X } from "lucide-react";
 import { Layout } from "@/components/layout";

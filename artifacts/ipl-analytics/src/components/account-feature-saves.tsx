@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { getSupabase } from "@/lib/supabase";
 import { restoreFeature, type SavedFeature } from "@/lib/feature-saves";
 type Save = {feature: SavedFeature; payload: Record<string, unknown>; updated_at: string};

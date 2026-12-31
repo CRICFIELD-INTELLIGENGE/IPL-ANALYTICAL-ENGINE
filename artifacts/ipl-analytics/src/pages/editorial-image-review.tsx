@@ -5,7 +5,7 @@
 // until that file is committed to src/data/editorial-images/.
 
 import React, { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { Layout } from "@/components/layout";
 import { ExternalLink, Search, Download, Copy, RotateCcw, CheckCircle2, XCircle, Clock, ShieldCheck, AlertTriangle } from "lucide-react";
 import { EDITORIAL_ARTICLES } from "@/data/editorial-magazine-data";

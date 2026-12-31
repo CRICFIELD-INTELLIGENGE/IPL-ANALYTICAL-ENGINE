@@ -1,3 +1,4 @@
+import { runSql } from "../services/sql-query";
 import briefing from "../../data/auction-2027/pre-auction-briefing.json";
 import { normName } from "../services/intelligence/identity";
 import { runScoutConversation } from "../services/scout-conversation";
@@ -63,6 +64,7 @@ function auctionPool(args: { team?: (typeof TEAMS)[number]; role?: "BAT" | "WK" 
 const router = Router();
 let active = 0, calls = 0, day = "";
 export async function executeAnalystTool(tool: AnalystTool) {
+  if (tool.name === "sql_query") return { source: "warehouse:sql", data: await runSql(tool.args.sql) };
   if (tool.name === "auction_records") return { source: "/api/auction-2027", data: getAuctionDeskSnapshot() };
   if (tool.name === "auction_pool") return { source: "/api/auction-2027/registry", data: auctionPool(tool.args) };
   if (tool.name === "player_summary") {
@@ -138,7 +140,7 @@ router.post("/ai/analyst", rateLimit({ name: "ai-analyst", max: 5, windowMs: 60_
   if (active >= 2 || calls >= limit) { res.setHeader("Retry-After","60"); res.status(429).json({ error: "AI Analyst is busy or its daily allowance has been reached." }); return; }
   active++; calls++;
   try { res.json(await runAnalyst(parsed.data.prompt, { ...config, runTool: executeAnalystTool })); }
-  catch { res.status(502).json({ error: "AI Analyst could not produce an evidence-backed answer. Try a specific player, season or comparison." }); }
+  catch (e) { console.error("[ai-analyst]", e instanceof Error ? e.message : e); res.status(502).json({ error: "AI Analyst could not produce an evidence-backed answer. Try a specific player, season or comparison." }); }
   finally { active--; }
 });
 router.post("/scout/analyst", rateLimit({ name:"scout-analyst", max:5, windowMs:60_000 }), async (req,res) => {

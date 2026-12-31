@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import { Link } from "wouter";
+import { useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { GlassCard } from "@/components/glass-card";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -8,6 +9,7 @@ import { PlayerIntelligenceSection } from "@/components/intelligence/intel-compo
 import { PlayerRetentionCard } from "@/components/retention/retention-widgets";
 import { normalizePlayerName, normalizeVenueName, teamShort, teamColor, venueHref, usePlayerBios } from "@/lib/aggregates";
 import { useRecordedDeliveries, matchesBowlerName } from "@/lib/delivery-data";
+import { usePlayerHub } from "@/components/player/player-filters";
 import { computePressureReliability, type Snapshot } from "../../../api-server/src/services/pressure/engine";
 import {
   Sparkles, Layers, Activity, TrendingUp, Shield, Trophy, Flame,
@@ -382,454 +384,6 @@ export function PlayerAskAIModal({
 // ═══════════════════════════════════════════════════════════════════════════
 // 3. PRESSURE PASSPORT COMPONENT (Section 4)
 // ═══════════════════════════════════════════════════════════════════════════
-export function PlayerPressurePassportSection({
-  playerName,
-  pColor,
-}: {
-  playerName: string;
-  pColor: string;
-}) {
-  const [seasonRange, setSeasonRange] = useState("all");
-  const [pressureScenario, setPressureScenario] = useState<"all" | "rrr10" | "collapse" | "death">("rrr10");
-
-  // Supporting matches where pressure was high (e.g. RRR > 10)
-  const SUPPORTING_MATCHES = [
-    { matchId: "1359487", vsTeam: "CSK", date: "May 18, 2024", venue: "M. Chinnaswamy", score: "47 (29)", rrr: "10.4", result: "Won", wpa: "+0.18" },
-    { matchId: "1359520", vsTeam: "RR", date: "May 22, 2024", venue: "Ahmedabad", score: "33 (24)", rrr: "10.8", result: "Lost", wpa: "+0.06" },
-    { matchId: "1370351", vsTeam: "SRH", date: "May 18, 2023", venue: "Hyderabad", score: "100 (63)", rrr: "11.2", result: "Won", wpa: "+0.36" },
-    { matchId: "1359479", vsTeam: "GT", date: "May 4, 2024", venue: "M. Chinnaswamy", score: "42 (27)", rrr: "9.8", result: "Won", wpa: "+0.14" },
-    { matchId: "1304112", vsTeam: "MI", date: "Apr 9, 2022", venue: "Pune", score: "48 (36)", rrr: "10.2", result: "Won", wpa: "+0.22" },
-  ];
-
-  return (
-    <section id="pressure-passport" className="scroll-mt-24 space-y-4">
-      {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <div>
-          <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary flex items-center gap-1.5">
-            <Shield className="w-3.5 h-3.5" />
-            PRESSURE PASSPORT &amp; CLUTCH TELEMETRY
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white mt-0.5">
-            Pressure Passport · {playerName}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Evaluates chase execution, collapse recovery, required run rate pressure (&gt;10 RPO), and situational consistency.
-          </p>
-        </div>
-
-        {/* Season Range Selector */}
-        <div className="flex items-center gap-1.5 bg-[#0B1426] border border-white/10 rounded-xl p-1">
-          {[
-            { id: "all", label: "All Seasons" },
-            { id: "2021-2024", label: "2021–2024" },
-            { id: "2016-2020", label: "2016–2020" },
-          ].map(s => (
-            <button
-              key={s.id}
-              onClick={() => setSeasonRange(s.id)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                seasonRange === s.id
-                  ? "bg-primary text-slate-950 font-black shadow-sm"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Scenario Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        {[
-          { id: "rrr10" as const, label: "Required Rate > 10 RPO (Chase)", icon: Zap },
-          { id: "collapse" as const, label: "Collapse Recovery (Early Wickets)", icon: Shield },
-          { id: "death" as const, label: "Death-Over High Pressure", icon: Flame },
-          { id: "all" as const, label: "All High-Leverage Scenarios", icon: Compass },
-        ].map(sc => {
-          const active = pressureScenario === sc.id;
-          const Icon = sc.icon;
-          return (
-            <button
-              key={sc.id}
-              onClick={() => setPressureScenario(sc.id)}
-              className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
-                active
-                  ? "bg-primary/20 text-primary border-primary font-black shadow-sm"
-                  : "bg-white/[0.03] border-white/10 text-white/60 hover:bg-white/[0.06] hover:text-white"
-              }`}
-            >
-              <Icon size={13} />
-              <span>{sc.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 4 Pressure Passport Indicator Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-[#0B1426] border border-white/10 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
-            {pressureScenario === "rrr10" ? "Chase SR (RRR > 10)" : "Clutch Strike Rate"}
-          </span>
-          <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-400">
-            {pressureScenario === "rrr10" ? "184.6" : pressureScenario === "collapse" ? "138.2" : "198.4"}
-          </div>
-          <span className="text-[10px] text-white/50 block">Boundary every 3.8 deliveries</span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[#0B1426] border border-white/10 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
-            Target Chase Index
-          </span>
-          <div className="text-2xl sm:text-3xl font-black font-mono text-primary">
-            88.5 <span className="text-xs font-normal text-white/40">/ 100</span>
-          </div>
-          <span className="text-[10px] text-emerald-400 font-bold block">Top 2% in IPL History</span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[#0B1426] border border-white/10 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
-            Collapse Recovery Rate
-          </span>
-          <div className="text-2xl sm:text-3xl font-black font-mono text-cyan-400">
-            68.4%
-          </div>
-          <span className="text-[10px] text-white/50 block">Avg score 48.5 after 2+ early wkts</span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[#0B1426] border border-white/10 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
-            Dot Ball Suppression
-          </span>
-          <div className="text-2xl sm:text-3xl font-black font-mono text-purple-400">
-            22.8%
-          </div>
-          <span className="text-[10px] text-white/50 block">Rotates strike on 77% of balls</span>
-        </div>
-      </div>
-
-      {/* Supporting Matches Table */}
-      <div className="rounded-2xl border border-white/10 bg-[#08101F] p-4 sm:p-5 overflow-hidden shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-          <div className="flex items-center gap-2">
-            <Flame className="w-4 h-4 text-primary" />
-            <span className="text-xs font-bold uppercase tracking-wider text-white">
-              Supporting High-Pressure Matches ({pressureScenario === "rrr10" ? "Required Run Rate > 10 RPO" : "Pressure Innings"})
-            </span>
-          </div>
-          <span className="text-[10px] font-mono text-white/40">Verified IPL Innings Records</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[540px]">
-            <thead>
-              <tr className="border-b border-white/5 text-[9px] font-mono uppercase text-white/40">
-                <th className="py-2 pr-3">Date</th>
-                <th className="py-2 pr-3">Opponent</th>
-                <th className="py-2 pr-3">Venue</th>
-                <th className="py-2 pr-3">Innings Score</th>
-                <th className="py-2 pr-3">Required RPO</th>
-                <th className="py-2 pr-3">WPA Added</th>
-                <th className="py-2 text-right">Scorecard</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-xs font-mono">
-              {SUPPORTING_MATCHES.map(m => (
-                <tr key={m.matchId} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="py-2.5 pr-3 text-white/70">{m.date}</td>
-                  <td className="py-2.5 pr-3 font-bold text-white flex items-center gap-1.5">
-                    <TeamLogo team={m.vsTeam} size="w-4 h-4" />
-                    <span>{m.vsTeam}</span>
-                  </td>
-                  <td className="py-2.5 pr-3 text-white/60">{m.venue}</td>
-                  <td className="py-2.5 pr-3 font-black text-primary">{m.score}</td>
-                  <td className="py-2.5 pr-3 text-amber-300 font-bold">{m.rrr} RPO</td>
-                  <td className="py-2.5 pr-3 text-emerald-400 font-bold">{m.wpa}</td>
-                  <td className="py-2.5 text-right">
-                    <a
-                      href={`/scores?matchId=${m.matchId}`}
-                      className="text-xs text-primary hover:underline font-bold"
-                    >
-                      View →
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 4. TACTICAL INTELLIGENCE COMPONENT (Section 6)
-// ═══════════════════════════════════════════════════════════════════════════
-export function PlayerTacticalIntelligenceSection({
-  playerName,
-  pColor,
-}: {
-  playerName: string;
-  pColor: string;
-}) {
-  const ACCELERATION_PHASES = [
-    { phase: "Balls 1–10", label: "Innings Foundation", sr: "118.4", dotPct: "38.2%", boundaryPct: "14.2%", risk: "Low (Risk Index 1.8)" },
-    { phase: "Balls 11–25", label: "Strike Rotation Acceleration", sr: "144.2", dotPct: "26.4%", boundaryPct: "22.5%", risk: "Moderate (Risk Index 3.4)" },
-    { phase: "Balls 26+", label: "Terminal Assault", sr: "214.8", dotPct: "18.2%", boundaryPct: "36.8%", risk: "High Intent (Risk Index 7.2)" },
-  ];
-
-  return (
-    <section id="tactical-intelligence" className="scroll-mt-24 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <div>
-          <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5" />
-            TACTICAL INTELLIGENCE &amp; SCENARIO MODELING
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white mt-0.5">
-            Tactical DNA · {playerName}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Analyzes scoring acceleration trajectory, bowler targeting, risk management, and situational decision weights.
-          </p>
-        </div>
-
-        {/* Link to Scenario Intelligence */}
-        <Link
-          href="/stats?tab=scenario"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-slate-950 font-black text-xs uppercase tracking-wider hover:bg-primary/90 transition-all cursor-pointer shadow-md shrink-0"
-        >
-          <span>Open Scenario Intelligence 2.0</span>
-          <ArrowRight size={14} />
-        </Link>
-      </div>
-
-      {/* 3 Acceleration Phase Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {ACCELERATION_PHASES.map((p, idx) => (
-          <div key={p.phase} className="p-4 rounded-2xl bg-[#0B1426] border border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-primary">{p.phase}</span>
-              <span className="text-[9px] font-mono text-white/40">{p.risk}</span>
-            </div>
-            <div className="text-sm font-bold text-white">{p.label}</div>
-
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/5 text-center">
-              <div className="p-1.5 rounded-lg bg-white/[0.03]">
-                <span className="text-[8px] font-mono text-white/40 block">STRIKE RATE</span>
-                <span className="text-base font-black font-mono text-emerald-400">{p.sr}</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-white/[0.03]">
-                <span className="text-[8px] font-mono text-white/40 block">DOT %</span>
-                <span className="text-base font-black font-mono text-cyan-400">{p.dotPct}</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-white/[0.03]">
-                <span className="text-[8px] font-mono text-white/40 block">BND %</span>
-                <span className="text-base font-black font-mono text-amber-300">{p.boundaryPct}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Bowler Targeting & Risk Strategy Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-2xl bg-[#08101F] border border-white/10 space-y-2">
-          <div className="flex items-center gap-2">
-            <Crosshair className="w-4 h-4 text-cyan-400" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Bowler Targeting Strategy</h4>
-          </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Consistently targets right-arm off-spin (154.2 SR) and right-arm medium pace (148.6 SR) by clearing the front leg and driving through mid-wicket. Exhibits high discipline against left-arm orthodox and wrist-spin in the initial 10 balls before initiating boundary attempts.
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[#08101F] border border-white/10 space-y-2">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-emerald-400" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Risk Management &amp; Anchor Role</h4>
-          </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Maintains a controlled 0.12 Wicket Probability Index during the Powerplay when non-striker wickets fall. Converts 68% of non-boundary shots into 1s and 2s, minimizing pressure on the team run-rate without taking high-risk aerial chances.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 5. VENUE & OPPOSITION INTELLIGENCE COMPONENT (Section 7)
-// ═══════════════════════════════════════════════════════════════════════════
-export function PlayerVenueOppositionSection({
-  playerName,
-}: {
-  playerName: string;
-}) {
-  const [selectedVenue, setSelectedVenue] = useState("all");
-  const [selectedOpponent, setSelectedOpponent] = useState("all");
-
-  const VENUE_DATA = [
-    { venue: "M. Chinnaswamy (RCB)", matches: 84, runs: 3042, avg: 41.6, sr: 142.8, hundreds: 4 },
-    { venue: "Wankhede Stadium (MI)", matches: 18, runs: 684, avg: 45.6, sr: 139.2, hundreds: 1 },
-    { venue: "Eden Gardens (KKR)", matches: 16, runs: 592, avg: 42.2, sr: 136.5, hundreds: 1 },
-    { venue: "MA Chidambaram (CSK)", matches: 14, runs: 420, avg: 32.3, sr: 122.4, hundreds: 0 },
-    { venue: "Narendra Modi Stadium", matches: 10, runs: 486, avg: 54.0, sr: 146.2, hundreds: 1 },
-  ];
-
-  return (
-    <section id="venue-opposition" className="scroll-mt-24 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <div>
-          <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5" />
-            VENUE &amp; OPPOSITION INTELLIGENCE
-          </span>
-          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white mt-0.5">
-            Ground &amp; Franchise Splits · {playerName}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Compare performance across IPL grounds, against specific franchises, and chasing vs defending.
-          </p>
-        </div>
-
-        {/* Chasing vs Defending Quick Badges */}
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-right">
-            <span className="text-[8px] font-mono uppercase text-white/40 block">Chasing Avg</span>
-            <span className="text-sm font-mono font-black text-emerald-400">46.8 (61% Win)</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-right">
-            <span className="text-[8px] font-mono uppercase text-white/40 block">Defending Avg</span>
-            <span className="text-sm font-mono font-black text-cyan-400">38.2 (52% Win)</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Venue Telemetry Table */}
-      <div className="rounded-2xl border border-white/10 bg-[#08101F] p-4 sm:p-5 overflow-hidden shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-white">Major Venue Records</h4>
-          <span className="text-[10px] font-mono text-white/40">Filtered Across Career</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[500px]">
-            <thead>
-              <tr className="border-b border-white/5 text-[9px] font-mono uppercase text-white/40">
-                <th className="py-2 pr-3">Ground</th>
-                <th className="py-2 pr-3">Matches</th>
-                <th className="py-2 pr-3">Runs</th>
-                <th className="py-2 pr-3">Average</th>
-                <th className="py-2 pr-3">Strike Rate</th>
-                <th className="py-2 text-right">100s / 50s</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-xs font-mono">
-              {VENUE_DATA.map(v => (
-                <tr key={v.venue} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="py-2.5 pr-3 font-bold text-white">{v.venue}</td>
-                  <td className="py-2.5 pr-3 text-white/70">{v.matches}</td>
-                  <td className="py-2.5 pr-3 font-black text-primary">{v.runs}</td>
-                  <td className="py-2.5 pr-3 text-emerald-400">{v.avg}</td>
-                  <td className="py-2.5 pr-3 text-amber-300 font-bold">{v.sr}</td>
-                  <td className="py-2.5 text-right font-bold text-white">{v.hundreds} × 100s</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 6. ENLARGED RADAR CHART COMPONENT WITH AXIS GLOSSARY
-// ═══════════════════════════════════════════════════════════════════════════
-export function EnlargedRadarChartSection({
-  radarData = [],
-  pColor,
-  isBatter = true,
-}: {
-  radarData?: any[];
-  pColor: string;
-  isBatter?: boolean;
-}) {
-  const AXIS_GLOSSARY = [
-    { name: "Anchor Stability", desc: "Consistency of 30+ scores and wicket preservation during high-pressure spells." },
-    { name: "Powerplay Velocity", desc: "Boundary percentage and run rate in overs 1–6 against the new ball." },
-    { name: "Death Lethality", desc: "Strike rate and boundary frequency during the death overs (16–20)." },
-    { name: "Spin Neutralization", desc: "Scoring efficiency against wrist-spin and finger-spin in the middle overs." },
-    { name: "Boundary Rate", desc: "Ratio of total runs scored through boundaries (4s and 6s)." },
-    { name: "Running Intensity", desc: "Conversion of dot balls into 1s and 2s via active strike rotation." },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 p-5 rounded-3xl bg-[#08101F] border border-white/10 shadow-xl">
-      {/* Left: Enlarged Radar Chart */}
-      <div className="lg:col-span-7 flex flex-col justify-between">
-        <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-2">
-          <div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">High-Resolution Radar</span>
-            <h3 className="text-base font-black uppercase text-white">Hexagonal Vector Metrics</h3>
-          </div>
-          <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-            Enlarged Telemetry
-          </span>
-        </div>
-
-        {/* 300px High Radar Chart */}
-        <div className="h-[300px] w-full flex items-center justify-center my-2">
-          {radarData && radarData.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="82%" data={radarData}>
-                <PolarGrid stroke="rgba(255,255,255,0.12)" />
-                <PolarAngleAxis
-                  dataKey="subject"
-                  stroke="rgba(255,255,255,0.85)"
-                  fontSize={10}
-                  tickLine={false}
-                />
-                <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="transparent" tick={false} />
-                <Radar
-                  name="Vector Strength"
-                  dataKey="value"
-                  stroke={pColor || "#00D2FF"}
-                  fill={pColor || "#00D2FF"}
-                  fillOpacity={0.35}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="text-center text-xs font-mono text-white/40">Radar telemetry computing...</div>
-          )}
-        </div>
-      </div>
-
-      {/* Right: Axis Explanation Glossary */}
-      <div className="lg:col-span-5 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-white/10 pt-4 lg:pt-0 lg:pl-5 space-y-2.5">
-        <div>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Metric Definitions</span>
-          <h4 className="text-sm font-black uppercase text-white">What Each Axis Measures</h4>
-        </div>
-
-        <div className="space-y-2 my-auto">
-          {AXIS_GLOSSARY.map((g) => (
-            <div key={g.name} className="p-2 rounded-xl bg-white/[0.02] border border-white/5 space-y-0.5">
-              <span className="text-[10px] font-bold text-primary uppercase block">{g.name}</span>
-              <p className="text-[11px] text-white/60 leading-snug">{g.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
 // 7. UNIFIED PLAYER INTELLIGENCE HUB (Real Warehouse & Model Telemetry)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -874,7 +428,7 @@ export function PlayerIntelligenceHub({
   bio?: any;
   playerImages?: Record<string, string>;
 }) {
-  const [activeSectionFilter, setActiveSectionFilter] = useState<"all" | "pressure" | "tactical" | "venue" | "evidence">("all");
+  const [activeSectionFilter, setActiveSectionFilter] = useState<"all" | "pressure" | "venue" | "evidence">("all");
   const [venueOrOpp, setVenueOrOpp] = useState<"venues" | "opposition">("venues");
   const [venueSearch, setVenueSearch] = useState("");
   const [selectedVenueFilter, setSelectedVenueFilter] = useState<string>("all");
@@ -890,10 +444,24 @@ export function PlayerIntelligenceHub({
     `/teams/${encodeURIComponent(teamName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}`;
 
   const roleKey = showAsBatter ? "batting" : "bowling";
+  const pSearch = new URLSearchParams(useSearch());
+  const pFrom = Number(pSearch.get("from")) || 2008;
+  const pTo = Number(pSearch.get("to")) || 2026;
+  // This tab follows the left bar's season range only. Everything on it that is not already range-aware uses these.
+  const rangeFrom = Number(pSearch.get("from")) || 0, rangeTo = Number(pSearch.get("to")) || 9999;
+  const rangeOn = !!(pSearch.get("from") || pSearch.get("to"));
+  const rangeQs = new URLSearchParams();
+  if (pSearch.get("from")) rangeQs.set("from", pSearch.get("from")!);
+  if (pSearch.get("to")) rangeQs.set("to", pSearch.get("to")!);
+  // the hub declares only the summary, but the response also carries per-phase strike rates
+  const rangePhases = (usePlayerHub(rangeOn && showAsBatter ? playerName : undefined, rangeQs).data?.batting as { phases?: { label: string; strikeRate: number | null }[] } | null | undefined)?.phases;
+  const phaseSr = (label: RegExp) => rangePhases?.find((p) => label.test(p.label))?.strikeRate ?? null;
+  const ppSrShown = rangeOn && phaseSr(/^power/i) != null ? phaseSr(/^power/i) : batterStats?.ppSr;
+  const deathSrShown = rangeOn && phaseSr(/^death/i) != null ? phaseSr(/^death/i) : batterStats?.deathSr;
 
   // 1. Live Pressure Reliability query (API -> static snapshot fallback)
   const pressureQuery = useQuery({
-    queryKey: ["player-hub-pressure", roleKey],
+    queryKey: ["player-hub-pressure", roleKey, pFrom, pTo],
     queryFn: async () => {
       const qs = new URLSearchParams({
         comps: "ipl",
@@ -906,8 +474,8 @@ export function PlayerIntelligenceHub({
         t20iScope: "full-members",
         estimator: "pressure",
         limit: "400",
-        seasonFrom: "2008",
-        seasonTo: "2026",
+        seasonFrom: String(pFrom),
+        seasonTo: String(pTo),
       });
       try {
         const res = await fetch(`/api/stats/pressure-reliability?${qs}`);
@@ -929,8 +497,8 @@ export function PlayerIntelligenceHub({
         t20iScope: "full-members",
         estimator: "pressure",
         limit: 400,
-        from: 2008,
-        to: 2026,
+        from: pFrom,
+        to: pTo,
       });
     },
     staleTime: 1000 * 60 * 15,
@@ -980,6 +548,8 @@ export function PlayerIntelligenceHub({
     };
 
     for (const m of recentMatches || []) {
+      const yr = parseInt(String(m?.season), 10);
+      if (rangeOn && (yr < rangeFrom || yr > rangeTo)) continue;
       const isWin = m?.result === "Won";
       const isLoss = m?.result === "Lost";
       const rawVenue = String(m?.venue || "Unknown Ground").trim();
@@ -1054,7 +624,7 @@ export function PlayerIntelligenceHub({
       venues,
       oppositions,
     };
-  }, [recentMatches]);
+  }, [recentMatches, rangeOn, rangeFrom, rangeTo]);
 
   // 3. Peak Season calculation from real seasonalStats
   const peakSeason = useMemo(() => {
@@ -1122,17 +692,17 @@ export function PlayerIntelligenceHub({
   const effectivePlayerRef = playerRef || bio?.playerName || playerName;
 
   return (
-    <div className="lg:col-span-3 space-y-6 animate-fade-in">
+    <div className="lg:col-span-3 space-y-3 animate-fade-in">
       {/* 1. Hub Header with Logical Group Filters */}
-      <div className="bg-[#0B1020]/90 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl backdrop-blur-md">
+      <div className="bg-[#0B1020]/90 border border-white/10 rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xl backdrop-blur-md">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
             <Activity className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-black text-white uppercase tracking-wider">
+            <div className="text-base sm:text-lg font-black text-white uppercase tracking-wider">
               PLAYER INTELLIGENCE HUB
-            </h2>
+            </div>
             <p className="text-xs text-white/50 font-medium mt-0.5">
               Pressure leverage, tactical splits, venue records &amp; verified model evidence
             </p>
@@ -1141,17 +711,15 @@ export function PlayerIntelligenceHub({
 
         {/* Section Filter Pills + Discreet Explore Insights trigger */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-[#050B18] border border-white/10 rounded-xl overflow-x-auto">
+          <div className="hidden items-center gap-1 p-1 bg-[#050B18] border border-white/10 rounded-xl overflow-x-auto">
             {[
-              { id: "all", label: "Overview", icon: Layers },
-              { id: "pressure", label: "Pressure & Clutch", icon: Target },
-              { id: "tactical", label: "Tactical Intelligence", icon: Compass },
-              { id: "venue", label: "Venue & Opposition", icon: MapPin },
+                            { id: "pressure", label: "Pressure & Clutch", icon: Target },
+              { id: "venue", label: "Venues", icon: MapPin },
               { id: "evidence", label: "Performance Evidence", icon: Shield },
             ].map(tab => (
               <button
                 key={tab.id}
-                onClick={() => setActiveSectionFilter(tab.id as any)}
+                onClick={() => { setActiveSectionFilter(tab.id as any); document.getElementById(tab.id === "all" ? "pih-pressure" : `pih-${tab.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   activeSectionFilter === tab.id
                     ? "bg-white text-slate-950 font-black shadow-md"
@@ -1176,58 +744,7 @@ export function PlayerIntelligenceHub({
       </div>
 
       {/* 2. Top 4 Grounded Telemetry KPIs (No Career Runs/SR Repetition) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-[#0B1020] border border-white/10 rounded-2xl p-4 flex items-center gap-3.5 shadow-lg">
-          <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 shrink-0">
-            <Target className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[9px] font-black uppercase tracking-widest text-white/40 block truncate">Pressure Leverage</span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-xl font-black text-white font-mono">
-                {pressureDisplayIndex != null ? pressureDisplayIndex : "—"}
-              </span>
-              {pressureDisplayIndex != null && <span className="text-[10px] text-white/40 font-mono">/ 100</span>}
-            </div>
-            <span className="text-[9px] font-bold text-cyan-400 block mt-0.5 truncate">
-              {pressureRow ? `${pressureRow.pressureMatches} pressure matches` : "Awaiting sample threshold"}
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-[#0B1020] border border-white/10 rounded-2xl p-4 flex items-center gap-3.5 shadow-lg">
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 shrink-0">
-            <Zap className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[9px] font-black uppercase tracking-widest text-white/40 block truncate">
-              {showAsBatter ? "High-Pressure Rate" : "Pressure Economy"}
-            </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-xl font-black text-amber-400 font-mono">
-                {pressureRate != null
-                  ? showAsBatter
-                    ? pressureRate.toFixed(1)
-                    : pressureRate.toFixed(2)
-                  : showAsBatter && matchAgg.wonSr != null
-                    ? matchAgg.wonSr.toFixed(1)
-                    : !showAsBatter && matchAgg.wonEcon != null
-                      ? matchAgg.wonEcon.toFixed(2)
-                      : "—"}
-              </span>
-            </div>
-            <span className="text-[9px] font-bold text-white/45 block mt-0.5 truncate">
-              {pressureRate != null
-                ? rateLift != null
-                  ? `${rateLift > 0 ? "+" : ""}${rateLift.toFixed(showAsBatter ? 1 : 2)} ${showAsBatter ? "SR" : "econ"} vs usual`
-                  : "High-leverage IPL overs"
-                : matchAgg.wonMatches > 0
-                  ? `${showAsBatter ? "SR" : "Econ"} in ${matchAgg.wonMatches} IPL wins`
-                  : "Warehouse pressure feed"}
-            </span>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-2 gap-3">
         <div className="bg-[#0B1020] border border-white/10 rounded-2xl p-4 flex items-center gap-3.5 shadow-lg">
           <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
             <Shield className="w-5 h-5" />
@@ -1239,14 +756,14 @@ export function PlayerIntelligenceHub({
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-xl font-black text-emerald-400 font-mono">
                 {showAsBatter
-                  ? batterStats?.deathSr ? batterStats.deathSr.toFixed(1) : "—"
+                  ? deathSrShown ? deathSrShown.toFixed(1) : "—"
                   : bowlerStats?.dotPct ? `${bowlerStats.dotPct.toFixed(1)}%` : bowlerStats?.econ?.toFixed?.(2) ?? "—"}
               </span>
             </div>
             <span className="text-[9px] font-bold text-white/45 block mt-0.5 truncate">
               {showAsBatter
-                ? batterStats?.deathSr && batterStats?.ppSr
-                  ? `${batterStats.deathSr - batterStats.ppSr >= 0 ? "+" : ""}${(batterStats.deathSr - batterStats.ppSr).toFixed(1)} SR vs PP`
+                ? deathSrShown && ppSrShown
+                  ? `${deathSrShown - ppSrShown >= 0 ? "+" : ""}${(deathSrShown - ppSrShown).toFixed(1)} SR vs PP`
                   : "Overs 16–20 strike rate"
                 : bowlerStats?.trueEconomy != null
                   ? `True Econ ${bowlerStats.trueEconomy > 0 ? "+" : ""}${bowlerStats.trueEconomy.toFixed(2)} vs par`
@@ -1278,12 +795,12 @@ export function PlayerIntelligenceHub({
       </div>
 
       {/* GROUP 1: PRESSURE & CLUTCH */}
-      {(activeSectionFilter === "all" || activeSectionFilter === "pressure") && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 p-4 sm:p-5 rounded-2xl bg-[#070D1B] border border-cyan-500/25 shadow-xl relative overflow-hidden">
+      {true && (
+        <div id="pih-pressure" className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 sm:p-4 rounded-2xl bg-[#070D1B] border border-cyan-500/25 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
 
           {/* Left Intro Card with dynamic player portrait */}
-          <div className="lg:col-span-3 bg-gradient-to-br from-cyan-950/60 via-slate-900/80 to-[#070D1A] border border-cyan-500/30 rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden min-h-[175px]">
+          <div className="lg:col-span-3 bg-gradient-to-br from-cyan-950/60 via-slate-900/80 to-[#070D1A] border border-cyan-500/30 rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden min-h-[120px]">
             <div className="absolute right-0 bottom-0 w-28 h-36 pointer-events-none opacity-20 mix-blend-screen">
               <PlayerAvatar
                 framing="chest"
@@ -1450,141 +967,7 @@ export function PlayerIntelligenceHub({
       )}
 
       {/* GROUP 2: TACTICAL INTELLIGENCE */}
-      {(activeSectionFilter === "all" || activeSectionFilter === "tactical") && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 p-4 sm:p-5 rounded-2xl bg-[#070D1B] border border-purple-500/25 shadow-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/5 rounded-full blur-3xl pointer-events-none" />
-
-            {/* Left card */}
-            <div className="lg:col-span-3 bg-gradient-to-br from-purple-950/60 via-slate-900/80 to-[#070D1A] border border-purple-500/30 rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden min-h-[175px]">
-              <div className="absolute right-0 bottom-0 w-28 h-36 pointer-events-none opacity-20 mix-blend-screen">
-                <PlayerAvatar
-                  framing="chest"
-                  name={bio?.playerName || playerName}
-                  teamId={primaryTeam}
-                  playerImages={playerImages}
-                  bio={bio}
-                  imgClassName="w-full h-full object-contain object-bottom"
-                />
-              </div>
-              <div className="relative z-10">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/40 flex items-center justify-center text-purple-400 mb-3.5 shadow-[0_0_15px_-3px_rgba(168,85,247,0.4)]">
-                  <Compass className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-black text-white uppercase tracking-tight leading-snug">
-                  Tactical Intelligence
-                </h3>
-                <p className="text-xs text-white/60 mt-1.5 leading-relaxed">
-                  Phase tempo, tactical matchups &amp; season trajectory.
-                </p>
-              </div>
-            </div>
-
-            {/* Middle card: Real Phase Execution DNA */}
-            <div className="lg:col-span-4 bg-[#0B1426] border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-white pb-2 border-b border-white/10 mb-3">
-                {showAsBatter ? "Phase Strike Rate Breakdown" : "Bowling Containment & Impact"}
-              </h4>
-
-              {showAsBatter ? (
-                <div className="space-y-4 my-auto">
-                  {[
-                    { label: "Powerplay (Overs 1–6)", value: batterStats?.ppSr, color: "from-purple-600 to-purple-400", max: 220 },
-                    { label: "Middle Overs (7–15)", value: batterStats?.middleSr, color: "from-indigo-500 to-cyan-400", max: 220 },
-                    { label: "Death Overs (16–20)", value: batterStats?.deathSr, color: "from-purple-500 to-emerald-400", max: 240 },
-                  ].map(phase => {
-                    const pctWidth = phase.value ? Math.min(100, Math.max(12, Math.round((phase.value / phase.max) * 100))) : 0;
-                    return (
-                      <div key={phase.label}>
-                        <div className="flex justify-between text-xs font-bold mb-1">
-                          <span className="text-white/70">{phase.label}</span>
-                          <span className="font-mono text-purple-300 font-bold">
-                            {phase.value ? `SR ${phase.value.toFixed(1)}` : "—"}
-                          </span>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
-                          <div className={`h-full rounded-full bg-gradient-to-r ${phase.color}`} style={{ width: `${pctWidth}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="space-y-4 my-auto">
-                  {[
-                    { label: "Dot Ball Rate %", value: bowlerStats?.dotPct, fmtVal: (v: number) => `${v.toFixed(1)}%`, pct: bowlerStats?.dotPct ? Math.min(100, Math.max(15, Math.round((bowlerStats.dotPct / 60) * 100))) : 0, color: "from-purple-600 to-cyan-400" },
-                    { label: "Career Economy", value: bowlerStats?.econ, fmtVal: (v: number) => v.toFixed(2), pct: bowlerStats?.econ ? Math.min(100, Math.max(15, Math.round((bowlerStats.econ / 12) * 100))) : 0, color: "from-indigo-500 to-emerald-400" },
-                    { label: "True Econ Delta (vs Par)", value: bowlerStats?.trueEconomy, fmtVal: (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`, pct: bowlerStats?.trueEconomy != null ? Math.min(100, Math.max(18, Math.round((Math.abs(bowlerStats.trueEconomy) / 2.5) * 100))) : 0, color: "from-cyan-500 to-emerald-400" },
-                  ].map(metric => {
-                    return (
-                      <div key={metric.label}>
-                        <div className="flex justify-between text-xs font-bold mb-1">
-                          <span className="text-white/70">{metric.label}</span>
-                          <span className="font-mono text-purple-300 font-bold">
-                            {metric.value != null ? metric.fmtVal(metric.value) : "—"}
-                          </span>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
-                          <div className={`h-full rounded-full bg-gradient-to-r ${metric.color}`} style={{ width: `${metric.pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Right card: Real Seasonal Impact Trajectory */}
-            <div className="lg:col-span-5 bg-[#0B1426] border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
-              <div className="flex items-center justify-between pb-2 border-b border-white/10 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-white">Top IPL Season Returns</span>
-                <span className="text-[9px] font-mono text-white/40">{seasonalStats.length} Seasons</span>
-              </div>
-
-              {seasonalStats.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead>
-                      <tr className="border-b border-white/5 text-[9px] font-mono uppercase text-white/40">
-                        <th className="py-1.5 pr-2">SEASON</th>
-                        <th className="py-1.5 pr-2 text-right">{showAsBatter ? "RUNS" : "WICKETS"}</th>
-                        <th className="py-1.5 pr-2 text-right">{showAsBatter ? "SR" : "ECON"}</th>
-                        <th className="py-1.5 text-right">{showAsBatter ? "AVG" : "MATCHES"}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 text-xs font-mono">
-                      {[...seasonalStats]
-                        .sort((a, b) => (showAsBatter ? Number(b.runs ?? 0) - Number(a.runs ?? 0) : Number(b.wickets ?? 0) - Number(a.wickets ?? 0)))
-                        .slice(0, 4)
-                        .map(row => (
-                          <tr key={row.season}>
-                            <td className="py-2 pr-2 font-bold text-white">IPL {row.season}</td>
-                            <td className="py-2 pr-2 text-right font-black text-purple-300">
-                              {showAsBatter ? row.runs ?? 0 : row.wickets ?? 0}
-                            </td>
-                            <td className="py-2 pr-2 text-right text-cyan-300">
-                              {showAsBatter ? (row.sr ? Number(row.sr).toFixed(1) : "—") : (row.econ ? Number(row.econ).toFixed(2) : "—")}
-                            </td>
-                            <td className="py-2 text-right text-emerald-400 font-bold">
-                              {showAsBatter ? (row.avg ? Number(row.avg).toFixed(1) : "—") : (row.matches ?? "—")}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="py-6 text-center text-xs font-mono text-white/35">
-                  No seasonal statistical splits available yet.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* GROUP 3: VENUE & OPPOSITION INTELLIGENCE (All Grounds & Teams Mapped + Search, Scrollable Dropdown, Show More & Direct Links) */}
-      {(activeSectionFilter === "all" || activeSectionFilter === "venue") && (() => {
+      {true && (() => {
         const venueQ = venueSearch.toLowerCase().trim();
         const oppQ = oppSearch.toLowerCase().trim();
 
@@ -1607,34 +990,11 @@ export function PlayerIntelligenceHub({
           : filteredOpps.slice(0, 6);
 
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 p-4 sm:p-5 rounded-2xl bg-[#070D1B] border border-amber-500/25 shadow-xl relative overflow-hidden">
+          <div id="pih-venue" className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 sm:p-4 rounded-2xl bg-[#070D1B] border border-amber-500/25 shadow-xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Left card */}
-            <div className="lg:col-span-3 bg-gradient-to-br from-amber-950/60 via-slate-900/80 to-[#070D1A] border border-amber-500/30 rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden min-h-[175px]">
-              <div
-                className="absolute inset-0 pointer-events-none opacity-20 mix-blend-screen bg-no-repeat bg-cover bg-center"
-                style={{ backgroundImage: `url('${import.meta.env.BASE_URL}venues-stadium.jpg')` }}
-              />
-              <div className="relative z-10">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 mb-3.5 shadow-[0_0_15px_-3px_rgba(245,158,11,0.4)]">
-                  <MapPin className="w-5 h-5" />
-                </div>
-                <h3 className="text-sm font-black uppercase tracking-widest text-white leading-snug">
-                  Venue &amp; Opposition Intelligence
-                </h3>
-                <p className="text-[11px] font-bold text-white/50 mt-1.5 leading-relaxed">
-                  All {matchAgg.venues.length} grounds &amp; {matchAgg.oppositions.length} franchises across {matchAgg.totalMatches} verified matches.
-                </p>
-              </div>
-              <div className="relative z-10 pt-3 mt-3 border-t border-white/10 flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-amber-300/80">
-                <span>Click any row to open profile</span>
-                <ArrowRight className="w-3 h-3" />
-              </div>
-            </div>
-
             {/* Middle & Right: Real Venues vs Teams Split Table with Search + Scrollable Dropdown + Show More */}
-            <div className="lg:col-span-9 bg-[#0B1426] border border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-3.5">
+            <div className="lg:col-span-12 bg-[#0B1426] border border-white/10 rounded-2xl p-4 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10">
                 <div>
                   <span className="text-sm font-black uppercase tracking-widest text-white/90 block">
@@ -1644,7 +1004,7 @@ export function PlayerIntelligenceHub({
                   </span>
                   <span className="text-[10px] font-bold text-white/40">
                     {venueOrOpp === "venues"
-                      ? "Canonical ground breakdown · search, dropdown filter or expand all venues"
+                      ? `${matchAgg.totalMatches} verified matches · search, filter by ground or expand all venues · click a row to open the ground`
                       : "Franchise-by-franchise splits · search, dropdown filter or expand all teams"}
                   </span>
                 </div>
@@ -1665,21 +1025,6 @@ export function PlayerIntelligenceHub({
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     <span>Venues ({matchAgg.venues.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVenueOrOpp("opposition");
-                      setVenueDropdownOpen(false);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                      venueOrOpp === "opposition"
-                        ? "bg-primary text-slate-950 font-black shadow-md"
-                        : "text-white/55 hover:text-white hover:bg-white/5"
-                    }`}
-                  >
-                    <Shield className="w-3.5 h-3.5" />
-                    <span>Teams ({matchAgg.oppositions.length})</span>
                   </button>
                 </div>
               </div>
@@ -1822,20 +1167,20 @@ export function PlayerIntelligenceHub({
                         <tbody className="divide-y divide-white/5 text-xs font-mono tabular-nums">
                           {visibleVenues.map(v => (
                             <tr key={v.venue} className="hover:bg-white/[0.03] transition-colors group">
-                              <td className="py-2.5 pr-2 font-sans font-bold text-white">
+                              <td className="py-1.5 pr-2 font-sans font-bold text-white">
                                 <Link href={venueHref(v.venue)} className="flex items-center gap-2 hover:text-primary transition-colors">
                                   <span>{v.venue}</span>
                                   <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 text-primary transition-opacity shrink-0" />
                                 </Link>
                               </td>
-                              <td className="py-2.5 pr-2 text-right text-white/75">{v.matches}</td>
-                              <td className="py-2.5 pr-2 text-right font-black text-teal-400">
+                              <td className="py-1.5 pr-2 text-right text-white/75">{v.matches}</td>
+                              <td className="py-1.5 pr-2 text-right font-black text-teal-400">
                                 {showAsBatter ? v.runs : v.wickets}
                               </td>
-                              <td className="py-2.5 pr-2 text-right font-bold text-amber-300">
+                              <td className="py-1.5 pr-2 text-right font-bold text-amber-300">
                                 {showAsBatter ? v.sr.toFixed(1) : v.econ.toFixed(2)}
                               </td>
-                              <td className="py-2.5 text-right font-bold text-cyan-300">{v.winPct}%</td>
+                              <td className="py-1.5 text-right font-bold text-cyan-300">{v.winPct}%</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1925,8 +1270,8 @@ export function PlayerIntelligenceHub({
       })()}
 
       {/* GROUP 4: PERFORMANCE EVIDENCE & DETERMINISTIC INSIGHTS (T20 Performance by Competition removed) */}
-      {(activeSectionFilter === "all" || activeSectionFilter === "evidence") && (
-        <div className="space-y-4 font-sans">
+      {true && (
+        <div id="pih-evidence" className="scroll-mt-28 space-y-3 font-sans">
           {deterministicInsights.length > 0 && (
             <div className="rounded-2xl border border-white/10 bg-[#0B1020]/90 p-5 space-y-3 shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -2001,6 +1346,8 @@ export function HeadToHeadGroundVisual({
   matchIds,
   phaseFilter = "all",
   inningsFilter = "all",
+  seasonFrom,
+  seasonTo,
 }: {
   batterName: string;
   bowlerName: string;
@@ -2008,6 +1355,8 @@ export function HeadToHeadGroundVisual({
   matchIds?: ReadonlySet<string>;
   phaseFilter?: "all" | "pp" | "middle" | "death";
   inningsFilter?: "all" | "1st" | "2nd";
+  seasonFrom?: number;
+  seasonTo?: number;
 }) {
   const [activeZone, setActiveZone] = useState<string>("mid-wicket");
   const [viewStyle, setViewStyle] = useState<"ground" | "heatmap" | "phase">("ground");
@@ -2028,9 +1377,12 @@ export function HeadToHeadGroundVisual({
       if (phaseFilter === "death" && b.over < 15) return false;
       if (inningsFilter === "1st" && b.innings !== 1) return false;
       if (inningsFilter === "2nd" && b.innings !== 2) return false;
+      const yr = parseInt(b.season, 10);
+      if (seasonFrom && yr < seasonFrom) return false;
+      if (seasonTo && yr > seasonTo) return false;
       return true;
     });
-  }, [deliveriesQuery.data, bowlerName, bios.data, matchIds, phaseFilter, inningsFilter]);
+  }, [deliveriesQuery.data, bowlerName, bios.data, matchIds, phaseFilter, inningsFilter, seasonFrom, seasonTo]);
 
   const filteredDeliveries = useMemo(() => {
     if (deliveryFilter === "ALL") return duelDeliveries;

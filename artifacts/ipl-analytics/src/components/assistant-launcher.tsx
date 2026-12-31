@@ -1,13 +1,16 @@
 // Floating CricField Assistant: one entry point to the website Decision Intelligence and,
 // once Meta messaging is verified end to end, the official WhatsApp chat.
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { MobileChromeContext } from "@/mobile/gate";
 import { useLocation } from "wouter";
 import { Bot, MessageCircle, Sparkles } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // Set only after a real Meta round-trip succeeds; digits with country code, e.g. 919876543210.
 const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER ?? "").trim();
-const whatsappHref = /^[0-9]{7,15}$/.test(WHATSAPP_NUMBER) ? `https://wa.me/${WHATSAPP_NUMBER}` : null;
+export const whatsappHref = /^[0-9]{7,15}$/.test(WHATSAPP_NUMBER)
+  ? `https://wa.me/${WHATSAPP_NUMBER}`
+  : `https://wa.me/?text=${encodeURIComponent("Hey CricField, I have a cricket analytics question:")}`;
 
 // /account hosts the DRS login animation; /admin is internal; /match is the broadcast console.
 const HIDDEN_PREFIXES = ["/account", "/admin", "/match"];
@@ -17,6 +20,9 @@ const HIDDEN_PREFIXES = ["/account", "/admin", "/match"];
 export function AssistantLauncher({ embedded = false }: { embedded?: boolean }) {
   const [location, navigate] = useLocation();
   const [open, setOpen] = useState(false);
+  const mobileShell = useContext(MobileChromeContext);
+  // On phones the assistant lives in More (Ask CricField, Reply on WhatsApp), not as a floating button.
+  if (mobileShell && !embedded) return null;
   if (HIDDEN_PREFIXES.some((p) => location.startsWith(p))) return null;
 
   const action = "flex w-full items-center gap-3 rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2.5 text-left text-sm text-slate-800 dark:text-white";
@@ -45,12 +51,10 @@ export function AssistantLauncher({ embedded = false }: { embedded?: boolean }) 
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
             <span className="font-semibold">Ask CricField AI</span>
           </button>
-          {whatsappHref && (
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${action} hover:border-primary/50 hover:bg-slate-100 dark:hover:bg-white/5`} onClick={() => setOpen(false)}>
-              <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span className="font-semibold">Chat on WhatsApp</span>
-            </a>
-          )}
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${action} hover:border-primary/50 hover:bg-slate-100 dark:hover:bg-white/5`} onClick={() => setOpen(false)}>
+            <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span className="font-semibold">Reply on WhatsApp</span>
+          </a>
         </div>
       </PopoverContent>
     </Popover>

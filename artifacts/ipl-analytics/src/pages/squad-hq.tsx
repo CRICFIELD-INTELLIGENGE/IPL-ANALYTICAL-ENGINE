@@ -1,3 +1,5 @@
+import { withSignings, type Signed } from "@/lib/with-signings";
+import { apiGet } from "@/lib/discovery-api";
 /**
  * Squad HQ 2.0: /squad-hq/:team?tab=overview|official|tactical|builder (Auction Strategy lives on the Auction War Room page)
  * One franchise context shared by four tabs. Official facts come from the published retention release;
@@ -6,7 +8,8 @@
  */
 import "./recruitment-workspace.css";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useRoute } from "wouter";
+import { useLocation, useRoute } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BarChart3, Gavel, LayoutGrid, Plane, Search, ShieldCheck, Users, Wallet, Wrench, Layers } from "lucide-react";
 import { Layout } from "@/components/layout";
@@ -27,8 +30,8 @@ const TacticalTab = lazy(() => import("@/components/squad-hq/tab-tactical"));
 const BuilderTab = lazy(() => import("@/components/squad-hq/tab-builder"));
 
 export const TABS = [
-  { id: "overview", label: "Overview", icon: LayoutGrid },
-  { id: "official", label: "Squad", icon: ShieldCheck },
+  { id: "official", label: "Squad 2027", icon: ShieldCheck },
+  { id: "overview", label: "Auction overview", icon: LayoutGrid },
   { id: "tactical", label: "Tactical Intelligence", icon: BarChart3 },
   { id: "builder", label: "Squad Builder", icon: Wrench },
 ] as const;
@@ -41,14 +44,15 @@ function useHqUrl(): [HqUrl, (patch: Partial<HqUrl>, push?: boolean) => void] {
   const read = (): HqUrl => {
     const q = new URLSearchParams(window.location.search);
     const tab = q.get("tab");
-    return { tab: isTab(tab) ? tab : "overview", role: q.get("role") ?? undefined, need: q.get("need") ?? undefined };
+    return { tab: isTab(tab) ? tab : "official", role: q.get("role") ?? undefined, need: q.get("need") ?? undefined };
   };
   const [s, setS] = useState(read);
   useEffect(() => { const on = () => setS(read()); window.addEventListener("popstate", on); return () => window.removeEventListener("popstate", on); }, []);
   const set = useCallback((patch: Partial<HqUrl>, push = false) => setS((cur) => {
     const next = { ...cur, ...patch };
-    const q = new URLSearchParams();
+    const q = new URLSearchParams(window.location.search); // keeps the Team page's view and filters
     q.set("tab", next.tab);
+    q.delete("role"); q.delete("need");
     if (next.role) q.set("role", next.role);
     if (next.need) q.set("need", next.need);
     window.history[push ? "pushState" : "replaceState"](null, "", `${window.location.pathname}?${q}`);
@@ -90,18 +94,21 @@ function useScenarioStore(team: string, snapshot: string | null): ScenarioStore 
 export interface TabProps {
   team: TeamCode; official?: OfficialRoom; url: HqUrl; setUrl: (patch: Partial<HqUrl>, push?: boolean) => void;
   dna: ReturnType<typeof useRoleDna>; scenarios: ScenarioStore; mobile: boolean;
+  /** Inside the Team page: panels shown elsewhere on that page are hidden. */
+  embedded?: boolean;
   intelData?: ReturnType<typeof useFranchiseIntelligence>["data"];
   tacticalDna?: ReturnType<typeof useTacticalDna>["data"];
   tacticalError?: unknown;
   onRetryTactical?: () => void;
 }
 
-export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
+/** `embeddedTeam`: rendered as a tab of the Team page — team comes from there, no page header or franchise strip. */
+export default function SquadHqPage({ mobile = false, embeddedTeam, part, pastSeason, pastView }: { mobile?: boolean; embeddedTeam?: TeamCode; part?: "squad" | "tactics"; pastSeason?: number; pastView?: React.ReactNode }) {
   const [, squadParams] = useRoute("/squad-hq/:team");
   const [, legacyParams] = useRoute("/retention-room/:team");
   const [, go] = useLocation();
   const [url, setUrl] = useHqUrl();
-  const requested = (squadParams?.team ?? legacyParams?.team ?? "").toUpperCase();
+  const requested = (embeddedTeam ?? squadParams?.team ?? legacyParams?.team ?? "").toUpperCase();
   const { selectedTeam, setSelectedTeam } = useTeamTheme();
   const team: TeamCode = isTeamCode(requested) ? requested : selectedTeam ?? "RCB";
   useEffect(() => { if (selectedTeam !== team) setSelectedTeam(team); }, [team, selectedTeam, setSelectedTeam]);
@@ -110,6 +117,9 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   useEffect(() => { if (movedStrategy) go(strategyHref(team), { replace: true }); }, [movedStrategy, team, go]);
 
   const official = useQuery({ queryKey: ["retention-official", 2027, team], queryFn: () => fetchOfficialRoom(2027, team), staleTime: 300_000, initialData: () => publishedOfficialRoom(team), initialDataUpdatedAt: 0, retry: false });
+  const signed = useQuery({ queryKey: ["auction", "plan-vs-actual"], queryFn: () => apiGet<{ teams: (Signed & { team: string })[] }>("/api/auction-plan/plan-vs-actual"), refetchInterval: 60_000 });
+  const mine = signed.data?.teams.find((t) => t.team === team);
+  const room = useMemo(() => (official.data && mine?.signings?.length ? withSignings(official.data, mine) : official.data), [official.data, mine]);
   const dna = useRoleDna();
   const intel = useFranchiseIntelligence(team);
   const tactical = useTacticalDna(team);
@@ -118,19 +128,23 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   const theme = TEAM_REGISTRY[team];
   // One current state for purse, squad size and overseas: the canonical tracker Pulse also shows. The retention
   // snapshot is only the fallback before that tracker loads.
-  const tracker = pulse.model?.teams.find((t) => t.code === team);
+  const tracker = mine?.signings?.length ? undefined : pulse.model?.teams.find((t) => t.code === team);
   const auctionBuys = tracker?.purchases.length ?? 0;
-  const auctionHeld = (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
+  const auctionHeld = !!mine?.signings?.length || (pulse.model?.teams ?? []).some((t) => t.purchases.length > 0);
 
   const switchTeam = (t: TeamCode) => go(`/squad-hq/${t}?tab=${url.tab}`);
+  // Embedded in the Team page: "squad" shows the roster/plan/builder tabs, "tactics" shows only the intelligence tab.
+  const tabs = embeddedTeam ? TABS.filter((t) => (t.id === "tactical") === (part === "tactics")) : TABS;
+  const curTab = tabs.some((t) => t.id === url.tab) ? url.tab : tabs[0].id;
   const props: TabProps = {
     team,
-    official: official.data,
-    url,
+    official: room,
+    url: { ...url, tab: curTab },
     setUrl,
     dna,
     scenarios,
     mobile,
+    embedded: !!embeddedTeam,
     intelData: intel.data,
     tacticalDna: tactical.data,
     tacticalError: tactical.isError ? tactical.error : null,
@@ -138,11 +152,11 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
   };
 
   const content = (
-    <div className="squad-hq recruitment-workspace hq-workspace mx-auto min-h-screen max-w-[1900px] space-y-4 px-4 pb-7 pt-3.5 text-[#e8eef7] sm:px-[18px]"
-      style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
-      <Header mobile={mobile} official={official.data} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (official.data?.players.filter(isActive).length ?? 0) + auctionBuys} />
+    <div className={`squad-hq recruitment-workspace hq-workspace mx-auto ${embeddedTeam ? "" : "min-h-screen px-4 pb-7 pt-3.5 sm:px-[18px]"} max-w-[1900px] space-y-4 text-[#e8eef7]`}
+      style={{ "--team-accent": vivid(theme.accent), "--team-ink": inkOn(vivid(theme.accent)), background: embeddedTeam ? undefined : "radial-gradient(ellipse at 50% 0, #0d1f3a 0, #050c18 55%)" } as React.CSSProperties}>
+      {!embeddedTeam && <Header mobile={mobile} official={room} auctionHeld={auctionHeld} squadSize={tracker?.squad ?? (room?.players.filter(isActive).length ?? 0) + auctionBuys} />}
 
-      <nav aria-label="Franchise" className="hq-franchises overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
+      {!embeddedTeam && <nav aria-label="Franchise" className="hq-franchises overflow-x-auto rounded-[10px] border border-[#1d3456] bg-[linear-gradient(160deg,#0d1c33,#0a1629)] px-3 py-2.5 no-scrollbar">
         <div className="flex w-max items-center gap-2">
           <span className="mr-1 text-[11px] font-extrabold uppercase tracking-[1px] text-[#8fa2bc]">Franchise</span>
           {HUB_TEAMS.map((t) => (
@@ -152,38 +166,38 @@ export default function SquadHqPage({ mobile = false }: { mobile?: boolean }) {
             </button>
           ))}
         </div>
-      </nav>
+      </nav>}
 
-      <Banner team={team} official={official.data} auctionBuys={auctionBuys} tracker={tracker} signatureTactic={intel.data?.team?.signatureTactic} />
+      {!embeddedTeam && <Banner team={team} official={room} auctionBuys={auctionBuys} tracker={tracker} signatureTactic={intel.data?.team?.signatureTactic} />}
       {official.isError && <p role="alert" className="text-[12px] text-amber-300">Live enrichment unavailable ({errorText(official.error)}); showing the published release.</p>}
 
-      <nav aria-label="Squad HQ sections" className={`hq-section-nav sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
-        <div role="tablist" className="hq-section-tabs flex overflow-x-auto no-scrollbar rounded-xl border border-[#1d3456] bg-[#091528]/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-          {TABS.map(({ id, label, icon: Icon }) => {
-            const on = url.tab === id;
+      {tabs.length > 1 && <nav aria-label="Squad HQ sections" className={`hq-section-nav sticky z-30 -mx-1 px-1 py-1 ${mobile ? "top-[calc(var(--m-top,56px)+env(safe-area-inset-top,0px))]" : "top-[64px]"}`}>
+        <div role="tablist" className="hq-section-tabs flex overflow-x-auto no-scrollbar rounded-xl border border-[#1d3456] bg-[#091528]/95 p-1 sm:p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+          {tabs.map(({ id, label, icon: Icon }) => {
+            const on = curTab === id;
             return (
               <button key={id} id={`hq-tab-${id}`} type="button" role="tab" aria-selected={on} aria-controls="hq-panel" onClick={() => setUrl({ tab: id, role: undefined, need: undefined }, true)}
-                className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-[12px] font-extrabold uppercase tracking-[0.6px] transition-all ${on ? "bg-[var(--team-accent)] text-[var(--team-ink,#fff)] shadow-[0_4px_14px_rgba(0,0,0,0.35)]" : "text-[#8fa2bc] hover:bg-[#122544]/70 hover:text-white"}`}>
-                <Icon className={`h-4 w-4 ${on ? "" : "text-[var(--team-accent)]/80"}`} />
-                <span className="hq-tab-desktop">{label}</span><span className="hq-tab-mobile">{id === "tactical" ? "Intelligence" : id === "builder" ? "Builder" : label}</span>
+                className={`flex flex-1 items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 text-[11px] sm:text-[12px] font-extrabold uppercase tracking-[0.4px] sm:tracking-[0.6px] transition-all ${on ? "bg-[var(--team-accent)] text-[var(--team-ink,#fff)] shadow-[0_4px_14px_rgba(0,0,0,0.35)]" : "text-[#8fa2bc] hover:bg-[#122544]/70 hover:text-white"}`}>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${on ? "" : "text-[var(--team-accent)]/80"}`} />
+                <span className="hq-tab-desktop">{id === "official" && pastSeason ? `Squad ${pastSeason}` : label}</span><span className="hq-tab-mobile">{id === "tactical" ? "Intelligence" : id === "builder" ? "Builder" : id === "official" && pastSeason ? `Squad ${pastSeason}` : label}</span>
                 {id === "builder" && scenarios.dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="unsaved changes" />}
               </button>
             );
           })}
         </div>
-      </nav>
+      </nav>}
 
-      <div id="hq-panel" role="tabpanel" aria-labelledby={`hq-tab-${url.tab}`}>
+      <div id="hq-panel" role="tabpanel" aria-labelledby={`hq-tab-${curTab}`}>
         <Suspense fallback={<p className="text-[12px] text-white/60">Loading…</p>}>
-          {url.tab === "overview" && <OverviewTab {...props} />}
-          {url.tab === "official" && <OfficialTab {...props} />}
-          {url.tab === "tactical" && <TacticalTab {...props} />}
-          {url.tab === "builder" && <BuilderTab {...props} />}
+          {curTab === "overview" && <OverviewTab {...props} />}
+          {curTab === "official" && (pastView ?? <OfficialTab {...props} />)}
+          {curTab === "tactical" && <TacticalTab {...props} />}
+          {curTab === "builder" && <BuilderTab {...props} />}
         </Suspense>
       </div>
     </div>
   );
-  return mobile ? content : <Layout hideRightPanel>{content}</Layout>;
+  return mobile || embeddedTeam ? content : <Layout hideRightPanel>{content}</Layout>;
 }
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
@@ -255,7 +269,7 @@ function Banner({ team, official, auctionBuys, tracker, signatureTactic }: { tea
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-[var(--team-accent)]/40 bg-[var(--team-accent)]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[var(--team-accent)]">
-                Squad HQ · IPL 2027 Pre-Auction
+                Squad HQ · IPL 2027 {auctionBuys || official?.players.some((p) => p.decision === "bought") ? "Post-Auction" : "Pre-Auction"}
               </span>
               <Link href="/auction" className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold text-[#dbe4f0] hover:border-[var(--team-accent)] hover:text-white">
                 <Gavel className="h-3 w-3 text-[var(--team-accent)]" /> Auction Arena

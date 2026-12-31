@@ -215,7 +215,7 @@ export function UniversalHeaderSearch() {
   const hasResults = results.players.length > 0 || results.teams.length > 0 || results.venues.length > 0;
 
   return (
-    <div ref={containerRef} className="relative hidden md:flex items-center w-48 lg:w-60 xl:w-72">
+    <div ref={containerRef} className="relative hidden md:flex items-center w-32 xl:w-60 2xl:w-72">
       <div className="relative w-full">
         <input
           ref={inputRef}
@@ -230,7 +230,7 @@ export function UniversalHeaderSearch() {
           onKeyDown={handleKeyDown}
           placeholder="Search players, venues, teams..."
           aria-label="Search players, venues, franchises"
-          className="w-full h-8 pl-8 pr-7 rounded-full bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-white/40 focus:outline-none focus:border-cyan-500/70 focus:bg-white dark:focus:bg-slate-900/90 transition-all shadow-2xs font-medium"
+          className="w-full h-8 pl-8 pr-7 text-xs rounded-full bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-white/40 focus:outline-none focus:border-cyan-500/70 focus:bg-white dark:focus:bg-slate-900/90 transition-all shadow-2xs font-medium"
         />
         <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400 dark:text-white/40 pointer-events-none" />
         {query && (

@@ -11,7 +11,10 @@ const TOC = [
   { id: "conventions", label: "Ground rules" },
   { id: "basics", label: "Core cricket measures" },
   { id: "impact", label: "Impact (runs above average)" },
+  { id: "ball-impact", label: "Ball-by-ball impact" },
+  { id: "par-score", label: "Ground par scores" },
   { id: "win-probability", label: "Chase win probability" },
+  { id: "wpa", label: "Win probability added" },
   { id: "simulation", label: "Match simulation engine" },
   { id: "pressure", label: "Pressure index" },
   { id: "weakness", label: "Hidden weakness test" },
@@ -29,7 +32,7 @@ export default function MethodologyPage() {
       eyebrow="Methodology"
       title="How every number is calculated"
       intro={<>Each metric below is set out the same way: what it means, the formula, the warehouse fields it reads, how it is calculated and where it falls short. The parameters are the ones the code uses. For where the data comes from, see <InLink href="/data-sources">Data Sources</InLink>.</>}
-      updated="8 October 2026"
+      updated="29 December 2026"
       toc={TOC}
     >
       <Section id="conventions" title="Ground rules applied everywhere">
@@ -79,6 +82,49 @@ w_s      = 0.55 ^ (target season − season s)`}</Formula>
         <Field label="Limitations"><Bullets items={["Fielding and captaincy are not counted.", "Phase and match situation are not weighted: 30 off 20 in the death and in the powerplay score the same.", "The wicket value is a fixed share of the season's runs per wicket."]} /></Field>
       </Panel>
 
+      <Panel id="ball-impact" kicker="Player and team value" title="Ball-by-ball impact — runs and wickets against an average player">
+        <Field label="Definition">What a batter, bowler or whole side added on every ball, compared with an average IPL player in the same situation, with each wicket counted at the runs it costs the batting side. Shown on player pages, team pages and Stats Centre → Batter Lens → Impact. It is a different measure from the season-level Impact above, which the Playing XI optimizer and Auction Valuation use.</Field>
+        <Field label="Formula">
+          <Formula>{`expected runs on a ball  = league mean × over and wickets down × innings × season × ground × batter skill × bowler skill
+expected wicket chance   = the same factors, fitted separately
+wicket value R(u, w) − R(u, w+1)        R = runs a side can still expect with u overs left and w wickets down
+batter impact = (runs − expected runs) − (wicket value lost − expected wicket value)
+bowler impact = (wicket value taken − expected) − (runs conceded − expected runs)
+per 100 balls = 100 × impact ÷ balls`}</Formula>
+        </Field>
+        <Field label="Data fields"><Chips items={["batter_runs", "total_runs", "over_num", "wickets down", "innings", "matches.season_id", "venue", "dismissals.kind"]} /></Field>
+        <Field label="Calculation">
+          <Steps items={[
+            "Fit every factor on all ball-by-ball IPL data, first and second innings, overs 1 to 20, 2008 onwards. Factors for players with few balls are pulled towards average, so a short spell cannot swing a rating.",
+            "A player's own skill is left out of his own baseline, so strong players are not measured against themselves.",
+            "Re-scale expected runs and wickets inside each season so that the league as a whole nets to zero every year. Scoring trends do not leak into player ratings.",
+            "Value wickets with a smooth remaining-runs curve fitted to first-innings data: the first wicket of an innings costs about 11 runs, the fourth to sixth wicket in the first six overs costs 20 to 27, and a wicket in the last two overs costs under one.",
+            "Add up balls for a player, or for everyone who batted or bowled for a side. Bowler wickets exclude run-outs; a batter is charged for every way he was dismissed at the striker's end.",
+          ]} />
+        </Field>
+        <Field label="Limitations"><Bullets items={[
+          "Bowling impact is much noisier than batting impact. Comparing 2008–16 with 2017–26 for the same 56 players, batting impact correlates at 0.51 and bowling impact at only 0.12. Read bowlers across careers, not single seasons.",
+          "The wicket-value curve comes from first innings and is applied to both. The eighth and ninth wickets are the least reliable part of it: they come out at about 7 and 13 runs for most of an innings, which is not a smooth progression, so tail-enders' dismissals are the least certain charge in the model.",
+          "Only dismissals at the striker's end count against a batter. A non-striker run-out is charged to nobody's batting, and run-outs are never credited to a bowler.",
+          "IPL only, no super overs. Fielding, captaincy and match context beyond the factors above are not counted.",
+          "A team's impact is the sum of its players' balls, so it also reflects who played, not only how well they played.",
+        ]} /></Field>
+      </Panel>
+
+      <Panel id="par-score" kicker="Venue page" title="Ground par scores — the expected first-innings total at each ground">
+        <Field label="Definition">The first-innings total a ground is expected to produce in a given IPL season. A ground with only a few matches in a season is pulled towards the season average, and the season average is pulled towards the all-time average, so a couple of unusual matches do not set the par.</Field>
+        <Field label="Formula">
+          <Formula>{"level mean = w × raw mean + (1 − w) × parent mean,   w = n / (n + k),   k = within-parent variance ÷ between-bucket variance"}</Formula>
+          It is applied twice: all-time to season, then season to ground. The weight comes from the data, not a fixed setting. Ground rank compares grounds that hosted a match in the last three seasons.
+        </Field>
+        <Field label="Source">Method after Himanish Ganjoo, T20 Metrics: A Primer (hganjoo.github.io/t20basics). His version is fitted on several leagues; ours uses IPL first innings only, so the numbers will differ from his.</Field>
+        <Field label="Limitations"><Bullets items={[
+          "A ground's par reflects the teams that played there. A weak home batting side can pull it down, and when one season is played at only a few grounds each par rests on fewer matches.",
+          "Seasons with very few matches at a ground stay close to the season average, so a real change in a pitch shows up slowly.",
+          "First innings only. It says how high a total is normal here, not what is enough to win.",
+        ]} /></Field>
+      </Panel>
+
       <Panel id="win-probability" kicker="State model" title="Chase win probability">
         <Field label="Definition">The chance the chasing side wins from a given state (balls left, runs needed, wickets lost), for league-average teams of that era. Shown ball by ball on match pages and in the Decision Replay.</Field>
         <Field label="Formula">
@@ -95,6 +141,26 @@ calibrated  = 1 ÷ (1 + e^−(a · logit(P) + b))          (Platt scaling)`}</Fo
           ]} />
         </Field>
         <Field label="Limitations"><Bullets items={["League-average teams: the players, pitch and dew are not in this number. Player-specific questions go through the simulator below.", "First-innings states are not modelled directly; the chart starts with the chase."]} /></Field>
+      </Panel>
+
+      <Panel id="wpa" kicker="Player and team value" title="Win probability added — how much each ball moved the chance of winning">
+        <Field label="Definition">For every ball, the batting side's chance of winning after the ball minus its chance before. The change is credited to the batter and charged to the bowler, and a player's WPA is the sum over his balls. +2.0 means he added about two wins over those balls.</Field>
+        <Field label="Formula">
+          <Formula>{`Second innings:  the calibrated chase model above, from balls left, runs needed and wickets lost.
+First innings:   P(bat-first wins) = Σ over final totals T of  P(T) × (1 − P(chase wins | target T + 1))
+                 runs to come ~ Normal(μ, σ),  μ = expected runs to come × (ground par ÷ league baseline),  σ = s × √overs left
+                 then recalibrated with a logistic fit against who actually won.
+WPA of a ball = win probability after − win probability before   (batting side)`}</Formula>
+        </Field>
+        <Field label="Checks">{"On 1,201 matches the average change per ball is about zero in both innings, as a calibrated model should give. First-innings predictions land within about a point of the real win rate across the middle of the range; at the extremes (below 10% and above 90%) there are few states and the fit is looser."}</Field>
+        <Field label="Source">Method after Himanish Ganjoo, T20 Metrics: A Primer (hganjoo.github.io/t20basics). Ours is fitted on IPL only and uses our own ground par, so figures will differ from his.</Field>
+        <Field label="Limitations"><Bullets items={[
+          "A run-out that cannot be split between the two players, and a striker run-out on the bowler's side, are left out of both players' totals.",
+          "Matches without a result and rain-reduced matches (not 20 overs a side) are left out of the model.",
+          "Ground par includes the match being scored, a small leak that makes first-innings win probability slightly more confident on the day.",
+          "WPA is a total, so it grows with the number of balls. Compare players on 'per 100 balls', or with a minimum number of balls, and read bowlers across careers.",
+          "It credits whoever was on strike when the swing happened. Leverage (how much a ball can matter) is not yet modelled, so a late six and the same six in an easy chase are measured only by what they did to the win chance.",
+        ]} /></Field>
       </Panel>
 
       <Panel id="simulation" kicker="Monte Carlo" title="Match simulation engine">
@@ -271,6 +337,7 @@ max bid = value rounded down to the bid increment`}</Formula>
           <><b className="text-white">Win probability</b> is checked against every over-start state of every 20-over IPL chase: after recalibration, predicted and actual win rates agree within about 3 percentage points in each decile.</>,
           <><b className="text-white">Simulations</b> re-play real innings with the bowlers who actually bowled, and the Alternate Universe reports where the real total fell in that simulated range, on every run.</>,
           <><b className="text-white">Auction prices</b> are tested by leave-one-out on past sales and by a backtest on the real 2026 auction, valued on data to 2025. At the time of writing, expected prices ranked the actual 2026 fees with a rank correlation of 0.71. The live figures are on the <InLink href="/ai-analyst/auction-war-room?view=backtest">backtest board</InLink>.</>,
+          <><b className="text-white">Ball-by-ball impact</b> must net to about zero across the league in every season; in the seasons checked it stays within roughly 2 runs per 100 balls, for batting and bowling alike.</>,
           <><b className="text-white">Weakness findings</b> carry a multiple-comparison correction, and anything below the bar is labelled as not significant.</>,
           <><b className="text-white">Warehouse totals</b> are reconciled ball by ball against the batting and bowling scorecards; the checks are listed on the <InLink href="/data-sources#health">Data Sources</InLink> page.</>,
         ]} />

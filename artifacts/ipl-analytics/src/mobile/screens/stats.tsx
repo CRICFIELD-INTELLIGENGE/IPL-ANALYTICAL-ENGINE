@@ -1,6 +1,6 @@
 import "./stats-centre.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { Search, X } from "lucide-react";
 import { playerSlug, teamShort, venueHref, venueImage } from "@/lib/aggregates";
 import { TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";

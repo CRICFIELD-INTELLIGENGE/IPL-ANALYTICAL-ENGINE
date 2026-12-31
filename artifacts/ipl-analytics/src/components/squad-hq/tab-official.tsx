@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { SegmentText } from "@/components/player/segment-tags";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpDown, ArrowUpRight, ExternalLink, Globe2, Home, LayoutGrid, List, LogOut, UserCheck } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { playerSlug } from "@/lib/aggregates";
@@ -12,7 +12,7 @@ import { TradeLedger } from "./trade-ledger";
 
 const DECISION_TONE: Record<string, string> = {
   retained: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300", traded_in: "border-sky-400/50 bg-sky-500/15 text-sky-300",
-  released: "border-rose-400/40 bg-rose-500/10 text-rose-300", traded_out: "border-amber-400/40 bg-amber-500/10 text-amber-300",
+  released: "border-rose-400/40 bg-rose-500/10 text-rose-300", traded_out: "border-amber-400/40 bg-amber-500/10 text-amber-300", bought: "border-violet-400/50 bg-violet-500/15 text-violet-300",
 };
 type SortKey = "name" | "role" | "tactical" | "status" | "contract" | "form";
 const BOWL_FILTER: Record<string, (d?: DnaEntry) => boolean> = {
@@ -84,7 +84,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{counts.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value ?? "—"} />)}</div>
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2 xl:grid-cols-6">{counts.map((c) => <StatTile key={c.label} icon={c.icon} label={c.label} value={c.value ?? "—"} />)}</div>
 
       <section className={panel} aria-label="Squad roster">
         <Title right={
@@ -94,6 +94,7 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
                 { id: "all-active", label: "Active", v: "current" as const, st: "all" },
                 { id: "retained", label: "Retained", v: "current" as const, st: "retained" },
                 { id: "traded_in", label: "New / Traded In", v: "current" as const, st: "traded_in" },
+                { id: "bought", label: "Auction Buys", v: "current" as const, st: "bought" },
                 { id: "released", label: "Released", v: "departures" as const, st: "released" },
                 { id: "traded_out", label: "Traded Out", v: "departures" as const, st: "traded_out" },
               ].map((b) => {
@@ -116,11 +117,11 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
             </div>
           </div>}>Squad Roster <span className="font-bold not-italic text-white/50">({rows.length})</span></Title>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <input aria-label="Search players" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} className={`${sel} w-40`} />
+        <div className="mt-3 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap [&>select]:w-full sm:[&>select]:w-auto">
+          <input aria-label="Search players" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} className={`${sel} col-span-2 w-full sm:w-40`} />
           <select aria-label="Status" className={sel} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All statuses</option>
-            {(view === "current" ? ["retained", "traded_in"] : ["released", "traded_out"]).map((v) => <option key={v} value={v}>{decisionLabel(v)}</option>)}
+            {(view === "current" ? ["retained", "traded_in", "bought"] : ["released", "traded_out"]).map((v) => <option key={v} value={v}>{decisionLabel(v)}</option>)}
           </select>
           <select aria-label="Origin" className={sel} value={origin} onChange={(e) => setOrigin(e.target.value)}><option value="all">Indian and overseas</option><option value="indian">Indian</option><option value="overseas">Overseas</option></select>
           <select aria-label="Role" className={sel} value={role} onChange={(e) => setUrl({ role: e.target.value === "all" ? undefined : e.target.value })}>
@@ -193,16 +194,19 @@ export default function OfficialTab({ team, official, url, setUrl, dna }: TabPro
             </tbody>
           </table>
         </div>
-        <ul className="mt-3 space-y-2 md:hidden">
+        <ul className="mt-2 space-y-1.5 md:hidden">
           {rows.map((p) => (
-            <li key={p.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <li key={p.id} className="rounded-xl border border-white/10 bg-black/20 px-2.5 py-2">
               <div className="flex items-center gap-2.5">
                 <PlayerAvatar name={p.name} teamId={team} className="h-9 w-9 shrink-0 rounded-full" disableHover />
                 <div className="min-w-0 flex-1"><strong className="block truncate text-[13px]">{p.name}</strong><span className="text-[11px] text-white/55"><SegmentText names={[p.name]} fallback={roleLabel(p.group)} /> · {p.country ?? "—"}</span></div>
                 <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${DECISION_TONE[p.decision] ?? ""}`}>{decisionLabel(p.decision)}</span>
               </div>
-              <p className="mt-1.5 text-[11px] text-white/65">{tactical(p)} · Bat {handOf(d(p)?.battingHand?.value) ?? "—"} · {style(p)}</p>
-              <div className="mt-1 flex items-center justify-between text-[12px]"><span className="tabular-nums">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)}</span><Link href={`/players/${playerSlug(p.name)}`} className="text-[11px] font-bold text-white/60">Profile →</Link></div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-white/65">
+                <span className="min-w-0 truncate">{tactical(p)} · Bat {handOf(d(p)?.battingHand?.value) ?? "—"} · {style(p)}</span>
+                <span className="shrink-0 tabular-nums text-white">{p.contractLakh == null ? "—" : formatPurse(p.contractLakh)}</span>
+                <Link href={`/players/${playerSlug(p.name)}`} className="shrink-0 font-bold text-[var(--team-accent)]">Profile →</Link>
+              </div>
             </li>
           ))}
         </ul>

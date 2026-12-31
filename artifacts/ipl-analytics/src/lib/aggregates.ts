@@ -728,15 +728,18 @@ export const useTeamAnalytics = (
   team: string | null | undefined,
   from?: number | null,
   to?: number | null,
+  scope?: { opp?: string | null; venue?: string | null },
 ): UseQueryResult<TeamAnalytics> =>
   useQuery({
-    queryKey: ["agg", "team-analytics", team, from ?? null, to ?? null],
+    queryKey: ["agg", "team-analytics", team, from ?? null, to ?? null, scope?.opp ?? null, scope?.venue ?? null],
     enabled: !!team,
     staleTime: STALE,
     queryFn: async () => {
       const params = new URLSearchParams({ team: team! });
       if (from != null) params.set("from", String(from));
       if (to != null) params.set("to", String(to));
+      if (scope?.opp) params.set("opp", scope.opp);
+      if (scope?.venue) params.set("venue", scope.venue);
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}api/ipl/team-analytics?${params}`);
         const ct = res.headers.get("content-type") || "";
@@ -763,17 +766,20 @@ const getVenueSnapshot = (venue: string) => {
 
 export const useVenueAnalytics = (
   venue: string | null | undefined,
-  opts?: { from?: number | null; to?: number | null; timeOfDay?: "all" | "evening" | "afternoon" },
+  opts?: { from?: number | null; to?: number | null; timeOfDay?: "all" | "evening" | "afternoon"; team?: string | null; opponent?: string | null },
 ): UseQueryResult<VenueAnalytics> =>
   useQuery({
-    queryKey: ["agg", "venue-analytics", venue, opts?.from ?? null, opts?.to ?? null, opts?.timeOfDay ?? "all"],
+    queryKey: ["agg", "venue-analytics", venue, opts?.from ?? null, opts?.to ?? null, opts?.timeOfDay ?? "all", opts?.team ?? null, opts?.opponent ?? null],
     enabled: !!venue, staleTime: STALE, retry: 1,
     queryFn: async ({ signal }) => {
       try {
+        if (opts?.team || opts?.opponent) throw new Error("team and opponent filters need the live API"); // the prebuilt snapshot has no per-team split
         return aggregateVenueSnapshot(await getVenueSnapshot(venue!), opts);
       } catch (error) {
         if (signal.aborted) throw error;
         const params = new URLSearchParams({ venue: venue! });
+        if (opts?.team) params.set("team", opts.team);
+        if (opts?.opponent) params.set("opp", opts.opponent);
         if (opts?.from != null) params.set("from", String(opts.from));
         if (opts?.to != null) params.set("to", String(opts.to));
         if (opts?.timeOfDay && opts.timeOfDay !== "all") params.set("timeOfDay", opts.timeOfDay);

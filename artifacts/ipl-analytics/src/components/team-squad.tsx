@@ -191,12 +191,14 @@ function seasonStats(p: RosterPlayer): { label: string; value: string }[] {
   return rows.filter((r): r is { label: string; value: string } => r !== null).slice(0, 5);
 }
 
-export function TeamSquad({ franchise, accent, season: seasonProp, onSeasonChange, className = "" }: {
+export function TeamSquad({ franchise, accent, season: seasonProp, onSeasonChange, hidePicker = false, className = "" }: {
   franchise: string;
   accent: string;
   /** Controlled season (the Dugout shares one season across its sections). */
   season?: string;
   onSeasonChange?: (season: string) => void;
+  /** The page already has a season control (the Team page filter bar). */
+  hidePicker?: boolean;
   className?: string;
 }) {
   const squadsBySeason = useSquadsBySeason();
@@ -569,7 +571,7 @@ export function TeamSquad({ franchise, accent, season: seasonProp, onSeasonChang
           <h3 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900 dark:text-white truncate">{franchise}</h3>
           <p className="text-xs text-slate-500 dark:text-white/45 mt-1 tabular-nums">{players.length} players · {overseas} overseas</p>
         </div>
-        {seasons.length > 1 && (
+        {seasons.length > 1 && !hidePicker && (
           <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-white/50">
             Season
             <select

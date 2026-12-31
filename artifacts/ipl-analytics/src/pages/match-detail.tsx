@@ -8,7 +8,8 @@ import {
 import { useMatches, useSeasons, teamShort, useTeams, teamColor,
   useMatchScorecard, useMatchCommentary, venueHref, normalizeVenueName, playerSlug,
   type MatchScorecard, type MatchCommentary } from "@/lib/aggregates";
-import { Link, useRoute, useSearch } from "wouter";
+import { useRoute, useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { 
   ArrowLeft, MapPin, Calendar, Trophy, Activity, Zap, 
   TrendingUp, Info, Shield, Target, Clock, Cpu,

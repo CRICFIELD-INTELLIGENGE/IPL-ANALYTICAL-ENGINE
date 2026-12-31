@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { Layout } from "@/components/layout";
 import { useTeamTheme } from "@/lib/team-context";
 import {

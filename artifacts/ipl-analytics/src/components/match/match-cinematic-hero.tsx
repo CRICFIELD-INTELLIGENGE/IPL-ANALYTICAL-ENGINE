@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { TeamLogo } from "@/components/team-logo";
 import { PlayerAvatar } from "@/components/player-avatar";
 import {

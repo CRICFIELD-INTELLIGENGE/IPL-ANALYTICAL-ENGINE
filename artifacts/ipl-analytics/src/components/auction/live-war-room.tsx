@@ -1,5 +1,6 @@
 // Live War Room: pick the nominated player and the current bid, get a call for all ten franchises, then record the
 // result. Entered events are a private scenario kept in this browser; official results come from the server.
+import { useLiveFeed } from "@/lib/live-auction-sync";
 import { AcceleratedViews, PlayerAssessments, SetOpportunities } from "./set-opportunities";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -58,6 +59,19 @@ interface AdvisorResponse {
   answer: string;
   facts: { label: string; value: string }[];
   alternatives: { srNo: number; name: string; setCode: string; maxBidLakh: number }[];
+}
+
+/** Confirmed unsold players and players added during the auction, straight from the live ledger. */
+function LedgerUnsold() {
+  const { data } = useLiveFeed(true);
+  const unsold = data?.unsold ?? [], late = (data?.lateAdded ?? []).filter((p) => p.team);
+  return (
+    <div className="mb-3 rounded-lg border border-slate-200 dark:border-white/10 p-3 text-xs">
+      <div className="font-semibold text-slate-900 dark:text-white">Unsold so far ({unsold.length})</div>
+      <p className="mt-1 text-slate-600 dark:text-slate-300">{unsold.length ? unsold.map((p) => p.name).join(" · ") : "No unsold players yet."}</p>
+      {late.length > 0 && <p className="mt-1 text-slate-600 dark:text-slate-300"><span className="font-semibold">Added during the auction:</span> {late.map((p) => `${p.name} → ${p.team} ${cr(p.priceLakh!)}`).join(" · ")}</p>}
+    </div>
+  );
 }
 
 export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPlayer[]; team?: string }) {
@@ -132,6 +146,7 @@ export default function LiveWarRoom({ players, team = "MI" }: { players: NexusPl
 
   return (
     <Card>
+      <LedgerUnsold />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SectionTitle icon={<Radio className="w-4 h-4 text-rose-400" />} title="Live war room" sub="Nominated player, current bid, and what each franchise should do now" />
         <div className="inline-flex rounded-lg border border-slate-200 dark:border-white/10 p-0.5 bg-slate-50 dark:bg-white/[0.03] text-[11px]">

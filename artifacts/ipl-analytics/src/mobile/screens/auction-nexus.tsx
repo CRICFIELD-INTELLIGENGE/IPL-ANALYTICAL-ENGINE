@@ -21,6 +21,8 @@ import {
 
 const PlaybookTimeline = lazy(() => import("@/components/auction/playbook-timeline"));
 const LiveWarRoom = lazy(() => import("@/components/auction/live-war-room"));
+import { useLiveTeams } from "@/lib/use-live-teams";
+const PlanVsActual = lazy(() => import("@/components/auction/plan-vs-actual"));
 const RoleMatrix = lazy(() => import("@/components/auction/role-matrix"));
 const CompetitionIndex = lazy(() => import("@/components/auction/competition-index"));
 
@@ -30,6 +32,7 @@ type NexusTab =
   | "strategy"
   | "playbook"
   | "live"
+  | "actual"
   | "navigator"
   | "roles"
   | "players"
@@ -48,6 +51,7 @@ const CATEGORIES: { id: CatId; label: string; tabs: { id: NexusTab; label: strin
       { id: "strategy", label: "Strategy" },
       { id: "playbook", label: "Playbook" },
       { id: "live", label: "Live Room" },
+      { id: "actual", label: "Plan vs Actual" },
     ],
   },
   {
@@ -138,7 +142,7 @@ export default function MobileAuctionNexus() {
 
   const activeCat = categoryFor(tab);
   const currentCatDef = CATEGORIES.find((c) => c.id === activeCat)!;
-  const n = nexusQ.data;
+  const n = useLiveTeams(nexusQ.data);
   const byId = useMemo(() => new Map((n?.players ?? []).map((x) => [x.id, x])), [n]);
 
   return (
@@ -279,6 +283,7 @@ export default function MobileAuctionNexus() {
             <PlaybookTimeline team={team} teamName={CODE_NAMES[team] ?? team} />
           )}
           {tab === "live" && <LiveWarRoom players={n.players} team={team} />}
+          {tab === "actual" && <PlanVsActual team={team} />}
           {(tab === "roles" || tab === "navigator") && (
             <RoleMatrix
               open={openPlayer}

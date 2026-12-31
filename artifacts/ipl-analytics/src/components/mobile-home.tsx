@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowUpRight, ArrowRight, Search, Sparkles, Trophy, Compass, Gamepad2, BarChart3, Radio, Shield, ChevronRight } from "lucide-react";
 import { TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/team-context";
 import { TeamLogo } from "@/components/team-logo";

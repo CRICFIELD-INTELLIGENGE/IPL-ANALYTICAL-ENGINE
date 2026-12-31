@@ -17,47 +17,60 @@ import { Card, ErrorBanner, Loading, ModuleHeader, Pill, SectionTitle, Select, T
 import { readParams, writeParams } from "@/lib/discovery-api";
 import { fetchCatalog, fetchOpposition, type BatterBrief, type OppositionReport } from "@/lib/sim-api";
 
-export default function OppositionMapPage() {
+const EmbedShell = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+const PageShell = ({ children }: { children: React.ReactNode }) => <Layout hideRightPanel>{children}</Layout>;
+
+/** `embeddedTeam`: rendered as a tab of the Team page — that team is the default "Your team". */
+export default function OppositionMapPage({ embeddedTeam, filters }: { embeddedTeam?: string; /** Embedded: the team page's shared filter bar decides opponent, ground and season. */ filters?: { opp?: string | null; venue?: string | null; season?: number | null }; params?: unknown } = {}) {
   const p = readParams();
-  const [team, setTeam] = useState(p.get("team") ?? "RCB");
-  const [opponent, setOpponent] = useState(p.get("opp") ?? (team === "CSK" ? "MI" : "CSK"));
-  const [venue, setVenue] = useState(p.get("venue") ?? "");
-  const [season, setSeason] = useState<number | null>(p.get("season") ? Number(p.get("season")) : null);
+  const [team, setTeam] = useState(embeddedTeam ?? p.get("team") ?? "RCB");
+  const [ownOpponent, setOpponent] = useState(p.get("opp") ?? (team === "CSK" ? "MI" : "CSK"));
+  const [ownVenue, setVenue] = useState(p.get("venue") ?? "");
+  const [ownSeason, setSeason] = useState<number | null>(p.get("season") ? Number(p.get("season")) : null);
+  const opponent = embeddedTeam ? filters?.opp || "" : ownOpponent; // embedded: no opponent until the filter bar has one
+  const venue = embeddedTeam ? filters?.venue ?? "" : ownVenue;
+  const season = embeddedTeam ? filters?.season ?? null : ownSeason;
 
   const catalog = useQuery({ queryKey: ["decision-catalog"], queryFn: fetchCatalog, staleTime: 60 * 60_000, retry: 1 });
   const seasonValue = season ?? catalog.data?.latestSeason ?? 2026;
   const report = useQuery({
     queryKey: ["opposition", team, opponent, venue, seasonValue],
     queryFn: () => fetchOpposition(team, opponent, venue || undefined, seasonValue),
-    enabled: team !== opponent && Boolean(catalog.data),
+    enabled: Boolean(opponent) && team !== opponent && Boolean(catalog.data),
     retry: 1,
     staleTime: 10 * 60_000,
   });
+  const Shell = embeddedTeam ? EmbedShell : PageShell;
   const set = (k: string, v: string | number | null) => writeParams({ [k]: v });
   const active = (catalog.data?.franchises ?? []).filter((f) => f.active);
   const teamOptions = active.map((f) => ({ value: f.short, label: `${f.short} · ${f.name}` }));
 
   return (
-    <Layout hideRightPanel>
+    <Shell>
       <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
-        <ModuleHeader phase="Phase 3 · Simulation" title="Opposition Exploit Map" tagline="A pre-match briefing built from both squads' IPL records — traps, matchups, rotation and the toss call." icon={<MapIcon className="w-5 h-5 text-rose-400" />} />
-        <ReturnLink />
+        {!embeddedTeam && <ModuleHeader phase="Phase 3 · Simulation" title="Opposition Exploit Map" tagline="A pre-match briefing built from both squads' IPL records — traps, matchups, rotation and the toss call." icon={<MapIcon className="w-5 h-5 text-rose-400" />} />}
+        {!embeddedTeam && <ReturnLink />}
         {catalog.isError && <ErrorBanner error={catalog.error} />}
         <Card>
+          {embeddedTeam ? (
+            !opponent ? null : <p className="text-xs text-white/60">Following the filters above: <b className="text-white">{team}</b> vs <b className="text-white">{opponent}</b> · {venue ? (catalog.data?.venues.find((v) => v.key === venue)?.name ?? venue) : "neutral ground"} · squads from IPL {seasonValue}</p>
+          ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Select label="Your team" value={team} onChange={(v) => { setTeam(v); set("team", v); }} options={teamOptions.length ? teamOptions : [{ value: team, label: team }]} />
             <Select label="Opponent" value={opponent} onChange={(v) => { setOpponent(v); set("opp", v); }} options={teamOptions.length ? teamOptions : [{ value: opponent, label: opponent }]} />
             <Select label="Venue" value={venue} onChange={(v) => { setVenue(v); set("venue", v || null); }} options={[{ value: "", label: "Neutral" }, ...(catalog.data?.venues ?? []).filter((v) => v.lastSeason >= seasonValue - 3).slice(0, 30).map((v) => ({ value: v.key, label: v.name }))]} />
             <Select label="Squads from" value={seasonValue} onChange={(v) => { setSeason(v); set("season", v); }} options={(catalog.data?.seasons ?? [seasonValue]).slice(0, 8).map((s) => ({ value: s, label: `IPL ${s}` }))} />
           </div>
+          )}
           {team === opponent && <p className="text-xs text-rose-300 mt-2">Pick two different franchises.</p>}
         </Card>
 
+        {embeddedTeam && !opponent && <Card><p className="py-8 text-center text-sm text-white/55">Pick an <b className="text-white">Opposition</b> in the filter bar above to see the exploit map for {team} against that team.</p></Card>}
         {report.isFetching && !report.data && <Loading label="Scanning their batters and simulating the match…" />}
         {report.isError && <ErrorBanner error={report.error} />}
         {report.data && <Briefing r={report.data} loading={report.isFetching} />}
       </div>
-    </Layout>
+    </Shell>
   );
 }
 

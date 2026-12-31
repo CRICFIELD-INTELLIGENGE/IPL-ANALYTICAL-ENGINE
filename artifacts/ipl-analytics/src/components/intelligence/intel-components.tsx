@@ -6,7 +6,7 @@ import { CategoryTag, LIVE_SEASON, RetentionLoadPanel } from "@/components/reten
 import { fetchPicks } from "@/lib/retention-api";
 import { RETENTION_INDEX_VERSION } from "@/lib/retention-version";
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CartesianGrid, Line, LineChart as ReLineChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis, Legend } from "recharts";
 import { ArrowRightLeft, BrainCircuit, ClipboardCopy, Gauge, Search, Sparkles, TrendingDown, TrendingUp, Users } from "lucide-react";

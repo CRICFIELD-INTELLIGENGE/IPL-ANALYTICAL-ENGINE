@@ -58,16 +58,22 @@ function SectionHeading({ icon: Icon, title, subtitle, accent, right }: {
 }
 
 export function TeamAnalyticsDashboard({
-  team, accent, matches,
+  team, accent, matches, range, scope, hide = [],
 }: {
   team: string;
   accent: string;
   /** All matches, used for the close-finish record the API does not carry. */
   matches: MatchSummary[];
+  /** Embedded in the Team page: the page's own season filter replaces the era chips and headline tiles. */
+  range?: { from: number | null; to: number | null };
+  scope?: { opp?: string | null; venue?: string | null };
+  /** Section ids (team-sec-N) the host already shows elsewhere. */
+  hide?: string[];
 }) {
   const [era, setEra] = useState(0);
-  const preset = ERA_PRESETS[era];
-  const analytics = useTeamAnalytics(team, preset.from, preset.to);
+  const preset = range ? { label: "Selected seasons", ...range } : ERA_PRESETS[era];
+  const hid = (id: string) => (hide.includes(id) ? "hidden" : "");
+  const analytics = useTeamAnalytics(team, preset.from, preset.to, scope);
   const [opponent, setOpponent] = useState<string | null>(null);
 
   const fallbackAnalytics = useMemo<TeamAnalytics | null>(() => {
@@ -298,9 +304,9 @@ export function TeamAnalyticsDashboard({
   }));
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className={range ? "dash-body" : "space-y-4 sm:space-y-6"}>
       {/* Era filter */}
-      <GlassCard className="p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-4 flex-wrap">
+      {!range && <GlassCard className="p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-4 flex-wrap">
         <div className="flex items-center gap-1 sm:gap-2 flex-wrap w-full sm:w-auto">
           <span className="text-[9px] font-black uppercase tracking-widest text-white/30 mr-0.5 sm:mr-1 shrink-0">Era</span>
           {ERA_PRESETS.map((p, i) => (
@@ -318,23 +324,23 @@ export function TeamAnalyticsDashboard({
             </button>
           ))}
         </div>
-      </GlassCard>
+      </GlassCard>}
 
       {/* Headline for the selected era */}
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+      {!range && <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
         <StatTile label="Played" value={String(d.record.played)} sub={preset.label} />
         <StatTile label="Won" value={String(d.record.wins)} accent="#34d399" />
         <StatTile label="Lost" value={String(d.record.losses)} accent="#f87171" />
         <StatTile label="Win %" value={`${d.record.winPct}%`} accent={accent} />
-      </div>
+      </div>}
 
       {partial && (
         <p className="text-[11px] text-white/50">Ball-by-ball team analytics are unavailable right now, so only results and venues are shown. Toss, phase and pace-vs-spin figures return when the analytics service does.</p>
       )}
 
       {/* Phase analytics */}
-      {!partial && <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        <GlassCard id="team-sec-3" className="lg:col-span-2 p-3.5 sm:p-6">
+      {!partial && <div className="dash-row grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <GlassCard id="team-sec-3" className={`lg:col-span-2 p-3.5 sm:p-6 ${hid("team-sec-3")}`}>
           <SectionHeading
             icon={Zap} accent={accent}
             title="Phase Breakdown"
@@ -368,7 +374,7 @@ export function TeamAnalyticsDashboard({
           </div>
         </GlassCard>
 
-        <GlassCard id="team-sec-4" className="p-3.5 sm:p-6">
+        <GlassCard id="team-sec-4" className={`p-3.5 sm:p-6`}>
           <SectionHeading
             icon={Target} accent={accent}
             title="Phase Profile"
@@ -393,8 +399,8 @@ export function TeamAnalyticsDashboard({
       }
 
       {/* Toss, innings order, pace vs spin */}
-      {!partial && <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        <GlassCard id="team-sec-5" className="p-3.5 sm:p-6">
+      {!partial && <div className="dash-row grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <GlassCard id="team-sec-5" className={`p-3.5 sm:p-6 ${hid("team-sec-5")}`}>
           <SectionHeading icon={TrendingUp} accent={accent} title="Toss Impact" subtitle="Win rate by toss outcome" />
           <div className="space-y-3">
             {[
@@ -470,7 +476,7 @@ export function TeamAnalyticsDashboard({
       }
 
       {/* Clutch + venues */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      <div className="dash-row grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         <GlassCard id="team-sec-8" className="p-3.5 sm:p-6">
           <SectionHeading icon={AlertTriangle} accent={accent} title="Clutch & Collapse" subtitle="Tight finishes and wicket clusters" />
           <div className="grid grid-cols-2 gap-3">
@@ -484,7 +490,7 @@ export function TeamAnalyticsDashboard({
           </p>
         </GlassCard>
 
-        <GlassCard id="team-sec-9" className="lg:col-span-2 p-3.5 sm:p-6">
+        <GlassCard id="team-sec-9" className={`lg:col-span-2 p-3.5 sm:p-6 ${hid("team-sec-9")}`}>
           <SectionHeading icon={MapPin} accent={accent} title="Venue Record" subtitle="Grounds with the most fixtures in this era" />
           <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
             {d.venues.slice(0, 12).map(v => (
@@ -503,7 +509,7 @@ export function TeamAnalyticsDashboard({
 
       {/* Captains */}
       {d.captains?.length > 0 && (
-        <GlassCard id="team-sec-10" className="p-3.5 sm:p-6">
+        <GlassCard id="team-sec-10" className={`p-3.5 sm:p-6 ${hide.includes("team-sec-9") ? "lg:col-span-2" : ""}`}>
           <SectionHeading
             icon={Crown} accent={accent}
             title="Captaincy"
@@ -549,7 +555,7 @@ export function TeamAnalyticsDashboard({
       )}
 
       {/* Head to head */}
-      <GlassCard id="team-sec-11" className="p-3.5 sm:p-6">
+      <GlassCard id="team-sec-11" className={`p-3.5 sm:p-6 ${hid("team-sec-11")}`}>
         <SectionHeading
           icon={Swords} accent={accent}
           title="Head to Head"

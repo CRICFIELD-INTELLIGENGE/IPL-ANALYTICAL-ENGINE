@@ -13,6 +13,7 @@ import {
   GitBranch,
   HeartPulse,
   Map,
+  MessageCircle,
   Network,
   Rewind,
   Sparkles,
@@ -221,6 +222,22 @@ export default function MobileAi() {
               <p className="cfm-small ma-sub">
                 Plain-English questions become deterministic SQL queries over every IPL ball, or launch any of the 12 desktop decision engines below.
               </p>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Link
+                  href="/ai-analyst/ask?tab=gemini"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1.5 text-xs font-bold text-cyan-200"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Ask AI LLM
+                </Link>
+                <a
+                  href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER ?? "").trim().replace(/[^0-9]/g, "") || ""}?text=${encodeURIComponent("Hey CricField, I have a cricket analytics question:")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/15 px-3 py-1.5 text-xs font-bold text-emerald-200"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> Reply on WhatsApp
+                </a>
+              </div>
               <div className="ma-suggest">
                 {SUGGEST.map((s) => (
                   <button key={s} type="button" onClick={() => void ask(s)}>

@@ -1563,7 +1563,8 @@ export async function aggregateMatchupStats(batter: string, bowler: string, filt
   }
   // See aggregateQueryStats() — pressure_state is never populated in the DB.
   const needsPressureFilter = !!filters.pressure && filters.pressure !== "Standard" && filters.pressure !== "Pressure" && filters.pressure !== "All";
-  if (hasDb() && !needsPressureFilter) {
+  // The SQL path has no season range, so a range is answered from the JSON store (same as the scenario route).
+  if (hasDb() && !needsPressureFilter && !filters.seasonFrom && !filters.seasonTo) {
     try {
       return await aggregateMatchupStatsSql(resolvedBatter, resolvedBowler, resolvedFilters);
     } catch (err) {

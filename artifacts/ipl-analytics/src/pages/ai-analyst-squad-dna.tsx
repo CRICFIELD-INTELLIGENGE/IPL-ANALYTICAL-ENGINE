@@ -11,7 +11,7 @@ import { PreseasonRecruitment } from "@/components/scout/preseason-recruitment";
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Dna, GitCompare, Shield, Trophy, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
@@ -29,13 +29,22 @@ const ROLES: [string, string, string][] = [["batter", "Batters", "#38BDF8"], ["w
 const panel = "rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1226]/80 p-5 min-w-0 shadow-sm dark:shadow-none";
 
 
-export default function SquadDnaPage() {
+const EmbedShell = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+const PageShell = ({ children }: { children: React.ReactNode }) => <Layout hideRightPanel>{children}</Layout>;
+
+/** `embeddedTeam`: rendered as a tab of the unified Team page. */
+export default function SquadDnaPage({ embeddedTeam, part, forceSeason }: { embeddedTeam?: string; part?: "dna" | "plan"; forceSeason?: number; params?: unknown } = {}) {
+  const showPlan = !embeddedTeam || part === "plan";
+  const showDna = !embeddedTeam || part !== "plan";
+  const Shell = embeddedTeam ? EmbedShell : PageShell;
   const p = readParams();
   const { selectedTeam } = useTeamTheme();
   const urlTeam = p.get("team")?.toUpperCase() ?? null;
   // A ?team= link wins, then the site-wide team, then RCB.
-  const [team, setTeamState] = useState<string>(urlTeam ?? selectedTeam ?? "RCB");
-  const [season, setSeason] = useState<number | undefined>(p.get("season") && p.get("season") !== "2027" ? Number(p.get("season")) : undefined);
+  const [team, setTeamState] = useState<string>(embeddedTeam ?? urlTeam ?? selectedTeam ?? "RCB");
+  const [season, setSeason] = useState<number | undefined>(forceSeason ?? (p.get("season") && p.get("season") !== "2027" ? Number(p.get("season")) : undefined));
+  // embedded in the Team page: follow the shared season range (its latest season)
+  useEffect(() => { if (forceSeason) setSeason(forceSeason); }, [forceSeason]);
   const [cmp, setCmp] = useState<string | null>(p.get("compare"));
   const [cmpSeason, setCmpSeason] = useState<number | undefined>(p.get("compareSeason") ? Number(p.get("compareSeason")) : undefined);
 
@@ -62,11 +71,11 @@ export default function SquadDnaPage() {
   const theme = isTeamCode(team) ? TEAM_REGISTRY[team] : null;
 
   return (
-    <Layout hideRightPanel>
+    <Shell>
       <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0" style={theme ? ({ "--team-accent": theme.accent } as React.CSSProperties) : undefined}>
-        <ModuleHeader phase="Phase 4 · Intelligence" title="Squad DNA" tagline="The 2027 squad plan, then how the franchise actually played, season by season." icon={<Dna className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />} />
+        {!embeddedTeam && <ModuleHeader phase="Phase 4 · Intelligence" title="Squad DNA" tagline="The 2027 squad plan, then how the franchise actually played, season by season." icon={<Dna className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />} />}
 
-        <nav aria-label="Franchise" className="-mx-4 overflow-x-auto px-4 py-1 no-scrollbar">
+        {!embeddedTeam && <nav aria-label="Franchise" className="-mx-4 overflow-x-auto px-4 py-1 no-scrollbar">
           <div className="flex items-center gap-2 w-max">
             {HUB_TEAMS.map((t) => (
               <button key={t} type="button" aria-pressed={team === t} onClick={() => pickTeam(t)}
@@ -79,21 +88,24 @@ export default function SquadDnaPage() {
               </button>
             ))}
           </div>
-        </nav>
+        </nav>}
 
-        {isTeamCode(team) ? <SquadPlan team={team} /> : <p className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent p-4 text-sm text-slate-600 dark:text-white/60 shadow-sm dark:shadow-none">{team} no longer plays in the IPL, so there is no 2027 plan. Its history is below.</p>}
+        {!embeddedTeam && (isTeamCode(team) ? <SquadPlan team={team} /> : <p className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-transparent p-4 text-sm text-slate-600 dark:text-white/60 shadow-sm dark:shadow-none">{team} no longer plays in the IPL, so there is no 2027 plan. Its history is below.</p>)}
 
-        <div className="flex items-center gap-2 pt-2">
+        {showDna && <>
+        <div className={`flex items-center gap-2 pt-2 ${embeddedTeam ? "hidden" : ""}`}>
           <Dna className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
           <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">How {team} actually played</h2>
           <span className="text-[11px] text-slate-500 dark:text-white/45">Measured from ball-by-ball data, one season at a time</span>
         </div>
         {teams.isError && <ErrorBanner error={teams.error} />}
         <Card>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div className={`grid grid-cols-2 gap-3 items-end ${embeddedTeam ? "lg:grid-cols-2" : "lg:grid-cols-5"}`}>
+            {!embeddedTeam && <>
             <Select label="Season" value={season ?? a?.season ?? 0} onChange={(v) => { setSeason(v); writeParams({ season: v }); }} options={seasonsOf(team).map((s) => ({ value: s, label: String(s) }))} />
             <div className="hidden lg:block" />
             <div className="hidden lg:block" />
+            </>}
             {cmp ? (
               <>
                 <Select label="Compare with" value={cmp} onChange={(v) => { setCmp(v); setCmpSeason(undefined); writeParams({ compare: v, compareSeason: null }); }} options={teamOptions} />
@@ -115,9 +127,11 @@ export default function SquadDnaPage() {
         {a && <DnaView a={a} b={b} correlation={cmp ? compare.data?.correlation : undefined} gaps={cmp ? compare.data?.biggestGaps : undefined} loading={profile.isFetching || compare.isFetching}
           onTwin={(t, s) => { setCmp(t); setCmpSeason(s); writeParams({ compare: t, compareSeason: s }); }} />}
 
-        <PreseasonRecruitment team={team} />
+        </>}
+
+        {showPlan && <PreseasonRecruitment team={team} />}
       </div>
-    </Layout>
+    </Shell>
   );
 }
 

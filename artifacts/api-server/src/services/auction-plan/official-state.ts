@@ -140,6 +140,23 @@ export function appendOfficialEvent(record: OfficialEventRecord): OfficialStateS
   return loadOfficialAuctionState();
 }
 
+/** Players added during the auction who are not on the official list: numbered from 1001, name carried in the event note. */
+export const UNLISTED_FROM = 1001;
+export interface UnlistedResult { srNo: number; name: string; overseas: boolean; team: string | null; priceLakh: number | null }
+export function unlistedResults(): UnlistedResult[] {
+  const all = [...readJsonSafe<AnyOfficialLogEntry[]>(officialLogPath(), []), ...remoteLedger].filter((e): e is OfficialEventRecord => e.kind === "official_event" && e.confirmed);
+  const voided = new Set(all.filter((e) => e.eventType === "EVENT_VOIDED").map((e) => e.targetEventId));
+  const out = new Map<number, UnlistedResult>();
+  for (const e of all) {
+    if ((e.srNo ?? 0) < UNLISTED_FROM || voided.has(e.eventId)) continue;
+    const sold = e.eventType === "PLAYER_SOLD";
+    if (!sold && e.eventType !== "PLAYER_UNSOLD") continue;
+    const info = JSON.parse(e.note ?? "{}") as { name?: string; overseas?: boolean };
+    out.set(e.srNo!, { srNo: e.srNo!, name: info.name ?? `#${e.srNo}`, overseas: !!info.overseas, team: sold ? e.team! : null, priceLakh: sold ? e.priceLakh! : null });
+  }
+  return [...out.values()];
+}
+
 export function loadOfficialAuctionState(): OfficialStateSnapshot {
   const logEntries: AnyOfficialLogEntry[] = [...readJsonSafe<AnyOfficialLogEntry[]>(officialLogPath(), []), ...remoteLedger];
   const voided = new Set<string>();
@@ -235,6 +252,8 @@ export function loadOfficialAuctionState(): OfficialStateSnapshot {
     seenIds.add(entry.eventId);
     bumpTimestamp(entry.timestamp);
     if (entry.eventType === "EVENT_VOIDED" || voided.has(entry.eventId)) continue;
+    // Off-list players never enter the registry-keyed state; unlistedResults() carries them.
+    if ((entry.srNo ?? 0) >= UNLISTED_FROM) continue;
     recentLog.push({
       eventId: entry.eventId,
       eventType: entry.eventType,

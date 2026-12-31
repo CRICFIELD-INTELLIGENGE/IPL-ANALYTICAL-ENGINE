@@ -128,7 +128,7 @@ const GT: Slot[] = [
 
 export function franchiseSlots(team: Team, c: BaselineContingencies = {}): Slot[] {
   switch (team) {
-    // The Livingstone slot only exists while he is unavailable.
+    // The extra overseas middle-order slot exists only once that contract is released.
     case "CSK": return (c.livingstoneAvailable ?? false) ? CSK.filter((r) => r[3] !== "os_middle_power") : CSK;
     case "SRH": return (c.cumminsAvailable ?? true) ? SRH_DEFAULT : SRH_NO_CUMMINS;
     case "KKR": return KKR;
@@ -158,7 +158,7 @@ export const ALTERNATIVE_ROUTES: Record<Team, string[]> = {
 
 /** Founder set execution. Sets after 12 are accelerated; later-round notes sit on set 19. */
 export const SET_EXECUTION: Record<Team, Record<number, string>> = {
-  CSK: { 1: "Preserve: Livingstone holds the overseas middle-order place", 2: "Conditional overseas batting AR depth", 3: "Normally pass: Samson and Urvil cover keeping", 4: "Indian frontline pace; Boult only within the conditional cap", 5: "Preserve unless a spin option clearly improves the squad", 6: "Indian left-handed middle / lower-order backup", 7: "Indian spin AR for No. 7", 9: "Indian pace recovery", 10: "Conditional Indian spin depth", 11: "Overseas AR recovery", 12: "Overseas complementary frontline pace" },
+  CSK: { 1: "Preserve: overseas middle-order target comes later", 2: "Conditional overseas batting AR depth", 3: "Normally pass: Samson and Urvil cover keeping", 4: "Indian frontline pace; Boult only within the conditional cap", 5: "Preserve unless a spin option clearly improves the squad", 6: "Indian left-handed middle / lower-order backup", 7: "Indian spin AR for No. 7", 9: "Indian pace recovery", 10: "Conditional Indian spin depth", 11: "Overseas AR recovery", 12: "Overseas complementary frontline pace" },
   SRH: { 1: "Full-season overseas opener (Conway)", 2: "Conditional overseas pace AR", 3: "Aggressive wicketkeeper-opening options", 4: "Indian powerplay pace", 6: "Indian batting options", 7: "Indian batting AR and genuine spin AR", 9: "Indian powerplay pace options", 10: "Specialist attacking Indian spin", 11: "Overseas AR recovery", 12: "Overseas frontline pace" },
   KKR: { 1: "Selective: opening already covered", 4: "Boult / Avesh and complementary frontline pace", 6: "Indian starting No. 4-5 batter", 7: "Indian finishing pace AR or complementary spin AR", 8: "Wicketkeeper / opening insurance", 9: "Indian pace recovery", 12: "Overseas pace recovery", 19: "Remaining frontline overseas pace" },
   MI: { 1: "Conditional opportunity only", 2: "Overseas pace AR", 5: "Alternative attacking overseas spin construction", 6: "Indian batting depth", 7: "Indian finishing pace AR", 8: "Indian middle-order wicketkeeper", 9: "Indian powerplay / death pace", 10: "Indian wrist-spin", 11: "Overseas AR recovery", 12: "Selective specialist pace, not a compulsory premium buy" },

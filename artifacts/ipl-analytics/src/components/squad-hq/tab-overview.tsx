@@ -6,6 +6,7 @@ import { playerSlug } from "@/lib/aggregates";
 import { formatPurse, roleLabel } from "@/lib/retention-official-api";
 import { isActive } from "@/lib/squad-hq-model";
 import type { TabProps } from "@/pages/squad-hq";
+import { ExpectedXi } from "./expected-xi";
 import { btn, COMPOSITION, Donut, panel, Title } from "./hq-shared";
 import { strategyHref } from "@/lib/squad-hq-model";
 
@@ -16,7 +17,7 @@ function scoreTone(score: number) {
   return { text: "text-rose-400", bar: "bg-rose-500" };
 }
 
-export default function OverviewTab({ team, official, setUrl, intelData, tacticalDna }: TabProps) {
+export default function OverviewTab({ team, official, setUrl, intelData, tacticalDna, embedded }: TabProps) {
   const active = useMemo(() => official?.players.filter(isActive) ?? [], [official]);
   const parts = COMPOSITION.map((c) => ({
     ...c,
@@ -46,14 +47,16 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
 
   return (
     <div className="space-y-4">
+      <ExpectedXi team={team} />
+
       {/* 01. Executive Verdict & Key Numbers */}
       <div className="grid gap-4 lg:grid-cols-12">
         {intel && (
           <section className={`${panel} lg:col-span-7`} aria-label="Executive verdict">
             <Title
               right={
-                <div className="flex gap-1.5">
-                  <Link href={`/dugout/${team}`} className={btn}>
+                <div className={`flex gap-1.5 ${embedded ? "hidden" : ""}`}>
+                  <Link href={`/team/${team}?view=history`} className={btn}>
                     <BookOpen className="h-3 w-3" /> Team Dugout
                   </Link>
                   <button type="button" className={btn} onClick={() => setUrl({ tab: "tactical" }, true)}>
@@ -98,7 +101,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
 
       {/* 02. Squad Composition | Tactical Phase Performance | Franchise Brain Map */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <section className={`${panel} lg:col-span-4`} aria-label="Squad composition">
+        <section className={`${panel} ${embedded ? "lg:col-span-12 lg:grid lg:grid-cols-2 lg:gap-x-8 [&>*:first-child]:lg:col-span-2" : "lg:col-span-4"}`} aria-label="Squad composition">
           <Title right={<button type="button" className={btn} onClick={() => setUrl({ tab: "official" }, true)}>Official Squad <ArrowRight className="h-3 w-3" /></button>}>
             Squad Composition ({active.length})
           </Title>
@@ -127,7 +130,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
           </ul>
         </section>
 
-        <section className={`${panel} lg:col-span-5`} aria-label="Tactical phase performance">
+        <section className={`${panel} lg:col-span-5 ${embedded ? "hidden" : ""}`} aria-label="Tactical phase performance">
           <Title right={<button type="button" className={btn} onClick={() => setUrl({ tab: "tactical" }, true)}>Full analysis <BarChart3 className="h-3 w-3" /></button>}>
             Tactical Phase Performance (2026)
           </Title>
@@ -173,8 +176,8 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
           {dna2026 && <p className="mt-2.5 text-[11px] text-[#a7b9d1]">{dna2026.diagnosis}</p>}
         </section>
 
-        <section className={`${panel} lg:col-span-3`} aria-label="Franchise Brain Map snapshot">
-          <Title right={<Link href={`/dugout/${team}`} className={btn}>Dugout <ArrowRight className="h-3 w-3" /></Link>}>
+        <section className={`${panel} lg:col-span-3 ${embedded ? "hidden" : ""}`} aria-label="Franchise Brain Map snapshot">
+          <Title right={<Link href={`/team/${team}?view=history`} className={btn}>Team history <ArrowRight className="h-3 w-3" /></Link>}>
             Franchise Brain Map
           </Title>
           {brain ? (
@@ -211,7 +214,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
               </button>
             ) : <span className="text-[11px] text-white/60">{xiFilled}/11 · {xiOverseas} OS</span>
           }>
-            {xiView === "xi" ? "Preferred Playing XI" : "Impact Player Options"}
+            {xiView === "xi" ? "Pre-auction Preferred XI" : "Impact Player Options"}
           </Title>
           {xiView === "impact" ? (
             <>
@@ -230,7 +233,7 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
               </ol>
               <div className="mt-2 flex items-center justify-between text-[10px] text-white/55">
                 <span>{xiOverseas < 4 ? "A 4th overseas player can come in as the Impact Player" : "Four overseas in the XI: the Impact Player must be Indian"}</span>
-                <Link href={`/squad-hq/${team}?tab=tactical&sec=impact`} className="text-[var(--team-accent)] font-bold hover:underline">Full analysis →</Link>
+                <Link href={`/team/${team}?view=tactics&sec=impact`} className="text-[var(--team-accent)] font-bold hover:underline">Full analysis →</Link>
               </div>
             </>
           ) : (
@@ -347,12 +350,12 @@ export default function OverviewTab({ team, official, setUrl, intelData, tactica
         <Title>Go Deeper · Connected Workspaces</Title>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           {[
-            { href: `/dugout/${team}`, icon: BookOpen, t: "Team Dugout", d: "Brain Map, coaching eras & history" },
-            { href: `/ai-analyst/opposition-map?team=${team}`, icon: Swords, t: "Opposition Map", d: "Squad-vs-squad counterstrategy" },
-            { href: `/tactics?team=${team}`, icon: Crosshair, t: "Tactical Board", d: "Match-day XI & bowling plans" },
+            { href: `/team/${team}?view=history`, icon: BookOpen, t: "Team Dugout", d: "Brain Map, coaching eras & history", own: true },
+            { href: `/team/${team}?view=ai&ai=map`, icon: Swords, t: "Opposition Map", d: "Squad-vs-squad counterstrategy", own: true },
+            { href: `/team/${team}?view=tactics`, icon: Crosshair, t: "Tactical Board", d: "Match-day XI & bowling plans" },
             { href: `/scout?team=${team}&mode=fit`, icon: Search, t: "Scout Lab", d: "Match candidates to mandates" },
             { href: `/auction?team=${team}`, icon: Compass, t: "Auction Room", d: "Digital Twin & price forecasts" },
-          ].map(({ href, icon: Icon, t, d }) => (
+          ].filter((x) => !(embedded && (x as { own?: boolean }).own)).map(({ href, icon: Icon, t, d }) => (
             <Link key={t} href={href} className="group flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-3 hover:border-[var(--team-accent)]/60">
               <Icon className="h-4 w-4 shrink-0 text-[var(--team-accent)]" />
               <span className="min-w-0">

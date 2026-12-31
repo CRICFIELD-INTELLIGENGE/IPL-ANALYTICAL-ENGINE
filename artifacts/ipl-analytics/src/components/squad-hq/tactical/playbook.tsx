@@ -7,25 +7,14 @@ import { HUB_TEAMS } from "@/lib/ipl-2027";
 import { playerSlug } from "@/lib/aggregates";
 import type { FranchiseIntelligenceResponse, XiSlot } from "@/lib/franchise-intelligence-api";
 import { useBattingOrder } from "@/lib/tactical-api";
+import { DepartureBars, XiCards } from "./impact-visuals";
+import { Tabbed } from "./sub-tabs";
 import GapDiagnosisSection from "./gap-diagnosis";
 import { box, cell, Chip, Failed, Loading, Table } from "./evidence";
 
 interface Departure { player: string; batRunSharePct: number; ppBowlSharePct: number; midBowlSharePct: number; deathBowlSharePct: number }
 
-function XiTable({ xi }: { xi: XiSlot[] }) {
-  return (
-    <Table head={["#", "Player", "Role", ""]}>
-      {xi.map((s) => (
-        <tr key={s.pos}>
-          <td className={`${cell} font-mono text-white/60`}>{s.pos}</td>
-          <td className={`${cell} font-bold text-white`}>{s.vacant ? <span className="text-amber-300">To be bought</span> : <Link href={`/players/${playerSlug(s.player)}`} className="hover:underline">{s.player}</Link>}{s.overseas && <span className="ml-1 text-[10px] text-sky-300">OS</span>}</td>
-          <td className={cell}>{s.role}</td>
-          <td className={`${cell} text-[11px] text-white/55`}>{s.vacant ? "" : s.status}</td>
-        </tr>
-      ))}
-    </Table>
-  );
-}
+const XiTable = XiCards;
 
 export default function PlaybookSection({ team, season, intel, departures, onOpponent }: { team: string; season?: number; intel?: FranchiseIntelligenceResponse; departures: Departure[]; onOpponent: (o: string) => void }) {
   const t = intel?.team;
@@ -37,6 +26,10 @@ export default function PlaybookSection({ team, season, intel, departures, onOpp
     })));
   return (
     <div className="space-y-4">
+      <Tabbed label="Playbook views"
+        tabs={[["plan", "Squad plan"], ...(departures.length > 0 ? [["dep", "Departures"]] : []), ["fixes", "Fixes & recruitment"], ["vs", "Plan vs numbers"]] as [string, string][]}
+        panes={[
+          <>
       {t && (
         <section className={panel} aria-label="Preferred XI">
           <Title>2027 Preferred XI · {t.name}</Title>
@@ -66,7 +59,7 @@ export default function PlaybookSection({ team, season, intel, departures, onOpp
 
       <section className={panel} aria-label="Opposition plans">
         <Title>Opposition-specific plans</Title>
-        <p className="mt-1 text-[11px] text-white/55">Open the plan for any opponent: matchups, partnerships to break, danger overs and venues.</p>
+        <p className="mt-1 text-[10px] font-medium text-white/35">Pick an opponent to open the plan against them.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {HUB_TEAMS.filter((o) => o !== team).map((o) => (
             <button key={o} type="button" onClick={() => onOpponent(o)} className="inline-flex items-center gap-1.5 rounded-md border border-[#2a4468] bg-[#081325]/60 px-2.5 py-1.5 text-[12px] font-bold text-[#cfdaea] hover:border-[var(--team-accent)] hover:text-white">
@@ -75,22 +68,18 @@ export default function PlaybookSection({ team, season, intel, departures, onOpp
           ))}
         </div>
       </section>
-
+          </>,
+          ...(departures.length > 0 ? [<>
       {departures.length > 0 && (
         <section className={panel} aria-label="Departures">
           <Title>What left with the departures</Title>
-          <Table className="mt-3" head={["Player", "Team runs", "Powerplay overs", "Middle overs", "Death overs"]}>
-            {departures.map((d) => (
-              <tr key={d.player}>
-                <td className={`${cell} font-bold text-white`}><Link href={`/players/${playerSlug(d.player)}`} className="hover:underline">{d.player}</Link></td>
-                {[d.batRunSharePct, d.ppBowlSharePct, d.midBowlSharePct, d.deathBowlSharePct].map((v, i) => <td key={i} className={`${cell} font-mono`}>{v > 0 ? `${v}%` : "—"}</td>)}
-              </tr>
-            ))}
-          </Table>
+          <DepartureBars rows={departures} />
         </section>
       )}
-
-      <GapDiagnosisSection team={team} season={season} />
+          </>] : []),
+          <GapDiagnosisSection key="f" team={team} season={season} part="fixes" />,
+          <GapDiagnosisSection key="v" team={team} season={season} part="plan" />,
+        ]} />
       {!t && <p className="text-xs text-white/55"><Chip>Preferred XI</Chip> The curated 2027 plan for {team} is still loading.</p>}
     </div>
   );
@@ -104,7 +93,7 @@ function BattingOrderPanel({ team }: { team: string }) {
   return (
     <section className={panel} aria-label="Dynamic batting order">
       <Title>Dynamic batting order · who walks in when</Title>
-      <p className="mt-1 text-[11px] text-white/55">The preferred-XI batter with the best record in each situation, IPL {d.window} (any franchise, {d.minBalls}+ balls in that situation). Other options include bench players.</p>
+      <p className="mt-1 text-[10px] font-medium text-white/35">Best preferred-XI batter for each match situation, IPL {d.window} (min {d.minBalls} balls).</p>
       <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-5">
         {d.situations.map((s) => (
           <div key={s.key} className={`${box} p-3 text-[12px]`}>

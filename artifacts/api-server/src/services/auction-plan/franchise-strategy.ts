@@ -104,7 +104,7 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
     { pos: 2, player: "Sanju Samson", role: "Opener · Wicketkeeper" },
     { pos: 3, player: "Ayush Mhatre / Urvil Patel", role: "Top-order aggressor" },
     { pos: 4, player: "Kartik Sharma / Sarfaraz Khan", role: "Middle-order batter" },
-    { pos: 5, player: "Dewald Brevis / Liam Livingstone", role: "Middle-order power" },
+    { pos: 5, player: "Dewald Brevis / overseas signing", role: "Middle-order power" },
     { pos: 6, player: "Shivam Dube", role: "Spin-hitter / Finisher" },
     { pos: 7, player: "New Indian spin AR", role: "Spin AR (Khilan / Prashant Veer)", vacant: true },
     { pos: 8, player: "Jamie Overton / Matthew Edwards", role: "Pace AR" },
@@ -115,7 +115,7 @@ export const CSK_STRATEGY: FranchiseStrategyProfile = {
   impactOptions: [
     { player: "Newly recruited overseas frontline pacer", purpose: "Bowling depth (start with 3 overseas)" },
     { player: "Akeal Hosein", purpose: "Third spin when surface rewards it" },
-    { player: "Sarfaraz Khan / Liam Livingstone", purpose: "Batting collapse recovery (subject to 4 OS limit)" },
+    { player: "Sarfaraz Khan", purpose: "Batting collapse recovery (subject to 4 OS limit)" },
     { player: "Mukesh Choudhary / Gurjapneet Singh / new Indian flex", purpose: "Seam coverage or batting insurance" },
   ],
   budgetPools: [
@@ -403,7 +403,7 @@ function buildNominationCardsForFranchise(raw: RawIntelTeam): NominationCardConf
 }
 
 /**
- * Livingstone-unavailable founder scenario. Baseline purse (6 slots): the replacement is a conditional route with no money of its own.
+ * Released overseas middle-order contract. Baseline purse (6 slots): the replacement is a conditional route with no money of its own.
  * Expanded branch (refund AND slot release entered): +₹6 Cr, 7 slots, 3 OS and a funded overseas middle-order power slot.
  */
 function buildCskStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
@@ -418,7 +418,7 @@ function buildCskStrategy(c: BaselineContingencies): FranchiseStrategyProfile {
     overseasVacancies: slot ? 3 : CSK_STRATEGY.overseasVacancies,
     budgetPools: [
       ...CSK_STRATEGY.budgetPools,
-      { id: "os_middle_power", label: "Overseas middle-order power hitter / batting AR (Livingstone replacement)", initialLakh: funded ? 600 : 0, stretchLakh: 600, essential: funded, minFloorLakh: funded ? 75 : 0 },
+      { id: "os_middle_power", label: "Overseas middle-order power hitter / batting AR", initialLakh: funded ? 600 : 0, stretchLakh: 600, essential: funded, minFloorLakh: funded ? 75 : 0 },
     ],
   };
 }

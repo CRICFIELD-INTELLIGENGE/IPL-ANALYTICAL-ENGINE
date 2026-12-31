@@ -1,27 +1,22 @@
 // CRICFIELD Mobile More (/discover & /more) — structured directory aligned with the approved mobile reference.
 import type { CSSProperties } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
+import { whatsappHref } from "@/components/assistant-launcher";
 import {
-  ArrowRight,
-  BarChart3,
   Bell,
   Bookmark,
   BookOpen,
-  ChevronRight,
   Cpu,
-  Info,
+  Gauge,
   Layers,
-  MapPin,
-  Shield,
+  MessageCircle,
   UserRound,
 } from "lucide-react";
-import { TEAM_CODE_TO_SLUG, useTeamTheme } from "@/lib/team-context";
-import { WORKSPACE_TILES } from "../home-workspaces";
+import { useTeamTheme } from "@/lib/team-context";
 import "./discover.css";
 
 export default function MobileDiscover() {
   const { theme } = useTeamTheme();
-  const dugoutHref = theme ? `/dugout/${TEAM_CODE_TO_SLUG[theme.id]}` : "/dugout";
 
   return (
     <div
@@ -42,43 +37,6 @@ export default function MobileDiscover() {
         </div>
       </header>
 
-      {/* 1. CricField Workspaces */}
-      <section className="mm-card-group" aria-labelledby="mm-workspaces-heading">
-        <div className="mm-group-head">
-          <Layers size={18} className="mm-group-icon" aria-hidden="true" />
-          <div className="mm-group-titles">
-            <h2 id="mm-workspaces-heading">CricField Workspaces</h2>
-            <small>Build • Recruit • Plan • Analyse</small>
-          </div>
-        </div>
-        <div className="mm-ws-grid">
-          {WORKSPACE_TILES.map((ws) => {
-            const Icon = ws.icon;
-            return (
-              <Link
-                key={ws.id}
-                href={ws.href}
-                className="mm-ws-card"
-                data-tone={ws.tone}
-                data-testid={`more-workspace-${ws.id}`}
-              >
-                <img src={ws.img} alt="" className="mm-ws-art" loading="lazy" />
-                <div className="mm-ws-top">
-                  <Icon size={18} aria-hidden="true" />
-                </div>
-                <div className="mm-ws-copy">
-                  <strong>{ws.title}</strong>
-                  <small>{ws.moreSub}</small>
-                </div>
-                <span className="mm-ws-go" aria-hidden="true">
-                  <ArrowRight size={13} />
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
       {/* 2. Analysis & Tools */}
       <section className="mm-card-group" aria-labelledby="mm-tools-heading">
         <div className="mm-group-head">
@@ -89,7 +47,7 @@ export default function MobileDiscover() {
         </div>
         <div className="mm-tools-grid">
           <Link href="/scout" className="mm-tool-card" data-testid="more-tool-scout-lab"><span className="mm-tool-ico" aria-hidden="true"><Layers size={17} /></span><div className="mm-tool-copy"><strong>Scout Lab</strong><small>Player discovery, role comparison &amp; shortlists</small></div></Link>
-          <Link href="/auction-strategy" className="mm-tool-card" data-testid="more-tool-auction-strategy"><span className="mm-tool-ico" aria-hidden="true"><BarChart3 size={17} /></span><div className="mm-tool-copy"><strong>Auction Strategy</strong><small>Budgets, squad gaps &amp; recruitment plans</small></div></Link>
+          <Link href="/pressurelab" className="mm-tool-card" data-testid="more-tool-pressure-lab"><span className="mm-tool-ico" aria-hidden="true"><Gauge size={17} /></span><div className="mm-tool-copy"><strong>Pressure Lab</strong><small>Clutch, phase &amp; pressure intelligence</small></div></Link>
           <Link href="/ai-analyst" className="mm-tool-card" data-testid="more-tool-decision-engine">
             <span className="mm-tool-ico" aria-hidden="true">
               <Cpu size={17} />
@@ -99,86 +57,36 @@ export default function MobileDiscover() {
               <small>Ball-by-ball queries &amp; simulators</small>
             </div>
           </Link>
-          <Link href="/stats" className="mm-tool-card" data-testid="more-tool-stats-centre">
+          <Link href="/editorials" className="mm-tool-card" data-testid="more-tool-editorials">
             <span className="mm-tool-ico" aria-hidden="true">
-              <BarChart3 size={17} />
+              <BookOpen size={17} />
             </span>
             <div className="mm-tool-copy">
-              <strong>Stats Centre</strong>
-              <small>Records, trends &amp; comparisons</small>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* 3. Explore & Read (Editorials | Dugout | Venue Atlas — NO Reports tile) */}
-      <section className="mm-card-group" aria-labelledby="mm-explore-heading">
-        <div className="mm-group-head">
-          <span className="mm-bar" aria-hidden="true" />
-          <div className="mm-group-titles">
-            <h2 id="mm-explore-heading">Explore &amp; Read</h2>
-          </div>
-        </div>
-        <div className="mm-explore-grid">
-          <Link href="/editorials" className="mm-exp-card" data-testid="more-explore-editorials">
-            <BookOpen size={18} className="mm-exp-ico" aria-hidden="true" />
-            <div>
               <strong>Editorials</strong>
-              <small>In-depth stories</small>
-            </div>
-          </Link>
-          <Link href={dugoutHref} className="mm-exp-card" data-testid="more-explore-dugout">
-            <Shield size={18} className="mm-exp-ico" aria-hidden="true" />
-            <div>
-              <strong>Dugout</strong>
-              <small>Inside the game</small>
-            </div>
-          </Link>
-          <Link href="/feed/venues" className="mm-exp-card" data-testid="more-explore-venues">
-            <MapPin size={18} className="mm-exp-ico" aria-hidden="true" />
-            <div>
-              <strong>Venue Atlas</strong>
-              <small>Grounds &amp; conditions</small>
+              <small>In-depth stories &amp; analysis</small>
             </div>
           </Link>
         </div>
       </section>
 
-      {/* 4. IPL 2027 Auction Banner */}
-      <section className="mm-auction-banner" aria-label="IPL 2027 Auction">
-        <img src="/auction-gavel.jpg" alt="" className="mm-auction-art" loading="lazy" />
-        <div className="mm-auction-copy">
-          <span className="mm-auction-badge">IPL 2027 Auction</span>
-          <h3>Auction Arena</h3>
-          <p>Latest updates, registered players, transactions &amp; squad impact</p>
-        </div>
-        <Link href="/mock-auction" className="mm-auction-cta">
-          Play Mock Auction <ArrowRight size={13} aria-hidden="true" />
-        </Link>
-      </section>
-
-      {/* 5. CricField */}
-      <section className="mm-card-group" aria-labelledby="mm-account-heading">
+      {/* 3. Account, support and the CricField promise */}
+      <section className="mm-card-group" aria-labelledby="mm-support-heading">
         <div className="mm-group-head">
           <span className="mm-bar" aria-hidden="true" />
           <div className="mm-group-titles">
-            <h2 id="mm-account-heading">CricField</h2>
+            <h2 id="mm-support-heading">You &amp; CricField</h2>
           </div>
         </div>
-        <div className="mm-account-list">
-          <Link href="/about" className="mm-account-row">
-            <Info size={18} className="mm-acc-ico" aria-hidden="true" />
-            <span className="mm-acc-copy">
-              <strong>About CricField</strong>
-              <small>Our vision, methodology &amp; data sources</small>
-            </span>
-            <ChevronRight size={17} className="mm-acc-chev" aria-hidden="true" />
-          </Link>
+        <div className="mm-tools-grid">
+          <Link href="/account" className="mm-tool-card" data-testid="more-account"><span className="mm-tool-ico" aria-hidden="true"><UserRound size={17} /></span><div className="mm-tool-copy"><strong>Sign in</strong><small>Google or email</small></div></Link>
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mm-tool-card" data-testid="more-whatsapp"><span className="mm-tool-ico" aria-hidden="true"><MessageCircle size={17} /></span><div className="mm-tool-copy"><strong>Reply on WhatsApp</strong><small>Message us directly</small></div></a>
         </div>
-        <div className="mm-legal-strip" aria-label="CricField information links">
-          <Link href="/terms">Terms</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/contact">Contact</Link>
+        <div className="mm-special">
+          <span className="mm-special-kicker">THE CRICFIELD PROMISE</span>
+          <h3>Every number has a story.<br /><em>Every decision has a reason.</em></h3>
+          <p>For the fan who asks &ldquo;but why?&rdquo;. We show what an innings was really worth, ball by ball, against the situation and against an average player.</p>
+          <p>From a batter&rsquo;s impact and pressure to a franchise&rsquo;s squad gaps and the auction table, it is one connected view, from the scorecard to the war room.</p>
+          <div className="mm-special-tags" aria-hidden="true"><span>Ball by ball</span><span>Pressure</span><span>Auction room</span><span>Independent</span></div>
         </div>
       </section>
     </div>

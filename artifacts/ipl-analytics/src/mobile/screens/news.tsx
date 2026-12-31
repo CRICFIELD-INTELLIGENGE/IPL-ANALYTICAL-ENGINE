@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Activity,

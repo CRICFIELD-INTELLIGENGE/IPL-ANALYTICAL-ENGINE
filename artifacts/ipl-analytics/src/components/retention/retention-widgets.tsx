@@ -2,7 +2,7 @@
 // API and keeps CRICFIELD Picks, the forecast and fan votes visibly apart.
 
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { money } from "@/lib/sim-api";
 import { signed } from "@/components/decision/module-shell";

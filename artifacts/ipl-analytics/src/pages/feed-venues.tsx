@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { MobileChromeContext } from "@/mobile/gate";
 import { ArrowRight, Bookmark, Check, ChevronRight, Compass, Database, GitCompareArrows, MapPin, Search, Shield, Sparkles, Swords, TrendingUp, X } from "lucide-react";
 import { Layout } from "@/components/layout";

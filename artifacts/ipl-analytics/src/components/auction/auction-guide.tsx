@@ -1,7 +1,7 @@
 // Auction Nexus navigation for readers who do not follow cricket closely: tabs grouped by the job they do, each
 // labelled with the question it answers, plus a short glossary of auction terms used across every tab.
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { BookOpen } from "lucide-react";
 
 export const PRIORITY_LABEL: Record<string, string> = { P0: "Must-have", P1: "Important", P2: "Backup / flexibility", P3: "Development / opportunity" };
@@ -24,6 +24,7 @@ const GROUPS: { title: string; tabs: [string, string, string][] }[] = [
   ] },
   { title: "4 · Auction day", tabs: [
     ["live", "Live room", "A player is up for sale now: bid, wait or skip?"],
+    ["actual", "Plan vs Actual", "Who did each team buy, and where was that player on our list?"],
   ] },
 ];
 
@@ -39,6 +40,7 @@ const MOBILE_CATEGORIES: {
       { id: "strategy", label: "Auction Strategy" },
       { id: "playbook", label: "Strategy Playbook" },
       { id: "live", label: "Live Room" },
+      { id: "actual", label: "Plan vs Actual" },
     ],
   },
   {

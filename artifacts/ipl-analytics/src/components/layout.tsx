@@ -5,7 +5,8 @@ import {PreseasonRecruitment} from "@/components/scout/preseason-recruitment";
 import { supabaseConfigured } from "@/lib/supabase";
 import "./layout-editorial.css";
 import React, { useState, useEffect, useContext } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { MobileChromeContext } from "@/mobile/gate";
 import { 
   Home, BarChart2, Briefcase, TrendingUp, Cpu, FileText, Newspaper, Activity, Bell, Star,
@@ -20,6 +21,7 @@ import { CricfieldLogo } from "@/components/cricfield-logo";
 import { AnalystNavigator } from "@/components/analyst-navigator";
 import { TeamSwitcher } from "@/components/team-switcher";
 import { UniversalHeaderSearch } from "@/components/universal-header-search";
+import { PrimaryNav } from "@/components/site/primary-nav";
 
 const PLAYER_IMAGES = [
   { src: "/ipl-logo.jpg", alt: "IPL Logo" },
@@ -31,27 +33,21 @@ const PLAYER_IMAGES = [
 ];
 
 const PRIMARY_NAV_LINKS: Array<{ label: string; href: string; hideOnMd?: boolean }> = [
-  { label: "Home", href: "/home" },
-  { label: "Auction", href: "/pulse" },
-  { label: "Scores", href: "/scores" },
-  { label: "Stats", href: "/stats" },
-  { label: "Pressure Lab", href: "/pressurelab" },
-  { label: "Dugout", href: "/dugout" },
-  { label: "Editorials", href: "/editorials" },
+  { label: "Explore", href: "/stats" },
+  { label: "Labs", href: "/pressurelab" },
+  { label: "Auction & Squads", href: "/pulse" },
+  { label: "Ask AI", href: "/ai-analyst/ask" },
+  { label: "Arcade & Dugout", href: "/dugout" },
 ];
 
 // Universal search input is powered by UniversalHeaderSearch with active autocomplete dropdown
 
 const SIDEBAR_ITEMS = [
-  { icon: Home, label: "Home", href: "/home" },
-  { icon: Radio, label: "Auction", href: "/auction" },
-  { icon: Newspaper, label: "Feed & 2027 Intel", href: "/feed" },
-  { icon: FileText, label: "Editorials", href: "/editorials" },
-  { icon: Shield, label: "My Dugout", href: "/dugout" },
-  { icon: Compass, label: "Pressure Lab", href: "/pressurelab" },
-  { icon: List, label: "Stats Centre", href: "/stats" },
-  { icon: Zap, label: "Scores", href: "/scores" },
-  { icon: BarChart2, label: "Visuals", href: "/visualizations" },
+  { icon: Compass, label: "Explore", href: "/stats" },
+  { icon: Activity, label: "Labs", href: "/pressurelab" },
+  { icon: Radio, label: "Auction & Squads", href: "/pulse" },
+  { icon: Sparkles, label: "Ask CricField", href: "/ai-analyst" },
+  { icon: Gamepad2, label: "Arcade & Dugout", href: "/dugout" },
 ];
 
 function LiveScoreSnippet() {
@@ -167,41 +163,7 @@ export function Layout({
           <Link href="/home" className="group/brand flex items-center pl-1 py-1 pr-1.5 rounded-xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition-all cursor-pointer select-none" aria-label="CricField Home">
             <CricfieldLogo variant="header" asLink={false} />
           </Link>
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center p-1 rounded-full bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 shadow-xs backdrop-blur-md">
-            {PRIMARY_NAV_LINKS.map(({ label, href, hideOnMd }) => {
-              const active = isNavActive(href) || (href === "/pulse" && isNavActive("/auction"));
-              const isAuction = label === "Auction";
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative px-3 sm:px-3.5 py-1 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 select-none ${
-                    hideOnMd ? "hidden lg:flex" : "flex"
-                  } ${
-                    active
-                      ? isAuction
-                        ? "bg-amber-400 text-slate-950 font-black shadow-xs border border-amber-300"
-                        : "bg-white dark:bg-white/15 text-slate-900 dark:text-white font-bold shadow-xs border border-slate-200/70 dark:border-white/10"
-                      : isAuction
-                        ? "bg-amber-400/15 text-amber-600 dark:text-amber-300 font-bold border border-amber-400/45 hover:bg-amber-400/25"
-                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/5"
-                  }`}
-                >
-                  {active && (
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 animate-pulse ${isAuction ? "bg-slate-950" : "bg-primary"}`} />
-                  )}
-                  {isAuction && !active && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 animate-pulse" />
-                  )}
-                  {href === "/scores" && !active && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 shrink-0" />
-                  )}
-                  <span>{label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <PrimaryNav />
 
           {/* Live Score Snippet */}
           <LiveScoreSnippet />
@@ -210,6 +172,7 @@ export function Layout({
         <div className="ml-auto flex items-center gap-2 sm:gap-2.5 shrink-0">
           <UniversalHeaderSearch />
           <TeamSwitcher />
+          <Link href="/account" aria-label="Sign in or open your account" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-bold text-white/85 hover:border-primary/60 hover:text-white"><UserRound className="h-4 w-4" aria-hidden="true" /><span className="hidden lg:inline">Sign in</span></Link>
         </div>
       </motion.header>
       )}

@@ -11,6 +11,7 @@
 //   GET  /api/replay/:matchId                  Phase 3 — decision points of a chase
 //   GET  /api/opposition?team=&opponent=       Phase 3 — Opposition Exploit Map
 //   GET  /api/dew-impact?venue=&years=         Dew & Ball Wear — second-innings effect at a ground
+//   GET  /api/team-hub?team=&from=&to=&opponent=&venue=&innings=  Team Intelligence Hub
 //   GET  /api/tactics/matchup?team=&opponent=  Tactical Board — Team vs Team Matchup Centre
 //   GET  /api/pool/:id?side=&window=           Phase 4 — Player Pool Graph
 //   GET  /api/squad-dna/teams                  Phase 4 — Squad DNA franchise list
@@ -27,10 +28,11 @@ import { Router, type Request, type Response } from "express";
 import { logger } from "../lib/logger";
 import { z } from "zod";
 import { getDecisionDbError } from "../services/decision/db";
+import { ganjooIpl } from "../services/decision/ganjoo-ipl";
 import { bowlingSubtype, getPlayerMeta, getRoster, getSeasonLines, getSeasons, isWarehouseReady } from "../services/decision/player-profiles";
 import { resolvePlayerId } from "../services/decision/player-summary";
 import { getFranchiseRefs, getVenueRefs, resolveFranchise, resolveVenue } from "../services/decision/stats-engine";
-import { likelyAttack, likelyBattingOrder, teamSeasonSquad } from "../services/decision/match-model";
+import { chaseWinProb, likelyAttack, likelyBattingOrder, teamSeasonSquad } from "../services/decision/match-model";
 import { simulateStrategy } from "../services/decision/strategy-sim";
 import { altMatchDetail, listAltMatches, simulateAlternate } from "../services/decision/alt-universe";
 import { buildReplay, chaseCurve, listReplayMatches } from "../services/decision/decision-replay";
@@ -48,7 +50,12 @@ import { brainMap } from "../services/decision/brain-map";
 import { battingOrderPlan } from "../services/decision/batting-order";
 import { isGlobalDbReady } from "../services/scout/db";
 import { buildTeamMatchup } from "../services/decision/team-matchup";
+import { buildTeamHub } from "../services/decision/team-hub";
+import { buildPlayerHub } from "../services/decision/player-hub";
+import { impactLeaderboard, playerImpact, teamImpact } from "../services/decision/ball-impact-model";
 import { poolGraph } from "../services/decision/player-pool";
+import { venuePar } from "../services/decision/venue-par";
+import { playerWpa, wpaLeaderboard } from "../services/decision/win-probability-added";
 import { compareSquads, squadProfile, squadTeams } from "../services/decision/squad-dna";
 import { auctionBoard, auctionIntel, auctionPlayer } from "../services/decision/auction-war-room";
 import { getPressureGenome } from "../services/decision/pressure-genome";
@@ -244,6 +251,140 @@ router.get("/dew-impact", (req: Request, res: Response): void => {
 
 /* ─── Tactical Board: Team vs Team Matchup Centre ────────────────────────── */
 
+router.get("/player-hub", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    player: z.string().min(1), opponent: z.string().min(1).optional(), venue: z.string().min(1).optional(),
+    from: z.coerce.number().int().optional(), to: z.coerce.number().int().optional(),
+    innings: z.enum(["1", "2"]).optional().transform((v) => (v ? (Number(v) as 1 | 2) : undefined)),
+    phase: z.enum(["powerplay", "middle", "death"]).optional(),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const out = buildPlayerHub(parsed.data);
+    if (!out) { res.status(404).json({ error: "unknown_player" }); return; }
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
+const impactFilters = {
+  from: z.coerce.number().int().optional(), to: z.coerce.number().int().optional(),
+  innings: z.enum(["1", "2"]).optional().transform((v) => (v ? (Number(v) as 1 | 2) : undefined)),
+  phase: z.enum(["powerplay", "middle", "death"]).optional(), opponent: z.string().min(1).optional(), venue: z.string().min(1).optional(),
+};
+
+router.get("/impact/player", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ player: z.string().min(1), ...impactFilters }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const { player, ...f } = parsed.data;
+    const out = playerImpact(player, f);
+    if (!out) { res.status(404).json({ error: "unknown_player" }); return; }
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/impact/team", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ team: z.string().min(1), ...impactFilters }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const { team, ...f } = parsed.data;
+    const out = teamImpact(team, f);
+    if (!out) { res.status(404).json({ error: "unknown_team" }); return; }
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/impact/leaderboard", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    role: z.enum(["bat", "bowl"]), minBalls: z.coerce.number().int().min(1).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), ...impactFilters,
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const { role, minBalls, limit, ...f } = parsed.data;
+    res.json(impactLeaderboard(role, f, minBalls, limit));
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/wpa/player", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({ player: z.string().min(1), ...impactFilters }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const { player, ...f } = parsed.data;
+    const out = playerWpa(player, f);
+    if (!out) { res.status(404).json({ error: "unknown_player" }); return; }
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
+// Chase win chance for one match state, from the same calibrated model that WPA is built on (league-average sides).
+router.get("/wpa/chase", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    target: z.coerce.number().int().min(2).max(300),
+    runs: z.coerce.number().int().min(0).max(300),
+    wickets: z.coerce.number().int().min(0).max(10),
+    balls: z.coerce.number().int().min(0).max(119), // balls already bowled in the chase
+    season: z.coerce.number().int().min(2008).max(2030).default(2026),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const { target, runs, wickets, balls, season } = parsed.data;
+    const ballsLeft = 120 - balls;
+    const need = target - runs;
+    const wp = (r: number, w: number, bl: number) => chaseWinProb(season, bl, Math.max(0, target - r), w);
+    const after = (dr: number, dw: number) => (ballsLeft <= 1 && target - (runs + dr) > 0 ? 0 : wp(runs + dr, wickets + dw, ballsLeft - 1));
+    res.json({
+      winProbability: wp(runs, wickets, ballsLeft), runsNeeded: Math.max(0, need), ballsLeft,
+      requiredRunRate: ballsLeft > 0 ? Math.round((Math.max(0, need) / ballsLeft) * 600) / 100 : null,
+      next: { dot: after(0, 0), four: after(4, 0), six: after(6, 0), wicket: after(0, 1) },
+      model: "Calibrated chase model, league-average sides, IPL 2008 onward",
+    });
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/wpa/leaderboard", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    role: z.enum(["bat", "bowl"]), team: z.string().min(1).optional(), minBalls: z.coerce.number().int().min(1).optional(), limit: z.coerce.number().int().min(1).max(100).optional(), ...impactFilters,
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const { role, minBalls, limit, ...f } = parsed.data;
+    res.json(wpaLeaderboard(role, f, minBalls, limit));
+  } catch (err) { fail(res, err); }
+});
+
+router.get("/ganjoo-ipl", (req: Request, res: Response): void => {
+  const parsed = z.object({
+    name: z.string().min(1), alt: z.string().min(1).optional(), role: z.enum(["bat", "bowl"]),
+    from: z.coerce.number().int().optional(), to: z.coerce.number().int().optional(),
+    innings: z.enum(["1", "2"]).optional().transform((v) => (v ? (Number(v) as 1 | 2) : undefined)),
+    phase: z.enum(["powerplay", "middle", "death"]).optional(), opponent: z.string().min(1).optional(),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try { res.json(ganjooIpl(parsed.data)); } catch (err) { fail(res, err); }
+});
+
+router.get("/team-hub", (req: Request, res: Response): void => {
+  if (!requireWarehouse(res)) return;
+  const parsed = z.object({
+    team: z.string().min(1), opponent: z.string().min(1).optional(), venue: z.string().min(1).optional(),
+    from: z.coerce.number().int().optional(), to: z.coerce.number().int().optional(),
+    innings: z.enum(["1", "2"]).optional().transform((v) => (v ? (Number(v) as 1 | 2) : undefined)),
+  }).safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.issues);
+  try {
+    const out = buildTeamHub(parsed.data);
+    if (!out) { res.status(404).json({ error: "unknown_team" }); return; }
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
 router.get("/tactics/matchup", (req: Request, res: Response): void => {
   if (!requireWarehouse(res)) return;
   const parsed = z.object({
@@ -387,7 +528,7 @@ router.get("/intel/venue/:key", (req: Request, res: Response): void => {
   const season = latest();
   const recent = profileVenue(v.venueIds, season);
   const allTime = profileVenue(v.venueIds, season, 100);
-  res.json({ key: v.key, name: v.name, city: v.city, season, recent, allTime });
+  res.json({ key: v.key, name: v.name, city: v.city, season, recent, allTime, par: venuePar(v.key) });
 });
 
 router.get("/intel/match/:id", (req: Request, res: Response): void => {

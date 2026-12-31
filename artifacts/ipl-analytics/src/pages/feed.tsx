@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   ArrowRight, CalendarDays, Users, Gavel, Shield, Star, MapPin, Flame, ShieldCheck,
   Search, Shirt, Wallet, Sparkles, Activity, Trophy, ExternalLink, ChevronLeft, ChevronRight,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useTeams, useVenues, teamShort, venueHref, venueImage } from "@/lib/aggregates";
 import { TeamLogo } from "@/components/team-logo";
 import { TEAM_CODE_TO_SLUG, resolveTeamCode } from "@/lib/team-context";

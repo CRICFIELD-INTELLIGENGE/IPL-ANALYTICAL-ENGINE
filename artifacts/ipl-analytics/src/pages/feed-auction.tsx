@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Bookmark, Check, ChevronRight, Gavel, Network, Plus, Radio, Search, Shield, Star, TrendingUp, Users, Wallet, X } from "lucide-react";
 import { Layout } from "@/components/layout";

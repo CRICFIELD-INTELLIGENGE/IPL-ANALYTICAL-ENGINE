@@ -1,6 +1,6 @@
 // Mobile Dugout — your fan passport, franchise selection, and account workspace links.
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { ChevronRight } from "lucide-react";
 import { useTeamTheme, TEAM_REGISTRY, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";

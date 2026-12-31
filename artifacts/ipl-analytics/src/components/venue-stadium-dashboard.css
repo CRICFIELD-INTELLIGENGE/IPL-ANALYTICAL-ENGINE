@@ -532,7 +532,8 @@
   color: #99b6ca;
 }
 
-.vd-section-head button {
+.vd-section-head button,
+.vd-section-head a.vd-view-all {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -541,7 +542,8 @@
   white-space: nowrap;
 }
 
-.dark .vd-section-head button {
+.dark .vd-section-head button,
+.dark .vd-section-head a.vd-view-all {
   color: #d66cff;
 }
 
@@ -784,11 +786,44 @@
   padding: 12px 0;
   margin: 13px 0;
   scroll-margin-top: 70px;
+  /* Stays in view while scrolling, so the filters are always one glance away. */
+  position: sticky;
+  top: 56px;
+  z-index: 30;
+  background: #ffffff;
 }
 
 .dark .vd-filter-bar {
   border-top-color: #1f3e52;
   border-bottom-color: #1f3e52;
+  background: #050f1a;
+}
+
+.vd-filter-bar .vd-clear {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 1px solid #7c3aed;
+  color: #7c3aed;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.vd-filter-bar .vd-clear:hover {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.dark .vd-filter-bar .vd-clear {
+  border-color: #a550e6;
+  color: #d66cff;
+}
+
+.dark .vd-filter-bar .vd-clear:hover {
+  background: #6012a1;
+  color: #f2e5ff;
 }
 
 .vd-filter-bar h2 {
@@ -1959,4 +1994,107 @@
   .vd-bottom-links { grid-template-columns: 1fr; }
   .vd-bottom-links b { font-size: 10px; }
   .vd-footnote { font-size: 8px; }
+}
+
+/* team record + impact leaders row */
+.vd-pair-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin: 11px 0; scroll-margin-top: 70px; }
+.vd-toggle { display: inline-flex; gap: 4px; }
+.vd-toggle button { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--vd-border); background: transparent; color: inherit; opacity: 0.6; cursor: pointer; }
+.vd-toggle button[aria-pressed="true"] { opacity: 1; border-color: #ad59ff; background: rgba(173, 89, 255, 0.15); }
+@media (max-width: 900px) { .vd-pair-row { grid-template-columns: 1fr; } }
+.vd-record-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px }
+.vd-record { display:flex; flex-direction:column; gap:3px; padding:12px; border:1px solid rgba(173,89,255,.22); border-radius:8px; text-decoration:none; color:inherit; transition:border-color .15s }
+a.vd-record:hover { border-color:#ad59ff }
+.vd-record small { font-size:10px; letter-spacing:.08em; text-transform:uppercase; opacity:.65 }
+.vd-record b { font-size:22px; line-height:1.1 }
+.vd-record span { font-size:11px; opacity:.7 }
+@media (max-width:900px) { .vd-record-grid { grid-template-columns:repeat(2,1fr) } }
+
+/* Phones and small tablets: shorter hero, hoisted pitch panels, one leader panel at a time, 4-up record tiles. */
+.vd-lead-chips { display: none; }
+@media (max-width: 1023px) {
+  .venue-dashboard { display: flex; flex-direction: column; }
+  .venue-dashboard > * { order: 20; }
+  .venue-dashboard > :is(.vd-summary-grid, .vd-chart-row, .vd-alert, #vd-par) { order: 10; }
+  .venue-dashboard > .vd-filter-bar { order: 14; }
+  .venue-dashboard > .vd-breadcrumb { order: -1; }
+  .venue-dashboard > .vd-hero { order: 0; }
+  .venue-dashboard > .vd-tabs { order: 1; }
+  .vd-phase-row { display: contents; }
+  .vd-phase-row > .vd-card { order: 20; }
+  .vd-phase-row > .vd-phase-profile { order: 15; }
+  .vd-phase-row > .vd-hoist-a, .vd-phase-row > .vd-hoist-b { order: 17; margin: 8px 0; }
+  .vd-record-row { display: contents; }
+  .vd-record-row > .vd-card { order: 20; }
+  .vd-record-row > .vd-hoist-c { order: 17; margin: 8px 0; }
+  .vd-lead-chips.vd-pit-chips { order: 16; margin-top: 8px; }
+  .venue-dashboard[data-pit="a"] .vd-hoist:not(.vd-hoist-a),
+  .venue-dashboard[data-pit="b"] .vd-hoist:not(.vd-hoist-b),
+  .venue-dashboard[data-pit="c"] .vd-hoist:not(.vd-hoist-c) { display: none; }
+  /* hero + snapshot */
+  .vd-hero { min-height: 0; }
+  .vd-hero-copy { padding: 12px 12px 6px; }
+  .vd-hero h1 { font-size: 26px; margin: 6px 0 6px; letter-spacing: -0.5px; }
+  .vd-hero-caption { display: none; }
+  .vd-hero-copy > p { font-size: 9px; margin: 0; }
+  .vd-hero-copy > p > b { font-size: 16px; }
+  .vd-snapshot { width: auto; margin: 4px 10px 10px; padding: 8px 10px; transform: none; }
+  .vd-snapshot .vd-stadium-sketch { display: none; }
+  .vd-snapshot-top { margin-bottom: 4px; }
+  .vd-snapshot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .vd-snapshot-grid strong { font-size: 16px; }
+  .vd-snapshot-grid span { font-size: 7px; line-height: 1.15; }
+  /* ground file: 2 x 2 */
+  .vd-summary-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vd-identity { min-height: 0; }
+  .vd-identity-image, .vd-identity p { display: none; }
+  .vd-identity > div:last-child { padding: 10px; }
+  .vd-identity h2 { font-size: 16px; }
+  .vd-intelligence { padding: 8px; }
+  .vd-intelligence table { font-size: 9px; }
+  .vd-intelligence th { font-size: 7px; }
+  .vd-intelligence td { padding: 5px 3px; }
+  .vd-intelligence .vd-pills { display: none; }
+  .vd-tool-stack { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* one leader panel at a time */
+  .vd-lead-chips { display: flex; gap: 4px; order: 20; margin: 8px 0 0; }
+  .vd-lead-chips button { flex: 1; padding: 6px 2px; font-size: 10px; font-weight: 700; border-radius: 999px; border: 1px solid var(--vd-border); background: transparent; color: inherit; opacity: 0.65; }
+  .vd-lead-chips button[aria-selected="true"] { opacity: 1; border-color: #ad59ff; background: rgba(173, 89, 255, 0.15); }
+  .venue-dashboard[data-lead="runs"] .vd-lead:not(.vd-lead-runs),
+  .venue-dashboard[data-lead="wkts"] .vd-lead:not(.vd-lead-wkts),
+  .venue-dashboard[data-lead="teams"] .vd-lead:not(.vd-lead-teams),
+  .venue-dashboard[data-lead="impact"] .vd-lead:not(.vd-lead-impact) { display: none; }
+  .vd-record-row, .vd-pair-row { margin: 4px 0; gap: 6px; }
+  /* ground records: four across */
+  .vd-record-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .vd-record { padding: 7px 5px; gap: 2px; }
+  .vd-record small { font-size: 7px; letter-spacing: 0.02em; }
+  .vd-record b { font-size: 14px; }
+  .vd-record span { font-size: 7px; line-height: 1.2; }
+}
+
+/* The phone shell (mobile.css) turns these rows into swipe rails; the venue page lays them out itself, so beat that rule. */
+@media (max-width: 1023px) {
+  .cfm-legacy-wrap .venue-dashboard :is(.vd-summary-grid, .vd-pair-row) { display: grid; overflow: visible; scroll-snap-type: none; }
+  .cfm-legacy-wrap .venue-dashboard .vd-summary-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cfm-legacy-wrap .venue-dashboard .vd-pair-row { grid-template-columns: 1fr; }
+  .cfm-legacy-wrap .venue-dashboard :is(.vd-phase-row, .vd-record-row) { display: contents; }
+  .cfm-legacy-wrap .venue-dashboard :is(.vd-summary-grid, .vd-pair-row, .vd-phase-row, .vd-record-row) > * { flex: none; width: auto; min-width: 0; }
+  .cfm-legacy-wrap .venue-dashboard .vd-tool-stack { grid-column: 1 / -1; }
+  .cfm-legacy-wrap .venue-dashboard .vd-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; }
+  .cfm-legacy-wrap .venue-dashboard .vd-tabs > :is(button, a) { flex: 0 0 auto; white-space: nowrap; min-height: 0; padding: 6px 9px; font-size: 9px; width: auto; }
+}
+@media (max-width: 1023px) {
+  .cfm-legacy-wrap .venue-dashboard .vd-intelligence { overflow: hidden; }
+  .cfm-legacy-wrap .venue-dashboard .vd-intelligence table { table-layout: fixed; width: 100%; font-size: 8px; }
+  .cfm-legacy-wrap .venue-dashboard .vd-intelligence :is(th, td) { padding: 4px 2px; overflow-wrap: anywhere; }
+  .cfm-legacy-wrap .venue-dashboard .vd-intelligence th { font-size: 6px; }
+  .cfm-legacy-wrap .venue-dashboard .vd-intelligence :is(th, td):first-child { width: 34%; }
+}
+@media (max-width: 1023px) {
+  .venue-dashboard .vd-tool { padding: 10px; gap: 8px; min-height: 0; }
+  .venue-dashboard .vd-tool > svg { width: 22px; height: 22px; flex: none; }
+  .venue-dashboard .vd-tool h2 { font-size: 10px; line-height: 1.2; letter-spacing: 0.02em; margin: 0 0 3px; }
+  .venue-dashboard .vd-tool p { font-size: 9px; line-height: 1.35; margin: 0 0 5px; }
+  .venue-dashboard .vd-tool.vd-tool div > span { font-size: 9px; }
 }

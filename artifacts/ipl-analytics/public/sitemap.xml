@@ -2,21 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.cricfield.in/editorials</loc></url>
   <url><loc>https://www.cricfield.in/pulse</loc></url>
-  <url><loc>https://www.cricfield.in/auction</loc></url>
   <url><loc>https://www.cricfield.in/tactics</loc></url>
   <url><loc>https://www.cricfield.in/venues</loc></url>
-  <url><loc>https://www.cricfield.in/storylines</loc></url>
   <url><loc>https://www.cricfield.in/retention-room</loc></url>
-  <url><loc>https://www.cricfield.in/squad-hq</loc></url>
   <url><loc>https://www.cricfield.in/reports</loc></url>
   <url><loc>https://www.cricfield.in/blogs</loc></url>
   <url><loc>https://www.cricfield.in/home</loc></url>
-  <url><loc>https://www.cricfield.in/feed</loc></url>
-  <url><loc>https://www.cricfield.in/feed/ipl-2027</loc></url>
-  <url><loc>https://www.cricfield.in/feed/ipl-2027/retentions</loc></url>
   <url><loc>https://www.cricfield.in/stats</loc></url>
   <url><loc>https://www.cricfield.in/scores</loc></url>
-  <url><loc>https://www.cricfield.in/dugout</loc></url>
   <url><loc>https://www.cricfield.in/pressurelab</loc></url>
   <url><loc>https://www.cricfield.in/pressurelab/compare</loc></url>
   <url><loc>https://www.cricfield.in/pressurelab/roles</loc></url>
@@ -29,7 +22,5 @@
   <url><loc>https://www.cricfield.in/privacy</loc></url>
   <url><loc>https://www.cricfield.in/terms</loc></url>
   <url><loc>https://www.cricfield.in/scout</loc></url>
-  <url><loc>https://www.cricfield.in/auction-strategy</loc></url>
   <url><loc>https://www.cricfield.in/ai-analyst/auction-nexus</loc></url>
-  <url><loc>https://www.cricfield.in/auction/live</loc></url>
 </urlset>

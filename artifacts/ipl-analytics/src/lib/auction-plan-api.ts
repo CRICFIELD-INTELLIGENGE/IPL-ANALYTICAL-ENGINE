@@ -133,7 +133,8 @@ export interface WarRoomState {
     activeRouteLabel: string; actualRemainingPurseLakh: number; moneySpentLakh: number; unallocatedReserveLakh: number;
     remainingVacancies: number; remainingIndianVacancies: number; remainingOverseasVacancies: number;
     minimumRequiredForUnfulfilledLakh: number; sharedTransferableLakh: number; partnerBudgetLakh: number;
-    departments: WarRoomDepartment[]; roadmapTrigger: string; warnings: string[];
+    departments: WarRoomDepartment[];
+  otherSignings?: { srNo: number; name: string; priceLakh: number }[]; roadmapTrigger: string; warnings: string[];
   };
   pacePairs: {
     activeRoute: "route_a" | "route_b" | "both_open";

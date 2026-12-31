@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowRight, BarChart3, Zap, Layers, Shield } from "lucide-react";
 import { CARDS, EntryMedia, STORY_TABS, selectFeedRetentionPhoto } from "@/pages/feed";
 import { getV2Index, STORY_TYPE_LABEL } from "@/lib/editorial-v2";

@@ -1,7 +1,9 @@
 import { HomeLatestMedia } from "@/components/home-latest-media";
+import { LeagueStrips } from "@/components/league-strips";
+import { PlayerBreakdown } from "@/components/home-player-breakdown";
 import { distinctStoryPhotos } from "@/lib/home-story-photos";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   ArrowRight,
   BarChart3,
@@ -28,7 +30,7 @@ import { milestonePhotography } from "@/lib/milestone-photography";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { pulseMoney } from "@/lib/pulse-auction";
 import { useAuctionCampaign } from "@/lib/auction-campaign";
-import { Gavel, Network, Shield } from "lucide-react";
+import { Gavel, MapPin, Network, Shield } from "lucide-react";
 import foundation2026 from "@/data/auction-2026-foundation.json";
 import {
   CANONICAL_TEAM_CODES,
@@ -36,7 +38,7 @@ import {
   TEAM_REGISTRY,
   useTeamTheme,
 } from "@/lib/team-context";
-import { WORKSPACE_TILES } from "../home-workspaces";
+import { WORKSPACE_TILES, type WorkspaceTile } from "../home-workspaces";
 import "./home-reference.css";
 
 const SAVED_STORIES_KEY = "cf:storylines-reading-list:v1";
@@ -114,12 +116,21 @@ function pickFeaturedSlides(all: IndexEntry[], selectedTeam: string | null): Ind
   return out;
 }
 
+const VENUE_ATLAS_TILE: WorkspaceTile = {
+  id: "venue-atlas",
+  title: "Venue Atlas",
+  homeSub: "Grounds · Conditions · Par",
+  moreSub: "Grounds, conditions & par scores",
+  href: "/feed/venues",
+  img: "/venues-stadium.jpg",
+  tone: "sky",
+  icon: MapPin,
+};
+
 export default function MobileHome() {
   const { theme, selectedTeam } = useTeamTheme();
   const [savedIds, setSavedIds] = useState<string[]>(readSavedStories);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [auctionSlide, setAuctionSlide] = useState(0);
-  const auctionRailRef = useRef<HTMLDivElement>(null);
   const [latestLimit, setLatestLimit] = useState(5);
   const railRef = useRef<HTMLDivElement | null>(null);
 
@@ -228,7 +239,7 @@ export default function MobileHome() {
     (auctionCountdown.daysLeft != null && auctionCountdown.daysLeft < 0) ||
     pulse2027.model.sold > 0;
 
-  // Section 7: Inside Your Dugout (reactive to global selectedTeam; defaults visually to CSK when ALL)
+  // Section 7: team spotlight (reactive to global selectedTeam; defaults visually to CSK when ALL)
   const dugoutCode = selectedTeam ?? "CSK";
   const dugoutClub = TEAM_REGISTRY[dugoutCode];
   const dugoutSlug = TEAM_CODE_TO_SLUG[dugoutCode];
@@ -326,7 +337,7 @@ export default function MobileHome() {
     campaign.mode === "live"
       ? { title: "The auction is live — Follow every confirmed sale.", cta: "Live Pulse", href: "/pulse" }
       : campaign.mode === "post"
-        ? { title: "The squads are ready — Explore team grades and squad analysis.", cta: "Squad HQ", href: selectedTeam ? `/squad-hq/${selectedTeam}` : "/squad-hq" }
+        ? { title: "The auction is complete — See every sale, purse and final squad.", cta: "Auction Pulse", href: "/pulse" }
         : { title: "The countdown begins — Explore all ten franchise strategies.", cta: "Auction Nexus", href: "/ai-analyst/auction-nexus" };
 
   return (
@@ -415,14 +426,7 @@ export default function MobileHome() {
 
       {/* SECTION 3 — IPL 2027 AUCTION DEADLINE BANNER */}
       <section className="ref-section" aria-label="IPL 2027 Auction" data-home-section="auction-banner">
-        <div style={{ position: "relative" }}>
-        <div
-          ref={auctionRailRef}
-          onScroll={(e) => setAuctionSlide(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
-          className="no-scrollbar"
-          style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory" }}
-        >
-        <div className="ref-auction-card" style={{ flex: "0 0 100%", scrollSnapAlign: "start" }}>
+        <div className="ref-auction-card">
           <img src="/auction-gavel.jpg" alt="" className="ref-auction-art" />
           <div className="ref-auction-copy">
             <span className="ref-auction-pill">
@@ -448,25 +452,6 @@ export default function MobileHome() {
             <ArrowRight size={12} aria-hidden="true" />
           </Link>
         </div>
-        <div className="ref-auction-card" style={{ flex: "0 0 100%", scrollSnapAlign: "start" }}>
-          <img src="/assets/auction-war-room-hero.png" alt="" className="ref-auction-art" />
-          <div className="ref-auction-copy">
-            <span className="ref-auction-pill">Mock Auction</span>
-            <div className="ref-auction-date">Run your IPL 2027 auction</div>
-            <p className="ref-auction-sub">Bid against rival franchises • Build your squad</p>
-          </div>
-          <Link href="/mock-auction" className="ref-auction-cta">
-            Play Mock Auction <ArrowRight size={12} aria-hidden="true" />
-          </Link>
-        </div>
-        </div>
-        <div className="ref-dots" role="tablist" aria-label="Auction slides" style={{ bottom: 8 }}>
-          {["Auction room", "Mock auction"].map((label, idx) => (
-            <button key={label} type="button" role="tab" aria-label={label} aria-selected={auctionSlide === idx}
-              onClick={() => auctionRailRef.current?.scrollTo({ left: idx * (auctionRailRef.current?.clientWidth ?? 0), behavior: "smooth" })} />
-          ))}
-        </div>
-        </div>
       </section>
 
       {/* SECTION 4 — CRICFIELD WORKSPACES */}
@@ -477,17 +462,17 @@ export default function MobileHome() {
             <span>CricField Workspaces</span>
           </h2>
         </div>
-        <div className="ref-workspaces-grid">
+        <div className="ref-workspaces-grid" style={{ gridTemplateColumns: `repeat(${campaign.active ? 3 : 2}, minmax(0, 1fr))` }}>
           {(campaign.active
             ? [
                 {
-                  id: "auction-pulse",
-                  title: "Auction Pulse",
-                  homeSub: "Live results · Sales · Purses · Predictions",
-                  href: "/pulse",
-                  img: "/auction-gavel.jpg",
+                  id: "team-dugout",
+                  title: dugoutClub.name,
+                  homeSub: "Squad · History · Moments",
+                  href: `/dugout/${dugoutSlug}`,
+                  img: dugoutClub.bannerImg,
                   tone: "amber",
-                  icon: Gavel,
+                  icon: Shield,
                 },
                 {
                   id: "auction-nexus",
@@ -498,18 +483,9 @@ export default function MobileHome() {
                   tone: "violet",
                   icon: Network,
                 },
-                {
-                  id: "squad-hq",
-                  title: "Squad HQ",
-                  homeSub: "Squads · Acquisitions · Tactical balance",
-                  href: selectedTeam ? `/squad-hq/${selectedTeam}` : "/squad-hq",
-                  img: "/ipl-trophy-cup.jpg",
-                  tone: "emerald",
-                  icon: Shield,
-                },
               ]
-            : WORKSPACE_TILES
-          ).map((ws) => {
+            : WORKSPACE_TILES.filter((w) => w.id === "pressure-lab")
+          ).concat([VENUE_ATLAS_TILE]).map((ws) => {
             const Icon = ws.icon;
             return (
               <Link
@@ -532,6 +508,12 @@ export default function MobileHome() {
           })}
         </div>
       </section>
+
+      {/* IPL stats sections shared with the desktop home: Verdict, Just finished, Season in numbers, Every player */}
+      <div className="flex min-w-0 flex-col gap-6" data-home-section="ipl-stats">
+        <LeagueStrips />
+        <PlayerBreakdown />
+      </div>
 
       {/* SECTION 5 — TOP STORIES (2-UP HORIZONTAL SNAP CAROUSEL) */}
       <section className="ref-section" aria-labelledby="home-top-stories-h" data-home-section="top-stories">
@@ -579,10 +561,10 @@ export default function MobileHome() {
         <div className="ref-section-head">
           <h2 id="home-dugout-h" className="ref-section-title">
             <span className="ref-accent-bar" aria-hidden="true" />
-            <span>Inside Your Dugout</span>
+            <span>{dugoutClub.name}</span>
           </h2>
           <Link href={`/dugout/${dugoutSlug}`} className="ref-head-link">
-            Explore Dugout <ArrowRight size={13} aria-hidden="true" />
+            Explore team <ArrowRight size={13} aria-hidden="true" />
           </Link>
         </div>
         <div
@@ -604,7 +586,7 @@ export default function MobileHome() {
                   `Iconic moments, title runs and the memories that built ${dugoutClub.name}.`}
               </p>
             </div>
-            <Link href={`/dugout/${dugoutSlug}`} className="ref-dugout-photo" aria-label={`Open ${dugoutClub.name} Dugout`}>
+            <Link href={`/dugout/${dugoutSlug}`} className="ref-dugout-photo" aria-label={`Open ${dugoutClub.name}`}>
               <img
                 src={dugoutPhoto}
                 alt={dugoutClub.name}
@@ -692,7 +674,7 @@ export default function MobileHome() {
                 key={code}
                 href={`/dugout/${TEAM_CODE_TO_SLUG[code]}`}
                 className="ref-team-tile"
-                aria-label={`Open ${club.name} Dugout`}
+                aria-label={`Open ${club.name}`}
               >
                 <span className="ref-team-crest">
                   <img src={club.logoImg} alt={`${club.shortName} crest`} />

@@ -46,6 +46,10 @@ export interface PlayingXiRequest {
   lockedIds: number[];
   excludedIds: number[];
   overrides: { playerId: number; overseas?: boolean; keeper?: boolean }[];
+  /** Players the caller rates itself (no IPL record). */
+  extra?: XiCandidate[];
+  /** At least `min` of these ids must be picked (batting-position cover). */
+  groups?: { ids: number[]; min: number }[];
 }
 
 export interface XiCandidate {
@@ -180,6 +184,13 @@ function byName(name: string, meta: ReturnType<typeof getPlayerMeta>): number | 
   return hits.length === 1 ? hits[0].playerId : undefined;
 }
 
+/** Warehouse id for an auction-list player: Cricsheet id first, else an unambiguous name match. */
+export function warehouseId(cricsheetId: string | null | undefined, name: string): number | undefined {
+  const meta = getPlayerMeta();
+  const id = cricsheetId ? warehouseIdByCricsheet().get(cricsheetId) : byName(name, meta);
+  return id !== undefined && meta.has(id) ? id : undefined;
+}
+
 export function listFranchises(season: string): Franchise[] {
   const teams = teamRows();
   if (season === SQUAD_SEASON) {
@@ -261,6 +272,7 @@ function buildCandidates(req: PlayingXiRequest, season: string): XiCandidate[] {
 interface Bounds {
   maxOverseas: number; minBowlingOvers: number; minBowlingOptions: number;
   minBattingOptions: number; minSpinners: number; minPacers: number; requireKeeper: boolean;
+  groups?: PlayingXiRequest["groups"];
 }
 
 function solve(cands: XiCandidate[], b: Bounds): { ids: Set<number>; objective: number } | null {
@@ -280,6 +292,8 @@ function solve(cands: XiCandidate[], b: Bounds): { ids: Set<number>; objective: 
     variables: {},
     binaries: {},
   };
+  const groups = (b.groups ?? []).map((g) => ({ ids: new Set(g.ids), min: g.min }));
+  groups.forEach((g, i) => { model.constraints[`group_${i}`] = { min: g.min }; });
   for (const c of cands) {
     const v = `p${c.playerId}`;
     model.variables[v] = {
@@ -293,6 +307,7 @@ function solve(cands: XiCandidate[], b: Bounds): { ids: Set<number>; objective: 
       spin: isSpinner(c) ? 1 : 0,
       pace: isPacer(c) ? 1 : 0,
       ...(c.locked ? { [`lock_${c.playerId}`]: 1 } : {}),
+      ...Object.fromEntries(groups.flatMap((g, i) => (g.ids.has(c.playerId) ? [[`group_${i}`, 1]] : []))),
     };
     if (c.locked) model.constraints[`lock_${c.playerId}`] = { equal: 1 };
     model.binaries![v] = 1;
@@ -338,7 +353,7 @@ export function optimizePlayingXi(req: PlayingXiRequest): PlayingXiResult {
   const team = teamRows().get(req.teamId);
   const warnings: string[] = [];
 
-  const all = buildCandidates(req, season);
+  const all = [...buildCandidates(req, season), ...(req.extra ?? [])];
   if (season === SQUAD_SEASON) {
     const unrated = officialSquad(req.teamId)?.unrated ?? [];
     if (unrated.length) warnings.push(`No IPL record to rate yet: ${unrated.join(", ")}.`);
@@ -358,6 +373,7 @@ export function optimizePlayingXi(req: PlayingXiRequest): PlayingXiResult {
     minSpinners: Math.min(wantSpin, spinAvail),
     minPacers: Math.min(wantPace, paceAvail),
     requireKeeper: cands.some((c) => c.keeper),
+    groups: req.groups,
   };
   if (bounds.minSpinners < wantSpin) warnings.push(`Only ${spinAvail} spinner(s) in the squad — spin minimum lowered to ${spinAvail}.`);
   if (bounds.minPacers < wantPace) warnings.push(`Only ${paceAvail} pacer(s) in the squad — pace minimum lowered to ${paceAvail}.`);

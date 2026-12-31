@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { GameShell } from "@/components/arcade/kit";
 import { fetchOfficialRoom, formatPurse } from "@/lib/retention-official-api";
 import { TEAM_REGISTRY, isTeamCode } from "@/lib/team-context";

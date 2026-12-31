@@ -15,10 +15,28 @@ import {
   RecentAndReportsSection,
   UtilityAndProvenanceFooter,
 } from "./player/intelligence-h2h-recent";
+import { PlayerHighlights } from "@/components/player/player-highlights";
+import { ScoutingValueMobile } from "./player/scouting-value";
+import { DiagnosticsTiles } from "./player/diagnostics-tiles";
+import { PerformanceBreakdown } from "@/components/player/performance-breakdown";
+import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
+import PlayerDossier from "@/components/squad-hq/tactical/player-dossier";
+import { PlayerFieldingTab } from "@/components/fielding/fielding-widgets";
 import "./player-dossier.css";
 
 const CORE_SECTIONS = ["Career", "Phases", "Seasons", "Bowling"] as const;
-const DEEP_SECTIONS = ["Intel Hub", "Intel Reports", "Match History", "Head to Head"] as const;
+const DEEP_SECTIONS = ["Intel Hub", "Intel Reports", "Match History", "Head to Head", "Fielding", "Scouting & Value", "Breakdown", "Season DNA", "Dossier"] as const;
+const NO_FILTERS = new URLSearchParams();
+/** The same seven groups as the desktop page; the older sections now sit inside them as sub-pills. */
+const GROUPS: [string, SectionTab[]][] = [
+  ["Overview", ["Career"]],
+  ["Performance", ["Phases", "Seasons", "Bowling", "Breakdown", "Season DNA", "Dossier"]],
+  ["Match Dossier", ["Match History", "Intel Reports"]],
+  ["Matchups", ["Head to Head"]],
+  ["Pressure", ["Intel Hub"]],
+  ["Fielding", ["Fielding"]],
+  ["Scouting & Value", ["Scouting & Value"]],
+];
 type SectionTab = (typeof CORE_SECTIONS)[number] | (typeof DEEP_SECTIONS)[number];
 
 export default function MobilePlayer() {
@@ -27,6 +45,7 @@ export default function MobilePlayer() {
   const data = useMobilePlayer(slug);
   const [section, setSection] = useState<SectionTab>("Career");
   const dockAnchorRef = useRef<HTMLDivElement | null>(null);
+  const group = GROUPS.find(([, items]) => items.includes(section)) ?? GROUPS[0];
 
   useEffect(() => {
     setSection("Career");
@@ -136,33 +155,32 @@ export default function MobilePlayer() {
       <div ref={dockAnchorRef} aria-hidden="true" />
       <div className="mpd-tabs-dock">
         <nav className="mpd-tabs" aria-label="Player dossier sections">
-          {CORE_SECTIONS.map((s) => (
+          {GROUPS.map(([label, items]) => (
             <button
-              key={s}
+              key={label}
               type="button"
               className="mpd-tab"
-              aria-pressed={section === s}
-              onClick={(e) => selectSection(s, e.currentTarget)}
-              data-testid={`mpd-tab-${s.toLowerCase()}`}
+              aria-pressed={group[0] === label}
+              onClick={(e) => selectSection(items.includes(section) ? section : items[0], e.currentTarget)}
+              data-testid={`mpd-tab-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`}
             >
-              {s}
-            </button>
-          ))}
-          <span className="mpd-tabs-vdiv" aria-hidden="true" />
-          {DEEP_SECTIONS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="mpd-tab"
-              aria-pressed={section === s}
-              onClick={(e) => selectSection(s, e.currentTarget)}
-              data-testid={`mpd-tab-${s.toLowerCase().replace(/\s+/g, "-")}`}
-            >
-              {s}
+              {label}
             </button>
           ))}
         </nav>
+        {group[1].length > 1 && (
+          <div className="mpd-subpills" style={{ padding: "8px 12px 2px" }} role="group" aria-label={`${group[0]} sections`}>
+            {group[1].map((s) => (
+              <button key={s} type="button" className="mpd-subpill" data-active={section === s} onClick={() => selectSection(s)}>{s}</button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Same numbers as the desktop highlights, laid out for a phone: a short swipe row at the top of Overview only. */}
+      {section === "Career" && data.bio && !data.careerLoading && (
+        <div className="mpd-sec mpd-highlights"><PlayerHighlights embedded player={data.bio.playerName || data.displayName} search={NO_FILTERS} /></div>
+      )}
 
       {/* 4. ACTIVE SECTION CONTENT */}
       {data.careerLoading ? (
@@ -183,6 +201,19 @@ export default function MobilePlayer() {
         <RecentAndReportsSection data={data} fixedMode="reports" />
       ) : section === "Match History" ? (
         <RecentAndReportsSection data={data} fixedMode="history" />
+      ) : section === "Fielding" ? (
+        <div className="mpd-sec"><PlayerFieldingTab playerKey={data.bio?.playerName ?? data.displayName} /></div>
+      ) : section === "Breakdown" ? (
+        <div className="mpd-sec mpd-panelwrap"><PerformanceBreakdown player={data.bio?.playerName || data.displayName} /></div>
+      ) : section === "Season DNA" ? (
+        <>
+          <div className="mpd-sec mpd-panelwrap"><PlayerSeasonDnaCard playerName={data.bio?.playerName || data.displayName} /></div>
+          <DiagnosticsTiles data={data} />
+        </>
+      ) : section === "Dossier" ? (
+        <div className="mpd-sec mpd-panelwrap">{data.playerKey && <PlayerDossier playerKey={data.playerKey} />}</div>
+      ) : section === "Scouting & Value" ? (
+        <ScoutingValueMobile data={data} onOpenCareer={() => selectSection("Career")} />
       ) : (
         <HeadToHeadMobileSection data={data} />
       )}

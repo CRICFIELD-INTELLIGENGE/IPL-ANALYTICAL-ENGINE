@@ -2,7 +2,8 @@
 // season summary, the current squad, the all-time record and the franchise's stories, with routes into the
 // Retention Room, Auction War Room and the franchise hub. Every number comes from the existing aggregates.
 import { useMemo } from "react";
-import { Link, useParams } from "wouter";
+import { useParams } from "wouter";
+import { Link } from "@/components/site-link";
 import { useSquadsBySeason, usePointsTables, useTeams, playerSlug } from "@/lib/aggregates";
 import { TEAM_REGISTRY, TEAM_SLUG_MAP, TEAM_CODE_TO_SLUG } from "@/lib/team-context";
 import { getV2ForFranchise } from "@/lib/editorial-v2";

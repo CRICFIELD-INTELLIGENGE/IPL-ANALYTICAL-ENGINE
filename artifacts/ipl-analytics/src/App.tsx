@@ -1,3 +1,4 @@
+import { legacyTeamHref } from "@/lib/legacy-team-links";
 import { RouteMetadata } from './components/route-metadata';
 import { CricfieldSplash } from "@/components/cricfield-splash";
 import { CricketLoader } from "@/components/CricketLoader";
@@ -14,7 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { Analytics } from "@vercel/analytics/react";
 
-import { isTeamCode, TeamProvider } from "@/lib/team-context";
+import { isTeamCode, TeamProvider, useTeamTheme } from "@/lib/team-context";
 import { ThemeProvider } from "@/lib/theme";
 import { ConsentBanner, AnalyticsRouteTracker } from "@/components/consent-banner";
 import { CommercialZone } from "@/components/photo-policy";
@@ -62,7 +63,30 @@ function SquadRedirect() {
   const team = new URLSearchParams(useSearch()).get("team")?.toUpperCase() ?? "";
   return <Redirect to={isTeamCode(team) ? `/squad-hq/${team}` : "/squad-hq"} replace />;
 }
+/** Old team-scoped pages hand over to the matching tab of /team/:code; other URLs keep the original page. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toTeamPage(Page: React.ComponentType<any>) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return function TeamPageRedirect(props: any) {
+    const to = legacyTeamHref(window.location.pathname, window.location.search);
+    return to ? <Redirect replace to={to} /> : <Page {...props} />;
+  };
+}
+/** Dugout, Squad HQ and Teams were folded into /team/:code. A team in the URL is kept; otherwise the last team opens. */
+function TeamOrLast({ view }: { view?: string }) {
+  const { selectedTeam } = useTeamTheme();
+  const to = legacyTeamHref(window.location.pathname, window.location.search);
+  return <Redirect replace to={to ?? `/team/${selectedTeam || "RCB"}${view ? `?view=${view}` : ""}`} />;
+}
+/** The feed pages were retired: venues has its own page, tactics lives on the team page, the rest is editorial. */
+function FeedRedirect({ params }: { params: { category?: string } }) {
+  if (params.category === "venues") return <Redirect replace to="/venues" />;
+  if (params.category === "tactics") return <TeamOrLast view="tactics" />;
+  return <Redirect replace to="/editorials" />;
+}
 const VenueProfilePage = lazy(() => import("./pages/venue"));
+const AnalyzePage = lazy(() => import("./pages/analyze"));
+const TeamHubPage = lazy(() => import("./pages/team-hub"));
 const TeamProfilePage = lazy(() => import("./pages/team"));
 const VisualizationsPage = lazy(() => import("./pages/visualizations"));
 const AskPage = lazy(() => import("./pages/ai-analyst-ask"));
@@ -129,8 +153,8 @@ function Router() {
       {/* Beyond XI: Franchise Headquarters & Fan Arena */}
       <Route path="/dugout/articles/:slug" component={ArticleDetailPage} />
       <Route path="/articles/:slug" component={ArticleDetailPage} />
-      <Route path="/dugout" component={DugoutPage} />
-      <Route path="/dugout/:team" component={DugoutPage} />
+      <Route path="/dugout"><TeamOrLast /></Route>
+      <Route path="/dugout/:team"><TeamOrLast /></Route>
       {/* The operator console is always routed: it shows nothing without the admin token, and every write is checked server-side. */}
       <Route path="/admin/auction-operator" component={AuctionOperatorPage} />
       {/* Internal tooling: only routed in dev builds, or when explicitly enabled. */}
@@ -145,22 +169,22 @@ function Router() {
       <Route path="/intelligence" component={IntelligencePage} />
       {/* Top-level intelligence & coverage categories */}
       <Route path="/auction" component={PulsePage} />
-      <Route path="/auction-strategy" component={() => <FeedCategoryPage params={{ category: "auction" }} />} />
+      <Route path="/auction-strategy"><Redirect replace to="/pulse" /></Route>
       <Route path="/mock-auction"><Redirect to="/pulse" /></Route>
       <Route path="/auction-arena"><Redirect to="/pulse" /></Route>
       <Route path="/arcade/auction-room"><Redirect to="/pulse" /></Route>
-      <Route path="/auction/live" component={AuctionPage} />
-      <Route path="/tactics" component={() => <FeedCategoryPage params={{ category: "tactics" }} />} />
+      <Route path="/auction/live"><Redirect replace to="/pulse" /></Route>
+      <Route path="/tactics"><TeamOrLast view="tactics" /></Route>
       <Route path="/venues" component={() => <FeedCategoryPage params={{ category: "venues" }} />} />
-      <Route path="/storylines" component={() => <FeedCategoryPage params={{ category: "storylines" }} />} />
-      <Route path="/retentions" component={Ipl2027RetentionsPage} />
-      <Route path="/squad" component={SquadRedirect} />
-      <Route path="/feed/ipl-2027" component={Ipl2027Page} />
-      <Route path="/feed/ipl-2027/retentions" component={Ipl2027RetentionsPage} />
-      <Route path="/feed/squad" component={SquadRedirect} />
+      <Route path="/storylines"><Redirect replace to="/editorials" /></Route>
+      <Route path="/retentions"><Redirect replace to="/pulse" /></Route>
+      <Route path="/squad"><TeamOrLast /></Route>
+      <Route path="/feed/ipl-2027"><Redirect replace to="/pulse" /></Route>
+      <Route path="/feed/ipl-2027/retentions"><Redirect replace to="/pulse" /></Route>
+      <Route path="/feed/squad"><TeamOrLast /></Route>
       <Route path="/feed/stars" component={NotFound} />
-      <Route path="/feed/:category" component={FeedCategoryPage} />
-      <Route path="/feed" component={FeedPage} />
+      <Route path="/feed/:category" component={FeedRedirect} />
+      <Route path="/feed"><Redirect replace to="/editorials" /></Route>
       <Route path="/stats"><StatsPage /></Route>
       <Route path="/pulse" component={PulsePage} />
       {/* Pressure Lab: Global T20 Talent Intelligence */}
@@ -224,34 +248,36 @@ function Router() {
           <Redirect to="/ai-analyst/strategy-sim" />
         </Route>
         <Route path="/ai-analyst/alt-universe" component={AltUniversePage} />
-        <Route path="/ai-analyst/opposition-map" component={OppositionMapPage} />
+        <Route path="/ai-analyst/opposition-map" component={toTeamPage(OppositionMapPage)} />
         <Route path="/ai-analyst/exploit-map">
           <Redirect to="/ai-analyst/opposition-map" />
         </Route>
         <Route path="/ai-analyst/decision-replay" component={DecisionReplayPage} />
-        <Route path="/ai-analyst/squad-dna" component={SquadDnaPage} />
+        <Route path="/ai-analyst/squad-dna" component={toTeamPage(SquadDnaPage)} />
         <Route path="/ai-analyst/auction-war-room" component={AuctionNexusPage} />
         <Route path="/ai-analyst/auction-nexus" component={AuctionNexusPage} />
         <Route path="/ai-analyst/auction-valuation" component={AuctionWarRoomPage} />
         <Route path="/ai-analyst/player-pool" component={PlayerPoolPage} />
         <Route path="/ai-analyst/squad-builder" component={PlayerIntelligencePage} />
-        <Route path="/squad-hq/:team" component={SquadHqPage} />
-        <Route path="/squad-hq" component={SquadHqPage} />
+        <Route path="/squad-hq/:team"><TeamOrLast /></Route>
+        <Route path="/squad-hq"><TeamOrLast /></Route>
         <Route path="/retention-room/:team" component={LegacyRetentionRoom} />
         <Route path="/retention-room" component={LegacyRetentionRoom} />
         <Route path="/ai-analyst" component={AIAnalystPage} />
+        <Route path="/analyze"><Redirect replace to="/stats" /></Route>
+        <Route path="/team/:code" component={TeamHubPage} />
         <Route path="/players/:slug" component={PlayerProfilePage} />
         <Route path="/venues/:slug" component={VenueProfilePage} />
-        <Route path="/teams/:slug" component={TeamProfilePage} />
+        <Route path="/teams/:slug"><TeamOrLast /></Route>
         <Route path="/teams">
-          <Redirect to="/dugout" />
+          <TeamOrLast />
         </Route>
         <Route path="/visualizations">
           <Redirect to="/pulse" />
         </Route>
         {/* Shop & merchandise: a commercial zone, so editorial (Getty-sourced) photos never render here. */}
         
-        <Route path="/account"><Redirect to="/home" /></Route>
+        <Route path="/account" component={AccountPage} />
         <Route path="/admin/analytics" component={AdminAnalytics} />
         <Route path="/about" component={AboutPage} />
         <Route path="/methodology" component={MethodologyPage} />

@@ -85,7 +85,7 @@ test("Section 13.4: Tushar acquired at ₹6 Cr -> ₹8 Cr partner funding & OS P
   const tushar = srByName("Tushar Deshpande");
   const wr = buildWarRoomState("CSK", buildState([{ type: "sold", srNo: tushar, team: "CSK", priceLakh: 600 }]));
   assert.equal(wr.budget.partnerBudgetLakh, 800);
-  assert.equal(wr.budget.actualRemainingPurseLakh, 2205);
+  assert.equal(wr.budget.actualRemainingPurseLakh, 2805);
 });
 
 test("Section 13.5 & 13.6: All Set 4 targets missed -> no purse deduction; Set 6 bargain transfers savings", () => {
@@ -100,7 +100,7 @@ test("Section 13.5 & 13.6: All Set 4 targets missed -> no purse deduction; Set 6
     { type: "unsold", srNo: tushar },
   ]);
   const wrMiss = buildWarRoomState("CSK", stMiss);
-  assert.equal(wrMiss.budget.actualRemainingPurseLakh, 2805);
+  assert.equal(wrMiss.budget.actualRemainingPurseLakh, 3405);
   assert.ok(wrMiss.budget.roadmapTrigger.includes("Set 6–7 recovery"));
 
   const rana = srByName("Nitish Rana");
@@ -145,7 +145,7 @@ test("Section 13.11–13.18: Set 9 recovery, ₹2 Cr partner feasibility, rival 
   const wrAfterRival = buildWarRoomState("CSK", afterRival);
   assert.ok(!wrAfterRival.rankings.some((r) => r.srNo === deepak));
   // Confirmed state not mutated
-  assert.equal(buildWarRoomState("CSK", before).budget.actualRemainingPurseLakh, 2805);
+  assert.equal(buildWarRoomState("CSK", before).budget.actualRemainingPurseLakh, 3405);
 
   // Unsold player recalled in accelerated round
   const baartman = srByName("Ottneil Baartman");
@@ -156,12 +156,13 @@ test("Section 13.11–13.18: Set 9 recovery, ₹2 Cr partner feasibility, rival 
   ]));
   assert.ok(wrRecall.rankings.some((r) => r.srNo === baartman));
 
-  // Overseas vacancies exhausted (2 OS buys) -> eliminates all OS targets
+  // Overseas vacancies exhausted (3 OS buys) -> eliminates all OS targets
   const boult = srByName("Trent Boult");
   const hasaranga = srByName("Wanindu Hasaranga");
   const wrNoOs = buildWarRoomState("CSK", buildState([
     { type: "sold", srNo: boult, team: "CSK", priceLakh: 500 },
     { type: "sold", srNo: hasaranga, team: "CSK", priceLakh: 200 },
+    { type: "sold", srNo: srByName("Matheesha Pathirana"), team: "CSK", priceLakh: 200 },
   ]));
   assert.equal(wrNoOs.budget.remainingOverseasVacancies, 0);
   assert.ok(!wrNoOs.rankings.some((r) => r.overseas));
@@ -174,6 +175,7 @@ test("Section 13.11–13.18: Set 9 recovery, ₹2 Cr partner feasibility, rival 
     { type: "sold", srNo: srByName("Manvanth Kumar"), team: "CSK", priceLakh: 100 },
     { type: "sold", srNo: srByName("Nitish Rana"), team: "CSK", priceLakh: 100 },
     { type: "sold", srNo: srByName("Wanindu Hasaranga"), team: "CSK", priceLakh: 200 },
+    { type: "sold", srNo: srByName("Atharva Taide"), team: "CSK", priceLakh: 100 },
   ]));
   assert.equal(wrFull.budget.remainingVacancies, 0);
   assert.equal(wrFull.rankings.length, 0);

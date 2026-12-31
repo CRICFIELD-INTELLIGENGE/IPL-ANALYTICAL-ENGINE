@@ -1,5 +1,6 @@
 // Captaincy Intelligence: observed bowling-resource behaviour over a season vs the league, plus Decision Replay
 // links for every match (simulated alternatives live in AI Analyst, not here).
+import { Tabbed } from "./sub-tabs";
 import { useState } from "react";
 import { Link } from "wouter";
 import { Rewind } from "lucide-react";
@@ -17,13 +18,15 @@ const ROWS: { key: keyof CaptaincyView; label: string; unit: string; note: strin
   { key: "predictabilityPct", label: "Tactical predictability", unit: "% same bowler per over", note: "Higher = easier for the opposition to plan for" },
 ];
 
-export default function CaptaincySection({ team, season }: { team: string; season?: number }) {
+export default function CaptaincySection({ team, season, embedded }: { team: string; season?: number; embedded?: boolean }) {
   const q = useCaptaincy(team, season);
   if (q.isError) return <Failed error={q.error} />;
   if (!q.data) return <section className={panel}><Loading what="captaincy intelligence" /></section>;
   const d = q.data, o = d.observed;
   return (
     <div className="space-y-4">
+      <Tabbed label="Captaincy views" tabs={[["behaviour", "Behaviour"], ["decisions", "Toss & promotions"], ["rotation", "Bowling rotation"], ["replays", "Decision replays"]]} panes={[
+        <>
       <section className={panel} aria-label="Captaincy behaviour">
         <Title>Captaincy & Tactics · {team} {d.season}</Title>
         <Table className="mt-3" head={["Behaviour", team, "League (mean of sides)", "Definition"]}>
@@ -40,12 +43,12 @@ export default function CaptaincySection({ team, season }: { team: string; seaso
           })}
         </Table>
       </section>
-
-      <MatchDecisions d={d} team={team} />
-
+        </>,
+        <MatchDecisions key="m" d={d} team={team} />,
+        <>
       <section className={panel} aria-label="Bowling rotation map">
-        <Title>Bowling rotation map · chance of bowling each over (given he bowled)</Title>
-        <Table className="mt-3" head={["Bowler", "Inns", "Ov/inns", ...Array.from({ length: 20 }, (_, i) => `${i + 1}`), "Kept on after 12+"]}>
+        <Title>{embedded ? "Bowling rotation: who is under- and over-used" : "Bowling rotation map · chance of bowling each over (given he bowled)"}</Title>
+        {!embedded && <Table className="mt-3" head={["Bowler", "Inns", "Ov/inns", ...Array.from({ length: 20 }, (_, i) => `${i + 1}`), "Kept on after 12+"]}>
           {d.rotation.map((b) => (
             <tr key={b.id}>
               <td className={`${cell} whitespace-nowrap text-white`}>{b.name}<div className="text-[10px] text-white/45">{b.archetype ?? "type unknown"}</div></td>
@@ -55,7 +58,7 @@ export default function CaptaincySection({ team, season }: { team: string; seaso
               <td className={`${cell} font-mono`}>{b.keptOnAfterExpensive ? `${Math.round(b.keptOnAfterExpensive.rate * 100)}% (${b.keptOnAfterExpensive.chances})` : "—"}</td>
             </tr>
           ))}
-        </Table>
+        </Table>}
         <div className="mt-3 grid gap-3 md:grid-cols-2 text-[11px]">
           <div className={`${box} p-2.5`}>
             <b className="text-white">Underused bowlers</b>
@@ -67,7 +70,8 @@ export default function CaptaincySection({ team, season }: { team: string; seaso
           </div>
         </div>
       </section>
-
+        </>,
+        <>
       <section className={panel} aria-label="Decision replays">
         <Title>Significant decisions · Decision Replay by match</Title>
         <p className="mt-1 text-[11px] text-white/60">Replay re-simulates the fielding captain's bowler choices at the chase's turning points. It shows {team}'s captaincy when {team} bowled second, and the opposition's when {team} chased.</p>
@@ -80,6 +84,8 @@ export default function CaptaincySection({ team, season }: { team: string; seaso
           ))}
         </div>
       </section>
+        </>,
+      ]} />
     </div>
   );
 }

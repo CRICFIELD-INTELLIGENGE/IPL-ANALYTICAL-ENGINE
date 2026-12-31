@@ -239,6 +239,12 @@ export function MobileAuctionStrategy({
               </div>
             );
           })}
+          {wr.budget.otherSignings?.length ? (
+            <div className="rounded-xl border border-white/10 p-3 text-xs">
+              <p className="font-black uppercase tracking-wider text-white">Other signings</p>
+              <p className="mt-1 text-slate-300">{wr.budget.otherSignings.map((o) => `${o.name} (${cr(o.priceLakh)})`).join(" · ")}</p>
+            </div>
+          ) : null}
         </div>
       )}
 

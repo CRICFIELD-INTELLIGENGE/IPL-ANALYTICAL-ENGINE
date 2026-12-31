@@ -1,6 +1,7 @@
 import { FranchiseDesk } from "@/components/franchise-desk";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { useLocation, useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowDown, ArrowRight, Bookmark, BookOpen, Check, ChevronRight, Compass, Search, Sparkles, Swords, X } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { EditorialCardMedia } from "@/components/dugout/editorial-image-figure";

@@ -1,5 +1,5 @@
 import { CricFieldMascot } from "@/components/CricFieldMascot";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useEffect } from "react";
 import { Home, Compass } from "lucide-react";
 

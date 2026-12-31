@@ -1,6 +1,6 @@
 import { FALLBACK_ACCENT, paletteForCode, withAlpha } from "@/lib/team-palette";
 import React from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { TeamLogo } from "@/components/team-logo";
 import {
   teamShort,

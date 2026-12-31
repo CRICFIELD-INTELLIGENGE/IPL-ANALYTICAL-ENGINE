@@ -1,3 +1,4 @@
+import { ExpectedXi } from "./expected-xi";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -77,10 +78,12 @@ export default function BuilderTab({ team, official, scenarios, mobile, intelDat
         )}
       </section>
 
+      <ExpectedXi team={team} />
+
       {intelData?.team?.preferredXI && (
         <section className={panel} aria-label="Canonical preferred XI baseline">
           <Title right={<span className="text-[11px] text-white/55">{intelData.team.preferredXI.filter((x) => !x.vacant).length}/11 filled · {intelData.team.preferredXI.filter((x) => x.vacant).length} XI vacancies</span>}>
-            CricField Preferred XI Baseline ({team})
+            Pre-auction Preferred XI ({team})
           </Title>
           <ol className="mt-2 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4 text-[11px]">
             {intelData.team.preferredXI.map((slot) => (
@@ -314,7 +317,7 @@ function SquadPanel({ team, s, ctx, set, poolRows }: { team: string; s: Scenario
             </div>
           </div>
         )}
-        <Link href={`/tactics?team=${team}`} className="mt-3 inline-block text-[11px] text-white/55 hover:text-white">Open the Tactical Board (your XI is not transferred) →</Link>
+        <Link href={`/team/${team}?view=tactics`} className="mt-3 inline-block text-[11px] text-white/55 hover:text-white">Open the Tactical Board (your XI is not transferred) →</Link>
       </div>
     </section>
   );

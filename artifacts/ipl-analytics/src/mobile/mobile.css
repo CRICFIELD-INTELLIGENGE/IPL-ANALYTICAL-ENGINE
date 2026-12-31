@@ -689,3 +689,24 @@ html:not(.dark) .cfm .cfm-tab.active .cfm-tab-label,
   .cfm .cfm-tab.active .cfm-tab-icon :is(path, rect, circle, polygon, line, polyline) { animation: none; }
 }
 @media (max-width: 359px) { .cfm .cfm-top-actions .cfm-icon { width: 38px; height: 38px; } }
+
+/* Compact venue profile on phones: rows of 2-3 tall cards become swipeable rails (same pattern as the home page)
+   instead of one long single-column stack. */
+.cfm-legacy-wrap :is(.vd-summary-grid, .vd-chart-row, .vd-phase-row, .vd-record-row, .vd-pair-row) {
+  display: flex;
+  grid-template-columns: none;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.cfm-legacy-wrap :is(.vd-summary-grid, .vd-chart-row, .vd-phase-row, .vd-record-row, .vd-pair-row)::-webkit-scrollbar { display: none; }
+.cfm-legacy-wrap :is(.vd-summary-grid, .vd-chart-row, .vd-phase-row, .vd-record-row, .vd-pair-row) > * {
+  flex: 0 0 88%;
+  min-width: 0;
+  grid-column: auto;
+  scroll-snap-align: start;
+}
+
+/* Team AI Lab tools were built for desktop: scale the whole block down on phones (text and padding together). */
+.cfm-legacy-wrap .ai-lab-body { zoom: 0.86; }

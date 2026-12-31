@@ -4,7 +4,7 @@ export type Verification = "verified" | "reported" | "conflict" | "unavailable";
 export interface RetentionSource { publisher:string; official:boolean; url:string; publishedOn:string }
 export interface OfficialPlayer {
   id:string; canonicalId:string|null; name:string; identityStatus:string; team:string;
-  decision:"retained"|"released"|"traded_in"|"traded_out"; verification:Verification; announcedOn:string; sources:RetentionSource[];
+  decision:"retained"|"released"|"traded_in"|"traded_out"|"bought"; verification:Verification; announcedOn:string; sources:RetentionSource[];
   role:string|null; group:string; country:string|null; overseas:boolean|null;
   contractLakh:number|null; contractStatus:string; historicalContractLakh:number|null;
   trade:{from:string;to:string;feeLakh:number|null}|null;
@@ -54,6 +54,6 @@ export const fetchOfficialComparison = (season:number,team:string) => apiGet<Off
 export const fetchOfficialLeague = async (season=2027) => season === 2027
   ? publishedOfficialLeague()
   : apiGet<{season:number;version:string;announcedOn:string;reviewedAt:string;teams:Pick<OfficialRoom,"team"|"status"|"summary"|"purse">[]}>(`/api/retention/${season}/official`);
-export const decisionLabel = (value:string) => ({retained:"Retained",released:"Released",traded_in:"Traded in",traded_out:"Traded out"}[value] ?? value);
+export const decisionLabel = (value:string) => ({retained:"Retained",released:"Released",traded_in:"Traded in",traded_out:"Traded out",bought:"Auction buy"}[value] ?? value);
 export const roleLabel = (value:string) => ({batter:"Batters",wicketkeeper:"Wicketkeepers","all-rounder":"All-rounders",pace:"Pace bowlers",spin:"Spinners",bowler:"Bowling style pending",unknown:"Role pending"}[value] ?? value);
 export const formatPurse = (value:number|null) => value===null ? "—" : `₹${(value/100).toFixed(2)} Cr`;

@@ -1,0 +1,93 @@
+/* Team page: two clearly different tab levels.
+   Level 1 (page tabs)  = solid, team-coloured pill bar (in team-hub.tsx).
+   Level 2 (sub tabs)   = quiet underlined text tabs. This restyles Squad HQ's pill tabs to match the Records tabs. */
+.team-embed .hq-section-nav { position: static; margin: 0; padding: 0; }
+.team-embed .hq-section-tabs { background: transparent; border: 0; border-bottom: 1px solid rgb(255 255 255 / 0.1); border-radius: 0; box-shadow: none; padding: 0; backdrop-filter: none; }
+.team-embed .hq-section-tabs button { flex: 0 0 auto; min-height: 40px; padding: 0 16px; border-radius: 0; background: transparent !important; color: #8fa2bc !important; box-shadow: none !important; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.team-embed .hq-section-tabs button svg { display: none; }
+.team-embed .hq-section-tabs button:hover { color: #fff !important; }
+.team-embed .hq-section-tabs button[aria-selected="true"] { color: #fff !important; border-bottom-color: var(--team-accent, #22d3ee); }
+
+/* Analysis charts from the Teams page: one aligned 3-column grid instead of three separate rows. */
+.team-embed .dash-body { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1.5rem; }
+.team-embed .dash-body > .dash-row { display: contents; }
+@media (min-width: 1024px) { .team-embed .dash-body { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.team-embed select option { background: #0b1220; color: #e5e7eb; }
+
+/* Squad HQ panels and AI Analyst cards use the Performance tab's tile look: faint fill, faint border, no blue gradient. */
+.team-embed [class*="border-[#1d3456]"],
+.team-embed .analyst-card {
+  background: rgba(255, 255, 255, 0.02) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 1rem !important;
+  box-shadow: none !important;
+}
+.team-embed .analyst-card h3,
+.team-embed .analyst-card h2 { letter-spacing: 0.1em; }
+
+/* Squad HQ / Dugout hard-coded navy fills and blue borders -> the same faint tile as the Performance tab. */
+.team-embed [class*="bg-[#081325]"], .team-embed [class*="bg-[#071222]"], .team-embed [class*="bg-[#0a1629]"],
+.team-embed [class*="bg-[#071026]"], .team-embed [class*="bg-[#0b1b33]"], .team-embed [class*="bg-[#0B1222]"] {
+  background: rgba(255, 255, 255, 0.025) !important;
+  background-image: none !important;
+}
+.team-embed [class*="border-[#1d3456]"], .team-embed [class*="border-[#2a4468]"] { border-color: rgba(255, 255, 255, 0.07) !important; }
+.team-embed [class*="border-[#3aa8ff]"] { border-color: var(--team-accent) !important; }
+/* Second chart colour: neutral slate instead of sky blue, so team colour vs grey reads the same everywhere. */
+.team-embed .bg-sky-400, .team-embed [class*="bg-sky-400/"] { background-color: #94a3b8 !important; }
+.team-embed .text-sky-300, .team-embed .text-sky-400 { color: #cbd5e1 !important; }
+
+/* History & Stories: the milestone archive and library sit in the same faint tile as every other section. */
+.team-embed .franchise-milestones {
+  --fm-paper: rgba(255, 255, 255, 0.02);
+  --fm-line: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 1rem !important;
+  box-shadow: none !important;
+}
+.team-embed [class*="bg-[#070C15]"] {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 1rem !important;
+  box-shadow: none !important;
+}
+.team-embed .franchise-milestones { background: rgba(255, 255, 255, 0.02) !important; background-image: none !important; }
+
+/* Text: one set of greys and one heading style across every tab (Performance is the reference: headings white/80, body white/65, muted white/40). */
+.team-embed [class*="text-[#8A9EA8]" i], .team-embed [class*="text-[#8fa2bc]" i], .team-embed [class*="text-[#9fb2cc]" i],
+.team-embed .text-slate-500, .team-embed .text-muted-foreground { color: rgba(255, 255, 255, 0.45) !important; }
+.team-embed [class*="text-[#a7b9d1]" i], .team-embed [class*="text-[#aebfd3]" i], .team-embed [class*="text-[#cfdaea]" i],
+.team-embed .text-slate-300, .team-embed .text-slate-400 { color: rgba(255, 255, 255, 0.65) !important; }
+.team-embed [class*="text-[#dbe4f0]" i], .team-embed [class*="text-[#EFF5F7]" i] { color: rgba(255, 255, 255, 0.85) !important; }
+.team-embed h3[class*="text-[#e8eef7]" i] {
+  color: rgba(255, 255, 255, 0.8) !important; font-size: 0.75rem; font-weight: 900; letter-spacing: 0.1em;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.team-embed h3[class*="text-[#e8eef7]" i]::before { content: ""; width: 4px; height: 14px; border-radius: 9999px; background: var(--team-accent); flex: none; }
+.team-embed .text-rose-300, .team-embed .text-rose-400, .team-embed .text-red-300, .team-embed .text-red-400 { color: #f87171 !important; }
+.team-embed .text-emerald-300, .team-embed .text-emerald-400, .team-embed .text-green-300, .team-embed .text-green-400 { color: #34d399 !important; }
+.team-embed * { scrollbar-color: rgba(255, 255, 255, 0.2) transparent; scrollbar-width: thin; }
+
+/* Filter bar: same faint tile as every card, quiet labels, flat selects. */
+.team-embed .team-filters { border-color: rgba(255, 255, 255, 0.05) !important; background: rgba(255, 255, 255, 0.02) !important; }
+.team-embed .team-filters label { color: rgba(255, 255, 255, 0.28) !important; font-size: 8.5px; font-weight: 800; letter-spacing: 0.14em; }
+.team-embed .team-filters select {
+  height: 26px; margin-top: 2px; border-color: rgba(255, 255, 255, 0.06) !important; background-color: transparent !important;
+  color: rgba(255, 255, 255, 0.6) !important; font-size: 11px; font-weight: 600;
+}
+.team-embed .team-filters select:hover { border-color: rgba(255, 255, 255, 0.14) !important; }
+.team-embed .team-filters select:focus { border-color: var(--team-accent) !important; }
+
+/* AI Lab · How they played: same faint tiles and team-colour icons as Performance. */
+.team-embed [class*="bg-[#0B1226]"],
+.team-embed section[class*="from-emerald-"],
+.team-embed section[class*="from-rose-"] {
+  background: rgba(255, 255, 255, 0.02) !important; background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important; border-radius: 1rem !important; box-shadow: none !important;
+}
+.team-embed svg[class*="dark:text-emerald-400"], .team-embed svg[class*="dark:text-violet-400"],
+.team-embed svg[class*="dark:text-amber-400"], .team-embed svg[class*="dark:text-cyan-400"],
+.team-embed svg[class*="dark:text-rose-400"], .team-embed svg[class*="dark:text-sky-400"] { color: var(--team-accent) !important; }
+.team-embed [class*="dark:bg-white/5"], .team-embed [class*="dark:bg-black/"] { background-color: rgba(255, 255, 255, 0.025) !important; }
+.team-embed [class*="dark:border-white/10"] { border-color: rgba(255, 255, 255, 0.06) !important; }

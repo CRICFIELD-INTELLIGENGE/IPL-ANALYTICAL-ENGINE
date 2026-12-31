@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   Activity,
   ArrowRight,

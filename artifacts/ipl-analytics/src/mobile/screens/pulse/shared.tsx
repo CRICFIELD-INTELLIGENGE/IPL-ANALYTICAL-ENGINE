@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { ExternalLink, CheckCircle2 } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
 import { pulseMoney, type PulseLot, type PulseModel } from "@/lib/pulse-auction";

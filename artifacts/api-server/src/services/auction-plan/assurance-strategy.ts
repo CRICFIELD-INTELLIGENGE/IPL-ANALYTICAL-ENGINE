@@ -299,6 +299,7 @@ export function buildAssuranceStrategyReport(
       if (!available(st, p.listSrNo) || NOT_RECOMMENDED.has(p.listSrNo)) continue;
       if (ts.slots <= 0) continue;
       if (p.overseas && ts.overseasSlots <= 0) continue;
+      if (p.reservePriceLakh > ts.purse) continue; // never offer a player the team can no longer open for
       if (strategy.departmentExclusions[dept.id]?.includes(p.displayName)) continue;
 
       const match = poolMatchesPlayer(team, dept.id, dept.label, p);

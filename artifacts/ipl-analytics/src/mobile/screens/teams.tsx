@@ -1,5 +1,5 @@
 // Mobile Teams — ten franchise banners, each in its own colour with its title count.
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { TEAM_REGISTRY, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 
 export default function MobileTeams() {

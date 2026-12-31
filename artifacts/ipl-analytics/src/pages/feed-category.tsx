@@ -1,5 +1,6 @@
 import { lazy, useMemo } from "react";
-import { Link, useRoute, useLocation, useSearch, Redirect } from "wouter";
+import { useRoute, useLocation, useSearch, Redirect } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowLeft, ArrowRight, Radio } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { getV2Index } from "@/lib/editorial-v2";

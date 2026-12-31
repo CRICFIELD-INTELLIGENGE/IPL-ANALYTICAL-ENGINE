@@ -19,10 +19,15 @@ import { readParams, writeParams } from "@/lib/discovery-api";
 import { fetchCatalog, fetchStrategySetup, runStrategy, type PlanResult, type StrategyResult } from "@/lib/sim-api";
 import { askGeminiAnalyst } from "@/lib/gemini-client";
 
-export default function StrategySimPage() {
+const EmbedShell = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+const PageShell = ({ children }: { children: React.ReactNode }) => <Layout hideRightPanel>{children}</Layout>;
+
+/** `embeddedTeam`: rendered as a tab of the unified Team page; that team is the default bowling side. */
+export default function StrategySimPage({ embeddedTeam }: { embeddedTeam?: string; params?: unknown } = {}) {
+  const Shell = embeddedTeam ? EmbedShell : PageShell;
   const p = readParams();
   const [bat, setBat] = useState(p.get("bat") ?? "GT");
-  const [bowl, setBowl] = useState(p.get("bowl") ?? "RCB");
+  const [bowl, setBowl] = useState(p.get("bowl") ?? embeddedTeam ?? "RCB");
   const [season, setSeason] = useState<number | null>(p.get("season") ? Number(p.get("season")) : null);
   const [venue, setVenue] = useState(p.get("venue") ?? "");
   const [target, setTarget] = useState(Number(p.get("target") ?? 201));
@@ -74,10 +79,10 @@ export default function StrategySimPage() {
   const batters = setup.data?.batting.players ?? [];
 
   return (
-    <Layout hideRightPanel>
+    <Shell>
       <div className="space-y-6 pb-16 max-w-6xl mx-auto w-full min-w-0">
-        <ModuleHeader phase="Phase 3 · Simulation" title="Strategy Simulator" tagline="You're bowling, defending a total. Set the chase; the engine plays it out thousands of times under three plans." icon={<Swords className="w-5 h-5 text-blue-400" />} />
-        <ReturnLink />
+        {!embeddedTeam && <ModuleHeader phase="Phase 3 · Simulation" title="Strategy Simulator" tagline="You're bowling, defending a total. Set the chase; the engine plays it out thousands of times under three plans." icon={<Swords className="w-5 h-5 text-blue-400" />} />}
+        {!embeddedTeam && <ReturnLink />}
 
         {catalog.isError && <ErrorBanner error={catalog.error} />}
 
@@ -143,7 +148,7 @@ export default function StrategySimPage() {
         {sim.isError && <ErrorBanner error={sim.error} />}
         {sim.data && <Results r={sim.data} />}
       </div>
-    </Layout>
+    </Shell>
   );
 }
 

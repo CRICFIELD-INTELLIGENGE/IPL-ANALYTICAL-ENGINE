@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SubTabBar } from "./tactical/sub-tabs";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Info, Shield, Target, Zap } from "lucide-react";
 import { Link } from "wouter";
@@ -219,33 +220,8 @@ export function FieldingIntelligenceSection({ team, win }: { team: string; win: 
         Fielding Intelligence
       </Title>
 
-      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Fielding Intelligence views">
-        {(
-          [
-            ["overview", "Overview"],
-            ["catching", "Catching"],
-            ["ground", "Ground Fielding"],
-            ["keeping", "Wicketkeeping"],
-            ["pressure", "Pressure"],
-            ["matches", "Match Review"],
-            ["impact", "Season Impact"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={subTab === id}
-            onClick={() => setSubTab(id)}
-            className={`rounded-md border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
-              subTab === id
-                ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white"
-                : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mt-3">
+        <SubTabBar label="Fielding Intelligence views" value={subTab} onChange={(v) => setSubTab(v as FieldingSubTab)} tabs={[["overview", "Overview"], ["catching", "Catching"], ["ground", "Ground Fielding"], ["keeping", "Wicketkeeping"], ["pressure", "Pressure"], ["matches", "Match Review"], ["impact", "Season Impact"]]} />
       </div>
     </section>
   );
