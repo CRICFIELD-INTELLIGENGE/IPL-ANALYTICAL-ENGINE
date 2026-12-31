@@ -2,7 +2,9 @@
 // compositions; every other route renders the existing page inside the mobile shell, with the desktop chrome off.
 // The floating AI launcher is not rendered on mobile: the AI tab replaces it.
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation, useSearch } from "wouter";
+import { useTeamTheme } from "@/lib/team-context";
+import { legacyTeamHref } from "@/lib/legacy-team-links";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { MobileChromeContext } from "./gate";
 import { BottomTabs, Loading, TopBar } from "./shell";
@@ -87,12 +89,14 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
               <Legacy legacy={legacy} />
             </Route>
             <Route path="/dugout">
-              <MDugout />
+              <DugoutEntry />
             </Route>
             <Route path="/dugout/articles/:slug">
               <Legacy legacy={legacy} />
             </Route>
-            <Route path="/dugout/:team" component={MDugout} />
+            <Route path="/dugout/:team">
+              <DugoutEntry />
+            </Route>
             <Route path="/stats">
               <MStats />
             </Route>
@@ -150,6 +154,14 @@ export default function MobileApp({ legacy }: { legacy: ReactNode }) {
     </div>
     </MotionConfig>
   );
+}
+
+/** Team links open the team page on Overview, as on desktop; the old Dugout screen stays for an explicit Articles, Memories or History tab. */
+function DugoutEntry() {
+  const { selectedTeam } = useTeamTheme();
+  const tab = (new URLSearchParams(useSearch()).get("tab") ?? "").toLowerCase();
+  if (["articles", "memories", "history"].includes(tab)) return <MDugout />;
+  return <Redirect replace to={legacyTeamHref(window.location.pathname, window.location.search) ?? `/team/${selectedTeam || "RCB"}?view=overview`} />;
 }
 
 /** The original page, rendered inside the mobile shell with the desktop chrome switched off. */
