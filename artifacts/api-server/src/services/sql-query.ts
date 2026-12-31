@@ -2,7 +2,7 @@
 // The model writes the SQL; this file decides whether it may run, runs it with a row cap and a time cap,
 // and returns the rows with the SQL that produced them so every number can be checked.
 import { Worker } from "node:worker_threads";
-import { getScoutDbPath } from "./scout/db";
+import { getLeagueDbPath } from "./league-db";
 
 const ALLOWED_TABLES = new Set(["matches", "innings", "deliveries", "players", "teams", "venues", "seasons", "v_batting", "v_bowling", "agg_batting", "agg_bowling", "agg_fielding", "wickets"]);
 const MAX_ROWS = 50;
@@ -56,7 +56,7 @@ export function runSql(raw: string): Promise<SqlResult> {
   const problem = checkSql(sql);
   if (problem) return Promise.resolve({ sql, error: problem });
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER, { eval: true, workerData: { path: getScoutDbPath(), sql, limit: MAX_ROWS + 1 } });
+    const worker = new Worker(WORKER, { eval: true, workerData: { path: getLeagueDbPath(), sql, limit: MAX_ROWS + 1 } });
     const timer = setTimeout(() => { void worker.terminate(); resolve({ sql, error: "The query took too long. Narrow it by season, team or player." }); }, TIMEOUT_MS);
     worker.once("message", (m: { rows?: Record<string, unknown>[]; error?: string }) => {
       clearTimeout(timer); void worker.terminate();

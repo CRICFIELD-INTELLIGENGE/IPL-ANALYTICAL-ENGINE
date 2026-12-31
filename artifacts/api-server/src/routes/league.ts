@@ -12,7 +12,7 @@
 
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { isGlobalDbReady, queryAll, queryOne } from "../services/scout/db";
+import { isGlobalDbReady, queryAll, queryOne } from "../services/league-db";
 
 const router = Router();
 

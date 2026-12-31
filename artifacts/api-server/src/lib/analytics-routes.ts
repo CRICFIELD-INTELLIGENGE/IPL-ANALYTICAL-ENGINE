@@ -31,7 +31,7 @@ export const LAPTOP_ONLY_PATHS = new Set([
  */
 const ANALYST_GET = /^\/api\/(?:tactical\/(?:combinations|bowling-forecast|deployment\/[^/]+|seasons|season-review|match\/[^/]+|war-room|captaincy|player\/[^/]+|gaps|brain-map|batting-order)|decision\/catalog|strategy\/setup|alt-universe\/(?:matches|match\/[^/]+)|replay\/[^/]+|opposition|pool\/[^/]+|squad-dna\/(?:teams|profile|compare)|war-room\/(?:board|player\/[^/]+)|intel\/(?:player|team|venue|match)\/[^/]+|optimizer\/franchises|history\/overview|players\/(?:search|[^/]+\/summary)|weakness\/[^/]+|pressure\/[^/]+|insights\/(?:daily|pool\/[^/]+)|intelligence\/(?:players(?:\/[^/]+(?:\/(?:valuation|retention|franchise-fit|comparables|replacements|citation))?)?|compare|teams(?:\/[^/]+)?|models\/status|diagnostics|insights)|retention\/2027\/franchises\/[A-Z]{2,4}\/picks|retention\/2027\/players\/[^/]+|tactics\/matchup|dugout\/(?:franchise|squad)|fielding\/(?:team\/[^/]+|leaderboard|season-impact|player\/[^/]+|pressure|match\/[^/]+))$/;
 const ANALYST_POST = new Set([
-  "/api/ask", "/api/ask/run", "/api/strategy/simulate", "/api/alt-universe/simulate", "/api/optimizer/playing-xi",
+  "/api/ask", "/api/ask/run", "/api/ai/analyst", "/api/strategy/simulate", "/api/alt-universe/simulate", "/api/optimizer/playing-xi",
   "/api/intelligence/squad/simulate", "/api/intelligence/auction/simulate",
 ]);
 export function analystMethod(path: string): "GET" | "POST" | null {
