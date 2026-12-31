@@ -4,6 +4,7 @@ import { Shield, Target, AlertTriangle, TrendingUp } from "lucide-react";
 import { useSearch } from "wouter";
 import { Link } from "@/components/site-link";
 import { playerSlug } from "@/lib/aggregates";
+import { TeamLogo } from "@/components/team-logo";
 
 export interface PlayerFieldingResponse {
   filtered?: boolean;
@@ -200,7 +201,7 @@ export function PlayerFieldingTab({ playerKey }: { playerKey: string }) {
               <tbody>
                 {data.franchiseComparison.map((f) => (
                   <tr key={f.teamCode} className="border-b border-white/5">
-                    <td className="py-1.5 font-bold text-white">{f.teamCode}</td>
+                    <td className="py-1.5 font-bold text-white"><span className="inline-flex items-center gap-1.5"><TeamLogo team={f.teamCode} size="h-4 w-4 shrink-0" />{f.teamCode}</span></td>
                     <td className="py-1.5 text-right tabular-nums text-emerald-300">{f.catches}</td>
                     <td className="py-1.5 text-right tabular-nums text-rose-300">{f.droppedCatches}</td>
                     <td className="py-1.5 text-right tabular-nums text-white/80">{f.runOuts}</td>
@@ -240,7 +241,7 @@ export function PlayerFieldingTab({ playerKey }: { playerKey: string }) {
               {seasons.map((s) => (
                 <tr key={`${s.seasonId}-${s.teamCode}`} className="border-b border-white/5">
                   <td className="py-1.5 font-bold text-white">{s.seasonId}</td>
-                  <td className="py-1.5 text-white/75">{s.teamCode}</td>
+                  <td className="py-1.5 text-white/75"><span className="inline-flex items-center gap-1.5"><TeamLogo team={s.teamCode} size="h-4 w-4 shrink-0" />{s.teamCode}</span></td>
                   <td className="py-1.5 text-right tabular-nums text-emerald-300">{s.catches}</td>
                   <td className="py-1.5 text-right tabular-nums text-rose-300">{s.droppedCatches}</td>
                   <td className="py-1.5 text-right tabular-nums text-white/80">{s.runOuts}</td>
@@ -383,7 +384,7 @@ export function StatsFieldingPanel() {
               <tbody>
                 {data.franchiseRankings.map((f) => (
                   <tr key={f.teamId} className="border-b border-white/5">
-                    <td className="py-1.5 font-bold text-white">{f.teamCode}</td>
+                    <td className="py-1.5 font-bold text-white"><span className="inline-flex items-center gap-1.5"><TeamLogo team={f.teamCode} size="h-4 w-4 shrink-0" />{f.teamCode}</span></td>
                     <td className="py-1.5 text-right tabular-nums text-white">{f.errorsPer100Balls.toFixed(2)}</td>
                     <td className="py-1.5 text-right tabular-nums text-rose-300">{f.registeredErrors}</td>
                     <td className="py-1.5 text-right tabular-nums text-emerald-300">{f.catches}</td>

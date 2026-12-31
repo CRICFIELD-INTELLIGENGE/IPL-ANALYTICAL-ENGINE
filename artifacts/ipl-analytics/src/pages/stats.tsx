@@ -20,6 +20,8 @@ import { DETAILED_STYLE_OPTIONS, SITUATIONS, DESKTOP_FILTERS, sliceList, situati
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Layout } from "@/components/layout";
 import { TeamLogo } from "@/components/team-logo";
+import { TEAM_REGISTRY } from "@/lib/team-context";
+import { vivid } from "@/lib/squad-hq-model";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { useAnalyticsFilterStore, buildDimensionalPayload, defaultAnalyticsFilters, type AnalyticsFilters } from "@/lib/store";
 import { GlassCard } from "@/components/glass-card";
@@ -1987,19 +1989,20 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
                         {paginatedBatters.map((b, i) => {
                           const rank = batterStartIndex + i + 1;
                           const name = b.player || b.player_name || b.name || (b.player_id ? `Player #${b.player_id}` : `IPL Batter #${rank}`);
+                          const tm = getPlayerTeam(name, b), tint = TEAM_REGISTRY[tm as keyof typeof TEAM_REGISTRY] ? vivid(TEAM_REGISTRY[tm as keyof typeof TEAM_REGISTRY].accent) : "#94a3b8";
                           return (
-                            <tr key={name + rank} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors group">
+                            <tr key={name + rank} style={{ "--tint": tint } as React.CSSProperties} className="stat-row hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors group">
                               <td className="px-4 py-4 min-w-[200px]">
                                 <div className="flex items-center gap-3">
                                   <span className="text-[10px] font-black text-amber-500/70 dark:text-amber-400/40 min-w-6">#{rank}</span>
-                                  <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-[#0A1329] to-[#040814] border border-slate-200 dark:border-white/10 shrink-0 relative">
+                                  <div className="relative shrink-0"><div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-[#0A1329] to-[#040814] border-2 relative" style={{ borderColor: tint, boxShadow: `0 0 12px -3px ${tint}` }}>
                                     <PlayerAvatar name={name} playerImages={playerImages.data} bio={getBioFor(name)} imgClassName="w-full h-full object-cover select-none" />
-                                  </div>
+                                  </div><span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-[#081325] ring-1 ring-white/15"><TeamLogo team={tm} size="h-3 w-3" /></span></div>
                                   <div className="flex flex-col">
                                     <Link href={`/players/${name.toLowerCase().replace(/\s+/g, "-").replace(/\./g, "")}`}>
                                       <span className="text-[13px] font-black text-slate-900 dark:text-white hover:text-primary transition-colors cursor-pointer">{displayPlayerName(name, displayNames)}</span>
                                     </Link>
-                                    <span className="text-[8px] font-black text-slate-400 dark:text-white/20 uppercase tracking-widest">Active Intelligence</span>
+                                    <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: tint }}>{tm}</span>
                                   </div>
                                 </div>
                               </td>
@@ -2058,19 +2061,20 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
                         {paginatedBowlers.map((b, i) => {
                           const rank = bowlerStartIndex + i + 1;
                           const name = b.player || b.player_name || b.name || (b.player_id ? `Player #${b.player_id}` : `IPL Bowler #${rank}`);
+                          const tm = getPlayerTeam(name, b), tint = TEAM_REGISTRY[tm as keyof typeof TEAM_REGISTRY] ? vivid(TEAM_REGISTRY[tm as keyof typeof TEAM_REGISTRY].accent) : "#94a3b8";
                           return (
-                            <tr key={name + rank} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors group">
+                            <tr key={name + rank} style={{ "--tint": tint } as React.CSSProperties} className="stat-row hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors group">
                               <td className="px-4 py-4 min-w-[200px]">
                                 <div className="flex items-center gap-3">
                                   <span className="text-[10px] font-black text-amber-500/70 dark:text-amber-400/40 min-w-6">#{rank}</span>
-                                  <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-[#0A1329] to-[#040814] border border-slate-200 dark:border-white/10 shrink-0 relative">
+                                  <div className="relative shrink-0"><div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-[#0A1329] to-[#040814] border-2 relative" style={{ borderColor: tint, boxShadow: `0 0 12px -3px ${tint}` }}>
                                     <PlayerAvatar name={name} playerImages={playerImages.data} bio={getBioFor(name)} imgClassName="w-full h-full object-cover select-none" />
-                                  </div>
+                                  </div><span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-[#081325] ring-1 ring-white/15"><TeamLogo team={tm} size="h-3 w-3" /></span></div>
                                   <div className="flex flex-col">
                                     <Link href={`/players/${name.toLowerCase().replace(/\s+/g, "-").replace(/\./g, "")}`}>
                                       <span className="text-[13px] font-black text-slate-900 dark:text-white hover:text-primary transition-colors cursor-pointer">{displayPlayerName(name, displayNames)}</span>
                                     </Link>
-                                    <span className="text-[8px] font-black text-slate-400 dark:text-white/20 uppercase tracking-widest">{b.bowlerType ? `${b.bowlerType} Intelligence` : "Active Intelligence"}</span>
+                                    <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: tint }}>{tm}{b.bowlerType ? <span className="text-slate-400 dark:text-white/30"> · {b.bowlerType}</span> : null}</span>
                                   </div>
                                 </div>
                               </td>
