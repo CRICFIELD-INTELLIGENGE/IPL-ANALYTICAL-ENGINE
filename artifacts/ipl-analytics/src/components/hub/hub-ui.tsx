@@ -8,7 +8,7 @@ import { TEAM_REGISTRY } from "@/lib/team-context";
 export type N = number | null;
 export const card = "glass rounded-xl p-4 sm:p-6 overflow-hidden";
 export const eyebrow = "text-xs font-black uppercase tracking-widest text-white/70";
-const tile = "bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4";
+const tile = "hub-tile bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4";
 const tileLabel = "text-[9px] font-black uppercase tracking-wider sm:tracking-widest leading-tight text-white/30 sm:truncate";
 export const f = (n: N | undefined, d = 1) => (n == null ? "–" : n.toFixed(d));
 export const pc = (n: N | undefined) => (n == null ? "–" : `${n.toFixed(1)}%`);

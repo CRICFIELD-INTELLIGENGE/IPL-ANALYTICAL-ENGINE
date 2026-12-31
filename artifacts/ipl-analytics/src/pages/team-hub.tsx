@@ -60,7 +60,7 @@ function TabStage({ tab, children }: { tab: string; children: ReactNode }) {
   const i = TABS.findIndex(([k]) => k === tab);
   const [title, sub] = STAGE[tab] ?? ["", ""];
   return (
-    <div className="relative isolate mt-3 sm:mt-6 overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 px-3 py-4 sm:px-7 sm:py-8"
+    <div className="team-stage relative isolate mt-3 sm:mt-6 overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 px-3 py-4 sm:px-7 sm:py-8"
       style={{ background: "radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--team-accent) 22%, transparent), transparent 60%), radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--team-accent) 14%, transparent), transparent 65%), linear-gradient(180deg, #0a1222, #060b16)" }}>
       <svg aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="var(--team-accent)" strokeWidth="0.8" className="pointer-events-none absolute -right-28 -top-28 -z-10 h-[420px] w-[420px] opacity-[0.12] sm:h-[520px] sm:w-[520px]">
         <circle cx="100" cy="100" r="96" /><circle cx="100" cy="100" r="72" strokeDasharray="3 4" /><circle cx="100" cy="100" r="46" />
