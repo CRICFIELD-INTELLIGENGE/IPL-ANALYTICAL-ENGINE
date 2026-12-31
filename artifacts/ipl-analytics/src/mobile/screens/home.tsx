@@ -38,6 +38,7 @@ import {
   TEAM_REGISTRY,
   useTeamTheme,
 } from "@/lib/team-context";
+import { vivid } from "@/lib/squad-hq-model";
 import { WORKSPACE_TILES, type WorkspaceTile } from "../home-workspaces";
 import "./home-reference.css";
 
@@ -699,7 +700,7 @@ export default function MobileHome() {
         </div>
         <div className="ref-latest-list">
           {latestPool.slice(0, latestLimit).map((item) => (
-            <article key={item.id} className="ref-latest-row">
+            <article key={item.id} className="ref-latest-row" style={{ "--tone": TEAM_REGISTRY[item.franchise] ? vivid(TEAM_REGISTRY[item.franchise].accent) : "#00D2FF" } as React.CSSProperties}>
               <HomeLatestMedia entry={item} />
               <Link href={`/dugout/articles/${item.slug}`} className="ref-latest-copy">
                 <span className="ref-latest-tag">{item.franchise} · {aspectLabel(item.aspect)}</span>

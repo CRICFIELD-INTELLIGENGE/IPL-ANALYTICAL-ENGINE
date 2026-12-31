@@ -896,3 +896,9 @@ html:not(.dark) .ref-head-link,
 [data-home-section="ipl-stats"] .text-slate-400,
 [data-home-section="ipl-stats"] .text-slate-500 { color: var(--m-muted); }
 [data-home-section="ipl-stats"] .text-slate-300 { color: color-mix(in srgb, var(--m-text) 82%, transparent); }
+
+/* Latest from CricField: each story takes its franchise colour (dark theme; the light theme keeps its own text colours). */
+.ref-latest-row { border-left: 3px solid var(--tone, var(--m-line)); }
+.ref-latest-tag { background: color-mix(in srgb, var(--tone, var(--ref-accent)) 22%, transparent); color: var(--tone, var(--ref-accent)); }
+.ref-latest-copy h3 { color: var(--tone, var(--m-text)); text-shadow: 0 0 12px color-mix(in srgb, var(--tone, transparent) 55%, transparent); }
+html:not(.dark) .ref-latest-copy h3, [data-theme="light"] .ref-latest-copy h3 { text-shadow: none; }

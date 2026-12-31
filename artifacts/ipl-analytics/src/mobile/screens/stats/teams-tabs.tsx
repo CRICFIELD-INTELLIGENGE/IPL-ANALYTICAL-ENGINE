@@ -157,24 +157,23 @@ export function MobileTeamsTab({ state }: { state: MobileStatsHook }) {
             </div>
           </div>
 
-          {slug && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <Link
-                href={`/teams/${slug}`}
-                className="ms3-pill"
-                style={{ textDecoration: "none", color: "var(--ms-text)" }}
-              >
-                Franchise Hub <ExternalLink size={11} />
-              </Link>
-              <Link
-                href={`/dugout/${slug}`}
-                className="ms3-pill"
-                style={{ textDecoration: "none", color: accent, borderColor: accent }}
-              >
-                Dugout HQ <ExternalLink size={11} />
-              </Link>
-            </div>
-          )}
+          {slug && (() => {
+            // Straight to the real views of the team page; /teams/<slug> and /dugout/<slug> are only legacy redirects into it.
+            const code = activeTeam.short.toUpperCase();
+            return (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <Link href={`/team/${code}?view=overview`} className="ms3-pill" style={{ textDecoration: "none", color: "var(--ms-text)" }}>
+                  Team page <ExternalLink size={11} />
+                </Link>
+                <Link href={`/team/${code}?view=squad`} className="ms3-pill" style={{ textDecoration: "none", color: "var(--ms-text)" }}>
+                  Squad &amp; auction <ExternalLink size={11} />
+                </Link>
+                <Link href={`/team/${code}?view=history`} className="ms3-pill" style={{ textDecoration: "none", color: accent, borderColor: accent }}>
+                  History &amp; stories <ExternalLink size={11} />
+                </Link>
+              </div>
+            );
+          })()}
 
           {/* Sub-section Switcher */}
           <div style={{ display: "flex", gap: 6, paddingTop: 4, borderTop: "1px solid var(--ms-border)" }}>
