@@ -8,7 +8,7 @@ import { TEAM_REGISTRY } from "@/lib/team-context";
 export type N = number | null;
 export const card = "glass rounded-xl p-4 sm:p-6 overflow-hidden";
 export const eyebrow = "text-xs font-black uppercase tracking-widest text-white/70";
-const tile = "bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4";
+const tile = "hub-tile bg-white/[0.02] border border-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-4";
 const tileLabel = "text-[9px] font-black uppercase tracking-wider sm:tracking-widest leading-tight text-white/30 sm:truncate";
 export const f = (n: N | undefined, d = 1) => (n == null ? "–" : n.toFixed(d));
 export const pc = (n: N | undefined) => (n == null ? "–" : `${n.toFixed(1)}%`);
@@ -16,13 +16,13 @@ export const date = (s: string) => { const d = new Date(s.replace(/\//g, "-")); 
 export const resColor = (r: string) => (r === "W" ? "text-emerald-300" : r === "L" ? "text-rose-300" : "text-slate-400");
 
 /** tone: "good" green, "bad" red, "accent" team colour — as on the Teams page tiles. */
-export function Stat({ label, value, sub, tone, pct }: { label: string; value: string | number; sub?: string; tone?: "good" | "bad" | "accent"; pct?: number | null }) {
+export function Stat({ label, value, sub, tone, pct, icon: Ghost }: { label: string; value: string | number; sub?: string; tone?: "good" | "bad" | "accent"; pct?: number | null; icon?: ComponentType<{ className?: string }> }) {
   const color = tone === "good" ? "#34d399" : tone === "bad" ? "#f87171" : tone === "accent" ? "var(--team-accent)" : undefined;
-  return <div className={tile}><div className={tileLabel}>{label}</div><div className="mt-0.5 sm:mt-1 text-base sm:text-xl font-black tabular-nums leading-tight text-white" style={color ? { color } : undefined}>{value}</div>{pct != null && <div className="mt-2 h-1 rounded-full bg-white/5"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color ?? "var(--team-accent)" }} /></div>}{sub && <div className="mt-1 truncate text-[10px] font-bold text-white/35">{sub}</div>}</div>;
+  return <div className={tile}>{Ghost && <Ghost className="hub-tile-ghost" aria-hidden="true" />}<div className={tileLabel}>{label}</div><div className="hub-val mt-0.5 sm:mt-1 text-base sm:text-xl font-black tabular-nums leading-tight text-white" style={color ? { color } : undefined}>{value}</div>{pct != null && <div className="mt-2 h-1 rounded-full bg-white/5"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color ?? "var(--team-accent)" }} /></div>}{sub && <div className="mt-1 truncate text-[10px] font-bold text-white/35">{sub}</div>}</div>;
 }
 /** Card title, same as Phase Profile / Conditions / Pace vs Spin on the Teams page: team-coloured icon, caps title, muted subtitle. */
 export function Heading({ title, sub, icon: Icon = Target }: { title: string; sub?: string; icon?: ComponentType<{ className?: string; style?: CSSProperties }> }) {
-  return <div className="mb-3.5 sm:mb-5"><h3 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white/80 sm:gap-2 sm:text-sm sm:tracking-widest"><Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" style={{ color: "var(--team-accent)" }} />{title}</h3>{sub && <p className="mt-1 text-[10px] font-bold text-white/40">{sub}</p>}</div>;
+  return <div className="mb-3.5 sm:mb-5"><Icon className="hub-ghost" aria-hidden="true" /><h3 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white/80 sm:gap-2 sm:text-sm sm:tracking-widest"><Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" style={{ color: "var(--team-accent)" }} />{title}</h3>{sub && <p className="mt-1 text-[10px] font-bold text-white/40">{sub}</p>}</div>;
 }
 export function Table({ head, rows }: { head: string[]; rows: (string | number | ReactNode)[][] }) {
   return (

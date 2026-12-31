@@ -60,7 +60,7 @@ function TabStage({ tab, children }: { tab: string; children: ReactNode }) {
   const i = TABS.findIndex(([k]) => k === tab);
   const [title, sub] = STAGE[tab] ?? ["", ""];
   return (
-    <div className="relative isolate mt-3 sm:mt-6 overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 px-3 py-4 sm:px-7 sm:py-8"
+    <div className="team-stage relative isolate mt-3 sm:mt-6 overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 px-3 py-4 sm:px-7 sm:py-8"
       style={{ background: "radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--team-accent) 22%, transparent), transparent 60%), radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--team-accent) 14%, transparent), transparent 65%), linear-gradient(180deg, #0a1222, #060b16)" }}>
       <svg aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="var(--team-accent)" strokeWidth="0.8" className="pointer-events-none absolute -right-28 -top-28 -z-10 h-[420px] w-[420px] opacity-[0.12] sm:h-[520px] sm:w-[520px]">
         <circle cx="100" cy="100" r="96" /><circle cx="100" cy="100" r="72" strokeDasharray="3 4" /><circle cx="100" cy="100" r="46" />
@@ -264,14 +264,14 @@ function Overview({ d }: { d: Hub }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-4 gap-1 sm:gap-4">
-        <Stat label="Played" value={o.played} sub={`${o.noResult} no result`} />
-        <Stat label="Won" tone="good" value={o.won} sub={`${o.lost} lost`} />
-        <Stat label="Win %" tone="accent" value={pc(o.winPct)} sub="of matches with a result" />
-        <Stat label="Won the toss" value={pc(o.tossWonPct)} />
-        <Stat label="Chasing" value={pc(o.chasing.played ? (o.chasing.won / o.chasing.played) * 100 : null)} sub={`${o.chasing.won} won of ${o.chasing.played}`} />
-        <Stat label="Batting first" value={pc(o.battingFirst.played ? (o.battingFirst.won / o.battingFirst.played) * 100 : null)} sub={`${o.battingFirst.won} won of ${o.battingFirst.played}`} />
-        <Stat label="Avg score batting first" value={o.avgFirstInnings ?? "–"} />
-        <Stat label="Highest total" value={o.highestTotal ?? "–"} />
+        <Stat icon={CalendarDays} label="Played" value={o.played} sub={`${o.noResult} no result`} />
+        <Stat icon={Medal} label="Won" tone="good" value={o.won} sub={`${o.lost} lost`} pct={o.played ? (o.won / o.played) * 100 : null} />
+        <Stat icon={Target} label="Win %" tone="accent" value={pc(o.winPct)} sub="of matches with a result" pct={o.winPct} />
+        <Stat icon={Dices} label="Won the toss" value={pc(o.tossWonPct)} pct={o.tossWonPct} />
+        <Stat icon={Crosshair} label="Chasing" value={pc(o.chasing.played ? (o.chasing.won / o.chasing.played) * 100 : null)} sub={`${o.chasing.won} won of ${o.chasing.played}`} pct={o.chasing.played ? (o.chasing.won / o.chasing.played) * 100 : null} />
+        <Stat icon={Activity} label="Batting first" value={pc(o.battingFirst.played ? (o.battingFirst.won / o.battingFirst.played) * 100 : null)} sub={`${o.battingFirst.won} won of ${o.battingFirst.played}`} pct={o.battingFirst.played ? (o.battingFirst.won / o.battingFirst.played) * 100 : null} />
+        <Stat icon={BarChart3} label="Avg score batting first" value={o.avgFirstInnings ?? "–"} />
+        <Stat icon={Shield} label="Highest total" value={o.highestTotal ?? "–"} />
       </div>
     </div>
   );
