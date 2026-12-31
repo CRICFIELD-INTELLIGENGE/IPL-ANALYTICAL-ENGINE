@@ -20,6 +20,7 @@ import { isTeamCode, TeamProvider, useTeamTheme } from "@/lib/team-context";
 import { ThemeProvider } from "@/lib/theme";
 import { ConsentBanner, AnalyticsRouteTracker } from "@/components/consent-banner";
 import { CommercialZone } from "@/components/photo-policy";
+import { AssistantLauncher } from "@/components/assistant-launcher";
 import { useMobileGate } from "@/mobile/gate";
 
 // CRICFIELD Mobile: a separate app shell below 1024px, loaded only on phones and small tablets.
@@ -329,7 +330,7 @@ function ScrollToTop() {
 /** Desktop (≥1024px) renders exactly the original tree; below that the mobile shell wraps the same routes. */
 function ViewportExperience() {
   const mobile = useMobileGate();
-  if (!mobile) return <Router />;
+  if (!mobile) return <><Router /><AssistantLauncher /></>;
   return <Suspense fallback={<RouteLoading />}><MobileApp legacy={<Router />} /></Suspense>;
 }
 

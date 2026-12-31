@@ -13,6 +13,7 @@ import {
   Home, BarChart2, Briefcase, TrendingUp, Cpu, FileText, Newspaper, Activity, Bell, Star,
   Zap, Trophy, Sparkles, Gavel, Calendar, List, Radio, ShoppingBag, Shield, Compass, Gamepad2, UserRound, Search
 } from "lucide-react";
+import { AssistantLauncher } from "@/components/assistant-launcher";
 import { motion, motionValue, useTransform, AnimatePresence } from "framer-motion";
 import { SlicerPanel, type SlicerState } from "@/components/slicer-panel";
 import { useLiveIplMatches, getMatchScoreLine } from "@/lib/live";
@@ -192,6 +193,7 @@ export function Layout({
         </div>
         {!mobileShell && <SiteFooter />}
       </main>
+      <AssistantLauncher />
       <MobileNavigation />
 
     </div>

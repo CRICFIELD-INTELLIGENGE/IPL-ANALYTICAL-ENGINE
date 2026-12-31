@@ -21,6 +21,7 @@ import {
   Target,
 } from "lucide-react";
 import { useTeamTheme, type TeamCode, TEAM_REGISTRY } from "@/lib/team-context";
+import { vivid } from "@/lib/squad-hq-model";
 import { TeamLogo } from "@/components/team-logo";
 import { AdVessel } from "@/components/ad-vessel";
 import { HUB_EVENTS, HUB_TEAMS } from "@/lib/ipl-2027";
@@ -781,7 +782,8 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight bg-clip-text text-transparent"
+                    style={{ backgroundImage: "linear-gradient(90deg, var(--home-accent, #00D2FF), color-mix(in oklab, var(--home-accent, #00D2FF) 45%, #ffffff))" }}>
                     Latest Insights
                   </h2>
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00D2FF] bg-[#00D2FF]/10 border border-[#00D2FF]/25 px-2.5 py-0.5 rounded-full">
@@ -817,10 +819,14 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filteredInsights.map((item) => (
+              {filteredInsights.map((item) => {
+                // Each story takes its franchise's colour: title, chip and top edge.
+                const tone = TEAM_REGISTRY[item.franchise as TeamCode] ? vivid(TEAM_REGISTRY[item.franchise as TeamCode].accent) : "#00D2FF";
+                return (
                 <Link
                   key={item.id}
                   href={item.href}
+                  style={{ borderTop: `3px solid ${tone}`, backgroundImage: `linear-gradient(180deg, color-mix(in oklab, ${tone} 14%, transparent), transparent 55%)` }}
                   className="rounded-2xl border border-white/10 bg-[#081322] overflow-hidden hover:border-white/25 hover:bg-[#0D1C2E] transition-all flex flex-col group shadow-lg"
                 >
                   <div className="relative">
@@ -832,7 +838,7 @@ export default function HomePage() {
                       className="h-40 w-full"
                     />
                     <div className="pointer-events-none absolute top-2.5 left-2.5">
-                      <span className="px-2 py-0.5 rounded-md text-[9px] font-mono font-black uppercase tracking-wider text-[#00D2FF] bg-slate-950/85 border border-[#00D2FF]/30 backdrop-blur-sm">
+                      <span className="px-2 py-0.5 rounded-md text-[9px] font-mono font-black uppercase tracking-wider bg-slate-950/85 border backdrop-blur-sm" style={{ color: tone, borderColor: `${tone}55` }}>
                         {item.franchise}
                       </span>
                     </div>
@@ -840,10 +846,10 @@ export default function HomePage() {
 
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
-                      <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                      <span className="block text-[10px] font-mono font-bold uppercase tracking-wider mb-1" style={{ color: tone }}>
                         {ASPECT_LABELS[item.aspect] || item.tag}
                       </span>
-                      <h3 className="font-bold text-sm leading-snug text-white group-hover:text-[#00D2FF] transition-colors line-clamp-3 mb-3">
+                      <h3 className="font-bold text-sm leading-snug transition-colors line-clamp-3 mb-3 group-hover:brightness-125" style={{ color: `color-mix(in oklab, ${tone} 38%, #ffffff)` }}>
                         {item.title}
                       </h3>
                     </div>
@@ -854,7 +860,8 @@ export default function HomePage() {
                     </div>
                   </div>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           </PosterBand></section>
 

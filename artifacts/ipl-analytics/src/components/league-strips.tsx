@@ -1,5 +1,6 @@
 // Home page, IPL only: "Just finished" match cards and "IPL 2026 in numbers" (cap holders and season records).
 // Everything here is a sum or an extreme of ball-by-ball records; the live feed appears only as PROVISIONAL.
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@/components/site-link";
@@ -21,10 +22,18 @@ interface Fact { player: string; runs: number; balls: number; sixes?: number; wi
 interface Facts { through: string | null; topScore: Fact | null; mostSixes: Fact | null; bestFigures: Fact | null }
 
 const day = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-const SectionHead = ({ title, note }: { title: string; note: string }) => (
-  <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-    <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{title}</h2>
-    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">{note}</span>
+const ActionLink = ({ href, label }: { href: string; label: string }) => (
+  <Link href={href} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-black text-slate-950 transition-[filter] hover:brightness-110" style={{ background: IPL_ACCENT }}>
+    {label}<ArrowRight size={14} aria-hidden="true" />
+  </Link>
+);
+const SectionHead = ({ title, note, action }: { title: string; note: string; action?: { href: string; label: string } }) => (
+  <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+    <div className="flex min-w-0 flex-wrap items-end gap-x-4 gap-y-1">
+      <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{title}</h2>
+      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">{note}</span>
+    </div>
+    {action && <ActionLink {...action} />}
   </div>
 );
 
@@ -63,7 +72,7 @@ export function JustFinished() {
   if (!rows.length) return null;
   return (
     <section aria-label="Just finished"><PosterBand side="right" className="space-y-3">
-      <SectionHead title={team ? `Just finished · ${team}` : "Just finished"} note={provisional ? "Live feed · provisional until the ball-by-ball record is added" : `Ball-by-ball results through ${warehouse.data?.through ? day(warehouse.data.through) : "the latest match"}`} />
+      <SectionHead action={{ href: "/scores", label: "All scores" }} title={team ? `Just finished · ${team}` : "Just finished"} note={provisional ? "Live feed · provisional until the ball-by-ball record is added" : `Ball-by-ball results through ${warehouse.data?.through ? day(warehouse.data.through) : "the latest match"}`} />
       <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:thin]">
         {rows.map((r) => (
           <Link key={r.key} href="/scores" aria-label={`${r.a} v ${r.b}: open scores`} className="block w-[280px] sm:w-[300px] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0C1428] transition-colors hover:border-white/25 md:bg-black/30 md:backdrop-blur-sm">
@@ -116,18 +125,19 @@ export function SeasonInNumbers() {
   const econ = useLeaders(IPL, "bowl", { season: SEASON, sort: "econ", limit: 1, team }).data?.leaders[0];
   const avg = useLeaders(IPL, "bowl", { season: SEASON, sort: "avg", limit: 1, team }).data?.leaders[0];
   const f = facts.data;
-  const stats = `/stats?season=${SEASON}${team ? `&team=${encodeURIComponent(TEAM_REGISTRY[team].name)}` : ""}`;
+  const stats = `/stats?season=${SEASON}`;
+  const teamPage = team ? `/team/${team}` : null; // with a team picked, the numbers live on that team's page
   const bat: (Card | null)[] = [
-    runs ? { label: team ? "Most runs" : "Orange Cap", big: String(runs.runs), unit: "runs", who: runs.name, sub: `${runs.matches} matches · avg ${runs.avg?.toFixed(1) ?? "–"} · SR ${runs.sr?.toFixed(1) ?? "–"}`, tone: "#f97316", role: "bat", href: `${stats}&tab=batters` } : null,
-    f?.topScore ? { label: "Highest score", big: String(f.topScore.runs), unit: `off ${f.topScore.balls}`, who: f.topScore.player, sub: `vs ${f.topScore.against} · ${day(f.topScore.date)}`, tone: TONES[0], role: "bat", href: `${stats}&tab=batters` } : null,
-    sixes ? { label: "Most sixes", big: String(sixes.sixes), unit: "sixes", who: sixes.name, sub: `${sixes.innings} innings`, tone: TONES[4], role: "bat", href: `${stats}&tab=batters` } : null,
-    sr ? { label: "Best strike rate", big: sr.sr?.toFixed(1) ?? "–", unit: "per 100", who: sr.name, sub: `${sr.runs} runs off ${sr.balls} balls`, tone: TONES[3], role: "bat", href: `${stats}&tab=batters` } : null,
+    runs ? { label: team ? "Most runs" : "Orange Cap", big: String(runs.runs), unit: "runs", who: runs.name, sub: `${runs.matches} matches · avg ${runs.avg?.toFixed(1) ?? "–"} · SR ${runs.sr?.toFixed(1) ?? "–"}`, tone: "#f97316", role: "bat", href: teamPage ?? `${stats}&tab=batters` } : null,
+    f?.topScore ? { label: "Highest score", big: String(f.topScore.runs), unit: `off ${f.topScore.balls}`, who: f.topScore.player, sub: `vs ${f.topScore.against} · ${day(f.topScore.date)}`, tone: TONES[0], role: "bat", href: teamPage ?? `${stats}&tab=batters` } : null,
+    sixes ? { label: "Most sixes", big: String(sixes.sixes), unit: "sixes", who: sixes.name, sub: `${sixes.innings} innings`, tone: TONES[4], role: "bat", href: teamPage ?? `${stats}&tab=batters` } : null,
+    sr ? { label: "Best strike rate", big: sr.sr?.toFixed(1) ?? "–", unit: "per 100", who: sr.name, sub: `${sr.runs} runs off ${sr.balls} balls`, tone: TONES[3], role: "bat", href: teamPage ?? `${stats}&tab=batters` } : null,
   ];
   const bowl: (Card | null)[] = [
-    wkts ? { label: team ? "Most wickets" : "Purple Cap", big: String(wkts.wickets), unit: "wickets", who: wkts.name, sub: `${wkts.matches} matches · econ ${wkts.econ?.toFixed(2) ?? "–"}`, tone: "#a855f7", role: "bowl", href: `${stats}&tab=bowlers` } : null,
-    f?.bestFigures ? { label: "Best figures", big: `${f.bestFigures.wickets}/${f.bestFigures.runs}`, unit: `in ${Math.floor(f.bestFigures.balls / 6)}${f.bestFigures.balls % 6 ? `.${f.bestFigures.balls % 6}` : ""} ov`, who: f.bestFigures.player, sub: `vs ${f.bestFigures.against} · ${day(f.bestFigures.date)}`, tone: TONES[0], role: "bowl", href: `${stats}&tab=bowlers` } : null,
-    econ ? { label: "Best economy", big: econ.econ?.toFixed(2) ?? "–", unit: "per over", who: econ.name, sub: `${econ.wickets} wickets · ${econ.balls} balls`, tone: TONES[3], role: "bowl", href: `${stats}&tab=bowlers` } : null,
-    avg ? { label: "Best average", big: avg.avg?.toFixed(1) ?? "–", unit: "per wicket", who: avg.name, sub: `${avg.wickets} wickets`, tone: TONES[5], role: "bowl", href: `${stats}&tab=bowlers` } : null,
+    wkts ? { label: team ? "Most wickets" : "Purple Cap", big: String(wkts.wickets), unit: "wickets", who: wkts.name, sub: `${wkts.matches} matches · econ ${wkts.econ?.toFixed(2) ?? "–"}`, tone: "#a855f7", role: "bowl", href: teamPage ?? `${stats}&tab=bowlers` } : null,
+    f?.bestFigures ? { label: "Best figures", big: `${f.bestFigures.wickets}/${f.bestFigures.runs}`, unit: `in ${Math.floor(f.bestFigures.balls / 6)}${f.bestFigures.balls % 6 ? `.${f.bestFigures.balls % 6}` : ""} ov`, who: f.bestFigures.player, sub: `vs ${f.bestFigures.against} · ${day(f.bestFigures.date)}`, tone: TONES[0], role: "bowl", href: teamPage ?? `${stats}&tab=bowlers` } : null,
+    econ ? { label: "Best economy", big: econ.econ?.toFixed(2) ?? "–", unit: "per over", who: econ.name, sub: `${econ.wickets} wickets · ${econ.balls} balls`, tone: TONES[3], role: "bowl", href: teamPage ?? `${stats}&tab=bowlers` } : null,
+    avg ? { label: "Best average", big: avg.avg?.toFixed(1) ?? "–", unit: "per wicket", who: avg.name, sub: `${avg.wickets} wickets`, tone: TONES[5], role: "bowl", href: teamPage ?? `${stats}&tab=bowlers` } : null,
   ];
   const cards = (tab === "bat" ? bat : bowl).filter(Boolean) as Card[];
   if (!cards.length && !facts.isLoading) return null;
@@ -138,9 +148,12 @@ export function SeasonInNumbers() {
         <div>
           <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{SEASON} season in numbers{team ? ` · ${team}` : ""} <span className="ml-1.5 align-middle font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">Indian Premier League</span></h2>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <ActionLink href={teamPage ?? stats} label={team ? `${team} team page` : "Full stats"} />
         <div className="flex gap-1.5" role="tablist" aria-label="Discipline">
           <button role="tab" aria-selected={tab === "bat"} className={pill(tab === "bat")} onClick={() => setTab("bat")}>Batting</button>
           <button role="tab" aria-selected={tab === "bowl"} className={pill(tab === "bowl")} onClick={() => setTab("bowl")}>Bowling</button>
+        </div>
         </div>
       </div>
       <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4">{cards.map((c) => <NumberCard key={c.label} c={c} />)}</div>

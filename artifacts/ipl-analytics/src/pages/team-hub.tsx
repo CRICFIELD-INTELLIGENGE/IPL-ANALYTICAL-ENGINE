@@ -46,6 +46,40 @@ interface Hub {
 }
 
 const TABS = [["overview", "Overview"], ["players", "Players"], ["analysis", "Analysis"], ["overover", "Over by Over"], ["impact", "Impact"], ["results", "Results"], ["opposition", "Opposition"]] as const;
+const STAGE: Record<string, [string, string]> = {
+  overview: ["The season so far", "Results, toss and chasing form at a glance"],
+  players: ["The squad that delivered", "Top runs, top wickets and who plays most"],
+  analysis: ["Reading the game", "How this side wins, phase by phase"],
+  overover: ["Twenty overs, one at a time", "Where runs are gained and given away"],
+  impact: ["What every ball was worth", "Rated against an average side"],
+  results: ["Every match on the record", "Wins, losses and margins"],
+  opposition: ["Know the opponent", "Head to head and the war room"],
+};
+/** The stage behind each section: team-coloured glow, a faint cricket-field motif and the section name as a giant outline. */
+function TabStage({ tab, children }: { tab: string; children: ReactNode }) {
+  const i = TABS.findIndex(([k]) => k === tab);
+  const [title, sub] = STAGE[tab] ?? ["", ""];
+  return (
+    <div className="relative isolate mt-3 sm:mt-6 overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 px-3 py-4 sm:px-7 sm:py-8"
+      style={{ background: "radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--team-accent) 22%, transparent), transparent 60%), radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--team-accent) 14%, transparent), transparent 65%), linear-gradient(180deg, #0a1222, #060b16)" }}>
+      <svg aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="var(--team-accent)" strokeWidth="0.8" className="pointer-events-none absolute -right-28 -top-28 -z-10 h-[420px] w-[420px] opacity-[0.12] sm:h-[520px] sm:w-[520px]">
+        <circle cx="100" cy="100" r="96" /><circle cx="100" cy="100" r="72" strokeDasharray="3 4" /><circle cx="100" cy="100" r="46" />
+        <rect x="92" y="62" width="16" height="76" rx="1" /><path d="M88 70h24M88 130h24" />
+      </svg>
+      <div aria-hidden="true" className="pointer-events-none absolute right-3 top-1 -z-10 max-w-full select-none whitespace-nowrap font-black uppercase leading-none tracking-tighter text-[clamp(56px,11vw,150px)]"
+        style={{ color: "transparent", WebkitTextStroke: "1px color-mix(in oklab, var(--team-accent) 50%, transparent)", opacity: 0.3 }}>{TABS[i]?.[1]}</div>
+      <header className="mb-4 flex items-end gap-3 sm:mb-6">
+        <span className="h-11 w-1 rounded-full" style={{ background: "var(--team-accent)", boxShadow: "0 0 14px var(--team-accent)" }} />
+        <div className="min-w-0">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: "var(--team-accent)" }}>{String(i + 1).padStart(2, "0")} / {String(TABS.length).padStart(2, "0")}</div>
+          <h2 className="text-xl font-black leading-tight tracking-tight text-white sm:text-3xl">{title}</h2>
+          <p className="text-xs text-white/60 sm:text-sm">{sub}</p>
+        </div>
+      </header>
+      {children}
+    </div>
+  );
+}
 function OverChart({ rows, side }: { rows: OverRow[]; side: "bat" | "bowl" }) {
   const [sel, setSel] = useState<number | null>(null);
   const max = Math.max(14, ...rows.map((r) => Math.max(r.runsPerOver ?? 0, r.leagueRunsPerOver ?? 0))) * 1.05;
@@ -191,11 +225,11 @@ function RecordsPanel({ code }: { code: string }) {
   return (
     <>
       <div>
-        <div role="tablist" aria-label="Team sections" className="mt-3 sm:mt-5 flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible [scrollbar-width:none] gap-0.5 sm:gap-1 border-b border-white/10">
-          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => go({ tab: k })} className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[13px] sm:text-sm font-bold ${tab === k ? "border-[var(--team-accent)] text-white" : "border-transparent text-white/40 hover:text-white"}`}>{l}</button>)}
+        <div role="tablist" aria-label="Team sections" className="mt-3 sm:mt-5 flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible [scrollbar-width:none] gap-1.5 sm:gap-2">
+          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => go({ tab: k })} className={`shrink-0 whitespace-nowrap rounded-full border px-3 sm:px-4 py-1.5 text-[13px] sm:text-sm font-bold transition-colors ${tab === k ? "border-[var(--team-accent)] text-white" : "border-white/10 text-white/50 hover:border-white/30 hover:text-white"}`} style={tab === k ? { background: "color-mix(in oklab, var(--team-accent) 22%, transparent)", boxShadow: "0 0 18px -6px var(--team-accent)" } : undefined}>{l}</button>)}
         </div>
 
-        <div className="mt-3 sm:mt-6">
+        <TabStage tab={tab}>
           {q.isLoading && <p className="text-white/40">Loading…</p>}
           {q.isError && <div className={card}><p className="text-sm text-white/80">Couldn’t load this team. The stats service may be unavailable.</p><button type="button" onClick={() => q.refetch()} className="mt-2 text-sm text-[var(--team-accent)] underline">Try again</button></div>}
           {d && d.sample === 0 && <div className={card}><p className="text-white/80">No matches fit these filters. Widen the season range or clear the opposition or ground.</p></div>}
@@ -219,7 +253,7 @@ function RecordsPanel({ code }: { code: string }) {
             return <WarRoom team={code} opponent={search.get("opp")} setOpponent={(o) => go({ opp: o })} since={since} until={until} />;
           })()}
           {d && <p className="mt-6 text-[11px] text-white/30">{d.notes.join(" ")}</p>}
-        </div>
+        </TabStage>
       </div>
     </>
   );
