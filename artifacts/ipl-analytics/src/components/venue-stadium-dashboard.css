@@ -17,7 +17,7 @@
 
 .dark .venue-dashboard {
   --vd-border: #19394e;
-  --vd-purple: #b56aff;
+  --vd-purple: var(--team-accent, #b56aff);
   --vd-lime: #bbef5a;
   color: #edf5fc;
   background: #020d15;
@@ -2124,3 +2124,10 @@ a.vd-record:hover { border-color:oklch(from var(--vd-purple) 0.643 calc(max(c, 0
 /* Every venue panel: faint dotted texture and a ground-colour edge (the team page uses the same idea). */
 .venue-dashboard .vd-panel.vd-card { background-image: radial-gradient(oklch(from var(--vd-purple) 0.7 c h / .16) 1px, transparent 1.2px); background-size: 16px 16px; box-shadow: inset 0 2px 0 oklch(from var(--vd-purple) 0.643 calc(max(c, 0.15) * 1.18) h / .75); }
 .dark .venue-dashboard .vd-panel.vd-card { background-image: radial-gradient(oklch(from var(--vd-purple) 0.7 c h / .16) 1px, transparent 1.2px), linear-gradient(135deg, oklch(from var(--vd-purple) 0.2 calc(max(c, 0.15) * .45) h), #020c14 70%); background-size: 16px 16px, auto; }
+
+/* Match history: team logos, and the winner's colour on the row edge and result. */
+.vd-match-list strong.vd-teams { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vd-match-list .vd-teams > span { opacity: 0.55; }
+.vd-match-list > a.vd-won { border-left: 3px solid var(--win); }
+.vd-match-list > a.vd-won .vd-match-result { color: var(--win); font-weight: 800; }
+.vd-match-list .vd-match-result > img { display: inline-block; vertical-align: -3px; margin-right: 5px; }

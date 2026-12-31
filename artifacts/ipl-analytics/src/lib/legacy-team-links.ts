@@ -23,7 +23,7 @@ export function legacyTeamHref(pathname: string, search: string): string | null 
   if (seg[0] === "dugout" && seg.length === 2 && seg[1] !== "articles") {
     code = teamCodeOf(seg[1]);
     const tab = (q.get("tab") ?? "").toLowerCase();
-    out.set("view", tab === "squad" ? "squad" : tab === "analysis" ? "tactics" : "history");
+    out.set("view", tab === "squad" ? "squad" : tab === "analysis" ? "tactics" : ["history", "memories", "stories"].includes(tab) ? "history" : "overview");
   } else if (seg[0] === "squad-hq" && seg.length === 2) {
     code = teamCodeOf(seg[1]);
     const tactical = ["tactical", "tactics"].includes((q.get("tab") ?? "").toLowerCase());
