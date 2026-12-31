@@ -481,3 +481,14 @@ html:not(.dark) .mm-legal-strip a,
   background: #f1f5f9;
   color: #475569;
 }
+
+/* You & CricField: account, WhatsApp and the CricField promise */
+.mm-special { position: relative; overflow: hidden; margin-top: 10px; padding: 16px 15px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--m-accent, #00d2ff) 22%, transparent), transparent 60%), linear-gradient(135deg, rgba(14,34,38,0.96), rgba(8,17,25,0.98)); }
+.mm-special::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-accent, #00d2ff); }
+.mm-special-kicker { display: block; font: 800 9px/1 var(--m-mono); letter-spacing: 0.2em; color: var(--m-accent, #00d2ff); }
+.mm-special h3 { margin: 9px 0 0; font: 800 21px/1.12 var(--m-display); letter-spacing: -0.02em; color: var(--m-text); }
+.mm-special h3 em { font-style: normal; color: var(--m-accent, #00d2ff); }
+.mm-special p { margin: 10px 0 0; font: 500 12.5px/1.6 var(--m-ui); color: var(--m-muted); }
+.mm-special-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+.mm-special-tags span { padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16); font: 700 9px/1 var(--m-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--m-text); background: rgba(255,255,255,0.04); }
+.mm-tools-grid > a.mm-tool-card:last-child:nth-child(odd) { grid-column: 1 / -1; }

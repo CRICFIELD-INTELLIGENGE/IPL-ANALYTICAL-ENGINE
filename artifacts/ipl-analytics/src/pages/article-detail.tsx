@@ -1,6 +1,7 @@
 import NotFound from "@/pages/not-found";
 import React, { useMemo, useState, useEffect } from "react";
-import { useRoute, useLocation, Link } from "wouter";
+import { useRoute, useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { Layout } from "@/components/layout";
 import {
   ArrowLeft, Clock, Share2, Bookmark, Check,

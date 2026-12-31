@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { assurance as A } from "@workspace/arcade-rules";
 import { apiGet } from "@/lib/discovery-api";
 import "./recruitment-assurance.css";

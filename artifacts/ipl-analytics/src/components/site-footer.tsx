@@ -11,6 +11,8 @@ const sections = [
     links: [
       ["About Us", "/about"],
       ["Contact Us", "/contact"],
+      ["Methodology", "/methodology"],
+      ["Data Sources", "/data-sources"],
       ["Sitemap", "/sitemap.xml"],
     ],
   },

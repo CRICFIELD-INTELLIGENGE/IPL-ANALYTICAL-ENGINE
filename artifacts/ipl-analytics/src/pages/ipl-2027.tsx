@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { useLocation, useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   ArrowLeft,
   ArrowRight,

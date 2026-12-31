@@ -1,7 +1,7 @@
 // Auction Nexus navigation for readers who do not follow cricket closely: tabs grouped by the job they do, each
 // labelled with the question it answers, plus a short glossary of auction terms used across every tab.
 import { useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { BookOpen } from "lucide-react";
 
 export const PRIORITY_LABEL: Record<string, string> = { P0: "Must-have", P1: "Important", P2: "Backup / flexibility", P3: "Development / opportunity" };

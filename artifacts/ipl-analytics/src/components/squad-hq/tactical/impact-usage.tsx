@@ -40,14 +40,18 @@ export function ImpactSeasonUsage({ team, season }: { team: string; season?: num
             <div><h4 className="text-[11px] font-black uppercase tracking-wide text-[var(--team-accent)]">Most used Impact Players</h4><ul className="mt-1 space-y-0.5 text-[12px]">{ip.mostUsedIn.map((x) => <li key={x.name}><b className="text-white">{x.name}</b> <span className="text-white/55">× {x.times}</span></li>)}</ul></div>
             <div><h4 className="text-[11px] font-black uppercase tracking-wide text-[var(--team-accent)]">Most often taken off</h4><ul className="mt-1 space-y-0.5 text-[12px]">{ip.mostReplaced.map((x) => <li key={x.name}><b className="text-white">{x.name}</b> <span className="text-white/55">× {x.times}</span></li>)}</ul></div>
           </div>
-          <Table className="mt-3" head={["Date", "In", "Out", "Over", "While", "Replay"]}>
+          <div className="mt-3 grid gap-1.5 md:grid-cols-2">
             {ip.matches.map((m, i) => (
-              <tr key={`${m.matchId}-${i}`}>
-                <td className={`${cell} text-white/60`}>{m.date}</td><td className={`${cell} font-bold text-white`}>{m.playerIn}</td><td className={cell}>{m.playerOut}</td><td className={`${cell} font-mono`}>{m.over}</td><td className={cell}>{m.whileBatting ? "Batting" : "Bowling"}</td>
-                <td className={cell}><Link href={withReturn(`/ai-analyst/decision-replay?match=${m.matchId}`)} className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--team-accent)] hover:underline"><Rewind className="h-3 w-3" />Replay</Link></td>
-              </tr>
+              <div key={`${m.matchId}-${i}`} className="rounded-2xl border border-white/5 bg-white/[0.02] px-3 py-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-white/40"><span>{m.date}</span><span>over {m.over} · while {m.whileBatting ? "batting" : "bowling"}</span></div>
+                <div className="mt-1 flex items-center gap-1.5 text-[12px]"><b className="text-[#34d399]">{m.playerIn}</b><span className="text-white/30">in for</span><span className="text-[#f87171]">{m.playerOut}</span></div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="relative h-1 flex-1 rounded-full bg-white/5"><span className="absolute top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-[var(--team-accent)]" style={{ left: `calc(${Math.min(100, Math.max(0, (Number(m.over) / 20) * 100))}% - 5px)` }} /></div>
+                  <Link href={withReturn(`/ai-analyst/decision-replay?match=${m.matchId}`)} className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--team-accent)] hover:underline"><Rewind className="h-3 w-3" />Replay</Link>
+                </div>
+              </div>
             ))}
-          </Table>
+          </div>
           <p className="mt-2 text-[10px] text-white/45">Replay re-runs the match at its turning points so the substitution can be compared with the alternatives that were available.</p>
         </>
       )}

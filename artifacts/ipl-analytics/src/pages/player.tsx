@@ -7,15 +7,17 @@ import {PlayerCareerMilestones} from '@/components/player-career-milestones';
 import {
   PlayerComparisonModal,
   PlayerAskAIModal,
-  PlayerPressurePassportSection,
-  PlayerTacticalIntelligenceSection,
-  PlayerVenueOppositionSection,
-  EnlargedRadarChartSection,
   PlayerIntelligenceHub,
   HeadToHeadGroundVisual,
 } from "@/components/player-intelligence-sections";
 import React, { useState, useMemo, useEffect } from "react";
-import { useRoute, Link, Redirect } from "wouter";
+import { useRoute, Redirect, useSearch, useLocation } from "wouter";
+import { Link } from "@/components/site-link";
+import { FilteredMatchups } from "@/components/player/filtered-matchups";
+import { SectionJump } from "@/components/player/section-jump";
+import { PerformanceBreakdown } from "@/components/player/performance-breakdown";
+import { PlayerFilters, usePlayerHub, filtersActive } from "@/components/player/player-filters";
+import { PlayerHighlights } from "@/components/player/player-highlights";
 import { useTheme } from "@/lib/theme";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/layout";
@@ -34,13 +36,12 @@ import { getV2Index, STORY_TYPE_LABEL } from "@/lib/editorial-v2";
 import { EDITORIAL_ASPECTS, type IndexEntry } from "@/data/editorial/schema";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { CricketStadium3D } from "@/components/cricket3d/CricketStadium3D";
-import { GroundScoringWagonWheel, BowlingHeatmap, DeliveryTypeBreakdown, ShotZoneMap, DismissalZonesMap } from "@/components/visualizations/spatial-analytics";
+import { GroundScoringWagonWheel, DeliveryTypeBreakdown, ShotZoneMap, DismissalZonesMap } from "@/components/visualizations/spatial-analytics";
 import { PlayerIntelPanel } from "@/components/decision/intel-panels";
 import { PlayerIntelligenceSection } from "@/components/intelligence/intel-components";
 import { usePlayerIdentityIndex, usePlayerRecentMatches } from "@/lib/player-recent-matches";
 import { resolvePlayerKey, resolveProfileName } from "@/lib/player-key";
 import { useRecordedDeliveries, buildClientMatchupSummary, resolveScorecardName } from "@/lib/delivery-data";
-import { BatterLens } from "@/components/batter-lens";
 import { PlayerSeasonDnaCard } from "@/components/auction/player-season-dna-card";
 import { NoIndex } from "@/pages/not-found";
 import { SegmentChips } from "@/components/player/segment-tags";
@@ -108,6 +109,12 @@ const usePlayerBios = () => useQuery<Record<string, PlayerBio>>({
   staleTime: 1000 * 60 * 60, // 1 hour static caching
 });
 
+const PLAYER_TABS = [["overview", "Overview"], ["performance", "Performance"], ["dossier", "Match Dossier"], ["matchups", "Matchups"], ["pressure", "Pressure"], ["fielding", "Fielding"], ["scouting", "Scouting & Value"]] as const;
+const PLAYER_TAB_FIRST = { overview: "overview", performance: "breakdown", dossier: "recent", matchups: "matchups", pressure: "intelligence", fielding: "fielding", scouting: "scouting" } as const;
+const playerTabGroup = (t: string): keyof typeof PLAYER_TAB_FIRST =>
+  t === "overview" ? "overview" : t === "recent" ? "dossier" : t === "breakdown" || t === "metrics" || t === "lens" ? "performance" : t === "matchups" ? "matchups"
+    : t === "intelligence" || t === "clutch" || t === "tactical" || t === "venue" ? "pressure" : t === "fielding" ? "fielding" : "scouting";
+
 export default function PlayerProfilePage() {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -153,7 +160,16 @@ export default function PlayerProfilePage() {
     staleTime: 1000 * 60 * 60,
   });
 
-  const [activeSubTab, setActiveSubTab] = useState<"overview" | "metrics" | "lens" | "intelligence" | "clutch" | "tactical" | "venue" | "recent" | "matchups" | "fielding">("overview");
+  const [activeSubTab, setActiveSubTab] = useState<"overview" | "metrics" | "lens" | "intelligence" | "clutch" | "tactical" | "venue" | "recent" | "matchups" | "fielding" | "scouting" | "breakdown">(() => {
+    const g = new URLSearchParams(window.location.search).get("tab") ?? "";
+    return (PLAYER_TAB_FIRST as Record<string, (typeof PLAYER_TAB_FIRST)[keyof typeof PLAYER_TAB_FIRST]>)[g] ?? "overview";
+  });
+  // The tab lives in the URL so a player view can be shared and survives refresh and back/forward.
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    u.searchParams.set("tab", playerTabGroup(activeSubTab));
+    window.history.replaceState(window.history.state, "", u);
+  }, [activeSubTab]);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [showAskAIModal, setShowAskAIModal] = useState(false);
   const [showAllAuction, setShowAllAuction] = useState(false);
@@ -347,13 +363,6 @@ export default function PlayerProfilePage() {
   }, [bio, topBowlers.data]);
 
   // Scope switcher state: "career" or a specific season like "2026", "2025"
-  const [selectedSeasonScope, setSelectedSeasonScope] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const s = new URLSearchParams(window.location.search).get("season");
-      if (s) return s;
-    }
-    return "career";
-  });
 
   const availableSeasons = useMemo(() => {
     if (!bio || !playerSeasonStats.data) return [];
@@ -365,7 +374,30 @@ export default function PlayerProfilePage() {
     return Array.from(seasons).sort((a, b) => parseInt(b, 10) - parseInt(a, 10));
   }, [bio, playerSeasonStats.data]);
 
+  // Filter bar: when any filter is set the headline tiles show the filtered record from /api/player-hub.
+  const filterSearch = new URLSearchParams(useSearch());
+  const filtered = filtersActive(filterSearch);
+  // The hero Career/season pills drive the shared filter bar (from = to = season), so there is one season control.
+  const [loc, setLoc] = useLocation();
+  const sFrom = filterSearch.get("from"), sTo = filterSearch.get("to");
+  const selectedSeasonScope = sFrom && sFrom === sTo ? sFrom : !sFrom && !sTo && filterSearch.get("season") ? filterSearch.get("season")! : "career";
+  const seasonOnly = !!sFrom && sFrom === sTo && !["inn", "phase", "opp", "venue"].some((k) => filterSearch.get(k));
+  const heroFiltered = filtered && !seasonOnly;
+  const setSelectedSeasonScope = (s: string) => {
+    const n = new URLSearchParams(window.location.search);
+    n.delete("season");
+    if (s === "career") { n.delete("from"); n.delete("to"); } else { n.set("from", s); n.set("to", s); }
+    setLoc(`${loc}${n.toString() ? `?${n}` : ""}`);
+  };
+  const hub = usePlayerHub(filtered ? (bio?.playerName || profileName) : undefined, filterSearch).data;
+  const hubBat = heroFiltered && hub?.batting ? hub.batting.summary : null;
+  const hubBowl = heroFiltered && hub?.bowling ? hub.bowling.summary : null;
+
   const activeBatterStats = useMemo(() => {
+    if (heroFiltered && hub) {
+      if (!hubBat) return null;
+      return { ...(batterStats ?? {}), runs: hubBat.runs, sr: hubBat.strikeRate ?? 0, avg: hubBat.avg ?? hubBat.runs, innings: hubBat.innings, balls: hubBat.balls, highest: hubBat.highest, highestNotOut: hubBat.highestNotOut, fifties: hubBat.fifties, hundreds: hubBat.hundreds, fours: hubBat.fours, sixes: hubBat.sixes } as typeof batterStats;
+    }
     if (selectedSeasonScope === "career" || !selectedSeasonScope) {
       return batterStats ?? null;
     }
@@ -373,9 +405,13 @@ export default function PlayerProfilePage() {
     const rows = selectPlayerRows(playerSeasonStats.data.batters, bio.playerName, bio.fullName);
     const seasonRow = rows.find((r: any) => String(r.season) === selectedSeasonScope);
     return seasonRow ?? batterStats ?? null;
-  }, [selectedSeasonScope, batterStats, bio, playerSeasonStats.data]);
+  }, [selectedSeasonScope, batterStats, bio, playerSeasonStats.data, heroFiltered, hub, hubBat]);
 
   const activeBowlerStats = useMemo(() => {
+    if (heroFiltered && hub) {
+      if (!hubBowl) return null;
+      return { ...(bowlerStats ?? {}), wickets: hubBowl.wickets, econ: hubBowl.economy ?? 0, sr: hubBowl.strikeRate ?? 0, avg: hubBowl.average ?? 0, overs: String(hubBowl.overs), innings: hubBowl.innings, best: hubBowl.best ?? "-", fourW: hubBowl.fourW, fiveW: hubBowl.fiveW } as typeof bowlerStats;
+    }
     if (selectedSeasonScope === "career" || !selectedSeasonScope) {
       return bowlerStats ?? null;
     }
@@ -383,7 +419,7 @@ export default function PlayerProfilePage() {
     const rows = selectPlayerRows(playerSeasonStats.data.bowlers, bio.playerName, bio.fullName);
     const seasonRow = rows.find((r: any) => String(r.season) === selectedSeasonScope);
     return seasonRow ?? bowlerStats ?? null;
-  }, [selectedSeasonScope, bowlerStats, bio, playerSeasonStats.data]);
+  }, [selectedSeasonScope, bowlerStats, bio, playerSeasonStats.data, heroFiltered, hub, hubBowl]);
 
   /**
    * Which discipline this profile leads with.
@@ -552,14 +588,17 @@ export default function PlayerProfilePage() {
 
   // Matchup filter states
   const [vsPlayerName, setVsPlayerName] = useState<string>("");
+  // Order of the "faced most / bowled to most" panel under the current filters; the duel opens on its first usable name.
+  const [filteredNames, setFilteredNames] = useState<{ faced: string[]; bowled: string[] }>({ faced: [], bowled: [] });
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isOppSearchOpen, setIsOppSearchOpen] = useState<boolean>(false);
-  const [filterPhase, setFilterPhase] = useState<"all" | "pp" | "middle" | "death">("all");
+  // Phase and innings come from the shared filter bar (URL), so the duel below follows it.
+  const phaseParam = filterSearch.get("phase");
+  const filterPhase: "all" | "pp" | "middle" | "death" = phaseParam === "powerplay" ? "pp" : phaseParam === "middle" ? "middle" : phaseParam === "death" ? "death" : "all";
   const [filterBowlerType, setFilterBowlerType] = useState<"all" | "pace" | "spin">("all");
-  const [filterInnings, setFilterInnings] = useState<"all" | "1st" | "2nd">("all");
-  const [filterBatPos, setFilterBatPos] = useState<"open" | "3" | "4" | "5">("3");
-  const [filterVenue, setFilterVenue] = useState<string>("all");
-  const [filterOppTeam, setFilterOppTeam] = useState<string>("all");
+  const filterInnings: "all" | "1st" | "2nd" = filterSearch.get("inn") === "1" ? "1st" : filterSearch.get("inn") === "2" ? "2nd" : "all";
+  const filterVenue = hub?.options.venues.find((v) => v.key === filterSearch.get("venue"))?.name ?? "all";
+  const filterOppTeam = hub?.options.opponents.find((o) => o.short === filterSearch.get("opp"))?.name ?? "all";
 
   const getBioForPlayer = (playerName: string): PlayerBio | undefined =>
     Object.values(playerBios.data || {}).find(candidate => matchPlayerName(candidate.playerName, playerName));
@@ -629,10 +668,11 @@ export default function PlayerProfilePage() {
   }, [realOpponents.data, realOpponents.isError, topBowlers.data, topBatters.data, filterOppTeam, filterBowlerType, showAsBatter, playerBios.data, bio?.playerName]);
 
   // No hardcoded stand-in: if there is nobody to show, nothing is selected.
-  const defaultOpponentName = useMemo(
-    () => opponentOptions[0]?.player ?? "",
-    [opponentOptions],
-  );
+  const defaultOpponentName = useMemo(() => {
+    const ranked = showAsBatter ? filteredNames.faced : filteredNames.bowled;
+    const top = ranked.find((n) => opponentOptions.some((o) => o.player === n));
+    return top ?? opponentOptions[0]?.player ?? "";
+  }, [opponentOptions, filteredNames, showAsBatter]);
 
   const activeOpponentName = vsPlayerName && opponentOptions.some(o => o.player === vsPlayerName)
     ? vsPlayerName
@@ -655,7 +695,7 @@ export default function PlayerProfilePage() {
   }, [bio, activeOpponentName, showAsBatter]);
 
   const recordedMatchupApiQuery = useQuery<RecordedMatchupStats | null>({
-    queryKey: ["recorded-player-matchup", matchupPair?.batter, matchupPair?.bowler, filterPhase, filterBowlerType, filterInnings, filterVenue],
+    queryKey: ["recorded-player-matchup", matchupPair?.batter, matchupPair?.bowler, filterPhase, filterBowlerType, filterInnings, filterVenue, sFrom, sTo],
     queryFn: async () => {
       if (!matchupPair) return null;
       const batterName = resolveScorecardName(matchupPair.batter, playerBios.data);
@@ -669,6 +709,8 @@ export default function PlayerProfilePage() {
       }
       if (filterInnings !== "all") params.set("innings", filterInnings === "1st" ? "1st Innings" : "2nd Innings");
       if (filterVenue !== "all") params.set("venue", filterVenue);
+      if (sFrom) params.set("seasonFrom", sFrom);
+      if (sTo) params.set("seasonTo", sTo);
       try {
         const response = await fetch(`/api/stats/matchup?${params.toString()}`);
         const ct = response.headers.get("content-type") || "";
@@ -686,7 +728,7 @@ export default function PlayerProfilePage() {
   );
 
   const clientMatchupFallback = useMemo(() => {
-    if (!matchupPair || filterVenue !== "all") return null;
+    if (!matchupPair || filterVenue !== "all" || sFrom || sTo) return null; // the client summary has no season filter
     if (filterBowlerType !== "all" && showAsBatter && getMetadataBowlerType(matchupPair.bowler) !== filterBowlerType) {
       return null;
     }
@@ -694,7 +736,7 @@ export default function PlayerProfilePage() {
       phase: filterPhase,
       innings: filterInnings,
     });
-  }, [recordedBatterDeliveries.data, matchupPair, playerBios.data, filterPhase, filterInnings, filterVenue, filterBowlerType, showAsBatter]);
+  }, [recordedBatterDeliveries.data, matchupPair, playerBios.data, filterPhase, filterInnings, filterVenue, filterBowlerType, showAsBatter, sFrom, sTo]);
 
   const recordedMatchupQuery = useMemo(() => {
     const api = recordedMatchupApiQuery.data;
@@ -785,40 +827,8 @@ export default function PlayerProfilePage() {
     }
     return Array.from(bySeason.values()).sort((a, b) => a.season.localeCompare(b.season));
   }, [bio, showAsBatter, playerSeasonStats.data]);
-
-  const radarData = useMemo(() => {
-    if (!bio) return [];
-
-    const b = activeBatterStats ?? batterStats;
-    const w = activeBowlerStats ?? bowlerStats;
-
-    // showAsBatter can now be set by the discipline toggle, so it no longer
-    // implies batterStats exists — the radar needs its own guard.
-    if (showAsBatter && b) {
-      return [
-        { subject: "Powerplay Scoring", short: "Powerplay", value: b.ppSr || 0 },
-        { subject: "Middle-Overs Control", short: "Middle", value: b.middleSr || 0 },
-        { subject: "Death-Overs Power", short: "Death", value: b.deathSr || 0 },
-        { subject: "Boundary Ratio", short: "Boundaries", value: b.boundaryPct || 0 },
-        { subject: "Clutch Contribution", short: "Clutch", value: b.clutch || 0 },
-        { subject: "Running Between Wkts", short: "Running", value: b.form || 0 },
-      ];
-    }
-
-    if (w) {
-      return [
-        { subject: "Boundary Conceded %", short: "Boundaries", value: w.boundaryPct || 0 },
-        // Unknown bowling type: no Spin Profile axis rather than a 0 that reads as pace (Day 6).
-        ...(w.bowlerType === "Unknown" ? [] : [{ subject: "Spin Profile", short: w.bowlerType === "Spinner" ? "Spin" : "Pace", value: w.bowlerType === "Spinner" ? 100 : 0 }]),
-        { subject: "True Economy Delta", short: "True Econ", value: w.trueEconomy || 0 },
-        { subject: "Dot Ball Ratio", short: "Dot Balls", value: w.dotPct || 0 },
-        { subject: "Clutch Wickets", short: "Clutch", value: w.clutch || 0 },
-        { subject: "Tactical Execution", short: "Tactics", value: w.form || 0 },
-      ];
-    }
-
-    return [];
-  }, [bio, activeBatterStats, activeBowlerStats, batterStats, bowlerStats, showAsBatter]);
+  // The Overview chart follows the left bar's season range; the milestones and peak-season blocks keep the full career.
+  const chartSeasons = useMemo(() => seasonalStats.filter((r: any) => { const y = Number(r.season); return (!sFrom || y >= Number(sFrom)) && (!sTo || y <= Number(sTo)); }), [seasonalStats, sFrom, sTo]);
 
   if (playerBios.isLoading || identityIndex.isLoading) {
     return (
@@ -870,16 +880,20 @@ export default function PlayerProfilePage() {
           className="rounded-[28px] overflow-hidden relative shadow-2xl border border-white/10 bg-gradient-to-br from-[#0d1326] via-[#080c18] to-[#03050a]"
           style={{ borderLeft: `5px solid ${pColor}` }}
         >
-          <div className="p-5 sm:p-7 md:p-8 relative overflow-hidden">
+          <div className="p-5 sm:p-6 lg:p-5 relative overflow-hidden">
             {/* Volumetric Radial Floodlight & Team Color Halo */}
             <div
-              className="absolute -top-32 -left-32 w-96 h-96 rounded-full blur-[140px] pointer-events-none opacity-25"
+              className="absolute -top-32 -left-32 w-96 h-96 rounded-full blur-[140px] pointer-events-none opacity-40"
               style={{ background: pColor || "#8B5CF6" }}
             />
             <div
               className="absolute top-1/2 left-1/3 -translate-y-1/2 w-[550px] h-[360px] rounded-full blur-[170px] pointer-events-none opacity-15"
               style={{ background: pColor || "#38BDF8" }}
             />
+            <svg aria-hidden className="pointer-events-none absolute -left-24 -bottom-40 hidden h-[520px] w-[520px] text-white lg:block" viewBox="-260 -260 520 520" fill="none" stroke="currentColor">
+              {[90, 150, 205].map((r, i) => <circle key={r} r={r} strokeOpacity={0.13 - i * 0.03} strokeDasharray={i === 1 ? "3 7" : undefined} />)}
+              {Array.from({ length: 14 }, (_, i) => { const a = (-100 + i * 14) * (Math.PI / 180), l = 150 + ((i * 53) % 110); return <line key={i} x1={Math.cos(a) * 70} y1={Math.sin(a) * 70} x2={Math.cos(a) * l} y2={Math.sin(a) * l} strokeOpacity={0.18} />; })}
+            </svg>
             {/* Carbon / Stadium Grid Texture Overlay */}
             <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none opacity-50" />
 
@@ -894,7 +908,7 @@ export default function PlayerProfilePage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center lg:items-start relative z-10">
               
               {/* 1. ATHLETE SHOWCASE STAGE */}
-              <div className="lg:col-span-3 flex flex-col items-center justify-center relative min-h-[280px]">
+              <div className="lg:col-span-3 flex flex-col items-center justify-center relative min-h-[280px] lg:min-h-[230px]">
                 {/* Dynamic Player Aura / Halo Plinth */}
                 <div
                   className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-52 h-52 sm:w-60 sm:h-60 rounded-full blur-[70px] opacity-35 pointer-events-none"
@@ -902,7 +916,7 @@ export default function PlayerProfilePage() {
                 />
 
                 {/* Showcase Cutout Display (Unconstrained Cinematic Athletic Cutout) */}
-                <div className="relative w-56 sm:w-64 md:w-72 h-64 sm:h-72 md:h-80 flex items-end justify-center select-none group/hero">
+                <div className="relative w-56 sm:w-64 md:w-72 h-64 sm:h-72 md:h-80 lg:w-52 lg:h-60 flex items-end justify-center select-none group/hero">
                   <PlayerAvatar
                     framing="chest"
                     name={bio.playerName}
@@ -940,7 +954,7 @@ export default function PlayerProfilePage() {
 
                   {/* Player Name Headlines */}
                   <div>
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-white uppercase leading-none drop-shadow-md font-sans">
+                    <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-4xl font-black tracking-tight text-white uppercase leading-none drop-shadow-md font-sans">
                       <span>{profileName}</span>
                     </h1>
                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-[11px] font-mono font-bold text-white/60 uppercase mt-2.5">
@@ -970,7 +984,7 @@ export default function PlayerProfilePage() {
 
                   {/* Player Bio Narrative */}
                   {bio.bio && (
-                    <p className="text-xs sm:text-[13px] text-white/75 leading-relaxed font-normal mt-3 max-w-2xl line-clamp-3">
+                    <p className="text-xs sm:text-[13px] text-white/75 leading-relaxed font-normal mt-3 max-w-2xl line-clamp-2">
                       {bio.bio}
                     </p>
                   )}
@@ -984,6 +998,11 @@ export default function PlayerProfilePage() {
                       <Layers className="w-3.5 h-3.5" />
                       <span>Compare</span>
                     </button>
+                  </div>
+
+                  {/* One highlight at a time under Compare; swipe or use the arrows to see the rest. */}
+                  <div className="mt-3.5 flex justify-center lg:justify-start">
+                    <PlayerHighlights carousel player={bio?.playerName || profileName} search={filterSearch} />
                   </div>
                 </div>
               </div>
@@ -1026,50 +1045,12 @@ export default function PlayerProfilePage() {
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shrink-0" />
                     <span className="text-[8.5px] font-mono font-bold uppercase tracking-wider text-white/70 truncate">
-                      {selectedSeasonScope === "career"
+                      {heroFiltered
+                        ? `Filtered selection (${hub?.matches ?? "…"} M batted or bowled)`
+                        : selectedSeasonScope === "career"
                         ? `Career (${activeBatterStats?.matches ?? activeBowlerStats?.matches ?? seasonalStats.length} M)`
                         : `IPL ${selectedSeasonScope} (${activeBatterStats?.matches ?? activeBowlerStats?.matches ?? 1} M)`}
                     </span>
-                  </div>
-                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSeasonScope("career")}
-                      className={`px-2 py-0.5 rounded-md text-[8px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                        selectedSeasonScope === "career"
-                          ? "bg-primary text-white shadow-xs"
-                          : "bg-white/5 text-white/60 hover:text-white hover:bg-white/10"
-                      }`}
-                    >
-                      Career
-                    </button>
-                    {availableSeasons.slice(0, 2).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setSelectedSeasonScope(s)}
-                        className={`px-2 py-0.5 rounded-md text-[8px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                          selectedSeasonScope === s
-                            ? "bg-primary text-white shadow-xs"
-                            : "bg-white/5 text-white/60 hover:text-white hover:bg-white/10"
-                        }`}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                    {availableSeasons.length > 2 && (
-                      <select
-                        value={availableSeasons.slice(0, 2).includes(selectedSeasonScope) || selectedSeasonScope === "career" ? "" : selectedSeasonScope}
-                        onChange={(e) => { if (e.target.value) setSelectedSeasonScope(e.target.value); }}
-                        className="px-1.5 py-0.5 rounded-md text-[8px] font-mono font-bold uppercase tracking-wider bg-[#0b1020] border border-white/10 text-white/70 cursor-pointer"
-                        title="More seasons"
-                      >
-                        <option value="" disabled>More...</option>
-                        {availableSeasons.slice(2).map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    )}
                   </div>
                 </div>
 
@@ -1329,88 +1310,25 @@ export default function PlayerProfilePage() {
           </div>
         </div>
 
-        {/* 4. BROADCAST COMMAND STRIP NAVIGATION (Elevated & High-Contrast) */}
-        <div className="bg-white/90 dark:bg-[#0B1020]/90 backdrop-blur-xl rounded-2xl border border-slate-200 dark:border-white/10 p-2 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm dark:shadow-xl">
-          <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
-            <button
-              onClick={() => setActiveSubTab("overview")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "overview"
-                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Bio &amp; Career</span>
+        {/* One filter bar for the whole profile: a sticky left rail on desktop, every tab reads from it. */}
+        <div className="grid items-start gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
+        <aside aria-label="Profile filters" className="lg:sticky lg:top-[76px]">
+          <PlayerFilters player={bio?.playerName || profileName} side />
+        </aside>
+        <div className="min-w-0 space-y-6">
+
+        {/* PROFILE TABS: same underline style as the team page */}
+        <div role="tablist" aria-label="Player sections" className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-white/10">
+          {PLAYER_TABS.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={playerTabGroup(activeSubTab) === id} onClick={() => setActiveSubTab(PLAYER_TAB_FIRST[id])}
+              className={`-mb-px border-b-2 px-4 py-2.5 text-[13px] font-bold transition-colors ${playerTabGroup(activeSubTab) === id ? "border-primary text-slate-900 dark:text-white" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-white/40 dark:hover:text-white/70"}`}>
+              {label}
             </button>
-            <button
-              onClick={() => setActiveSubTab("metrics")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "metrics"
-                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <Activity className="w-3.5 h-3.5" />
-              <span>Vector Metrics</span>
-            </button>
-            <button
-              onClick={() => setActiveSubTab("lens")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "lens"
-                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-              <span>Batter Lens &amp; Dossier</span>
-            </button>
-            <button
-              onClick={() => setActiveSubTab("intelligence")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "intelligence" || activeSubTab === "clutch" || activeSubTab === "tactical" || activeSubTab === "venue"
-                  ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-black shadow-[0_0_20px_-3px_rgba(6,182,212,0.6)]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Player Intelligence Hub</span>
-            </button>
-            <button
-              onClick={() => setActiveSubTab("matchups")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "matchups"
-                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-              <span>Head To Head</span>
-            </button>
-            <button
-              onClick={() => setActiveSubTab("recent")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "recent"
-                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>Recent Form</span>
-            </button>
-            <button
-              onClick={() => setActiveSubTab("fielding")}
-              className={`px-3.5 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                activeSubTab === "fielding"
-                  ? "bg-primary text-slate-950 font-black shadow-[0_0_20px_-3px_hsl(var(--primary))]"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-white/50 dark:hover:text-white dark:hover:bg-white/5"
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>Fielding</span>
-            </button>
-          </div>
+          ))}
         </div>
+
+        {/* Matchups is pick-then-read: the duel result must show under the picker, so it is not split into chips */}
+        {activeSubTab !== "breakdown" && activeSubTab !== "matchups" && <SectionJump watch={activeSubTab} />}
 
         {/* PROFILE CONTENT AREA */}
         {/* No AnimatePresence/exit: an exiting child stays mounted until its
@@ -1418,24 +1336,35 @@ export default function PlayerProfilePage() {
             never unmounts and two tabs render at once. Keying the div still
             gives the enter animation. */}
         <motion.div
+          id="player-tab-content"
           key={activeSubTab}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
           className="grid grid-cols-1 lg:grid-cols-3 gap-6"
         >
+            {(activeSubTab === "breakdown" || activeSubTab === "metrics" || activeSubTab === "lens") && (
+              <div role="tablist" aria-label="Performance views" className="lg:col-span-3 flex gap-1">
+                {([["breakdown", "Filtered breakdown"], ["metrics", "Season DNA & diagnostics"], ["lens", "Tactical dossier"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" role="tab" aria-selected={activeSubTab === id} onClick={() => setActiveSubTab(id)}
+                    className={`rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${activeSubTab === id ? "border-primary bg-primary/15 text-slate-900 dark:text-white" : "border-slate-200 text-slate-500 hover:text-slate-800 dark:border-white/10 dark:text-white/45 dark:hover:text-white"}`}>{label}</button>
+                ))}
+              </div>
+            )}
             
             {/* OVERVIEW SUB-TAB */}
             {activeSubTab === "overview" && (
               <>
 
                 {/* Career Seasonal Trend Chart */}
-                <GlassCard className="lg:col-span-2 p-5 flex flex-col self-start">
+                <GlassCard className="lg:col-span-3 p-5">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 flex flex-col min-w-0">
                   <div className="mb-4 flex items-start justify-between gap-4 flex-wrap">
                     <div>
                       <h3 className="text-sm font-black uppercase tracking-widest text-white/80 flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-primary" />
-                        Career Season-by-Season Progression
+                        {sFrom || sTo ? "Season-by-Season Progression" : "Career Season-by-Season Progression"}
                       </h3>
                       <p className="text-[10px] text-white/40 font-bold mt-0.5">
                         {showAsBatter ? "Runs scored and strike rate per season" : "Wickets taken and economy per season"}
@@ -1467,18 +1396,18 @@ export default function PlayerProfilePage() {
                           })}
                         </div>
                       )}
-                      {seasonalStats.length > 0 && (
+                      {chartSeasons.length > 0 && (
                         <>
                           <div className="text-right">
                             <div className="text-[9px] font-black text-white/30 uppercase tracking-widest">Seasons</div>
-                            <div className="text-[15px] font-black text-white">{seasonalStats.length}</div>
+                            <div className="text-[15px] font-black text-white">{chartSeasons.length}</div>
                           </div>
                           <div className="text-right">
                             <div className="text-[9px] font-black text-white/30 uppercase tracking-widest">
                               {showAsBatter ? "Best Season" : "Most Wickets"}
                             </div>
                             <div className="text-[15px] font-black text-primary">
-                              {Math.max(0, ...seasonalStats.map((s: any) => (showAsBatter ? s.runs : s.wickets) || 0))}
+                              {Math.max(0, ...chartSeasons.map((s: any) => (showAsBatter ? s.runs : s.wickets) || 0))}
                             </div>
                           </div>
                         </>
@@ -1488,7 +1417,7 @@ export default function PlayerProfilePage() {
 
                   <div className="h-[280px] w-full mt-4">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={seasonalStats} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <AreaChart data={chartSeasons} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         <defs>
                           <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor={pColor} stopOpacity={0.4}/>
@@ -1520,11 +1449,11 @@ export default function PlayerProfilePage() {
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
-                </GlassCard>
+                </div>
 
                 {/* Player Information — sits in the third column alongside the progression
                     chart without duplicating the top hero portrait or repeating bio facts. */}
-                <GlassCard className="p-5 flex flex-col self-start gap-4">
+                <div className="flex flex-col gap-4 lg:border-l lg:border-white/10 lg:pl-6">
                   <div>
                     <h3 className="text-sm font-black uppercase tracking-widest text-white/80 mb-1 flex items-center gap-2">
                       <Award className="w-4 h-4 text-primary" />
@@ -1567,6 +1496,8 @@ export default function PlayerProfilePage() {
                       ))}
                     </div>
                   </div>
+                </div>
+                </div>
                 </GlassCard>
 
 
@@ -1834,32 +1765,15 @@ export default function PlayerProfilePage() {
             )}
 
             {/* METRICS SUB-TAB */}
+            {activeSubTab === "breakdown" && <div className="lg:col-span-3"><PerformanceBreakdown player={bio?.playerName || profileName} /></div>}
+
             {activeSubTab === "metrics" && (
               <>
                 <div className="lg:col-span-3 min-w-0">
                   <PlayerSeasonDnaCard playerName={bio?.playerName || profileName} />
                 </div>
-                {/* Radar Chart phase performance */}
-                <GlassCard className="p-5 flex flex-col justify-between">
-                  <div className="mb-4">
-                    <h3 className="text-sm font-black uppercase tracking-widest text-white/80">Phase Analysis Radar</h3>
-                    <p className="text-[10px] text-white/40 font-bold mt-0.5">Visualizing performance strengths across all overs</p>
-                  </div>
-
-                  <div className="h-[280px] w-full flex items-center justify-center">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
-                        <PolarGrid stroke={isDark ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.12)"} />
-                        <PolarAngleAxis dataKey="subject" stroke={isDark ? "rgba(255,255,255,0.65)" : "rgba(51,65,85,0.85)"} fontSize={9} />
-                        <PolarRadiusAxis angle={30} domain={[0, 100]} stroke={isDark ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.15)"} />
-                        <Radar name="Performance" dataKey="value" stroke={pColor} fill={pColor} fillOpacity={isDark ? 0.35 : 0.28} />
-                      </RadarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </GlassCard>
-
                 {/* Advanced Stats Breakdowns */}
-                <GlassCard className="lg:col-span-2 p-5">
+                <GlassCard className="lg:col-span-3 p-5">
                   <h3 className="text-sm font-black uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2">
                     <Zap className="w-4 h-4 text-amber-400" />
                     Advanced Telemetry Diagnostics
@@ -1872,16 +1786,6 @@ export default function PlayerProfilePage() {
                           <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Boundary Pct (Fours/Sixes)</span>
                           <div className="text-2xl font-black text-white">{batterStats.boundaryPct}%</div>
                           <div className="text-[9px] font-bold text-white/30">{batterStats.fours} Fours · {batterStats.sixes} Sixes</div>
-                        </div>
-                        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 space-y-1">
-                          <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Powerplay Strike Rate</span>
-                          <div className="text-2xl font-black text-blue-400">{batterStats.ppSr.toFixed(0)}</div>
-                          <div className="text-[9px] font-bold text-white/30">Overs 0 - 6 execution</div>
-                        </div>
-                        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 space-y-1">
-                          <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Death-Overs Strike Rate</span>
-                          <div className="text-2xl font-black text-red-400">{batterStats.deathSr.toFixed(0)}</div>
-                          <div className="text-[9px] font-bold text-white/30">Overs 16 - 20 absolute power</div>
                         </div>
                       </>
                     )}
@@ -1912,30 +1816,8 @@ export default function PlayerProfilePage() {
                     )}
                   </div>
 
-                  <div className="mt-6 p-4 bg-white/[0.02] border border-white/5 rounded-2xl flex items-start gap-3">
-                    <Shield className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-xs font-black uppercase tracking-wide text-white">Dynamic Rarity & Roster Rarity</h4>
-                      <p className="text-[10px] text-white/50 leading-relaxed mt-1">
-                        Rarity profiles index a player's statistical deviation from the average league baseline. A player holding high-end statistics in both the Powerplay and Death overs receives the **Legend Rarity** classification.
-                      </p>
-                    </div>
-                  </div>
                 </GlassCard>
 
-                {/* SPATIAL HEATMAP FOR BOWLERS */}
-                {!showAsBatter && (
-                  <div className="lg:col-span-3">
-                    <BowlingHeatmap
-                      player={bio.playerName}
-                      zones={[
-                        { name: "Off Stump / Outside Off", yorkers: 28, length: 42, short: 18 },
-                        { name: "Middle Stump Line", yorkers: 34, length: 55, short: 22 },
-                        { name: "Leg Stump Line", yorkers: 19, length: 30, short: 14 }
-                      ]}
-                    />
-                  </div>
-                )}
               </>
             )}
 
@@ -1943,8 +1825,7 @@ export default function PlayerProfilePage() {
             {/* BATTER LENS SUB-TAB */}
             {activeSubTab === "lens" && (
               <div className="lg:col-span-3 min-w-0">
-                <BatterLens names={[bio?.playerName, bio?.fullName]} />
-                {playerKey && <div className="mt-4"><PlayerDossier playerKey={playerKey} /></div>}
+                {playerKey && <PlayerDossier playerKey={playerKey} />}
               </div>
             )}
 
@@ -1955,6 +1836,7 @@ export default function PlayerProfilePage() {
                   playerName={profileName}
                   pColor={pColor}
                   articles={playerArticles}
+                  search={filterSearch}
                 />
               </div>
             )}
@@ -1966,9 +1848,27 @@ export default function PlayerProfilePage() {
             )}
 
             {/* MATCHUPS SUB-TAB */}
+            {activeSubTab === "scouting" && (() => {
+              const nm = bio?.playerName || profileName || "";
+              const q = encodeURIComponent(nm);
+              const card = "block rounded-2xl border border-slate-200 bg-white/60 p-4 hover:border-primary/50 dark:border-white/5 dark:bg-white/[0.02]";
+              return (
+                <div className="lg:col-span-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <Link href={`/ai-analyst/player-pool?player=${q}`} className={card}><div className="text-sm font-black text-slate-900 dark:text-white">Player graph & auction pool →</div><div className="mt-1 text-[11px] text-slate-500 dark:text-white/50">Similar players and where {nm} sits in the 2027 auction list.</div></Link>
+                  <Link href={`/ai-analyst/pressure?player=${q}`} className={card}><div className="text-sm font-black text-slate-900 dark:text-white">Pressure intelligence →</div><div className="mt-1 text-[11px] text-slate-500 dark:text-white/50">Clutch and situational record, career or recent.</div></Link>
+                  <Link href="/scout-lab" className={card}><div className="text-sm font-black text-slate-900 dark:text-white">Scout Lab →</div><div className="mt-1 text-[11px] text-slate-500 dark:text-white/50">Recruitment workspace and shortlists.</div></Link>
+                  <button type="button" onClick={() => setShowCompareModal(true)} className={`${card} text-left`}><div className="text-sm font-black text-slate-900 dark:text-white">Compare with another player →</div><div className="mt-1 text-[11px] text-slate-500 dark:text-white/50">Side by side on the same metrics.</div></button>
+                  <button type="button" onClick={() => setActiveSubTab("overview")} className={`${card} text-left`}><div className="text-sm font-black text-slate-900 dark:text-white">Auction history →</div><div className="mt-1 text-[11px] text-slate-500 dark:text-white/50">Price paid by season is on the Overview tab.</div></button>
+                  <Link href="/ai-analyst/auction-nexus" className={card}><div className="text-sm font-black text-slate-900 dark:text-white">Auction Nexus →</div><div className="mt-1 text-[11px] text-slate-500 dark:text-white/50">Strategy, bid caps and price forecasts.</div></Link>
+                </div>
+              );
+            })()}
+
             {activeSubTab === "matchups" && (
               <div className="lg:col-span-3 space-y-6">
                 
+                <FilteredMatchups player={bio?.playerName || profileName} onPick={setVsPlayerName} onNames={(faced, bowled) => setFilteredNames((p) => (p.faced.join("|") === faced.join("|") && p.bowled.join("|") === bowled.join("|") ? p : { faced, bowled }))} />
+
                 {/* 1. Duelist Selector Panel */}
                 <GlassCard className="p-5">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
@@ -1977,7 +1877,14 @@ export default function PlayerProfilePage() {
                         <Crosshair className="w-4 h-4 text-primary animate-pulse" />
                         Interactive Duel Selector
                       </h3>
-                      <p className="text-[10px] text-white/40 font-bold mt-0.5">Choose an opponent to calculate real-time matchup metrics</p>
+                      <p className="text-[10px] text-white/40 font-bold mt-0.5">Choose an opponent to calculate real-time matchup metrics. Dates, phase, innings and ground follow the left filter bar.</p>
+                      {((showAsBatter && batterStats) || (!bowlerStats && batterStats)) && (
+                        <div className="mt-2 inline-grid grid-cols-3 bg-white/[0.02] border border-white/5 rounded-lg p-0.5 text-[9px] font-black" role="group" aria-label="Bowler type">
+                          {(["all", "pace", "spin"] as const).map((t) => (
+                            <button key={t} type="button" onClick={() => setFilterBowlerType(t)} className={`px-3 py-1 rounded text-center uppercase transition-colors ${filterBowlerType === t ? "bg-primary text-white" : "text-white/40 hover:text-white"}`}>{t === "all" ? "All bowlers" : t}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <Link
                       href={`/stats?tab=head2head&player=${encodeURIComponent(bio.playerName)}`}
@@ -2122,131 +2029,6 @@ export default function PlayerProfilePage() {
                     {filteredOpponents.length === 0 && (
                       <div className="text-xs font-bold text-white/30 py-2">No opponents found. Try searching for another name.</div>
                     )}
-                  </div>
-                </GlassCard>
-
-                {/* 2. Multi-Dimensional Dimensional Slicers */}
-                <GlassCard className="p-5">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-white/60 mb-4 flex items-center gap-2">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
-                    Dimensional Matchup Slicers
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {/* Phase filter */}
-                    <div className="space-y-1.5">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Match Phase</span>
-                      <div className="grid grid-cols-4 bg-white/[0.02] border border-white/5 rounded-lg p-0.5 text-[9px] font-black">
-                        {(["all", "pp", "middle", "death"] as const).map((p) => (
-                          <button
-                            key={p}
-                            onClick={() => setFilterPhase(p)}
-                            className={`py-1 rounded text-center transition-colors uppercase ${
-                              filterPhase === p 
-                                ? "bg-primary text-white" 
-                                : "text-white/40 hover:text-white"
-                            }`}
-                          >
-                            {p === "all" ? "All" : p === "pp" ? "PP" : p === "middle" ? "Mid" : "Death"}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Innings context */}
-                    <div className="space-y-1.5">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Innings Context</span>
-                      <div className="grid grid-cols-3 bg-white/[0.02] border border-white/5 rounded-lg p-0.5 text-[9px] font-black">
-                        {(["all", "1st", "2nd"] as const).map((inn) => (
-                          <button
-                            key={inn}
-                            onClick={() => setFilterInnings(inn)}
-                            className={`py-1 rounded text-center transition-colors uppercase ${
-                              filterInnings === inn 
-                                ? "bg-primary text-white" 
-                                : "text-white/40 hover:text-white"
-                            }`}
-                          >
-                            {inn === "all" ? "All" : inn === "1st" ? "1st" : "Chase"}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Pace vs Spin toggles (Only relevant for Batters) */}
-                    {((showAsBatter && batterStats) || (!bowlerStats && batterStats)) && (
-                      <div className="space-y-1.5">
-                        <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Pace vs Spin (Matchup)</span>
-                        <div className="grid grid-cols-3 bg-white/[0.02] border border-white/5 rounded-lg p-0.5 text-[9px] font-black">
-                          {(["all", "pace", "spin"] as const).map((t) => (
-                            <button
-                              key={t}
-                              onClick={() => setFilterBowlerType(t)}
-                              className={`py-1 rounded text-center transition-colors uppercase ${
-                                filterBowlerType === t 
-                                  ? "bg-primary text-white" 
-                                  : "text-white/40 hover:text-white"
-                              }`}
-                            >
-                              {t === "all" ? "All" : t}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Batting Position selector (Only relevant for Batters) */}
-                    {((showAsBatter && batterStats) || (!bowlerStats && batterStats)) && (
-                      <div className="space-y-1.5">
-                        <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Batting Position</span>
-                        <div className="grid grid-cols-4 bg-white/[0.02] border border-white/5 rounded-lg p-0.5 text-[9px] font-black">
-                          {(["open", "3", "4", "5"] as const).map((pos) => (
-                            <button
-                              key={pos}
-                              onClick={() => setFilterBatPos(pos)}
-                              className={`py-1 rounded text-center transition-colors uppercase ${
-                                filterBatPos === pos 
-                                  ? "bg-primary text-white" 
-                                  : "text-white/40 hover:text-white"
-                              }`}
-                            >
-                              {pos === "open" ? "Open" : pos === "3" ? "#3" : pos === "4" ? "#4" : "#5+"}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Venue Dropdown */}
-                    <div className="space-y-1.5">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Venue</span>
-                      <select
-                        value={filterVenue}
-                        onChange={(e) => setFilterVenue(e.target.value)}
-                        className="w-full bg-slate-900 border border-white/10 rounded-lg p-1.5 text-xs text-white/80 focus:outline-none focus:border-primary/50"
-                      >
-                        <option value="all">All Venues ({allVenueNames.length})</option>
-                        {allVenueNames.map(v => (
-                          <option key={v} value={v}>{v}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Opponent Team Dropdown */}
-                    <div className="space-y-1.5">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white/40">Opponent Team</span>
-                      <select
-                        value={filterOppTeam}
-                        onChange={(e) => setFilterOppTeam(e.target.value)}
-                        className="w-full bg-slate-900 border border-white/10 rounded-lg p-1.5 text-xs text-white/80 focus:outline-none focus:border-primary/50"
-                      >
-                        <option value="all">All Teams ({allTeamNames.length})</option>
-                        {allTeamNames.map(t => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
-                    </div>
-
                   </div>
                 </GlassCard>
 
@@ -2400,12 +2182,16 @@ export default function PlayerProfilePage() {
                     matchupData={recordedMatchupQuery.data}
                     phaseFilter={filterPhase}
                     inningsFilter={filterInnings}
+                    seasonFrom={Number(sFrom) || undefined}
+                    seasonTo={Number(sTo) || undefined}
                   />
                 </div>
 
               </div>
             )}
         </motion.div>
+        </div>
+        </div>
       </div>
 
       {bio && (
@@ -2541,18 +2327,17 @@ function PlayerRecentMatchesCard({
   playerName,
   pColor,
   articles = [],
+  search,
 }: {
   matches: any[];
   playerName: string;
   pColor: string;
   articles?: IndexEntry[];
+  search: URLSearchParams;
 }) {
   const [activeSection, setActiveSection] = useState<"matches" | "articles">("matches");
   const [articleAspectFilter, setArticleAspectFilter] = useState("all");
   const [articleSearchQuery, setArticleSearchQuery] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedFranchise, setSelectedFranchise] = useState("all");
-  const [selectedSeason, setSelectedSeason] = useState("all");
   const [selectedResult, setSelectedResult] = useState<"all" | "won" | "lost">("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(12);
@@ -2571,67 +2356,30 @@ function PlayerRecentMatchesCard({
     });
   }, [articles, articleAspectFilter, articleSearchQuery]);
 
-  // Distinct Opponent Franchises
-  const availableFranchises = useMemo(() => {
-    const set = new Set<string>();
-    matches.forEach(m => { if (m.vsTeam) set.add(m.vsTeam); });
-    return Array.from(set).sort();
-  }, [matches]);
-
-  // Distinct Seasons
-  const availableSeasons = useMemo(() => {
-    const set = new Set<string>();
-    matches.forEach(m => { if (m.season) set.add(String(m.season)); });
-    return Array.from(set).sort((a, b) => Number(b) - Number(a));
-  }, [matches]);
-
-  // Season Statistical Summary Map for Top Dimension
-  const seasonSummaryMap = useMemo(() => {
-    const map: Record<string, { count: number; won: number; lost: number; runs: number; wkts: number }> = {};
-    matches.forEach(m => {
-      const s = String(m.season);
-      if (!map[s]) map[s] = { count: 0, won: 0, lost: 0, runs: 0, wkts: 0 };
-      map[s].count++;
-      if (m.result === "Won") map[s].won++;
-      if (m.result === "Lost") map[s].lost++;
-      if (m.batting?.runs) map[s].runs += m.batting.runs;
-      if (m.bowling?.wickets) map[s].wkts += m.bowling.wickets;
-    });
-    return map;
-  }, [matches]);
-
-  // Filtered Matches
+  // The left filter bar is the only filter for dates, opposition and ground; this card adds Won/Lost only.
+  const opts = usePlayerHub(playerName, new URLSearchParams()).data?.options;
+  // The match log and the filter bar spell some teams differently (Daredevils/Capitals, Bangalore/Bengaluru).
+  const canon = (t: string) => t.toLowerCase().replace(/bangalore/, "bengaluru").replace(/delhi daredevils/, "delhi capitals").replace(/kings xi punjab/, "punjab kings").replace(/supergiants/, "supergiant").trim();
+  const oppName = search.get("opp") ? canon(opts?.opponents.find((o) => o.short === search.get("opp"))?.name ?? "") : "";
+  const venueKey = search.get("venue") ?? "";
+  const from = Number(search.get("from")) || 0, to = Number(search.get("to")) || 9999;
   const filteredMatches = useMemo(() => {
     return matches.filter(m => {
-      if (selectedFranchise !== "all" && m.vsTeam !== selectedFranchise) return false;
-      if (selectedSeason !== "all" && String(m.season) !== selectedSeason) return false;
+      const yr = Number(m.season);
+      if (yr < from || yr > to) return false;
+      if (search.get("opp") && canon(m.vsTeam || "") !== oppName) return false;
+      if (venueKey) { const v = (m.venue || "").toLowerCase().split(",")[0].trim(); if (!(v.startsWith(venueKey) || venueKey.startsWith(v))) return false; }
       if (selectedResult === "won" && m.result !== "Won") return false;
       if (selectedResult === "lost" && m.result !== "Lost") return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const vs = (m.vsTeam || "").toLowerCase();
-        const ven = (m.venue || "").toLowerCase();
-        const dt = (m.date || "").toLowerCase();
-        if (!vs.includes(q) && !ven.includes(q) && !dt.includes(q)) return false;
-      }
       return true;
     });
-  }, [matches, selectedFranchise, selectedSeason, selectedResult, searchQuery]);
+  }, [matches, from, to, oppName, venueKey, selectedResult, search]);
 
   const displayMatches = filteredMatches.slice(0, visibleCount);
   const formStreak = matches.slice(0, 5).map(m => m.result === "Won" ? "W" : m.result === "Lost" ? "L" : "T");
-  const hasActiveFilters = searchQuery !== "" || selectedFranchise !== "all" || selectedSeason !== "all" || selectedResult !== "all";
-
-  const handleSelectSeason = (season: string) => {
-    setSelectedSeason(season);
-    // When a specific season is chosen, expand to show all season matches in the sub-scroll list
-    setVisibleCount(50);
-  };
+  const hasActiveFilters = selectedResult !== "all";
 
   const resetFilters = () => {
-    setSearchQuery("");
-    setSelectedFranchise("all");
-    setSelectedSeason("all");
     setSelectedResult("all");
     setVisibleCount(8);
   };
@@ -2707,114 +2455,9 @@ function PlayerRecentMatchesCard({
       {/* ── SECTION MODE 1: MATCH HISTORY ── */}
       {activeSection === "matches" && (
         <>
-          {/* TOP DIMENSION: SEASON SELECTOR & SUMMARY HORIZONTAL STRIP */}
-          <div className="flex flex-col gap-2 bg-slate-950/60 border border-white/5 rounded-2xl p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono font-bold text-white/50 uppercase tracking-wider flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            Season Dimension Strip (Choose Season to Filter All Performances)
-          </span>
-          <span className="text-[9px] font-mono text-white/40">
-            {availableSeasons.length} IPL Editions Available
-          </span>
-        </div>
-
-        {/* Horizontal Carousel of Season Dimension Cards */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-white/15 scrollbar-track-transparent">
-          {/* All Seasons Pill */}
-          <button
-            onClick={() => handleSelectSeason("all")}
-            className={`px-3 py-2 rounded-xl text-left shrink-0 transition-all cursor-pointer border ${
-              selectedSeason === "all"
-                ? "bg-primary/20 border-primary text-white shadow-lg shadow-primary/20"
-                : "bg-white/5 border-white/5 text-white/60 hover:text-white hover:bg-white/10"
-            }`}
-          >
-            <div className="text-xs font-black uppercase">All Seasons</div>
-            <div className="text-[9px] font-mono text-white/40 mt-0.5">{matches.length} Total Matches</div>
-          </button>
-
-          {/* Individual Season Dimension Pills */}
-          {availableSeasons.map(season => {
-            const sum = seasonSummaryMap[season] || { count: 0, won: 0, lost: 0, runs: 0, wkts: 0 };
-            const isSelected = selectedSeason === season;
-            return (
-              <button
-                key={season}
-                onClick={() => handleSelectSeason(season)}
-                className={`px-3 py-2 rounded-xl text-left shrink-0 transition-all cursor-pointer border min-w-[120px] ${
-                  isSelected
-                    ? "bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-amber-400 text-white shadow-lg shadow-amber-500/20 scale-[1.02]"
-                    : "bg-white/5 border-white/5 text-white/60 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-black font-mono ${isSelected ? "text-amber-300" : "text-white"}`}>
-                    IPL {season}
-                  </span>
-                  <span className="text-[9px] font-mono text-emerald-400 font-bold">
-                    {sum.won}W
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[9px] font-mono text-white/40 mt-0.5">
-                  <span>{sum.count} Matches</span>
-                  {sum.runs > 0 ? (
-                    <span className="text-cyan-300">{sum.runs} runs</span>
-                  ) : sum.wkts > 0 ? (
-                    <span className="text-purple-300">{sum.wkts} wkts</span>
-                  ) : (
-                    <span>{sum.lost}L</span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Sub-Filter Controls for Franchise, Season, and Search */}
+      {/* Won/Lost and layout only: dates, opposition and ground come from the left filter bar */}
       <div className="bg-black/40 border border-white/5 rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        {/* Search Query Input */}
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search opponent franchise or stadium..."
-            className="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-cyan-400 transition-colors"
-          />
-        </div>
-
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Franchise Filter Select */}
-          <div className="relative">
-            <select
-              value={selectedFranchise}
-              onChange={e => setSelectedFranchise(e.target.value)}
-              className="bg-[#090d16] border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80 focus:outline-none focus:border-cyan-400 cursor-pointer"
-            >
-              <option value="all">All Franchises</option>
-              {availableFranchises.map(team => (
-                <option key={team} value={team}>{team}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Year / Season Filter Select */}
-          <div className="relative">
-            <select
-              value={selectedSeason}
-              onChange={e => handleSelectSeason(e.target.value)}
-              className="bg-[#090d16] border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80 focus:outline-none focus:border-cyan-400 cursor-pointer"
-            >
-              <option value="all">All Seasons</option>
-              {availableSeasons.map(season => (
-                <option key={season} value={season}>IPL {season}</option>
-              ))}
-            </select>
-          </div>
-
           {/* Result Filter Tabs */}
           <div className="flex items-center bg-white/5 rounded-xl p-0.5 border border-white/10">
             {(["all", "won", "lost"] as const).map(res => (
@@ -2874,7 +2517,7 @@ function PlayerRecentMatchesCard({
         <div className="py-12 text-center text-[11px] font-black uppercase tracking-widest text-white/30 bg-black/30 rounded-2xl border border-white/5">
           {matches.length === 0
             ? "No match scorecards recorded for this player"
-            : "No match records match the selected franchise or season filters"}
+            : "No matches fit the left-hand filters. Clear them to see all matches."}
         </div>
       ) : (
         <div className="w-full">

@@ -7,7 +7,8 @@
  */
 
 import React, { useState, useMemo, useEffect } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { Layout } from "@/components/layout";
 import { TeamLogo } from "@/components/team-logo";
 import { FRANCHISE_METADATA } from "@/data/editorial-magazine-data";
@@ -351,8 +352,7 @@ export default function IntelligencePage() {
                     {franchiseMeta.name}
                   </h1>
                   <p className="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-300">
-                    100 Deep-Dive Articles. 10 Angles. One Complete Franchise
-                    Story.
+                    {franchiseArticles.length} Deep-Dive {franchiseArticles.length === 1 ? "Article" : "Articles"}. 10 Angles. One Franchise Story, still being written.
                   </p>
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-2xl">
                     Explore {activeFranchiseCode}'s batting firepower, tactical
@@ -366,7 +366,7 @@ export default function IntelligencePage() {
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
                   <div className="p-3 rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/5 text-left font-mono">
                     <div className="text-2xl font-black text-slate-900 dark:text-white">
-                      100
+                      {franchiseArticles.length}
                     </div>
                     <div className="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-0.5">
                       Editorial Articles

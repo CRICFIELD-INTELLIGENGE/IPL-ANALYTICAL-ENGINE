@@ -10,6 +10,7 @@ import { FeatureSaveButton } from "@/components/feature-save-button";
 import { PressureReliabilityPanel } from "@/components/pressure-reliability-panel";
 import { StatsFieldingPanel } from "@/components/fielding/fielding-widgets";
 import { BatterLensRankings } from "@/components/batter-lens-rankings";
+import { ImpactLeaderboard } from "@/components/impact-leaderboard";
 import { SelectPopover, SeasonPopover, type SeasonValue, type Option } from "@/components/stats-slicing/slicing-popover";
 import { MatchStatePopover, MATCH_STATE_FIELDS, type MatchState } from "@/components/stats-slicing/match-state";
 import { MoreFiltersPopover } from "@/components/stats-slicing/more-filters";
@@ -36,7 +37,8 @@ import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { activeFilterKeys } from "@/lib/stats-scope";
 import { useQuery } from "@tanstack/react-query";
 import { combinedRunRate } from "@/lib/run-rate";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   useOverview, useSeasons, useTeams, useVenues,
   usePlayerImages, useCurrentSquads, useMatches, usePlayerBios,
@@ -262,6 +264,7 @@ function TablePaginationBar({
 export default function StatsPage({ mobilePresentation = false }: { mobilePresentation?: boolean } = {}) {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<Tab>("batters");
+  const [lensMode, setLensMode] = useState<"raa" | "impact">(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "impact" ? "impact" : "raa"));
   const [dimSlicingView, setDimSlicingView] = useState<"stat-builder" | "scenario-intelligence" | "batter-lens">("stat-builder");
   const setDesktopAnalysis = (mode: "standard" | "stat-builder" | "scenario-intelligence" | "batter-lens") => {
     setDesktopAnalysisState(mode);
@@ -407,6 +410,17 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   const [isRecalculating, setIsRecalculating] = useState(false);
 
   const overview = useOverview();
+  // The static overview file has no dot-ball figure; the live overview computes it from every legal delivery.
+  const careerDots = useQuery<number | null>({
+    queryKey: ["stats-career-dot-pct"],
+    queryFn: async ({ signal }) => {
+      const res = await fetch("/api/ipl/overview", { signal });
+      if (!res.ok) return null;
+      const v = Number((await res.json())?.dotBallPct);
+      return Number.isFinite(v) ? v : null;
+    },
+    staleTime: 1000 * 60 * 60,
+  });
   const seasons = useSeasons();
   const teams = useTeams();
   const venues = useVenues();
@@ -861,7 +875,8 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
           setActiveTab(mobilePresentation ? "dimensional" : "batters");
           setDimSlicingView("stat-builder");
           if (!mobilePresentation) setDesktopAnalysis("stat-builder");
-        } else if (queryTab === "batter-lens") {
+        } else if (queryTab === "batter-lens" || queryTab === "impact") {
+          if (queryTab === "impact") setLensMode("impact");
           setActiveTab(mobilePresentation ? "dimensional" : "batters");
           setDimSlicingView("batter-lens");
           if (!mobilePresentation) setDesktopAnalysis("batter-lens");
@@ -900,6 +915,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
     let bestTeamLabel = "";
     let decided = 0;
     let chaseWins = 0;
+    let totalRuns = 0, totalWkts = 0;
     for (const m of activeMatches) {
       if (m.winner) {
         decided++;
@@ -912,6 +928,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
         if (!mt) continue;
         const r = Number(mt[1]);
         const w = mt[2];
+        totalRuns += r; totalWkts += w !== undefined ? Number(w) : 0;
         if (r > bestTeamRuns) {
           bestTeamRuns = r;
           bestTeamLabel = w !== undefined ? `${r}/${w}` : `${r}`;
@@ -926,29 +943,43 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
       if (h > bestIndiv) bestIndiv = h;
     }
 
-    const chasePctVal =
-      activeMatches.length > 0 && decided > 0 && activeMatches.length < matches.length
-        ? Math.round((chaseWins / decided) * 1000) / 10
-        : (o.chasingWinPct ?? (decided > 0 ? Math.round((chaseWins / decided) * 1000) / 10 : 54.5));
-
-    const dotPctVal = o.dotBallPct != null ? Number(o.dotBallPct).toFixed(1) : "35.6";
+    // A match-level filter (ground, team, season...) narrows the match list; the career overview must not be shown then.
+    const narrowed = matches.length > 0 && activeMatches.length < matches.length;
+    const batters: any[] = activeData.batters;
+    const sixesNow = batters.reduce((t, b) => t + (Number(b.sixes) || 0), 0);
+    const ballsNow = batters.reduce((t, b) => t + (Number(b.balls) || 0), 0);
+    const hasDots = batters.length > 0 && batters.every(b => typeof b.dotPct === "number");
+    const dotNow = hasDots && ballsNow > 0 ? batters.reduce((t, b) => t + (b.dotPct * (Number(b.balls) || 0)) / 100, 0) / ballsNow * 100 : null;
+    const chaseNow = decided > 0 ? Math.round((chaseWins / decided) * 1000) / 10 : null;
+    const chasePctVal = narrowed ? chaseNow : (o.chasingWinPct ?? chaseNow);
+    const dash = "—";
 
     return [
-      { Icon: Target, label: "Total Runs", value: fmt(o.totalRuns), accent: "hsl(45 95% 60%)" },
-      { Icon: Zap, label: "Total Wickets", value: fmt(o.totalWickets), accent: "hsl(190 95% 60%)" },
-      { Icon: Shield, label: "Highest Team", value: bestTeamLabel || "287/3", accent: "hsl(210 100% 60%)" },
-      { Icon: Trophy, label: "Best Indiv.", value: bestIndiv > 0 ? `${bestIndiv}${bestIndiv === 175 ? "*" : ""}` : "175*", accent: "hsl(30 100% 60%)" },
-      { Icon: Activity, label: "Avg 1st Inn", value: String(o.avg1stInnings), accent: "hsl(270 95% 65%)" },
-      { Icon: TrendingUp, label: "Win % Chase", value: `${Number(chasePctVal).toFixed(1)}%`, accent: "hsl(140 100% 60%)" },
-      { Icon: Crosshair, label: "Dot Ball %", value: `${dotPctVal}%`, accent: "hsl(0 100% 65%)" },
-      { Icon: Flame, label: "Sixes", value: fmt(o.totalSixes), accent: "hsl(320 100% 65%)" },
+      { Icon: Target, label: "Total Runs", value: narrowed ? fmt(totalRuns) : fmt(o.totalRuns), accent: "hsl(45 95% 60%)" },
+      { Icon: Zap, label: "Total Wickets", value: narrowed ? fmt(totalWkts) : fmt(o.totalWickets), accent: "hsl(190 95% 60%)" },
+      { Icon: Shield, label: "Highest Team", value: bestTeamLabel || dash, accent: "hsl(210 100% 60%)" },
+      { Icon: Trophy, label: "Best Indiv.", value: bestIndiv > 0 ? `${bestIndiv}${bestIndiv === 175 ? "*" : ""}` : dash, accent: "hsl(30 100% 60%)" },
+      // No exact "batted first" marker exists on the match rows, so a filtered view leaves this blank instead of guessing.
+      { Icon: Activity, label: "Avg 1st Inn", value: narrowed ? dash : o.avg1stInnings != null ? String(o.avg1stInnings) : dash, accent: "hsl(270 95% 65%)" },
+      { Icon: TrendingUp, label: "Win % Chase", value: chasePctVal != null ? `${Number(chasePctVal).toFixed(1)}%` : dash, accent: "hsl(140 100% 60%)" },
+      { Icon: Crosshair, label: "Dot Ball %", value: dotNow != null ? `${dotNow.toFixed(1)}%` : !narrowed && (o.dotBallPct ?? careerDots.data) != null ? `${Number(o.dotBallPct ?? careerDots.data).toFixed(1)}%` : dash, accent: "hsl(0 100% 65%)" },
+      { Icon: Flame, label: "Sixes", value: narrowed ? fmt(sixesNow) : fmt(o.totalSixes), accent: "hsl(320 100% 65%)" },
     ];
-  }, [overview.data, activeMatches, matches.length, activeData.batters]);
+  }, [overview.data, careerDots.data, activeMatches, matches.length, activeData.batters]);
 
   // Season chart
   const seasonChart = useMemo(() => {
-    return (seasons.data ?? []).map(s => ({ season: s.season.slice(2), runs: s.runs, sixes: s.sixes }));
-  }, [seasons.data]);
+    const narrowed = matches.length > 0 && activeMatches.length < matches.length;
+    if (!narrowed) return (seasons.data ?? []).map(s => ({ season: s.season.slice(2), runs: s.runs, sixes: s.sixes }));
+    // Same measure as the career chart: team innings totals (extras included), summed over the matches that fit the filters.
+    const yr = (v: unknown) => { const t = String(v ?? ""); return t === "2007/08" ? "2008" : t === "2009/10" ? "2010" : t.slice(0, 4); };
+    const runs = new Map<string, number>(), sixes = new Map<string, number>();
+    for (const m of activeMatches) for (const sc of [m.team1Score, m.team2Score]) {
+      const mt = /^(\d+)/.exec(String(sc || "").trim()); if (mt) runs.set(yr(m.season), (runs.get(yr(m.season)) ?? 0) + Number(mt[1]));
+    }
+    for (const b of activeData.batters as any[]) if (b.season != null) sixes.set(yr(b.season), (sixes.get(yr(b.season)) ?? 0) + (Number(b.sixes) || 0));
+    return [...runs].sort(([a], [b]) => a.localeCompare(b)).map(([season, r]) => ({ season: season.slice(2), runs: r, sixes: sixes.get(season) ?? 0 }));
+  }, [seasons.data, activeMatches, matches.length, activeData.batters]);
 
   // Which teams actually took part in the selected season, keyed by short
   // code — used to hide teams from the Team/Opponent dropdowns that never
@@ -1001,6 +1032,8 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
   const headToHeadVenues = useMemo(() => {
     if (!filters.team || filters.team === "All Teams" || filters.team.includes("|")) return null;
     if (!filters.opposition || filters.opposition === "All Opponents" || filters.opposition.includes("|")) return null;
+    // Until the match list has loaded the pair has no venues yet; treating that as "none" would wipe a ground set from a link.
+    if (matches.length === 0) return null;
     const set = new Set<string>();
     matches.forEach(m => {
       const t1 = teamShort(m.team1 || "");
@@ -1708,7 +1741,18 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
 
           {/* Engine 3: Batter Lens */}
           {dimSlicingView === "batter-lens" && (
-            <BatterLensRankings {...(mobilePresentation ? {} : { seasonFrom: effectiveScenarioRange.from, seasonTo: effectiveScenarioRange.to, bowlerType: filters.bowler_type, phase: filters.phase })} />
+            <div className="flex flex-col gap-4">
+              {!mobilePresentation && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {([["raa", "Runs above average"], ["impact", "Impact (runs and wickets)"]] as const).map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => setLensMode(k)} className={`rounded-full border px-3 py-1 text-[11px] font-bold ${lensMode === k ? "border-primary bg-primary/15 text-white" : "border-white/10 text-white/45 hover:text-white"}`}>{l}</button>))}
+                  <span className="text-[10px] text-white/35">{lensMode === "raa" ? "Batters only, split by pace or spin and phase." : "Batters and bowlers; wickets are costed in, and ground and opposition quality are adjusted for."}</span>
+                </div>
+              )}
+              {!mobilePresentation && lensMode === "impact"
+                ? <ImpactLeaderboard />
+                : <BatterLensRankings {...(mobilePresentation ? {} : { seasonFrom: effectiveScenarioRange.from, seasonTo: effectiveScenarioRange.to, bowlerType: filters.bowler_type, phase: filters.phase })} />}
+            </div>
           )}
         </div>
       )}
@@ -1778,7 +1822,7 @@ export default function StatsPage({ mobilePresentation = false }: { mobilePresen
                 <Cpu className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white/70">Analytical KPI Strip</span>
               </div>
-              <span className="text-[8px] font-mono text-slate-400 dark:text-white/30">TELEMETRY_v4.2</span>
+              <span className="text-[8px] font-mono text-slate-400 dark:text-white/30">{matches.length > 0 && activeMatches.length < matches.length ? `FILTERED · ${activeMatches.length} MATCHES` : "TELEMETRY_v4.2"}</span>
             </div>
             <div className="flex-1 p-3 grid grid-cols-4 gap-2 content-center">
               {kpis.map(k => (

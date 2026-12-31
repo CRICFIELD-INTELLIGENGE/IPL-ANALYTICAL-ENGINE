@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { 
   getPlayerImageCandidates, usePlayerImages, usePlayerBios, 
   usePlayerDisplayNames, displayPlayerName, playerSlug, usePlayerPhotoRegistry, teamColor 
@@ -21,6 +21,8 @@ interface PlayerAvatarProps {
   framing?: "avatar" | "chest";
   /** The page shows the IPL 2027 auction pool: namesakes whose stored photo is another player get initials. */
   pool?: "auction-2027";
+  /** Shown instead of the initials block while no photo is showing (loading, or no approved photo exists). */
+  fallback?: ReactNode;
 }
 
 /** "V Kohli" -> "VK", "Noor Ahmad" -> "NA", "Sachin" -> "S" */
@@ -64,6 +66,7 @@ export function PlayerAvatar({
   framing = "avatar",
   disableHover = false,
   pool,
+  fallback,
 }: PlayerAvatarProps) {
   const playerId = auctionLot === undefined ? requestedPlayerId : (auctionPhotoIds as Record<string, string>)[auctionLot];
   const fetchedImages = usePlayerImages();
@@ -193,7 +196,8 @@ export function PlayerAvatar({
 
       {/* Fallback Initials: only while no photo is showing, so transparent cut-outs
           sit on the page background instead of a per-player tint. */}
-      {!loaded && <div
+      {!loaded && fallback && <div aria-hidden="true" className="absolute inset-0 z-0 flex items-end justify-center">{fallback}</div>}
+      {!loaded && !fallback && <div
         aria-hidden="true"
         className="absolute inset-0 flex items-center justify-center font-black select-none z-0"
         style={{

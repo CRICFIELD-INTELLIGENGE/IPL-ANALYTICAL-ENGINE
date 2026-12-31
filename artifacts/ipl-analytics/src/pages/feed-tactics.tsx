@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, ArrowRight, BarChart3, Bookmark, Brain, Crosshair, Download, Flame, Gavel, History, MapPin, Percent, RefreshCw, Save, Swords, Target, Trophy, TrendingUp, Users, X, Zap } from "lucide-react";
 import { Layout } from "@/components/layout";

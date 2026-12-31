@@ -96,6 +96,11 @@ export default function AboutPage() {
         </div>
       </Section>
 
+      <Section title="What makes CricField special">
+        <p><b className="text-white">Every number has a story. Every decision has a reason.</b> CricField is built for the fan, analyst and franchise mind that keeps asking &ldquo;but why?&rdquo;. A scorecard says who scored; we show what that innings was worth, ball by ball, against the situation and against an average player.</p>
+        <p>One connected system runs from the scorecard to the war room: a player&rsquo;s impact, win probability added and pressure record; a venue&rsquo;s real character; a franchise&rsquo;s squad gaps, price and auction strategy. Follow any number to the evidence behind it, and any decision to its reason.</p>
+      </Section>
+
       <Section title="Independence &amp; methodology">
         <Bullets items={[
           <>CricField is an independent platform. It is not affiliated with, endorsed by or partnered with the IPL, BCCI, ICC or any cricket franchise.</>,

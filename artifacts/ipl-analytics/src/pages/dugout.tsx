@@ -11,11 +11,11 @@
  */
 
 import { RetentionFranchisePreview } from "@/components/retention/retention-widgets";
-import { FranchiseFieldingEvolutionCard } from "@/components/fielding/fielding-widgets";
 import { Squad2027 } from "@/components/dugout/squad-2027";
 import BrainMapSection from "@/components/squad-hq/tactical/brain-map";
-import { useEffect, useMemo, useState, lazy, Suspense } from "react";
-import { useRoute, useLocation, Link } from "wouter";
+import { useEffect, useMemo, useState, lazy, Suspense, type ReactNode } from "react";
+import { useRoute, useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { 
@@ -68,13 +68,14 @@ function SectionSkeleton({ height = "h-64" }: { height?: string }) {
   );
 }
 
-export default function DugoutPage() {
+/** `embeddedTeam`: rendered as a tab of the Team page — no page chrome and no second hero. */
+export default function DugoutPage({ embeddedTeam, part, switcher, sections, forceSeason }: { forceSeason?: number; embeddedTeam?: TeamCode; part?: "squad" | "tactics" | "history" | "overview" | "hero"; switcher?: ReactNode; sections?: { id: string; label: string; href: string; current?: boolean }[]; params?: unknown } = {}) {
   const [, params] = useRoute("/dugout/:team");
   const [, setLocation] = useLocation();
   const { selectedTeam } = useTeamTheme();
 
   // Resolve franchise: route param first, then master selectedTeam if user chose one, else remembered in-page franchise (defaults to first in canonical sequence: RCB)
-  const routeParam = params?.team ?? "";
+  const routeParam = embeddedTeam ?? params?.team ?? "";
   const resolvedCode = resolveTeamCode(routeParam);
   const activeTeamCode: TeamCode = resolvedCode ?? (selectedTeam || getFranchisePageTeam());
   const currentTeam = TEAM_REGISTRY[activeTeamCode] ?? TEAM_REGISTRY["RCB"];
@@ -129,8 +130,9 @@ export default function DugoutPage() {
     return ["2008", "2009", "2010", "2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026"];
   }, [squadFile.data]);
 
-  const [chosenSeason, setChosenSeason] = useState<string | null>(null);
-  const [view2027, setView2027] = useState(true);
+  const [chosenSeason, setChosenSeason] = useState<string | null>(forceSeason ? String(forceSeason) : null);
+  useEffect(() => { if (forceSeason) setChosenSeason(String(forceSeason)); }, [forceSeason]);
+  const [view2027, setView2027] = useState(!embeddedTeam); // embedded: the Squad 2027 tab already lists the 2027 squad, so the explorer is the history
   const season = (chosenSeason && playedSeasons.includes(chosenSeason) ? chosenSeason : null) ?? playedSeasons[0] ?? null;
 
   // Effective franchise record with resilient fallbacks
@@ -194,6 +196,8 @@ export default function DugoutPage() {
     };
   }, [record.data, teams.data, currentTeam, playedSeasons, rival, activeTeamCode]);
 
+  const Shell = embeddedTeam ? EmbedShell : Layout;
+  const on = (p: "squad" | "tactics" | "history" | "overview") => !embeddedTeam || !part || part === p;
   const handlePickFranchise = (code: TeamCode) => {
     setFranchisePageTeam(code);
     const slug = TEAM_CODE_TO_SLUG[code] ?? code.toLowerCase();
@@ -201,22 +205,24 @@ export default function DugoutPage() {
   };
 
   return (
-    <Layout>
-      <div className="w-full max-w-7xl mx-auto px-4 py-6 space-y-8 min-w-0">
+    <Shell>
+      <div className={`w-full max-w-7xl mx-auto ${embeddedTeam ? "py-2" : "px-4 py-6"} space-y-8 min-w-0`}>
         
         {/* ── FRANCHISE HERO WITH BIDIRECTIONAL LINK & METRICS ── */}
-        <FranchiseHero
+        {(!embeddedTeam || part === "hero") && <FranchiseHero
+          embedded={!!embeddedTeam}
+          sections={sections}
           team={currentTeam}
           record={effectiveRecord}
           loading={record.isLoading}
           seasons={playedSeasons}
           season={season}
           onSeason={setChosenSeason}
-          switcher={<FranchiseSwitcher activeCode={activeTeamCode} onPick={handlePickFranchise} />}
-        />
+          switcher={embeddedTeam ? switcher : <FranchiseSwitcher activeCode={activeTeamCode} onPick={handlePickFranchise} />}
+        />}
 
         {/* ── 1. FRANCHISE MILESTONES ── */}
-        <div id="milestones" className="scroll-mt-24">
+        {on("history") && <div id="milestones" className="scroll-mt-24">
           <Suspense fallback={<SectionSkeleton height="h-96" />}>
             <FranchiseMilestones
               key={activeTeamCode}
@@ -227,30 +233,28 @@ export default function DugoutPage() {
               onSeason={setChosenSeason}
             />
           </Suspense>
-        </div>
+        </div>}
 
-        {/* ── HISTORICAL EVOLUTION OF FRANCHISE FIELDING STANDARDS ── */}
-        <FranchiseFieldingEvolutionCard team={activeTeamCode} />
 
         {/* ── 2. SQUAD EXPLORER (REDESIGNED STADIUM CARDS) ── */}
-        <section id="squad" className="scroll-mt-24 space-y-3 min-w-0">
+        {on("squad") && <section id="squad" className="scroll-mt-24 space-y-3 min-w-0">
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-black uppercase text-white tracking-wide">Squad Explorer</h2>
-              <span className="text-[11px] text-white/40">{currentTeam.shortName} · {view2027 ? "2027 pre-auction squad" : `${season ?? "2024"} roster`}</span>
+              <h2 className="text-lg font-black uppercase text-white tracking-wide">{embeddedTeam ? "Squad history" : "Squad Explorer"}</h2>
+              <span className="text-[11px] text-white/40">{currentTeam.shortName} · {view2027 ? "2027 squad" : `${season ?? "2024"} roster`}</span>
             </div>
-            <div className="flex gap-1" role="tablist" aria-label="Squad view">
+            {!embeddedTeam && <div className="flex gap-1" role="tablist" aria-label="Squad view">
               {([[true, "2027 squad"], [false, "Past seasons"]] as const).map(([v, label]) => (
                 <button key={label} type="button" role="tab" aria-selected={view2027 === v} onClick={() => setView2027(v)}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${view2027 === v ? "text-white" : "text-white/45 hover:text-white"}`}
                   style={view2027 === v ? { background: `${currentTeam.accent}30` } : undefined}>{label}</button>
               ))}
-            </div>
-            <Link href={`/teams/${teamSlug}`}>
+            </div>}
+            {!embeddedTeam && <Link href={`/teams/${teamSlug}`}>
               <span className="text-[11px] font-mono font-bold hover:underline cursor-pointer" style={{ color: currentTeam.accent }}>
                 View in Team Profile →
               </span>
-            </Link>
+            </Link>}
           </div>
           {view2027 ? <Squad2027 team={activeTeamCode} accent={currentTeam.accent} /> : <Suspense fallback={<SectionSkeleton height="h-72" />}>
             <TeamSquad
@@ -258,22 +262,23 @@ export default function DugoutPage() {
               accent={currentTeam.accent}
               season={season ?? undefined}
               onSeasonChange={setChosenSeason}
+              hidePicker={!!embeddedTeam}
             />
           </Suspense>}
-        </section>
+        </section>}
 
         {/* ── 3. FRANCHISE STORIES: a 10-article preview; the full 100 live on the Intelligence hub ── */}
-        <div id="newsroom" className="scroll-mt-24">
+        {on("history") && <div id="newsroom" className="scroll-mt-24">
           <Suspense fallback={<LibrarySkeleton />}>
             <FranchiseLibrary code={activeTeamCode} teamName={currentTeam.name} accent={currentTeam.accent} preview={10} />
           </Suspense>
-        </div>
+        </div>}
 
         {/* ── NATIVE AD VESSEL ── */}
-        <AdVessel slot="1029384760" format="horizontal" label="Franchise Partner Briefing · Official Dugout Telemetry" />
+        {!embeddedTeam && <AdVessel slot="1029384760" format="horizontal" label="Franchise Partner Briefing · Official Dugout Telemetry" />}
 
         {/* ── 4. FRANCHISE INTELLIGENCE ── */}
-        {season && (
+        {on("tactics") && season && (
           <div id="intelligence" className="scroll-mt-24 space-y-8">
             <Suspense fallback={<SectionSkeleton height="h-80" />}>
               <FranchiseIntelligence teamName={currentTeam.name} code={activeTeamCode} season={season} accent={currentTeam.accent} />
@@ -282,12 +287,12 @@ export default function DugoutPage() {
         )}
 
         {/* ── 4b. FRANCHISE BRAIN MAP (full history, live warehouse) ── */}
-        <div id="brain-map" className="scroll-mt-24">
+        {!embeddedTeam && on("tactics") && <div id="brain-map" className="scroll-mt-24">
           <BrainMapSection team={activeTeamCode} />
-        </div>
+        </div>}
 
         {/* ── 5. SEASON TIMELINE / HISTORY ── */}
-        <div id="history" className="scroll-mt-24">
+        {on("overview") && <div id="history" className="scroll-mt-24">
           <Suspense fallback={<SectionSkeleton height="h-44" />}>
             <SeasonTimeline
               record={effectiveRecord}
@@ -298,10 +303,10 @@ export default function DugoutPage() {
               franchiseName={currentTeam.name}
             />
           </Suspense>
-        </div>
+        </div>}
 
         {/* ── FAN ZONE & RIVALRY ── */}
-        <Suspense fallback={<SectionSkeleton height="h-64" />}>
+        {on("overview") && <Suspense fallback={<SectionSkeleton height="h-64" />}>
           <div id="fan-zone" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
             <FanParliamentCard code={activeTeamCode} teamName={currentTeam.name} accent={currentTeam.accent} />
             {rival && (
@@ -312,9 +317,11 @@ export default function DugoutPage() {
               />
             )}
           </div>
-        </Suspense>
+        </Suspense>}
 
       </div>
-    </Layout>
+    </Shell>
   );
 }
+
+const EmbedShell = ({ children }: { children: React.ReactNode }) => <>{children}</>;

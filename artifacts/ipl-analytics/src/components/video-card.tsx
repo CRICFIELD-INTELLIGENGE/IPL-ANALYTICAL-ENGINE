@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { 
   Play, ExternalLink, Clock, CheckCircle2, Shield, 
   BarChart2, Info, AlertTriangle, Sparkles, Tv

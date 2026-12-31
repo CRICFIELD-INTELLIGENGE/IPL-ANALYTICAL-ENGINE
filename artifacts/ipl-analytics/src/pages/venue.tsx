@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Link, Redirect, useRoute } from "wouter";
+import { Redirect, useRoute } from "wouter";
+import { Link } from "@/components/site-link";
 import { MapPin } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { VenueStadiumDashboard, type VenueSummary } from "@/components/venue-stadium-dashboard";

@@ -317,7 +317,7 @@ function SquadPanel({ team, s, ctx, set, poolRows }: { team: string; s: Scenario
             </div>
           </div>
         )}
-        <Link href={`/tactics?team=${team}`} className="mt-3 inline-block text-[11px] text-white/55 hover:text-white">Open the Tactical Board (your XI is not transferred) →</Link>
+        <Link href={`/team/${team}?view=tactics`} className="mt-3 inline-block text-[11px] text-white/55 hover:text-white">Open the Tactical Board (your XI is not transferred) →</Link>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EraShift, IpvRankings, LeagueImpact } from "./tactical/impact-visuals";
 import { Link } from "wouter";
 import { AlertTriangle, ArrowRight, ArrowRightLeft, Flame, ShieldCheck, Sparkles, Target, TrendingUp, Zap } from "lucide-react";
 import { playerSlug } from "@/lib/aggregates";
@@ -15,7 +16,7 @@ interface ImpactSectionProps {
   to?: number;
 }
 
-export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSectionProps) {
+export function ImpactPlayerSection({ team, intel, setUrl, from, to, part }: ImpactSectionProps & { part?: "usage" | "strategy" | "players" | "league" }) {
   const { data, isLoading } = useImpactPlayer(team, from, to);
   const [stance, setStance] = useState<"bat_first" | "bowl_first">("bat_first");
 
@@ -43,7 +44,7 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
 
   return (
     <div className="space-y-4">
-      {/* 1. Franchise Impact Player Utilization + 2. IPL Evolution */}
+      {(!part || part === "usage") && (<>
       <div className="grid gap-4 lg:grid-cols-12">
         <section className={`${panel} lg:col-span-6`} aria-label="Franchise Impact Player utilization">
           <Title right={<span className="text-[11px] font-mono text-[var(--team-accent)]">{td.subsUsed} subs in {td.matches2023_2026} matches</span>}>
@@ -98,47 +99,20 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
               <TrendingUp className="h-4 w-4 text-sky-300" /> IPL Evolution: Pre-Rule (2018–22) vs Impact Era (2023–26)
             </span>
           </Title>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
-                <tr>
-                  <th className="px-3 py-2">League Metric</th>
-                  <th className="px-3 py-2 text-right">2018–2022</th>
-                  <th className="px-3 py-2 text-right">2023–2026</th>
-                  <th className="px-3 py-2 text-right">Delta</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {(
-                  [
-                    ["Avg 1st Innings Score", evo.preRule2018_2022.avgFirstInns, evo.impactEra2023_2026.avgFirstInns, ""],
-                    ["Powerplay Run Rate", evo.preRule2018_2022.ppRR, evo.impactEra2023_2026.ppRR, ""],
-                    ["Middle-Over Run Rate", evo.preRule2018_2022.midRR, evo.impactEra2023_2026.midRR, ""],
-                    ["Death-Over Run Rate", evo.preRule2018_2022.deathRR, evo.impactEra2023_2026.deathRR, ""],
-                    ["Boundary %", evo.preRule2018_2022.boundaryPct, evo.impactEra2023_2026.boundaryPct, "%"],
-                    ["200+ Totals Frequency", evo.preRule2018_2022.totals200PlusPct, evo.impactEra2023_2026.totals200PlusPct, "%"],
-                    ["Wickets Lost / Innings", evo.preRule2018_2022.wktsPerInns, evo.impactEra2023_2026.wktsPerInns, ""],
-                  ] as const
-                ).map(([label, pre, post, suffix]) => {
-                  const delta = Number((post - pre).toFixed(2));
-                  return (
-                    <tr key={label}>
-                      <td className="px-3 py-1.5 font-medium text-white/85">{label}</td>
-                      <td className="px-3 py-1.5 text-right font-mono text-white/60">{pre}{suffix}</td>
-                      <td className="px-3 py-1.5 text-right font-mono font-bold text-white">{post}{suffix}</td>
-                      <td className={`px-3 py-1.5 text-right font-mono font-bold ${delta >= 0 ? "text-emerald-300" : "text-amber-300"}`}>
-                        {delta >= 0 ? `+${delta}` : delta}{suffix}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <EraShift rows={([
+            ["Avg 1st Innings Score", evo.preRule2018_2022.avgFirstInns, evo.impactEra2023_2026.avgFirstInns, ""],
+            ["Powerplay Run Rate", evo.preRule2018_2022.ppRR, evo.impactEra2023_2026.ppRR, ""],
+            ["Middle-Over Run Rate", evo.preRule2018_2022.midRR, evo.impactEra2023_2026.midRR, ""],
+            ["Death-Over Run Rate", evo.preRule2018_2022.deathRR, evo.impactEra2023_2026.deathRR, ""],
+            ["Boundary %", evo.preRule2018_2022.boundaryPct, evo.impactEra2023_2026.boundaryPct, "%"],
+            ["200+ Totals Frequency", evo.preRule2018_2022.totals200PlusPct, evo.impactEra2023_2026.totals200PlusPct, "%"],
+            ["Wickets Lost / Innings", evo.preRule2018_2022.wktsPerInns, evo.impactEra2023_2026.wktsPerInns, ""],
+          ] as const).map(([label, pre, post, suffix]) => ({ label, pre, post, suffix }))} />
         </section>
       </div>
 
-      {/* 3. Signature Feature: Impact Player Strategy Optimizer 2027 */}
+      </>)}
+      {(!part || part === "strategy") && (<>
       <section className={panel} aria-label="2027 Impact Player Strategy Optimizer">
         <Title
           right={
@@ -212,7 +186,8 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
         </div>
       </section>
 
-      {/* 4. Substitution Timing Heatmap & Individual IPV Rankings */}
+      </>)}
+      {(!part || part === "players") && (<>
       <div className="grid gap-4 lg:grid-cols-12">
         <section className={`${panel} lg:col-span-5`} aria-label="Substitution timing heatmap">
           <Title>Substitution Timing Heatmap (Overs 1–20)</Title>
@@ -223,8 +198,8 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
               return (
                 <div
                   key={i}
-                  className="rounded border border-white/10 py-1.5 text-center text-[10px]"
-                  style={{ background: cnt > 0 ? `rgba(56, 189, 248, ${0.15 + alpha * 0.65})` : "rgba(255,255,255,0.03)" }}
+                  className="rounded-lg border border-white/5 py-1.5 text-center text-[10px]"
+                  style={{ background: cnt > 0 ? `color-mix(in srgb, var(--team-accent) ${Math.round(15 + alpha * 65)}%, transparent)` : "rgba(255,255,255,0.03)" }}
                 >
                   <div className="text-white/60">O{i + 1}</div>
                   <div className="font-mono font-black text-white">{cnt}</div>
@@ -238,38 +213,12 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
           <Title right={<Link href={`/pressurelab?team=${team}`} className={btn}><Flame className="h-3 w-3 text-amber-300" /> Pressure Lab</Link>}>
             Individual Impact Player Effectiveness &amp; IPV ({rl})
           </Title>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
-                <tr>
-                  <th className="px-3 py-2">Player</th>
-                  <th className="px-3 py-2">IP Apps</th>
-                  <th className="px-3 py-2">Bat Runs / SR</th>
-                  <th className="px-3 py-2">Bowl Wkts / Econ</th>
-                  <th className="px-3 py-2 text-right">IPV</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {td.rankings.slice(0, 8).map((r) => (
-                  <tr key={r.player}>
-                    <td className="px-3 py-1.5 font-bold text-white">
-                      <Link href={`/players/${playerSlug(r.player)}`} className="hover:underline">{r.player}</Link>
-                    </td>
-                    <td className="px-3 py-1.5 font-mono">{r.ipMatches}</td>
-                    <td className="px-3 py-1.5 font-mono text-sky-300">{r.runs > 0 ? `${r.runs} (${r.sr ?? "—"})` : "—"}</td>
-                    <td className="px-3 py-1.5 font-mono text-amber-300">{r.econ != null ? `${r.wickets}w (${r.econ})` : "—"}</td>
-                    <td className={`px-3 py-1.5 text-right font-mono font-black ${r.ipv >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-                      {r.ipv >= 0 ? `+${r.ipv}` : r.ipv}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <IpvRankings rows={td.rankings.slice(0, 8)} />
         </section>
       </div>
 
-      {/* 5. Match-by-Match Substitution Timeline & 6. 10-Franchise League Comparison */}
+      </>)}
+      {(!part || part === "league") && (<>
       <div className="grid gap-4 lg:grid-cols-12">
         <section className={`${panel} lg:col-span-6`} aria-label="Match-by-match substitution timeline">
           <Title>Recent Impact Player Substitutions</Title>
@@ -298,32 +247,10 @@ export function ImpactPlayerSection({ team, intel, setUrl, from, to }: ImpactSec
           <Title right={<Link href={`/stats?view=impact`} className={btn}>League Stats <ArrowRight className="h-3 w-3" /></Link>}>
             10-Franchise Impact Player Comparison ({rl})
           </Title>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-white/10 bg-black/20">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-white/10 text-[10px] uppercase text-white/55">
-                <tr>
-                  <th className="px-3 py-2">Team</th>
-                  <th className="px-3 py-2">Subs</th>
-                  <th className="px-3 py-2">Bat / Bowl %</th>
-                  <th className="px-3 py-2">Win %</th>
-                  <th className="px-3 py-2 text-right">Flex</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {data.leagueComparison.map((r) => (
-                  <tr key={r.team} className={r.team === team ? "bg-[var(--team-accent)]/15" : ""}>
-                    <td className="px-3 py-1.5 font-black text-white">{r.team}</td>
-                    <td className="px-3 py-1.5 font-mono">{r.subsUsed}/{r.matches}</td>
-                    <td className="px-3 py-1.5 font-mono text-white/75">{r.batImpactPct}% / {r.bowlImpactPct}%</td>
-                    <td className="px-3 py-1.5 font-mono text-emerald-300">{r.winPct}%</td>
-                    <td className="px-3 py-1.5 text-right font-mono font-black text-[var(--team-accent)]">{r.flexScore}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <LeagueImpact rows={data.leagueComparison} team={team} />
         </section>
       </div>
+      </>)}
     </div>
   );
 }

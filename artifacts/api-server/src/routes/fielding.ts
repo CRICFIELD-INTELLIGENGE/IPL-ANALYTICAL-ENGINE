@@ -2,6 +2,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { getSqliteClient } from "@workspace/db";
 import pointsTablesJson from "../../data/points-tables.json";
 import matchStagesJson from "../../../ipl-analytics/src/data/ipl-match-stages.json";
+import { resolveTeamIdsFor, normalizeVenueName } from "../services/stats-aggregator.js";
 import { computeSeasonImpact, loadSeasonInputs, type OfficialRow } from "../lib/fielding-season-impact.js";
 
 const router: IRouter = Router();
@@ -491,7 +492,7 @@ router.get("/fielding/leaderboard", (req: Request, res: Response) => {
 // -----------------------------------------------------------------------------
 // GET /api/fielding/player/:key
 // -----------------------------------------------------------------------------
-router.get("/fielding/player/:key", (req: Request, res: Response) => {
+router.get("/fielding/player/:key", async (req: Request, res: Response) => {
   try {
     const db = getSqliteClient();
     const key = decodeURIComponent(String(req.params.key ?? "")).trim();
@@ -506,6 +507,80 @@ router.get("/fielding/player/:key", (req: Request, res: Response) => {
 
     if (!player) {
       res.status(404).json({ error: "player_not_found" });
+      return;
+    }
+
+    // Match-level filters. With none set the prebuilt season table answers, exactly as before. With any set, the same
+    // definitions as scripts/build-fielding-warehouse.ts are re-aggregated from the event table.
+    const q = req.query;
+    const yr = (v: unknown) => { const n = parseInt(String(v ?? ""), 10); return Number.isFinite(n) ? n : null; };
+    const fFrom = yr(q.from), fTo = yr(q.to);
+    const fInn = q.innings === "1" || q.innings === "2" ? Number(q.innings) : null;
+    const fPhase = q.phase === "powerplay" || q.phase === "middle" || q.phase === "death" ? String(q.phase) : null;
+    // Cricsheet labels IPL 2008 and 2010 as "2007/08" and "2009/10"; a plain CAST would read them as 2007 and 2009.
+    const SEASON_YEAR = "CAST(CASE m.season_id WHEN '2007/08' THEN '2008' WHEN '2009/10' THEN '2010' ELSE m.season_id END AS INTEGER)";
+    const fOpp = q.opponent ? String(q.opponent) : null, fVenue = q.venue ? String(q.venue) : null;
+    if (fFrom != null || fTo != null || fInn != null || fPhase != null || fOpp || fVenue) {
+      const where: string[] = ["fe.fielder_id = ?"]; const args: any[] = [player.player_id];
+      if (fFrom != null) { where.push(`${SEASON_YEAR} >= ?`); args.push(fFrom); }
+      if (fTo != null) { where.push(`${SEASON_YEAR} <= ?`); args.push(fTo); }
+      if (fInn != null) { where.push("i.innings_number = ?"); args.push(fInn); }
+      if (fPhase) { where.push("fe.phase = ?"); args.push(fPhase); }
+      if (fOpp) { const ids = (await resolveTeamIdsFor(fOpp)).map(Number).filter(Number.isFinite); where.push(ids.length ? `fe.batting_team_id IN (${ids.join(",")})` : "1 = 0"); }
+      if (fVenue) {
+        const wanted = normalizeVenueName(fVenue).toLowerCase();
+        const vids = (db.prepare("SELECT venue_id, name FROM venues").all() as any[]).filter((v) => normalizeVenueName(String(v.name ?? "")).toLowerCase() === wanted).map((v) => Number(v.venue_id));
+        where.push(vids.length ? `m.venue_id IN (${vids.join(",")})` : "1 = 0");
+      }
+      const base = "FROM fielding_events fe JOIN matches m ON m.match_id = fe.match_id LEFT JOIN innings i ON i.innings_id = fe.innings_id JOIN teams t ON t.team_id = fe.fielding_team_id WHERE " + where.join(" AND ");
+      const CATCH = "fe.sub_classification IN ('successful_catch', 'relay_catch')", DROP = "fe.sub_classification IN ('dropped_catch', 'drop_resulting_in_six')";
+      const PRESS = "(fe.pressure_state IN ('High', 'Clutch', 'Playoff') OR fe.over_num >= 16)";
+      const cols = `COUNT(DISTINCT fe.match_id) AS matches,
+        SUM(CASE WHEN ${CATCH} THEN 1 ELSE 0 END) AS catches,
+        SUM(CASE WHEN ${DROP} THEN 1 ELSE 0 END) AS droppedCatches,
+        SUM(CASE WHEN fe.sub_classification = 'successful_run_out' THEN 1 ELSE 0 END) AS runOuts,
+        SUM(CASE WHEN fe.sub_classification IN ('clear_missed_chance', 'possible_missed_chance') THEN 1 ELSE 0 END) AS missedRunOuts,
+        SUM(CASE WHEN fe.sub_classification = 'stumping' THEN 1 ELSE 0 END) AS stumpings,
+        SUM(CASE WHEN fe.sub_classification = 'missed_stumping' THEN 1 ELSE 0 END) AS missedStumpings,
+        SUM(CASE WHEN fe.sub_classification = 'handling_error' THEN 1 ELSE 0 END) AS keeperErrors,
+        SUM(CASE WHEN fe.sub_classification = 'clean_stop' THEN 1 ELSE 0 END) AS groundSaves,
+        SUM(CASE WHEN fe.sub_classification = 'boundary_save' THEN 1 ELSE 0 END) AS boundarySaves,
+        SUM(CASE WHEN fe.sub_classification IN ('misfield', 'fumble') THEN 1 ELSE 0 END) AS misfields,
+        SUM(CASE WHEN fe.sub_classification IN ('overthrow', 'inaccurate_throw', 'relay_error') THEN 1 ELSE 0 END) AS throwingErrors,
+        SUM(CASE WHEN fe.sub_classification = 'direct_hit' THEN 1 ELSE 0 END) AS directHits,
+        SUM(CASE WHEN fe.is_save = 1 AND ${PRESS} THEN 1 ELSE 0 END) AS pressureSaves,
+        SUM(CASE WHEN fe.is_error = 1 AND ${PRESS} THEN 1 ELSE 0 END) AS pressureErrors,
+        SUM(COALESCE(fe.direct_runs_saved, 0)) AS directRunsSaved,
+        SUM(COALESCE(fe.direct_run_cost, 0)) AS directRunsConceded,
+        ROUND((SUM(COALESCE(fe.direct_runs_saved, 0)) - SUM(COALESCE(fe.direct_run_cost, 0)))
+          + SUM(CASE WHEN ${CATCH} THEN 1 ELSE 0 END) * 1.5 - SUM(CASE WHEN ${DROP} THEN 1 ELSE 0 END) * 6.5
+          + SUM(CASE WHEN fe.sub_classification = 'successful_run_out' THEN 1 ELSE 0 END) * 4.0
+          + SUM(CASE WHEN fe.sub_classification = 'stumping' THEN 1 ELSE 0 END) * 3.5, 2) AS fraaDirect`;
+      const fCareer = db.prepare(`SELECT ${cols} ${base}`).get(...args) as Record<string, number | null>;
+      const fSeasons = (db.prepare(`SELECT fe.season_id AS seasonId, t.short_name AS rawCode, ${cols} ${base} GROUP BY fe.season_id, fe.fielding_team_id ORDER BY fe.season_id ASC`).all(...args) as any[])
+        .map((r) => ({ ...r, teamCode: normalizeDisplayCode(r.rawCode) }));
+      const fFranchise = (db.prepare(`SELECT t.short_name AS rawCode, t.name AS teamName, t.color, ${cols} ${base} GROUP BY t.team_id, t.short_name, t.name, t.color ORDER BY matches DESC`).all(...args) as any[])
+        .map((r) => ({ ...r, teamCode: normalizeDisplayCode(r.rawCode) }));
+      const fPositions = db.prepare(`SELECT COALESCE(fe.fielding_position, 'Unspecified') AS position, COUNT(*) AS events,
+          SUM(CASE WHEN fe.is_save = 1 THEN 1 ELSE 0 END) AS saves, SUM(CASE WHEN fe.is_error = 1 THEN 1 ELSE 0 END) AS errors
+        ${base} GROUP BY COALESCE(fe.fielding_position, 'Unspecified') ORDER BY events DESC`).all(...args) as any[];
+      const fRecent = db.prepare(`SELECT fe.match_id AS matchId, m.date, m.season_id AS seasonId,
+          SUM(CASE WHEN ${CATCH} THEN 1 ELSE 0 END) AS catches,
+          SUM(CASE WHEN fe.sub_classification = 'successful_run_out' THEN 1 ELSE 0 END) AS runOuts,
+          SUM(CASE WHEN fe.sub_classification = 'stumping' THEN 1 ELSE 0 END) AS stumpings,
+          SUM(CASE WHEN fe.is_save = 1 THEN 1 ELSE 0 END) AS saves, SUM(CASE WHEN fe.is_error = 1 THEN 1 ELSE 0 END) AS errors
+        ${base} GROUP BY fe.match_id, m.date, m.season_id ORDER BY m.date DESC LIMIT 20`).all(...args) as any[];
+      const sumR = (n: number) => fRecent.slice(0, n).reduce((a, m) => ({ matches: a.matches + 1, catches: a.catches + Number(m.catches ?? 0), runOuts: a.runOuts + Number(m.runOuts ?? 0), stumpings: a.stumpings + Number(m.stumpings ?? 0), saves: a.saves + Number(m.saves ?? 0), errors: a.errors + Number(m.errors ?? 0) }), { matches: 0, catches: 0, runOuts: 0, stumpings: 0, saves: 0, errors: 0 });
+      const fm = Number(fCareer?.matches ?? 0), fc = Number(fCareer?.catches ?? 0), fd = Number(fCareer?.droppedCatches ?? 0);
+      const fCls: string[] = [];
+      if (fm >= 5) {
+        if (fc >= 20 && fd <= fc * 0.12) fCls.push("Reliable Catcher");
+        if (Number(fCareer?.boundarySaves ?? 0) >= 4) fCls.push("Elite Boundary Fielder");
+        if (Number(fCareer?.runOuts ?? 0) >= 4 || Number(fCareer?.directHits ?? 0) >= 3) fCls.push("Strong Throwing-Arm");
+        if (Number(fCareer?.stumpings ?? 0) >= 5) fCls.push("Wicketkeeping Specialist");
+        if (fPositions.some((p) => p.position === "Inner Circle" && p.saves >= 10)) fCls.push("Inner-Circle Specialist");
+      }
+      res.json({ player, filtered: true, career: fCareer, recent: { last5: sumR(5), last10: sumR(10), last20: sumR(20) }, positions: fPositions, seasonEvolution: fSeasons, franchiseComparison: fFranchise, classifications: fCls });
       return;
     }
 

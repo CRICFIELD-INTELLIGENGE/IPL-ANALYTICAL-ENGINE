@@ -9,18 +9,18 @@ import type { FranchiseRecord } from "@/lib/dugout-api";
 export function RivalrySpotlight({ team, rival, record }: { team: TeamTheme; rival: TeamTheme; record: FranchiseRecord | undefined }) {
   const h2h = record?.headToHead;
   return (
-    <section id="rivalry" className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-6 space-y-5 min-w-0">
+    <section id="rivalry" className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-6 space-y-3 sm:space-y-5 min-w-0">
       <header>
         <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">Head to head · every meeting in the record</div>
-        <h2 className="font-display font-black text-xl uppercase tracking-tight text-white">
+        <h2 className="font-display font-black text-base sm:text-xl uppercase tracking-tight text-white">
           {team.shortName} vs {rival.shortName}
         </h2>
       </header>
 
-      <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
         <RivalSide team={team} won={h2h?.won} />
         <div className="text-center">
-          <div className="font-display font-black text-3xl text-white/40">{h2h ? `${h2h.played}` : "—"}</div>
+          <div className="font-display font-black text-xl sm:text-3xl text-white/40">{h2h ? `${h2h.played}` : "—"}</div>
           <div className="text-[10px] uppercase tracking-wider text-white/40">meetings</div>
         </div>
         <RivalSide team={rival} won={h2h?.lost} />
@@ -43,7 +43,7 @@ export function RivalrySpotlight({ team, rival, record }: { team: TeamTheme; riv
       )}
 
       <div>
-        <Link href={`/ai-analyst/opposition-map?team=${team.id}&opp=${rival.id}`} className="text-xs font-bold text-white/75 hover:text-white underline underline-offset-4">
+        <Link href={`/team/${team.id}?view=ai&ai=map&opp=${rival.id}`} className="text-xs font-bold text-white/75 hover:text-white underline underline-offset-4">
           Open the head-to-head briefing →
         </Link>
       </div>
@@ -53,8 +53,8 @@ export function RivalrySpotlight({ team, rival, record }: { team: TeamTheme; riv
 
 function RivalSide({ team, won }: { team: TeamTheme; won: number | undefined }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3 min-w-0">
-      <div className="w-12 h-12 rounded-xl p-1.5 border shrink-0" style={{ borderColor: `${team.accent}55`, backgroundColor: team.surfaceTint }}>
+    <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-2 sm:p-3 min-w-0">
+      <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl p-1 sm:p-1.5 border shrink-0" style={{ borderColor: `${team.accent}55`, backgroundColor: team.surfaceTint }}>
         <img src={team.logoImg} alt={team.name} className="w-full h-full object-contain" />
       </div>
       <div className="min-w-0">

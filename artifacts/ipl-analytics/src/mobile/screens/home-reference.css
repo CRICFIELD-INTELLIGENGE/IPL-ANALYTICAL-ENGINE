@@ -864,3 +864,35 @@ html:not(.dark) .ref-head-link,
 .ref-home .ref-latest-cover button { align-self: flex-start; border: 1px solid var(--ref-accent); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--ref-accent); }
 .ref-home .ref-latest-copy { flex: 1; padding: 4px; }
 .ref-home .ref-latest-read { align-self: center; padding: 10px; color: var(--ref-accent); }
+
+/* ── IPL stats sections (Verdict, Just finished, Season in numbers, Every player) ───────────────────────────────
+   The same components render on the desktop home. Here they take the phone home's own accent, fonts and card style
+   instead of the desktop's cyan and Outfit headings. Scoped to the wrapper so the desktop page is untouched. */
+[data-home-section="ipl-stats"] {
+  --home-accent: var(--ref-accent);
+  font-family: var(--m-ui);
+}
+[data-home-section="ipl-stats"] h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font: 800 clamp(15.5px, 4.2vw, 18px)/1.18 var(--m-display);
+  letter-spacing: -0.015em;
+}
+[data-home-section="ipl-stats"] h2::before {
+  content: "";
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--ref-accent);
+  flex-shrink: 0;
+}
+[data-home-section="ipl-stats"] .font-mono { font-family: var(--m-display); }
+[data-home-section="ipl-stats"] .tabular-nums { font-family: var(--m-mono); letter-spacing: -0.03em; }
+[data-home-section="ipl-stats"] .bg-\[\#0C1428\] { background: rgba(9, 20, 24, 0.88); }
+[data-home-section="ipl-stats"] .border-white\/10 { border-color: var(--m-line); }
+[data-home-section="ipl-stats"] .text-slate-400,
+[data-home-section="ipl-stats"] .text-slate-500 { color: var(--m-muted); }
+[data-home-section="ipl-stats"] .text-slate-300 { color: color-mix(in srgb, var(--m-text) 82%, transparent); }

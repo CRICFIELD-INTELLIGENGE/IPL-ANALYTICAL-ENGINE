@@ -1,7 +1,8 @@
 import {RetentionAssessment} from "@/components/scout/retention-assessment";
 import DUGOUT_SQUADS_2026 from "@/data/dugout-squads-2026.json";
 import { useMemo, useState, useEffect } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { useLocation, useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   ArrowRight, Users, Shirt, Search, Shield, Trophy, Check, X, HelpCircle,
   Bookmark, ChevronRight, Info, AlertTriangle, Star, Activity, Sparkles, Filter

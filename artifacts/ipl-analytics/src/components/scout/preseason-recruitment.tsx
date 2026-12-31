@@ -1,6 +1,7 @@
 import {useState} from 'react';
-import {Link} from 'wouter';
+import { Link } from "@/components/site-link";
 import {useTeamTheme} from '@/lib/team-context';
+import {teamCodeOf} from '@/lib/legacy-team-links';
 export function PreseasonRecruitment({team:explicitTeam,player}:{team?:string;player?:string}){
  const {selectedTeam}=useTeamTheme();const team=explicitTeam??selectedTeam??'SRH';
  const [needs,setNeeds]=useState<string[]>([]);
@@ -12,7 +13,7 @@ export function PreseasonRecruitment({team:explicitTeam,player}:{team?:string;pl
   <div className="mt-3 flex flex-wrap gap-2">{['powerplay batting','middle-over batting','finishing','powerplay bowling','death bowling'].map(need=><button key={need} type="button" aria-pressed={needs.includes(need)} onClick={()=>setNeeds(previous=>previous.includes(need)?previous.filter(item=>item!==need):[...previous,need])} className="rounded-lg border border-white/15 px-3 py-2 text-[11px] text-slate-300" style={needs.includes(need)?{borderColor:'var(--team-accent)',background:'color-mix(in srgb,var(--team-accent) 10%,#0c1219)'}:{}}>{needs.includes(need)?'✓ ':''}{need}</button>)}</div>
   <nav aria-label="Connected recruitment tools" className="mt-4 flex flex-wrap gap-x-4 gap-y-3 text-xs text-slate-300">
    <Link href={`/pressurelab/results?${context}&q=${encodeURIComponent(query)}`}>Scout requirements ↗</Link>
-   <Link href={`/ai-analyst/squad-dna?${context}&season=2027`}>2027 Squad DNA ↗</Link>
+   <Link href={teamCodeOf(team) ? `/team/${teamCodeOf(team)}?view=ai&ai=dna&season=2027` : `/ai-analyst/squad-dna?${context}&season=2027`}>2027 Squad DNA ↗</Link>
    <Link href={`/ai-analyst/player-pool?${context}${player?`&player=${encodeURIComponent(player)}`:''}`}>Player Pool graph ↗</Link>
    <Link href={`/feed/ipl-2027?${context}`}>2027 Intel ↗</Link><Link href={`/feed/squad?${context}`}>Squad & retentions ↗</Link><Link href={`/feed/auction?${context}`}>Auction feed ↗</Link><Link href={`/feed/tactics?${context}`}>Tactics ↗</Link><Link href={`/feed/venues?${context}`}>Venues ↗</Link>
   </nav>

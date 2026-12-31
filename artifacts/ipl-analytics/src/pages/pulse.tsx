@@ -4,7 +4,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { Layout } from "@/components/layout";
 import { motion, AnimatePresence } from "framer-motion";
 import { Gavel, Radio, Search, ChevronDown, ChevronLeft, ChevronRight, Check, ExternalLink, Wallet, Users, History, Newspaper, Brain, Sparkles, TrendingUp, CheckCircle2, Activity, Shuffle, Network } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { HUB_EVENTS } from "@/lib/ipl-2027";
 import { stamp, useIpl2027Desk } from "@/lib/ipl-2027-desk";
 import { teamColor, playerSlug } from "@/lib/aggregates";
@@ -192,7 +192,7 @@ export default function PulsePage() {
                 key={t}
                 onClick={() => setTab(t)}
                 aria-current={tab === t}
-                className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`shrink-0 px-3.5 lg:px-2 xl:px-3.5 py-1.5 rounded-full text-[11px] lg:text-[10px] xl:text-[11px] font-black uppercase tracking-wider lg:tracking-wide xl:tracking-wider whitespace-nowrap transition-all cursor-pointer ${
                   tab === t
                     ? `bg-gradient-to-r ${TAB_TONES[i]} text-white shadow-md shadow-orange-500/20`
                     : "text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5"

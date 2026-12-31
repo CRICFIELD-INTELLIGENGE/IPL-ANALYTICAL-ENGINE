@@ -1,4 +1,5 @@
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { fetchOfficialRoom, formatPurse } from "@/lib/retention-official-api";
 import { isTeamCode, useTeamTheme } from "@/lib/team-context";

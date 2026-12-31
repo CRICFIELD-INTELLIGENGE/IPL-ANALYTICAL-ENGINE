@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 
 /**
  * Replaces the old static "Auction Digital Twin" (its own player pool, guessed archetypes and fixed resilience

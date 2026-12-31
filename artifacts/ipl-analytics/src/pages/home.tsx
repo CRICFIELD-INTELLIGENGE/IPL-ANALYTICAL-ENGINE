@@ -2,9 +2,12 @@ import { apiGet } from "@/lib/discovery-api";
 import "./home-editorial.css";
 import { MobileHome } from "@/components/mobile-home";
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
+import { WinChanceCard, VerdictStrip } from "@/components/home-model";
+import { PlayerBreakdown } from "@/components/home-player-breakdown";
+import { LeagueStrips } from "@/components/league-strips";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -29,6 +32,7 @@ import { getArticleHeroImage } from "@/lib/editorial-images";
 import { EditorialImageFigure } from "@/components/dugout/editorial-image-figure";
 import { EditorialCoverCanvas } from "@/components/dugout/editorial-cover-canvas";
 import { getV2Index } from "@/lib/editorial-v2";
+import { PosterBand } from "@/components/home-poster";
 
 const HEADLINES = [
   { prefix: "IPL IS NOT JUST ABOUT", highlight: "CRICKET.", darkColor: "#F9CD05", lightColor: "#D97706" },
@@ -427,216 +431,20 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* AUCTION LIVE UPDATES / COUNTDOWN CARD (4 cols lg, 3 cols xl) */}
-            <aside className="lg:col-span-4 xl:col-span-3 rounded-[24px] border border-white/10 bg-[#081322] p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
-              {campaign.active ? (
-                <div>
-                  <div className="flex items-center justify-between pb-3.5 border-b border-white/10 gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400 shrink-0">
-                        <Gavel size={15} />
-                      </div>
-                      <h2 className="text-xs font-black text-white uppercase tracking-wider truncate">
-                        LIVE AUCTION DESK
-                      </h2>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-300 uppercase whitespace-nowrap shrink-0">
-                      {campaign.mode === "live" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />}
-                      {campaign.mode === "live" ? "Live" : campaign.mode === "post" ? "Complete" : "Live Desk"}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 rounded-xl border border-white/10 bg-[#0D1B2E] p-3.5 space-y-1.5 text-xs">
-                    {campaign.pulse2027.intel?.onBlockIntel ? (
-                      <>
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">On the block now</div>
-                        <div className="text-sm font-black text-white truncate">{campaign.pulse2027.intel.onBlockIntel.name}</div>
-                        <div className="text-[11px] text-slate-300">
-                          {campaign.pulse2027.intel.onBlockIntel.currentBidLakh != null
-                            ? `${pulseMoney(campaign.pulse2027.intel.onBlockIntel.currentBidLakh)} · ${campaign.pulse2027.intel.onBlockIntel.currentBidder ?? ""}`
-                            : `Base ${pulseMoney(campaign.pulse2027.intel.onBlockIntel.basePriceLakh)}`}
-                        </div>
-                      </>
-                    ) : campaign.pulse2027.intel?.postSaleIntel?.[0] ? (
-                      <>
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">Latest confirmed sale</div>
-                        <div className="text-sm font-black text-white truncate">
-                          {campaign.pulse2027.intel.postSaleIntel[0].name} → {campaign.pulse2027.intel.postSaleIntel[0].team}
-                        </div>
-                        <div className="text-[11px] font-mono font-bold text-emerald-400">
-                          {pulseMoney(campaign.pulse2027.intel.postSaleIntel[0].priceLakh)}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">Follow auction updates live</div>
-                        <div className="text-sm font-black text-white">Real-time bids, sales &amp; purses</div>
-                        <div className="text-[11px] text-slate-400">
-                          {campaign.pulse2027.model.sold > 0
-                            ? `${campaign.pulse2027.model.sold} sold · ${availablePlayers} remaining`
-                            : `${totalRegistered} players · ${totalSets} sets · 10 franchises`}
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-2 mt-5 pt-4 border-t border-white/10">
-                    <Link href="/pulse" className="group flex items-center justify-between p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/30 hover:bg-amber-400/20 transition-colors">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-amber-400/20 flex items-center justify-center text-amber-300 shrink-0">
-                          <Gavel size={14} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-white group-hover:text-amber-300">Live Auction Pulse</div>
-                          <div className="text-[10px] text-slate-300">Follow live sales, purses &amp; predictions</div>
-                        </div>
-                      </div>
-                      <ArrowRight size={13} className="text-amber-300 shrink-0" />
-                    </Link>
-
-                    <Link href="/ai-analyst/auction-nexus" className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400 shrink-0">
-                          <Target size={14} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-white group-hover:text-sky-400">Auction Nexus</div>
-                          <div className="text-[10px] text-slate-400">Strategy, bid caps &amp; player intel</div>
-                        </div>
-                      </div>
-                      <ArrowRight size={13} className="text-slate-500 group-hover:text-white shrink-0" />
-                    </Link>
-
-                    <Link href={selectedTeam ? `/squad-hq/${selectedTeam}` : "/squad-hq"} className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
-                          <Shield size={14} />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-white group-hover:text-emerald-400">Squad HQ</div>
-                          <div className="text-[10px] text-slate-400">Live squads, slots &amp; balance</div>
-                        </div>
-                      </div>
-                      <ArrowRight size={13} className="text-slate-500 group-hover:text-white shrink-0" />
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-              <div>
-                <div className="flex items-center justify-between pb-3.5 border-b border-white/10 gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 shrink-0">
-                      <Gavel size={15} />
-                    </div>
-                    <h2 className="text-xs font-black text-white uppercase tracking-wider truncate">
-                      IPL 2027 AUCTION
-                    </h2>
-                  </div>
-                  <span className="text-[10px] font-mono text-amber-300/90 uppercase whitespace-nowrap shrink-0">
-                    {auctionBadgeText}
-                  </span>
-                </div>
-
-                {!auctionStarted ? (
-                  <div className="grid grid-cols-4 gap-2 mt-4">
-                    {[
-                      { val: timeLeft.days, lbl: "DAYS" },
-                      { val: timeLeft.hours, lbl: "HRS" },
-                      { val: timeLeft.minutes, lbl: "MIN" },
-                      { val: timeLeft.seconds, lbl: "SEC" },
-                    ].map((unit) => (
-                      <div key={unit.lbl} className="bg-[#0D1B2E] border border-white/10 rounded-xl p-2.5 text-center">
-                        <div className="text-xl sm:text-2xl font-black text-white font-mono">
-                          {String(unit.val).padStart(2, "0")}
-                        </div>
-                        <div className="text-[9px] font-mono tracking-wider text-amber-400 font-bold uppercase mt-0.5">
-                          {unit.lbl}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mt-4 rounded-xl border border-white/10 bg-[#0D1B2E] p-3.5 text-xs text-slate-200">
-                    <p className="font-bold text-white">
-                      {auctionFinished ? "IPL 2027 auction concluded" : auctionActiveNow ? "IPL 2027 auction is underway" : "Awaiting confirmed auction updates"}
-                    </p>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      {auctionActiveNow
-                        ? "Follow live signings, remaining purses and squad slots."
-                        : auctionFinished ? "Inspect final signings, squad balances and tactical fits." : "The auction was scheduled to begin at 11:00 AM IST."}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-2 mt-5 pt-4 border-t border-white/10">
-                  <Link
-                    href="/retentions"
-                    className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 shrink-0">
-                        <Users size={14} />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors">
-                          Retention Tracking
-                        </div>
-                        <div className="text-[10px] text-slate-400">
-                          Official retentions &amp; releases
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight size={13} className="text-slate-500 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </Link>
-
-                  <Link
-                    href="/ai-analyst/squad-dna"
-                    className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400 shrink-0">
-                        <Shield size={14} />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-sky-400 transition-colors">
-                          Squad Needs
-                        </div>
-                        <div className="text-[10px] text-slate-400">
-                          Role gaps for all 10 franchises
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight size={13} className="text-slate-500 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </Link>
-
-                  <Link
-                    href="/auction?tab=Player+Pool"
-                    className="group flex items-center justify-between p-2.5 rounded-xl hover:bg-white/5 transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
-                        <Gavel size={14} />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors">
-                          Auction Market
-                        </div>
-                        <div className="text-[10px] text-slate-400">
-                          Purse room, slots &amp; pool status
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight size={13} className="text-slate-500 group-hover:text-white group-hover:translate-x-0.5 transition-all shrink-0" />
-                  </Link>
-                </div>
-              </div>
-              )}
-            </aside>
+            {/* INTERACTIVE WIN-CHANCE CARD (4 cols lg, 3 cols xl) */}
+            <WinChanceCard />
           </section>
+
+          <VerdictStrip />
+
+          <LeagueStrips />
+
+          <PlayerBreakdown />
 
           {/* ═════════════════════════════════════════════════════════════════════
               SECTION 2: EXPLORE IPL 2027 COVERAGE (AUCTION SPECIAL WORKSPACES)
           ═════════════════════════════════════════════════════════════════════ */}
+          {!campaign.active && (
           <section className="space-y-3.5 my-2">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 border-b border-white/10 pb-2.5">
               <div className="flex items-baseline gap-2.5">
@@ -695,33 +503,28 @@ export default function HomePage() {
               })}
             </div>
           </section>
+          )}
 
           {campaign.active && (
             <section
               aria-label="CricField Auction Special"
-              className="relative rounded-[20px] border border-purple-500/40 bg-gradient-to-r from-purple-950/65 via-[#0C1428] to-indigo-950/65 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+              className="relative rounded-[20px] border border-[var(--home-accent,#00D2FF)]/40 bg-gradient-to-r from-[var(--home-accent,#00D2FF)]/25 via-[#0C1428] to-[var(--home-accent,#00D2FF)]/10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-lg"
             >
-              <span
-                aria-hidden="true"
-                className="hidden xl:inline-flex items-center justify-center absolute -top-3 left-[30%] -translate-x-1/2 rounded-full bg-purple-600 border border-amber-400/70 px-2 py-0.5 text-[11px] font-black text-amber-300 shadow"
-              >
-                ↑ Auction Nexus
-              </span>
               <div className="space-y-0.5 min-w-0">
-                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-purple-300">CricField Auction Special</span>
+                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-[var(--home-accent,#00D2FF)]">CricField Auction Special</span>
                 <h3 className="text-sm sm:text-base font-black text-white">
                   {campaign.mode === "live"
                     ? "The auction is live — Follow every confirmed sale."
                     : campaign.mode === "post"
-                      ? "The squads are ready — Explore team grades and squad analysis."
+                      ? "The auction is complete — See every sale, purse and final squad."
                       : "The countdown begins — Explore all ten franchise strategies."}
                 </h3>
               </div>
               <Link
-                href={campaign.mode === "live" ? "/pulse" : campaign.mode === "post" ? (selectedTeam ? `/squad-hq/${selectedTeam}` : "/squad-hq") : "/ai-analyst/auction-nexus"}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-white hover:bg-purple-400 transition-colors shrink-0"
+                href={campaign.mode === "live" ? "/pulse" : campaign.mode === "post" ? "/pulse" : "/ai-analyst/auction-nexus"}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--home-accent,#00D2FF)] px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-950 hover:brightness-110 transition shrink-0"
               >
-                {campaign.mode === "live" ? "Open Live Pulse" : campaign.mode === "post" ? "Inspect Squad HQ" : "Open Auction Nexus"} <ArrowRight size={13} />
+                {campaign.mode === "live" ? "Open Live Pulse" : campaign.mode === "post" ? "Open Auction Pulse" : "Open Auction Nexus"} <ArrowRight size={13} />
               </Link>
             </section>
           )}
@@ -974,7 +777,7 @@ export default function HomePage() {
           {/* ═════════════════════════════════════════════════════════════════════
               SECTION 4: LATEST INSIGHTS — IPL 2027 RETENTION SPECIAL
           ═════════════════════════════════════════════════════════════════════ */}
-          <section className="space-y-4 my-2">
+          <section className="my-2"><PosterBand side="right" className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5 flex-wrap">
@@ -994,7 +797,7 @@ export default function HomePage() {
                       onClick={() => setSelectedCategory(cat)}
                       className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         selectedCategory === cat
-                          ? "bg-[#00D2FF] text-slate-950 shadow-sm"
+                          ? "bg-[var(--home-accent,#00D2FF)] text-slate-950 shadow-sm"
                           : "text-slate-400 hover:text-white"
                       }`}
                     >
@@ -1053,7 +856,7 @@ export default function HomePage() {
                 </Link>
               ))}
             </div>
-          </section>
+          </PosterBand></section>
 
           {/* ═════════════════════════════════════════════════════════════════════
               SECTION 5: WHY CRICFIELD?

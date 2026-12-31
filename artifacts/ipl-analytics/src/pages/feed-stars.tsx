@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Bookmark, Check, ChevronRight, Compass, Crosshair, Flame, GitCompareArrows, HeartPulse, Search, Shield, Sparkles, Star, Swords, Target, Users, X, Zap } from "lucide-react";
 import { Layout } from "@/components/layout";

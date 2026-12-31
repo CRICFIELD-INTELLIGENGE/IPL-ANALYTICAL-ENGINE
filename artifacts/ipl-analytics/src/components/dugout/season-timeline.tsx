@@ -26,13 +26,13 @@ export function SeasonTimeline({ record, allSeasons, season, onSeason, accent, f
   const displaySeasons = useMemo(() => [...allSeasons].reverse(), [allSeasons]);
 
   return (
-    <section id="history" className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-6 space-y-5 min-w-0">
+    <section id="history" className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-6 space-y-3 sm:space-y-5 min-w-0">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">
             {record?.firstSeason ? `${record.firstSeason}–${record.lastSeason}` : "2008 onward"}
           </div>
-          <h2 className="font-display font-black text-xl uppercase tracking-tight text-white">Franchise timeline</h2>
+          <h2 className="font-display font-black text-base sm:text-xl uppercase tracking-tight text-white">Franchise timeline</h2>
         </div>
         {record && (record.titles?.count ?? 0) > 0 && (
           <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">
@@ -56,7 +56,7 @@ export function SeasonTimeline({ record, allSeasons, season, onSeason, accent, f
                 aria-disabled={!played}
                 disabled={!played}
                 onClick={() => played && onSeason(s)}
-                className={`w-[96px] shrink-0 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                className={`w-[80px] sm:w-[96px] shrink-0 rounded-xl border px-2 py-1.5 sm:px-3 sm:py-2.5 text-left transition-all ${
                   !played
                     ? "border-white/5 bg-white/[0.015] text-white/25 cursor-not-allowed"
                     : isSel
@@ -100,11 +100,11 @@ export function SeasonTimeline({ record, allSeasons, season, onSeason, accent, f
       {/* Selected Season Detail Box */}
       <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 min-h-[88px]">
         {selected && season ? (
-          <div className="grid sm:grid-cols-4 gap-4 text-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-sm">
             <Stat label={`${season} record`} value={`${selected.won} won · ${selected.lost} lost`} />
             <Stat label="Matches" value={`${selected.played}${selected.noResult ? ` (${selected.noResult} no result)` : ""}`} />
             <Stat label="Finish" value={selected.champion ? "Won the final 🏆" : selected.runnerUp ? "Lost the final 🥈" : selected.madePlayoffs ? "Reached the playoffs" : "League stage only"} />
-            <Stat label="Squad" value={`See the squad above (${season})`} />
+            <Stat label="Squad" value={`Open the squad explorer (${season})`} />
           </div>
         ) : (
           <p className="text-sm text-white/50">

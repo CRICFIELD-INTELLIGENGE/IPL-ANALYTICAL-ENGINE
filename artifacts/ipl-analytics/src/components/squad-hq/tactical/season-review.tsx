@@ -1,5 +1,6 @@
 // Season Review: every match of the season, recurring problems, and the A–F tactical case study for one match.
 import { useEffect, useState } from "react";
+import { SubTabBar } from "./sub-tabs";
 import { Link } from "wouter";
 import { Rewind, Swords, Target } from "lucide-react";
 import { btn, btnHi, panel, sel, Title } from "../hq-shared";
@@ -23,6 +24,7 @@ const PROBLEM_LABEL: Record<string, string> = { bat0: "PP bat", bat1: "Mid bat",
 export default function SeasonReviewSection({ team, season, onWarRoom }: { team: string; season?: number; onWarRoom: (opp: string) => void }) {
   const review = useSeasonReview(team, season);
   const [matchId, setMatchId] = useState<string | null>(() => readParam("match"));
+  const [view, setView] = useState<"timeline" | "case" | "recurring">("timeline");
   useEffect(() => { writeParams({ match: matchId }); }, [matchId]);
   // A different team or season resets the selected match unless it belongs to the new list.
   useEffect(() => {
@@ -35,15 +37,20 @@ export default function SeasonReviewSection({ team, season, onWarRoom }: { team:
   const r = review.data;
 
   const chip = (m: MatchRow) => (
-    <button key={m.matchId} type="button" onClick={() => setMatchId(m.matchId)} aria-pressed={matchId === m.matchId} title={`${m.date} · ${m.venue} · ${m.result}`}
+    <button key={m.matchId} type="button" onClick={() => { setMatchId(m.matchId); setView("case"); }} aria-pressed={matchId === m.matchId} title={`${m.date} · ${m.venue} · ${m.result}`}
       className={`rounded-md border px-2 py-1.5 text-left text-[11px] font-bold transition-colors ${matchId === m.matchId ? "border-[var(--team-accent)] bg-[var(--team-accent)]/20 text-white" : m.won ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-100 hover:border-emerald-300" : m.won === false ? "border-rose-400/35 bg-rose-500/10 text-rose-100 hover:border-rose-300" : "border-white/15 bg-white/5 text-white/70"}`}>
       <span className="block">vs {m.opponent} · {m.won === null ? "NR" : m.won ? "W" : "L"}</span>
       <span className="block text-[9px] font-medium text-white/50">{m.date.slice(5).replace("/", "-")}{m.problems.length ? ` · ${m.problems.length} issue${m.problems.length > 1 ? "s" : ""}` : ""}</span>
     </button>
   );
 
+  const all = [...r.league, ...r.playoffs];
+  const idx = all.findIndex((m) => m.matchId === matchId);
+  const pick = "h-7 rounded-lg border border-white/10 bg-transparent px-2 text-[11px] font-semibold text-white/70 [&>option]:bg-[#0b1220]";
   return (
     <div className="space-y-4">
+      <SubTabBar label="Season review views" value={view} onChange={(v) => setView(v as typeof view)} tabs={[["timeline", "Match timeline"], ["case", "Case study"], ["recurring", "Recurring problems"]]} />
+      <div hidden={view !== "timeline"} className="space-y-4">
       <section className={panel} aria-label="Season match timeline">
         <Title right={
           <div className="flex flex-wrap items-center gap-2">
@@ -52,26 +59,40 @@ export default function SeasonReviewSection({ team, season, onWarRoom }: { team:
         }>
           {r.season} Match-by-Match Timeline · {r.record.won}W {r.record.lost}L{r.record.noResult ? ` ${r.record.noResult}NR` : ""}
         </Title>
-        <p className="mt-1 text-[11px] text-white/55">League stage ({r.league.length}){r.playoffs.length ? ` and playoffs (${r.playoffs.length}) shown separately` : ""}. Issues = phases at least 1.5 runs per over worse than league par.</p>
+        <p className="mt-1 text-[10px] font-medium text-white/35">Click a match to open its case study. An issue is a phase 1.5+ runs an over worse than league par.</p>
         <div className="mt-3 flex flex-wrap gap-1.5">{r.league.map(chip)}</div>
         {r.playoffs.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-1.5"><span className="text-[10px] font-bold uppercase text-white/50">Playoffs</span>{r.playoffs.map(chip)}</div>}
       </section>
 
+      </div>
+      <div hidden={view !== "recurring"} className="space-y-4">
       <section className={panel} aria-label="Recurring problems">
         <Title>Recurring vs one-off problems</Title>
-        <p className="mt-1 text-[11px] text-white/55">A phase counts as recurring when it was an issue in 4+ matches. One-off failures are listed but not treated as structural.</p>
+        <p className="mt-1 text-[10px] font-medium text-white/35">Recurring means an issue in 4+ matches; fewer is a one-off.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {r.recurring.map((p) => (
             <div key={p.key} className={`${box} p-2.5 text-xs`}>
               <div className="flex items-center justify-between gap-2"><b className="text-white">{p.label}</b>{p.recurring ? <Chip tone="bad">Recurring</Chip> : p.matches ? <Chip>One-off ({p.matches})</Chip> : <Chip tone="good">No issue</Chip>}</div>
               <div className="mt-1 text-[11px] text-white/65">{p.matches} match{p.matches === 1 ? "" : "es"} · lost {p.lostOfThose} · season {fmt(p.seasonRpo)} rpo vs league {fmt(p.league)} ({p.balls} balls)</div>
-              {p.matchIds.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{p.matchIds.map((id) => { const m = [...r.league, ...r.playoffs].find((x) => x.matchId === id); return <button key={id} type="button" className="rounded bg-white/5 px-1.5 text-[10px] text-white/70 hover:text-white" onClick={() => setMatchId(id)}>vs {m?.opponent}</button>; })}</div>}
+              {p.matchIds.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{p.matchIds.map((id) => { const m = [...r.league, ...r.playoffs].find((x) => x.matchId === id); return <button key={id} type="button" className="rounded bg-white/5 px-1.5 text-[10px] text-white/70 hover:text-white" onClick={() => { setMatchId(id); setView("case"); }}>vs {m?.opponent}</button>; })}</div>}
             </div>
           ))}
         </div>
       </section>
 
-      {matchId && <CaseStudyPanel team={team} matchId={matchId} onWarRoom={onWarRoom} />}
+      </div>
+      <div hidden={view !== "case"} className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/5 bg-white/[0.02] px-3 py-2">
+          <span className="text-[9px] font-black uppercase tracking-widest text-white/30">Match</span>
+          <button type="button" aria-label="Previous match" disabled={idx <= 0} onClick={() => setMatchId(all[idx - 1].matchId)} className={`${pick} w-7 px-0 disabled:opacity-30`}>←</button>
+          <select aria-label="Choose match" value={matchId ?? ""} onChange={(e) => setMatchId(e.target.value)} className={pick}>
+            {all.map((m) => <option key={m.matchId} value={m.matchId}>{m.date.slice(5).replace("/", "-")} · vs {m.opponent} · {m.won === null ? "NR" : m.won ? "W" : "L"}</option>)}
+          </select>
+          <button type="button" aria-label="Next match" disabled={idx < 0 || idx >= all.length - 1} onClick={() => setMatchId(all[idx + 1].matchId)} className={`${pick} w-7 px-0 disabled:opacity-30`}>→</button>
+          <span className="ml-auto text-[10px] text-white/35">{r.season} season · pick any match, or click one on the timeline</span>
+        </div>
+        {matchId && <CaseStudyPanel team={team} matchId={matchId} onWarRoom={onWarRoom} />}
+      </div>
     </div>
   );
 }
@@ -164,7 +185,7 @@ function CaseStudyPanel({ team, matchId, onWarRoom }: { team: string; matchId: s
               <div className="text-white/65">League par {f.metric} {f.league}. Retained (IPL career, 60+ balls): {f.retainedOptions.length ? f.retainedOptions.map((o) => `${o.name} ${o.value}${o.better ? "✓" : ""}`).join(", ") : "none with enough balls"}</div>
             </div>
           ))}
-          <p className="text-[10px] text-white/45">One match is a symptom, not a verdict: see Gap &amp; Recruitment Diagnosis for the season view.</p>
+          <p className="text-[10px] text-white/35">One match is a symptom. The season view is in the 2027 Playbook.</p>
         </Card>
       </div>
     </section>

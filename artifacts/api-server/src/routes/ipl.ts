@@ -278,6 +278,8 @@ router.get("/ipl/team-analytics", (req: Request, res: Response): void => {
     team,
     fromSeason: req.query.from ? String(req.query.from) : null,
     toSeason: req.query.to ? String(req.query.to) : null,
+    opponent: req.query.opp ? String(req.query.opp) : null,
+    venue: req.query.venue ? String(req.query.venue) : null,
   })
     .then(data => {
       if (!data) {
@@ -301,6 +303,8 @@ router.get("/ipl/venue-analytics", (req: Request, res: Response): void => {
     fromSeason: req.query.from ? String(req.query.from) : null,
     toSeason: req.query.to ? String(req.query.to) : null,
     timeOfDay: tod === "evening" || tod === "afternoon" ? tod : "all",
+    team: req.query.team ? String(req.query.team) : null,
+    opponent: req.query.opp ? String(req.query.opp) : null,
   })
     .then(data => {
       if (!data) { res.status(404).json({ error: "No analytics for " + venue }); return; }
@@ -415,8 +419,13 @@ router.get("/ipl/stats/matchup", (req: Request, res: Response): void => {
     res.status(400).json({ error: "batter and bowler query params are required" });
     return;
   }
+  const { seasonFrom, seasonTo } = q;
+  if ([seasonFrom, seasonTo].some(y => y !== undefined && !/^\d{4}$/.test(y)) || (seasonFrom && seasonTo && seasonFrom > seasonTo)) {
+    res.status(400).json({ error: "Invalid season range" });
+    return;
+  }
   aggregateMatchupStats(q.batter, q.bowler, {
-    season: q.season, team: q.team, opponent: q.opponent, venue: q.venue,
+    season: q.season, seasonFrom, seasonTo, team: q.team, opponent: q.opponent, venue: q.venue,
     phase: q.phase, innings: q.innings, matchContext: q.matchContext,
     representation: q.representation, nationality: q.nationality,
     fieldingPosition: q.fieldingPosition,
@@ -603,8 +612,13 @@ router.get("/stats/matchup", (req: Request, res: Response): void => {
     res.status(400).json({ error: "batter and bowler query params are required" });
     return;
   }
+  const { seasonFrom, seasonTo } = q;
+  if ([seasonFrom, seasonTo].some(y => y !== undefined && !/^\d{4}$/.test(y)) || (seasonFrom && seasonTo && seasonFrom > seasonTo)) {
+    res.status(400).json({ error: "Invalid season range" });
+    return;
+  }
   aggregateMatchupStats(q.batter, q.bowler, {
-    season: q.season, team: q.team, opponent: q.opponent, venue: q.venue,
+    season: q.season, seasonFrom, seasonTo, team: q.team, opponent: q.opponent, venue: q.venue,
     phase: q.phase, innings: q.innings, matchContext: q.matchContext,
     representation: q.representation, nationality: q.nationality,
     fieldingPosition: q.fieldingPosition,
@@ -770,8 +784,13 @@ router.get("/matchups", (req: Request, res: Response): void => {
     res.status(400).json({ error: "batter and bowler query params are required" });
     return;
   }
+  const { seasonFrom, seasonTo } = q;
+  if ([seasonFrom, seasonTo].some(y => y !== undefined && !/^\d{4}$/.test(y)) || (seasonFrom && seasonTo && seasonFrom > seasonTo)) {
+    res.status(400).json({ error: "Invalid season range" });
+    return;
+  }
   aggregateMatchupStats(q.batter, q.bowler, {
-    season: q.season, team: q.team, opponent: q.opponent, venue: q.venue,
+    season: q.season, seasonFrom, seasonTo, team: q.team, opponent: q.opponent, venue: q.venue,
     phase: q.phase, innings: q.innings, matchContext: q.matchContext,
   })
     .then(data => res.json(data))

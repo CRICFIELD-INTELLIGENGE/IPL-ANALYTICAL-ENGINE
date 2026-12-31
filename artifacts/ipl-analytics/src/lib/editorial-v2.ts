@@ -14,9 +14,24 @@ export const isVisibleStatus = (status: ArticleStatus) => status === "published"
 let INDEX: IndexEntry[] = [];
 let indexPromise: Promise<IndexEntry[]> | null = null;
 
+/**
+ * The static export of the published articles (scripts/export-editorial.mjs) is read first, so the site does not
+ * depend on the database for reads; a missing or unreadable file resolves to null and the database is used instead.
+ */
+async function fetchStatic<T>(file: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/editorial/${file}`);
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 /** Loads the published index; a failed load leaves the index empty and is retried on the next call. */
 export function loadEditorialIndex(): Promise<IndexEntry[]> {
-  indexPromise ??= fetchEditorialCmsAll<IndexEntry>("editorial_index?select=*")
+  indexPromise ??= fetchStatic<IndexEntry[]>("index.json")
+    .then((rows) => rows ?? fetchEditorialCmsAll<IndexEntry>("editorial_index?select=*"))
     .then((rows) => (INDEX = rows.filter((e) => isVisibleStatus(e.status))))
     .catch((error) => {
       indexPromise = null;
@@ -46,7 +61,8 @@ export interface LoadedArticle {
 
 export async function loadArticleV2(entry: IndexEntry): Promise<LoadedArticle | null> {
   // A network failure resolves to null, which the article view shows as its failed state.
-  const rows = await fetchEditorialCms<LoadedArticle[]>(`editorial_article?id=eq.${encodeURIComponent(entry.id)}&select=article,evidence`).catch(() => []);
+  const staticRow = await fetchStatic<LoadedArticle>(`articles/${encodeURIComponent(entry.id)}.json`);
+  const rows = staticRow ? [staticRow] : await fetchEditorialCms<LoadedArticle[]>(`editorial_article?id=eq.${encodeURIComponent(entry.id)}&select=article,evidence`).catch(() => []);
   const row = rows[0];
   if (!row?.article || !row.evidence || !isVisibleStatus(row.article.status)) return null;
   return row;

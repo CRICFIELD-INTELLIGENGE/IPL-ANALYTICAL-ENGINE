@@ -4,7 +4,8 @@
 //   2. Insight metrics: the selected franchise's record and form, computed from CricField match data.
 //   3. Ask the Decision Intelligence: questions tailored to the page and franchise, handed to /ai-analyst/ask?q=…
 import { useMemo } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { useLocation, useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowRight, Compass, Gauge, MessageSquareText, Sparkles } from "lucide-react";
 import { teamShort, useMatches, useTeams } from "@/lib/aggregates";
 import { TEAM_REGISTRY, useTeamTheme, type TeamCode } from "@/lib/team-context";

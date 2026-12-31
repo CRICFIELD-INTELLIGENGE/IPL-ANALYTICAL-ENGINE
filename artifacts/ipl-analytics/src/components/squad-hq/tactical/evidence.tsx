@@ -26,10 +26,10 @@ export function Chip({ tone = "neutral", children }: { tone?: "good" | "bad" | "
 
 export function SubNav<T extends string>({ items, value, onChange, label }: { items: readonly (readonly [NoInfer<T>, string])[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={label}>
+    <div className="flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:gap-1.5 sm:overflow-visible" role="tablist" aria-label={label}>
       {items.map(([id, text]) => (
         <button key={id} type="button" role="tab" aria-selected={value === id} onClick={() => onChange(id)}
-          className={`rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors ${value === id ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"}`}>
+          className={`shrink-0 whitespace-nowrap rounded-md border px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10.5px] sm:text-[11px] font-bold transition-colors ${value === id ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"}`}>
           {text}
         </button>
       ))}

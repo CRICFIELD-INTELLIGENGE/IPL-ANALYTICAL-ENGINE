@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { BookOpen, ChevronDown, ChevronRight, Crosshair, ExternalLink, Search, Trophy } from "lucide-react";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";

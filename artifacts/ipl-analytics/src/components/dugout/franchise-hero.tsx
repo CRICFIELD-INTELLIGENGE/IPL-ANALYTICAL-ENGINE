@@ -2,7 +2,7 @@
 // navigation bar with direct link to the team profile dossier.
 
 import type { ReactNode } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { TEAM_REGISTRY, TEAM_CODE_TO_SLUG, type TeamTheme, type TeamCode } from "@/lib/team-context";
 import type { FranchiseRecord } from "@/lib/dugout-api";
 import { ExternalLink, Trophy, Shield, Activity, ArrowRight } from "lucide-react";
@@ -213,7 +213,11 @@ export const FRANCHISE_SEASON_CAPTAINS: Record<string, Record<string, SeasonCapt
   },
 };
 
-export function FranchiseHero({ team, record, loading, seasons, season, onSeason, switcher }: {
+export function FranchiseHero({ team, record, loading, seasons, season, onSeason, switcher, embedded, sections }: {
+  /** Inside the unified team page: the page tabs and shared filter replace the section pills and season picker. */
+  embedded?: boolean;
+  /** Embedded: the page decides where each pill goes. */
+  sections?: { id: string; label: string; href: string; current?: boolean }[];
   team: TeamTheme;
   record: FranchiseRecord | undefined;
   loading: boolean;
@@ -302,10 +306,10 @@ export function FranchiseHero({ team, record, loading, seasons, season, onSeason
         <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-20 dark:opacity-30" style={{ backgroundColor: team.accent }} />
       </div>
 
-      <div className="relative z-10 p-5 sm:p-7 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl p-2.5 flex items-center justify-center border shrink-0 bg-slate-100 dark:bg-black/40 shadow-md dark:shadow-xl" style={{ backgroundColor: team.surfaceTint, borderColor: `${team.accent}66` }}>
+      <div className="relative z-10 p-3.5 sm:p-7 space-y-3.5 sm:space-y-6">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 sm:gap-5">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl p-2 sm:p-2.5 flex items-center justify-center border shrink-0 bg-slate-100 dark:bg-black/40 shadow-md dark:shadow-xl" style={{ backgroundColor: team.surfaceTint, borderColor: `${team.accent}66` }}>
               <img src={team.logoImg} alt={team.name} className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
@@ -322,7 +326,7 @@ export function FranchiseHero({ team, record, loading, seasons, season, onSeason
                 </span>
                 <span className="text-[10px] text-slate-500 dark:text-white/50 font-mono font-bold">({team.shortName})</span>
               </div>
-              <h1 className="font-display font-black text-2xl sm:text-3xl lg:text-4xl uppercase tracking-tight text-slate-900 dark:text-white leading-tight">
+              <h1 className="font-display font-black text-lg sm:text-3xl lg:text-4xl uppercase tracking-tight text-slate-900 dark:text-white leading-tight">
                 {team.name}
               </h1>
               <p className="text-xs text-slate-600 dark:text-white/70 font-medium mt-1">{team.motto}</p>
@@ -333,7 +337,7 @@ export function FranchiseHero({ team, record, loading, seasons, season, onSeason
             {switcher}
             
             <div className="flex items-center gap-2 flex-wrap">
-              {seasons.length > 0 && season && (
+              {!embedded && seasons.length > 0 && season && (
                 <label className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-slate-500 dark:text-white/50">
                   Season
                   <select
@@ -350,38 +354,34 @@ export function FranchiseHero({ team, record, loading, seasons, season, onSeason
         </div>
 
         {/* 4 Quantitative Franchise Pillars */}
-        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
           {metrics.map((m) => (
             <div 
               key={m.label} 
-              className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:border-slate-300 dark:hover:border-white/20 transition-all px-4 py-3 min-w-0 shadow-sm"
+              className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:border-slate-300 dark:hover:border-white/20 transition-all px-2.5 py-1.5 sm:px-4 sm:py-3 min-w-0 shadow-sm"
             >
-              <dt className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-white/50 font-mono font-bold">{m.label}</dt>
-              <dd className="font-display font-black text-lg sm:text-xl text-slate-900 dark:text-white tabular-nums truncate mt-0.5" style={{ color: m.label.includes("Titles") ? "#F59E0B" : undefined }}>
+              <dt className="text-[8.5px] sm:text-[10px] uppercase tracking-wider text-slate-500 dark:text-white/50 font-mono font-bold">{m.label}</dt>
+              <dd className="font-display font-black text-[15px] leading-tight sm:text-xl text-slate-900 dark:text-white tabular-nums truncate sm:mt-0.5" style={{ color: m.label.includes("Titles") ? "#F59E0B" : undefined }}>
                 {loading && !record ? "…" : m.value}
               </dd>
-              {m.sub && <div className="text-[10.5px] text-slate-600 dark:text-white/60 font-medium mt-0.5 truncate">{m.sub}</div>}
+              {m.sub && <div className="text-[9.5px] sm:text-[10.5px] text-slate-600 dark:text-white/60 font-medium sm:mt-0.5 truncate">{m.sub}</div>}
             </div>
           ))}
         </dl>
 
         {/* Dugout Navigation Pills */}
-        <nav aria-label="Dugout sections" className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 dark:border-white/10">
-          {DUGOUT_SECTIONS.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => goTo(s.id)}
-              className="px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/[0.04] text-xs font-bold text-slate-700 dark:text-white/80 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/30 transition-all cursor-pointer active:scale-95 shadow-sm"
-            >
-              {s.label}
-            </button>
-          ))}
-          <Link href={`/teams/${teamSlug}`} className="ml-auto">
+        <nav aria-label="Dugout sections" className="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible [scrollbar-width:none] items-center gap-1.5 sm:gap-2 pt-2 border-t border-slate-200 dark:border-white/10">
+          {(embedded ? sections ?? [] : DUGOUT_SECTIONS.map((x) => ({ ...x, href: "", current: false }))).map((s) => (embedded ? (
+            <Link key={s.id} href={s.href} aria-current={s.current ? "page" : undefined} className="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/[0.04] text-xs font-bold text-slate-700 dark:text-white/80 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/30 transition-all cursor-pointer active:scale-95 shadow-sm aria-[current=page]:border-[var(--team-accent)] aria-[current=page]:bg-[var(--team-accent)] aria-[current=page]:text-white">{s.label}</Link>
+          ) : (
+            <button key={s.id} onClick={() => goTo(s.id)} className="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/[0.04] text-xs font-bold text-slate-700 dark:text-white/80 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/30 transition-all cursor-pointer active:scale-95 shadow-sm">{s.label}</button>
+          )))}
+          {!embedded && <Link href={`/teams/${teamSlug}`} className="ml-auto">
             <span className="text-xs font-mono font-bold text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5 hover:underline">
               <span>Full Historical Records</span>
               <ExternalLink className="w-3 h-3" />
             </span>
-          </Link>
+          </Link>}
         </nav>
       </div>
     </section>
@@ -393,7 +393,7 @@ export function FranchiseSwitcher({ activeCode, onPick }: { activeCode: string; 
     <div
       role="group"
       aria-label="Switch franchise"
-      className="grid grid-cols-5 sm:flex sm:items-center gap-2 sm:gap-1.5 sm:flex-wrap sm:justify-end w-full sm:w-auto"
+      className="grid grid-cols-10 sm:flex sm:items-center gap-1 sm:gap-1.5 sm:flex-wrap sm:justify-end w-full sm:w-auto"
     >
       {Object.values(TEAM_REGISTRY).map((t) => (
         <button
@@ -401,7 +401,7 @@ export function FranchiseSwitcher({ activeCode, onPick }: { activeCode: string; 
           onClick={() => onPick(t.id)}
           aria-pressed={t.id === activeCode}
           title={`${t.name} (${t.shortName})`}
-          className={`w-full h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg p-1.5 sm:p-1 border transition-all flex items-center justify-center cursor-pointer ${
+          className={`w-full h-8 sm:w-8 sm:h-8 rounded-lg p-1 border transition-all flex items-center justify-center cursor-pointer ${
             t.id === activeCode
               ? "sm:scale-110 shadow-md"
               : "opacity-60 hover:opacity-100 bg-slate-100/70 dark:bg-white/5 border-slate-200 dark:border-white/10"

@@ -1,5 +1,5 @@
 import {useQuery} from '@tanstack/react-query';
-import {Link} from 'wouter';
+import { Link } from "@/components/site-link";
 import type {ScoutRating} from '@/lib/scout-api';
 import {fetchPlayerRetention} from '@/lib/retention-api';
 export function RetentionAssessment({player,name}:{player?:ScoutRating;name?:string;role?:string}){

@@ -11,14 +11,14 @@ import { fetchMatchIntel, fetchPlayerIntel, fetchTeamIntel, fetchVenueIntel, mon
 
 function Shell({ title, sub, children, className = "" }: { title: string; sub: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-violet-500/25 bg-gradient-to-br from-violet-600/10 via-violet-500/5 to-transparent p-3.5 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0 ${className}`}>
+    <section className={`rounded-2xl border border-violet-500/25 bg-gradient-to-br from-violet-600/10 via-violet-500/5 to-transparent p-3 sm:p-4 space-y-2 sm:space-y-3 min-w-0 ${className}`}>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-baseline gap-2 flex-wrap">
           <BrainCircuit className="w-4 h-4 text-violet-600 dark:text-violet-300 self-center" />
           <h3 className="font-display font-bold text-sm uppercase tracking-wider text-slate-900 dark:text-white">{title}</h3>
           <span className="text-[11px] text-slate-500 dark:text-muted-foreground">{sub}</span>
         </div>
-        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border border-violet-300/80 dark:border-violet-500/30">
+        <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border border-violet-300/80 dark:border-violet-500/30">
           Warehouse Model Analytics
         </span>
       </div>
@@ -86,33 +86,33 @@ export function PlayerIntelPanel({ player, className }: { player: string | numbe
 
 /* ─── Team ─── */
 
-export function TeamIntelPanel({ team, season, className }: { team: string | null | undefined; season?: number; className?: string }) {
+export function TeamIntelPanel({ team, season, className, hubLinks }: { team: string | null | undefined; season?: number; className?: string; hubLinks?: boolean }) {
   const q = useQuery({ queryKey: ["intel-team", team, season], queryFn: () => fetchTeamIntel(team!, season), enabled: Boolean(team), retry: false, staleTime: 10 * 60_000 });
   const d = q.data;
   if (!d) return null;
   const fp = d.fingerprint.filter((f) => f.group !== "Results" && f.score !== null);
   return (
     <Shell title={`Squad DNA · ${d.season}`} sub={`${d.matches} matches · each dimension against the ${d.season} league`} className={className}>
-      <div className="grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
-        <div className="space-y-1.5 min-w-0">
+      <div className="grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2.5 sm:gap-4">
+        <div className="space-y-1 sm:space-y-1.5 min-w-0">
           {fp.map((f) => (
-            <div key={f.group} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_28px] items-center gap-2 text-xs">
+            <div key={f.group} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_24px] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_28px] items-center gap-2 text-[11px] sm:text-xs leading-tight">
               <span className="truncate">{f.group}</span>
-              <div className="relative h-2 rounded bg-white/5" aria-hidden><div className="absolute top-0 bottom-0 left-1/2 w-px bg-white/25" /><div className="h-full rounded bg-emerald-400/80" style={{ width: `${f.score}%` }} /></div>
+              <div className="relative h-1.5 sm:h-2 rounded bg-white/5" aria-hidden><div className="absolute top-0 bottom-0 left-1/2 w-px bg-white/25" /><div className="h-full rounded" style={{ width: `${f.score}%`, background: hubLinks ? "var(--team-accent)" : undefined }} {...(hubLinks ? {} : { className: "h-full rounded bg-emerald-400/80" })} /></div>
               <span className="tabular-nums text-right">{f.score}</span>
             </div>
           ))}
           <p className="text-[10px] text-muted-foreground">Percentile among every IPL team-season; tick = 50th.</p>
         </div>
-        <div className="space-y-2 text-xs min-w-0">
-          <div><span className="text-muted-foreground">Vulnerability</span> <b className="text-white text-lg tabular-nums">{d.vulnerability.score}</b><span className="text-muted-foreground">/100</span></div>
+        <div className="space-y-1.5 sm:space-y-2 text-[11px] sm:text-xs min-w-0">
+          <div><span className="text-muted-foreground">Vulnerability</span> <b className="text-white text-base sm:text-lg tabular-nums">{d.vulnerability.score}</b><span className="text-muted-foreground">/100</span></div>
           {d.vulnerability.exposures.length > 0 && <div><b className="text-rose-300">Exposed:</b> {d.vulnerability.exposures.map((e) => `${e.label} (${e.score}th)`).join("; ")}</div>}
           {d.strengths.length > 0 && <div><b className="text-emerald-300">Strongest:</b> {d.strengths.map((e) => `${e.label} (${e.score}th)`).join("; ")}</div>}
           {d.twins.length > 0 && <div><b className="text-white">Historical twins:</b> {d.twins.map((t) => `${t.short} ${t.season}`).join(", ")}</div>}
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Link href={`/ai-analyst/squad-dna?team=${d.short}&season=${d.season}`} className={`${linkCls} text-emerald-300`}><Dna className="w-3.5 h-3.5" /> Full DNA</Link>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 sm:pt-1">
+            <Link href={hubLinks ? `/team/${d.short}?view=ai&ai=dna` : `/ai-analyst/squad-dna?team=${d.short}&season=${d.season}`} className={`${linkCls} text-emerald-300`}><Dna className="w-3.5 h-3.5" /> Full DNA</Link>
             <Link href={`/ai-analyst/auction-war-room?team=${d.short}`} className={`${linkCls} text-green-300`}><Gavel className="w-3.5 h-3.5" /> Auction targets</Link>
-            <Link href={`/ai-analyst/opposition-map?team=${d.short}`} className={`${linkCls} text-rose-300`}><Swords className="w-3.5 h-3.5" /> Opposition briefing</Link>
+            <Link href={hubLinks ? `/team/${d.short}?view=ai&ai=map` : `/ai-analyst/opposition-map?team=${d.short}`} className={`${linkCls} text-rose-300`}><Swords className="w-3.5 h-3.5" /> Opposition briefing</Link>
           </div>
         </div>
       </div>

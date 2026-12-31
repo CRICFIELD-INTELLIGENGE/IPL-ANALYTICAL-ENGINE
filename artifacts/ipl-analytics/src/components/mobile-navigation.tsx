@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { Home, Newspaper, Compass, Gamepad2, Grid2X2, ArrowUpRight, Cpu, Shield, List, Zap, Radio, BarChart2, UserRound, Trophy } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import "./mobile-navigation.css";

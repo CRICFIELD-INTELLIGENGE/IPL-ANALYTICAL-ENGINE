@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useContext, useRef } from "react";
-import { useRoute, Link, useLocation } from "wouter";
+import { useRoute, useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Layout } from "@/components/layout";
 import { MobileChromeContext } from "@/mobile/gate";
@@ -12,8 +13,10 @@ import {
 import {
   useTeams, useMatches, teamColor, teamShort, usePointsTables,
 } from "@/lib/aggregates";
-import { resolveTeamCode, TEAM_CODE_TO_SLUG } from "@/lib/team-context";
+import { resolveTeamCode, TEAM_CODE_TO_SLUG, type TeamCode } from "@/lib/team-context";
 import { TeamLogo } from "@/components/team-logo";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/discovery-api";
 import { TeamAnalyticsDashboard } from "@/components/team-analytics-dashboard";
 import { TeamIntelPanel } from "@/components/decision/intel-panels";
 import { 
@@ -34,16 +37,28 @@ const PERF_INDEX_SECTIONS = [
   { id: "11", num: "11", label: "Head to Head", sub: "Rival records & last 5" },
 ] as const;
 
-export default function TeamProfilePage() {
+interface HubLite { overview: { played: number; won: number; winPct: number | null; highestTotal: number | null; lowestTotal: number | null; runsScored: number; runsConceded: number; bySeason: { season: string; played: number; won: number; winPct: number | null }[] } }
+const EmbedShell = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+
+/** `embeddedTeam`: rendered as a tab of the unified Team page — no page chrome or back link. */
+export default function TeamProfilePage({ embeddedTeam, part, range, filters, scope }: { filters?: string; scope?: { opp?: string | null; venue?: string | null }; embeddedTeam?: TeamCode; part?: "overview" | "season" | "dashboard" | "history"; range?: { from: number | null; to: number | null }; params?: unknown } = {}) {
   const [, params] = useRoute("/teams/:slug");
-  const slug = params?.slug || "";
+  const slug = (embeddedTeam ? TEAM_CODE_TO_SLUG[embeddedTeam] : params?.slug) || "";
   const [, setLocation] = useLocation();
 
+  const mobileShell = useContext(MobileChromeContext); // before the early returns below: hooks must run in the same order every render
   const teams = useTeams();
   const matches = useMatches();
   const pointsTables = usePointsTables();
 
-  const [activeSubTab, setActiveSubTab] = useState<"overview" | "squad" | "history">("overview");
+  const [pickedSubTab, setActiveSubTab] = useState<"overview" | "squad" | "history">("overview");
+  const activeSubTab = embeddedTeam ? (part === "history" ? "history" : "overview") : pickedSubTab;
+  const wantSeason = !embeddedTeam || part === "season";
+  const wantDashboard = !embeddedTeam || part === "dashboard";
+  const showTop = !embeddedTeam || part === "overview";
+  const showBody = !embeddedTeam || part !== "overview";
+  // Embedded: the win record comes from the same service as the Records tabs (see canonical note below).
+  const hub = useQuery({ queryKey: ["team-hub-lite", embeddedTeam, range?.from ?? null, range?.to ?? null, filters ?? ""], enabled: !!embeddedTeam, staleTime: 300_000, queryFn: () => apiGet<HubLite>(`/api/team-hub?team=${embeddedTeam}${range?.from ? `&from=${range.from}` : ""}${range?.to ? `&to=${range.to}` : ""}${filters ? `&${filters}` : ""}`) });
   const [mobileSection, setMobileSection] = useState<string>("all");
   const [indexOpen, setIndexOpen] = useState(false);
   const perfTopRef = useRef<HTMLDivElement>(null);
@@ -71,7 +86,7 @@ export default function TeamProfilePage() {
    * instead of reporting that the team was not found. It also matched on the
    * first word alone, which cannot separate the two Gujarat or two Pune sides.
    */
-  const teamData = useMemo(() => {
+  const baseTeamData = useMemo(() => {
     if (!teams.data || !slug) return null;
     const wanted = slug.toLowerCase().replace(/-/g, " ").trim();
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -85,6 +100,10 @@ export default function TeamProfilePage() {
     const contains = teams.data.filter(t => norm(t.team).includes(wanted));
     return contains.length === 1 ? contains[0] : null;
   }, [teams.data, slug]);
+
+  // One definition of "win" on the whole Team page: wins (super-overs included) out of matches with a result.
+  // The older teams file counts a no-result as not won and misses super-over wins, hence 143 / 50.0% vs 145 / 51.2%.
+  const teamData = useMemo(() => (baseTeamData && embeddedTeam && hub.data && filters ? { ...baseTeamData, matches: hub.data.overview.played, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? 0, highest: hub.data.overview.highestTotal ?? 0, lowest: hub.data.overview.lowestTotal ?? 0, runsScored: hub.data.overview.runsScored, runsConceded: hub.data.overview.runsConceded } : baseTeamData && embeddedTeam && hub.data && !range ? { ...baseTeamData, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? baseTeamData.winPct } : baseTeamData && embeddedTeam && hub.data && range ? { ...baseTeamData, matches: hub.data.overview.played, wins: hub.data.overview.won, winPct: hub.data.overview.winPct ?? 0, highest: hub.data.overview.highestTotal ?? 0, lowest: hub.data.overview.lowestTotal ?? 0, runsScored: hub.data.overview.runsScored, runsConceded: hub.data.overview.runsConceded } : baseTeamData), [baseTeamData, embeddedTeam, hub.data, range, filters]);
 
   const teamMatches = useMemo(() => {
     if (!matches.data || !teamData) return [];
@@ -109,7 +128,7 @@ export default function TeamProfilePage() {
    * League position still comes from the standings, since a finishing place
    * only exists there.
    */
-  const seasonTrendData = useMemo(() => {
+  const seasonTrendBase = useMemo(() => {
     if (!matches.data || !teamData) return [];
     const bySeason = new Map<string, { played: number; wins: number }>();
     for (const m of matches.data) {
@@ -130,6 +149,18 @@ export default function TeamProfilePage() {
       }))
       .sort((a, b) => a.season - b.season);
   }, [matches.data, pointsTables.data, teamData]);
+  // Embedded: same win rule as above, restricted to the page's season filter.
+  const seasonTrendData = useMemo(() => {
+    if (!embeddedTeam || !hub.data) return seasonTrendBase;
+    const pos = new Map(seasonTrendBase.map((r) => [r.season, r.position]));
+    const by = new Map<number, { played: number; wins: number }>();
+    for (const r of hub.data.overview.bySeason) {
+      const y = parseInt(r.season, 10);
+      const cur = by.get(y) ?? { played: 0, wins: 0 };
+      cur.played += r.played; cur.wins += r.won; by.set(y, cur);
+    }
+    return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([season, c]) => ({ season, played: c.played, wins: c.wins, winPct: hub.data!.overview.bySeason.filter((r) => parseInt(r.season, 10) === season).reduce((a, r) => r.winPct ?? a, 0), position: pos.get(season) ?? null }));
+  }, [embeddedTeam, hub.data, seasonTrendBase]);
 
   const bestFinish = useMemo(() => {
     const places = seasonTrendData.map(s => s.position).filter((p): p is number => p != null);
@@ -165,19 +196,19 @@ export default function TeamProfilePage() {
     );
   }
 
+  const Shell = embeddedTeam ? EmbedShell : Layout;
   const teamCode = resolveTeamCode(slug) ?? (teamData ? resolveTeamCode(teamData.team) : null);
   const dugoutSlug = (teamCode && TEAM_CODE_TO_SLUG[teamCode]) ? TEAM_CODE_TO_SLUG[teamCode] : slug;
-  const mobileShell = useContext(MobileChromeContext);
 
   const pColor = teamColor(teamData.team);
   const pShort = teamShort(teamData.team);
 
   return (
-    <Layout>
-      <div className={`max-w-7xl mx-auto animate-fade-in overflow-x-clip ${mobileShell ? "space-y-4 pb-8 px-3 pt-2" : "space-y-6 pb-12 px-4"}`}>
+    <Shell>
+      <div className={`max-w-7xl mx-auto animate-fade-in overflow-x-clip ${embeddedTeam ? "space-y-6" : mobileShell ? "space-y-4 pb-8 px-3 pt-2" : "space-y-6 pb-12 px-4"}`}>
         
         {/* HEADER NAVIGATION */}
-        {!mobileShell && (
+        {!mobileShell && !embeddedTeam && (
           <div className="flex items-center justify-between shrink-0">
             <Link href="/stats">
               <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/5 hover:border-primary/20 hover:bg-white/10 text-[11px] font-black uppercase tracking-widest text-white transition-all cursor-pointer">
@@ -202,6 +233,7 @@ export default function TeamProfilePage() {
           </div>
         )}
 
+        {showTop && <>
         {/* HERO CINEMATIC HEADER */}
         <div className="rounded-[16px] overflow-hidden" style={{ borderLeft: `4px solid ${pColor}` }}>
           <GlassCard className="p-3.5 sm:p-6 relative overflow-hidden group">
@@ -247,7 +279,7 @@ export default function TeamProfilePage() {
                   </div>
 
                   {/* Direct Dugout Navigation Action (desktop inline; mobile below) */}
-                  <div className="hidden md:flex pt-1 items-center gap-3">
+                  {!embeddedTeam && <div className="hidden md:flex pt-1 items-center gap-3">
                     <Link href={`/dugout/${dugoutSlug}`}>
                       <button
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-xl transition-all border shadow-lg hover:scale-105 cursor-pointer"
@@ -260,12 +292,12 @@ export default function TeamProfilePage() {
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
                     </Link>
-                  </div>
+                  </div>}
                 </div>
               </div>
 
               {/* Mobile Dugout CTA bar */}
-              <Link href={`/dugout/${dugoutSlug}`} className="md:hidden w-full">
+              {!embeddedTeam && <Link href={`/dugout/${dugoutSlug}`} className="md:hidden w-full">
                 <button
                   className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl transition-all border shadow-md cursor-pointer"
                   style={{ backgroundColor: `${pColor}18`, borderColor: `${pColor}45`, color: pColor }}
@@ -276,7 +308,7 @@ export default function TeamProfilePage() {
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
-              </Link>
+              </Link>}
 
               {/* High-fidelity Highlights Banner */}
               <div className="grid grid-cols-4 md:grid-cols-2 gap-1.5 sm:gap-3 w-full md:w-[320px] shrink-0">
@@ -301,11 +333,49 @@ export default function TeamProfilePage() {
           </GlassCard>
         </div>
 
+        {/* 3-CARD EXECUTIVE VERDICT (Above-the-fold summary + cross-links) */}
+        <div className="grid grid-cols-3 gap-1.5 md:gap-3">
+          <GlassCard className="p-2 md:p-4 border border-white/10">
+            <div className="text-[8px] md:text-[10px] font-black uppercase tracking-wider md:tracking-widest text-white/40">Win Identity</div>
+            <div className="text-[12px] leading-tight md:text-lg font-black text-white mt-0.5 md:mt-1">
+              {teamData.winPct >= 52 ? "Dominant Contender" : teamData.winPct >= 48 ? "Balanced Challenger" : "Rebuilding Franchise"}
+            </div>
+            <p className="text-[9.5px] leading-snug md:text-xs text-white/60 mt-0.5 md:mt-1">
+              {teamData.wins} wins in {teamData.matches} matches{embeddedTeam ? ` · ${teamData.winPct.toFixed(1)}% of matches with a result` : ` (${teamData.winPct.toFixed(1)}% win rate)`}.
+            </p>
+          </GlassCard>
+          <GlassCard className="p-2 md:p-4 border border-white/10">
+            <div className="text-[8px] md:text-[10px] font-black uppercase tracking-wider md:tracking-widest text-white/40">Tempo & Control</div>
+            <div className="text-[12px] leading-tight md:text-lg font-black text-white mt-0.5 md:mt-1">
+              SR {teamData.battingSr.toFixed(1)} · Econ {teamData.bowlingEcon.toFixed(2)}
+            </div>
+            <p className="text-[9.5px] leading-snug md:text-xs text-white/60 mt-0.5 md:mt-1">
+              {teamData.battingSr >= 135 ? "High-tempo batting unit" : "Anchor-driven batting unit"} with{" "}
+              {teamData.bowlingEcon <= 8.2 ? "tight bowling control" : "attacking wicket-taking focus"}.
+            </p>
+          </GlassCard>
+          <GlassCard className="p-2 md:p-4 border border-white/10">
+            <div className="text-[8px] md:text-[10px] font-black uppercase tracking-wider md:tracking-widest text-white/40">Explore Connected Data</div>
+            <div className="flex flex-wrap gap-1 md:gap-2 mt-1 md:mt-2">
+              <Link href={`/stats?team=${encodeURIComponent(pShort)}`} className="px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[9.5px] md:text-[11px] font-bold text-cyan-300">
+                {pShort} Player Stats →
+              </Link>
+              {!embeddedTeam && <Link href={`/squad-hq/${pShort}`} className="px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[9.5px] md:text-[11px] font-bold text-amber-300">
+                Squad HQ →
+              </Link>}
+              <Link href="/venues" className="px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[9.5px] md:text-[11px] font-bold text-emerald-300">
+                Venues →
+              </Link>
+            </div>
+          </GlassCard>
+        </div>
+
         {/* SQUAD DNA (Decision Intelligence) — latest season on record */}
-        <TeamIntelPanel team={teamData.team} />
+        <TeamIntelPanel team={teamData.team} hubLinks={!!embeddedTeam} />
+        </>}
 
         {/* SUB TAB BAR */}
-        <div
+        {!embeddedTeam && <div
           ref={perfTopRef}
           data-testid="team-profile-subtabs"
           className="grid grid-cols-4 sm:flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 w-full sm:w-fit shadow-sm dark:shadow-none"
@@ -361,9 +431,10 @@ export default function TeamProfilePage() {
               <ArrowRight className="w-3 h-3 text-slate-400 dark:text-white/40 shrink-0 hidden sm:inline" />
             </button>
           </Link>
-        </div>
+        </div>}
 
         {/* PROFILE CONTENT AREA */}
+        {showBody && <>
         {/* No AnimatePresence/exit: an exiting child stays mounted until its
             exit animation finishes, so when frames stall the previous tab never
             unmounts and two tabs render at once — clicking Current Squad left
@@ -382,7 +453,7 @@ export default function TeamProfilePage() {
 
               return (
               <div className="space-y-3.5 sm:space-y-6">
-              {(showOverview1 || showOverview2) && (
+              {wantSeason && (showOverview1 || showOverview2) && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                 
                 {/* Win Rate Trend Chart */}
@@ -474,7 +545,7 @@ export default function TeamProfilePage() {
                           <span>{teamData.runsScored.toLocaleString()}</span>
                         </div>
                         <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full" style={{ width: '85%', backgroundColor: pColor }} />
+                          <div className="h-full rounded-full" style={{ width: `${100 * teamData.runsScored / Math.max(1, teamData.runsScored, teamData.runsConceded)}%`, backgroundColor: pColor }} />
                         </div>
                       </div>
                       <div>
@@ -483,7 +554,7 @@ export default function TeamProfilePage() {
                           <span>{teamData.runsConceded.toLocaleString()}</span>
                         </div>
                         <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full bg-white/20" style={{ width: '78%' }} />
+                          <div className="h-full rounded-full bg-white/20" style={{ width: `${100 * teamData.runsConceded / Math.max(1, teamData.runsScored, teamData.runsConceded)}%` }} />
                         </div>
                       </div>
                     </div>
@@ -494,8 +565,11 @@ export default function TeamProfilePage() {
               )}
                 {/* Analyst dashboard: phase, toss, venue, rivalry and clutch
                     breakdowns computed from the ball-by-ball tables. */}
-                {(showAllMobile || Number(mobileSection) >= 3) && (
+                {wantDashboard && (showAllMobile || Number(mobileSection) >= 3) && (
                   <TeamAnalyticsDashboard
+                    range={range}
+                    scope={scope}
+                    hide={range ? ["team-sec-3", "team-sec-5", "team-sec-9", "team-sec-11"] : []}
                     team={teamData.team}
                     accent={pColor}
                     matches={matches.data ?? []}
@@ -507,7 +581,7 @@ export default function TeamProfilePage() {
 
             {activeSubTab === "squad" && <TeamSquad franchise={teamData.team} accent={pColor} />}
 
-            {activeSubTab === "history" && (
+            {activeSubTab === "history" && !embeddedTeam && (
               <GlassCard className="p-6">
                 <h3 className="text-sm font-black uppercase tracking-widest text-white/80 mb-6 flex items-center gap-2">
                   <Trophy className="w-4 h-4" style={{ color: pColor }} />
@@ -594,6 +668,7 @@ export default function TeamProfilePage() {
             )}
 
           </motion.div>
+        </>}
       </div>
 
       {/* Floating Assistive Index FAB & Fanned Circle Menu (Mobile Performance Tab) */}
@@ -717,6 +792,6 @@ export default function TeamProfilePage() {
           </button>
         </>
       )}
-    </Layout>
+    </Shell>
   );
 }

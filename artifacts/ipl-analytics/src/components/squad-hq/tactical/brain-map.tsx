@@ -1,5 +1,6 @@
 // Franchise Brain Map: recurring tactical identity across seasons (Squad DNA dimensions), what shifted,
 // and what that means for the 2027 retained squad. Reused by Squad HQ and Dugout.
+import { Tabbed } from "./sub-tabs";
 import { panel, Title } from "../hq-shared";
 import { useBrainMap, type FranchiseBuilding } from "@/lib/tactical-api";
 import { box, cell, Chip, Failed, fmt, Loading, Table } from "./evidence";
@@ -12,8 +13,10 @@ export default function BrainMapSection({ team, show2027 = true }: { team: strin
   const keys = d.identity.map((i) => i.key);
   return (
     <div className="space-y-4">
+      <Tabbed label="Brain map views" tabs={[["identity", "Identity & build"], ["seasons", "Season by season"], ["change", "What changed & 2027"]]} panes={[
+        <>
       <section className={panel} aria-label="Franchise identity">
-        <Title>Franchise Brain Map · {d.name}</Title>
+        <Title>Identity vs the league · recent three seasons and all-time</Title>
         <div className="mt-3 grid gap-2 md:grid-cols-2">
           {d.traits.map((t) => <p key={t.key} className={`${box} p-2.5 text-[12px] text-white/85`}>{t.reading}</p>)}
           {!d.traits.length && <p className="text-xs text-white/55">No dimension sits clearly above or below the league in recent seasons.</p>}
@@ -32,7 +35,8 @@ export default function BrainMapSection({ team, show2027 = true }: { team: strin
       </section>
 
       {d.building && <Building b={d.building} />}
-
+        </>,
+        <>
       <section className={panel} aria-label="Season by season">
         <Title>Season by season</Title>
         <Table className="mt-3" head={["Season", "M", "Continuity", ...d.identity.map((i) => i.label)]}>
@@ -49,7 +53,8 @@ export default function BrainMapSection({ team, show2027 = true }: { team: strin
           ))}
         </Table>
       </section>
-
+        </>,
+        <>
       {d.shifts.length > 0 && (
         <section className={panel} aria-label="Shifts">
           <Title>What changed · questions to investigate</Title>
@@ -75,6 +80,8 @@ export default function BrainMapSection({ team, show2027 = true }: { team: strin
           </Table>
         </section>
       )}
+        </>,
+      ]} />
     </div>
   );
 }

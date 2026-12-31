@@ -11,33 +11,38 @@ import { box, cell, Chip, Failed, fmt, Loading, SubNav, Table, writeParams } fro
 
 export default function WarRoomSection({ team, opponent, setOpponent, since, until }: { team: string; opponent: string | null; setOpponent: (o: string) => void; since: number; until: number }) {
   const opps = HUB_TEAMS.filter((t) => t !== team);
-  const opp = opponent && opps.includes(opponent as (typeof opps)[number]) ? opponent : opps[0];
+  // No default opponent: the war room stays empty until the user picks one.
+  const opp = opponent && opps.includes(opponent as (typeof opps)[number]) ? opponent : null;
   const [view, setView] = useState<"historical" | "projected">("historical");
-  const q = useWarRoom(team, opp, since, until);
-  useEffect(() => { writeParams({ opp }); }, [opp]);
+  useEffect(() => { if (opp) writeParams({ opp }); }, [opp]);
 
   return (
     <div className="space-y-4">
       <section className={panel} aria-label="Opponent selector">
         <Title right={<div className="flex flex-wrap items-center gap-2">
-          <Link href={withReturn(`/ai-analyst/opposition-map?team=${team}&opp=${opp}`)} className={btn}><Swords className="h-3 w-3" /> AI Opposition Map</Link>
+          {opp && <Link href={`/team/${team}?view=ai&ai=map&opp=${opp}`} className={btn}><Swords className="h-3 w-3" /> AI Opposition Map</Link>}
         </div>}>
-          Opposition War Room · {team} vs {opp}
+          Opposition War Room · {opp ? `${team} vs ${opp}` : team}
         </Title>
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-nowrap gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:gap-1.5 sm:overflow-visible">
           {opps.map((t) => (
             <button key={t} type="button" aria-pressed={t === opp} onClick={() => setOpponent(t)}
-              className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-extrabold ${t === opp ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"}`}>
-              <TeamLogo team={t} size="w-5 h-5" />{t}
+              className={`flex shrink-0 items-center gap-1 sm:gap-1.5 rounded-md border px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10.5px] sm:text-[11px] font-extrabold ${t === opp ? "border-[var(--team-accent)] bg-[var(--team-accent)]/15 text-white" : "border-[#2a4468] bg-[#081325]/60 text-[#8fa2bc] hover:text-white"}`}>
+              <TeamLogo team={t} size="w-4 h-4 sm:w-5 sm:h-5" />{t}
             </button>
           ))}
         </div>
         <div className="mt-3"><SubNav label="Evidence type" value={view} onChange={(v) => setView(v)} items={[["historical", "Historical evidence"], ["projected", "Projected 2027 squads"]] as const} /></div>
       </section>
 
-      {q.isError ? <Failed error={q.error} /> : !q.data ? <section className={panel}><Loading what="war room" /></section> : view === "historical" ? <Historical d={q.data} /> : <Projected d={q.data} />}
+      {opp ? <WarRoomBody team={team} opp={opp} since={since} until={until} view={view} /> : <section className={panel}><p className="py-6 text-center text-sm text-white/60">Pick an opponent above to open the war room for <b className="text-white">{team}</b>.</p></section>}
     </div>
   );
+}
+
+function WarRoomBody({ team, opp, since, until, view }: { team: string; opp: string; since: number; until: number; view: "historical" | "projected" }) {
+  const q = useWarRoom(team, opp, since, until);
+  return q.isError ? <Failed error={q.error} /> : !q.data ? <section className={panel}><Loading what="war room" /></section> : view === "historical" ? <Historical d={q.data} /> : <Projected d={q.data} />;
 }
 
 function Historical({ d }: { d: WarRoom }) {
@@ -45,9 +50,13 @@ function Historical({ d }: { d: WarRoom }) {
   const maxB = Math.max(1, ...h.overBoundaryRisk.map((o) => o.leagueBoundaryPct ?? 0));
   const edges = h.matrix.filter((m) => m.status === "better than league");
   const gaps = h.matrix.filter((m) => m.status === "worse than league");
+  type Blk = "danger" | "matrix" | "pair" | "boundary";
+  const [blk, setBlk] = useState<Blk>("danger");
+  const show = (k: Blk) => (blk === k ? "" : "hidden lg:block");
   return (
     <>
-      <section className={panel} aria-label="Danger and strengths">
+      <div className="lg:hidden"><SubNav<Blk> label="War room sections" value={blk} onChange={setBlk} items={[["danger", "Danger"], ["matrix", "Matrix"], ...(p ? [["pair", "Partnership"] as const] : []), ["boundary", "Boundary risk"]] as const} /></div>
+      <section className={`${panel} ${show("danger")}`} aria-label="Danger and strengths">
         <Title>Who is dangerous · where we are best</Title>
         <div className="mt-3 grid gap-3 md:grid-cols-3 text-xs">
           <div className="rounded-lg border border-rose-400/40 bg-rose-500/[0.07] p-3">
@@ -79,7 +88,7 @@ function Historical({ d }: { d: WarRoom }) {
 
       <ThreatBoard d={d} />
 
-      <section className={panel} aria-label="Comparative matrix">
+      <section className={`${panel} ${show("matrix")}`} aria-label="Comparative matrix">
         <Title>Comparative matrix · {d.team} bowling at {d.opponent} ({h.window})</Title>
         <Table className="mt-3" head={["Tactical dimension", `Our strategy (${d.team})`, "League benchmark", "Best observed rival", "Recommended alternative"]}>
           {h.matrix.map((m) => (
@@ -99,7 +108,7 @@ function Historical({ d }: { d: WarRoom }) {
       </section>
 
       {p && (
-        <section className={panel} aria-label="Partnership focus">
+        <section className={`${panel} ${show("pair")}`} aria-label="Partnership focus">
           <Title>Partnership focus · {p.batters.map((b) => b.name).join(" & ")}</Title>
           <div className="mt-3 grid gap-3 lg:grid-cols-3">
             {[["Our record", p.ours], ["League", p.league], ["Best rival", p.bestRival]].map(([label, s]) => {
@@ -130,7 +139,7 @@ function Historical({ d }: { d: WarRoom }) {
         </section>
       )}
 
-      <section className={panel} aria-label="Over-by-over boundary risk">
+      <section className={`${panel} ${show("boundary")}`} aria-label="Over-by-over boundary risk">
         <Title>Over-by-over boundary risk against {d.opponent}</Title>
         <div className="mt-3 grid grid-cols-10 items-end gap-1 sm:grid-cols-20">
           {h.overBoundaryRisk.map((o) => (

@@ -4,7 +4,7 @@ import {
   Shield, CheckCircle2, Clock, AlertTriangle, Play, Pause, RotateCcw, 
   Eye, FileText, Image, ChevronRight, Layers, ArrowRight, Download, Sparkles
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 
 interface FranchiseProgress {
   id: string;

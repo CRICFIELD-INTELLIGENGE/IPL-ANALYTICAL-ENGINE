@@ -302,7 +302,9 @@ export interface TeamIntel {
   seasons: number[];
 }
 
-export interface VenueIntel { key: string; name: string; city: string | null; season: number; recent: VenueProfile; allTime: VenueProfile }
+export interface VenueParSeason { season: number; matches: number; raw: number; par: number; leaguePar: number }
+export interface VenuePar { seasons: VenueParSeason[]; latest: VenueParSeason | null; matches: number; rank: number | null; of: number }
+export interface VenueIntel { key: string; name: string; city: string | null; season: number; recent: VenueProfile; allTime: VenueProfile; par?: VenuePar | null }
 
 export interface MatchIntel {
   match: MatchSummary; chasing: string | null; defending: string | null; target: number | null;

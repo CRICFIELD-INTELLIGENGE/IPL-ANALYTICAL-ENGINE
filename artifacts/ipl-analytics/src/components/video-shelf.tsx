@@ -1,5 +1,5 @@
 import React, { useRef, useState, useMemo } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { 
   ChevronLeft, ChevronRight, Play, ExternalLink, Filter, 
   Sparkles, CheckCircle2, Clock, BarChart2, ShieldCheck, Film

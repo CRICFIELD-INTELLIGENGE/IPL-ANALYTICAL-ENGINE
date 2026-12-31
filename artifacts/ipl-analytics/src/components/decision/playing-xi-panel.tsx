@@ -10,7 +10,7 @@
  * When the API is unreachable it renders a bundled demo result instead.
  */
 
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";

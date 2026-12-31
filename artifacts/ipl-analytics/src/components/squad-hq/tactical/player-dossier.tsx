@@ -58,7 +58,7 @@ function Dna({ d }: { d: PlayerTactical }) {
         <span>{d.player.overseas ? "Overseas" : "Indian"}{d.player.country ? ` · ${d.player.country}` : ""}</span>
         <Chip tone={tone}>{d.assessment.verdict}</Chip><span className="text-[11px] text-white/60">{d.assessment.why}</span>
       </div>
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
         <RoleCard title="Official role">
           {r.registered ? <><div>IPL listing: <b>{r.registered.iplt20Group ?? "—"}</b></div><div>Release role: <b>{r.registered.releaseRole ?? "—"}</b></div><div>2027 team: <b>{r.registered.team2027 ?? "Not retained"}</b></div></> : <div className="text-white/50">No official listing</div>}
         </RoleCard>

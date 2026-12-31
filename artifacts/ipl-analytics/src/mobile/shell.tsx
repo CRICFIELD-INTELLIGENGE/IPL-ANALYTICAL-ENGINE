@@ -8,7 +8,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   ArrowLeft,
   BookOpen,
@@ -53,18 +54,18 @@ export const CAMPAIGN_TABS: {
   cls?: string;
 }[] = [
   {
-    href: "/home",
-    label: "Home",
-    icon: House,
-    color: "#ff8c00",
-    match: (p: string) => p === "/" || p === "/home",
+    href: "/stats",
+    label: "Explore",
+    icon: Compass,
+    color: "#38bdf8",
+    match: (p: string) => /^\/(stats|players|teams|venues|scores|match)(?:\/|$)/.test(p),
   },
   {
-    href: "/editorials",
-    label: "Stories",
-    icon: BookOpen,
-    color: "#38bdf8",
-    match: (p: string) => /^\/(editorials|intelligence|storylines|dugout\/articles|articles)/.test(p),
+    href: "/pressurelab",
+    label: "Labs",
+    icon: Zap,
+    color: "#a78bfa",
+    match: (p: string) => /^\/(pressurelab|scout|scout-lab|tactics)(?:\/|$)/.test(p),
   },
   {
     href: "/pulse",
@@ -72,24 +73,21 @@ export const CAMPAIGN_TABS: {
     icon: Radio,
     color: "#f59e0b",
     cls: "cfm-tab--featured",
-    match: (p: string) => /^\/(pulse|auction)(?:\/|$)/.test(p) || p === "/visualizations",
+    match: (p: string) => /^\/(pulse|auction|squad-hq|retention-room|retentions)(?:\/|$)/.test(p),
   },
   {
-    href: "/teams",
-    label: "Teams",
-    icon: Shield,
+    href: "/ai-analyst",
+    label: "Ask AI",
+    icon: Sparkles,
+    color: "#22d3ee",
+    match: (p: string) => /^\/ai-analyst/.test(p),
+  },
+  {
+    href: "/dugout",
+    label: "Dugout",
+    icon: Gamepad2,
     color: "#10b981",
-    match: (p: string) => /^\/(teams|dugout|squad-hq|retention-room)/.test(p),
-  },
-  {
-    href: "/discover",
-    label: "More",
-    icon: LayoutGrid,
-    color: "#f54888",
-    match: (p: string) =>
-      /^\/(discover|more|stats|players|scores|match|scout|auction-strategy|pressurelab|feed|venues|tactics|account|about|terms|privacy|contact|reports|blogs|ai-analyst)/.test(
-        p,
-      ),
+    match: (p: string) => /^\/(dugout|arcade|editorials|intelligence|storylines|articles|feed)(?:\/|$)/.test(p),
   },
 ];
 
@@ -109,19 +107,19 @@ export const TABS: {
     match: (p: string) => p === "/" || p === "/home",
   },
   {
-    href: "/stats",
-    label: "Stats",
-    icon: Grid2X2,
-    color: "#e0b115",
-    match: (p: string) => /^\/(stats|players)/.test(p),
-  },
-  {
     href: "/pulse",
     label: "Auction",
     icon: Radio,
     color: "#f59e0b",
-    cls: "cfm-tab--featured",
     match: (p: string) => /^\/(pulse|auction)(?:\/|$)/.test(p) || p === "/visualizations",
+  },
+  {
+    href: "/stats",
+    label: "Stats",
+    icon: Grid2X2,
+    color: "#e0b115",
+    cls: "cfm-tab--featured",
+    match: (p: string) => /^\/(stats|players)/.test(p),
   },
   {
     href: "/scores",
@@ -517,7 +515,7 @@ export function BottomTabs() {
           }}
         >
           <Link
-            href="/pulse"
+            href="/stats"
             onClick={dismissHint}
             style={{
               display: "inline-flex",
@@ -534,7 +532,7 @@ export function BottomTabs() {
               boxShadow: "0 8px 24px rgba(79, 70, 229, 0.45)",
             }}
           >
-            <span>Explore Live Auction</span>
+            <span>Explore Advanced Stats</span>
             <span aria-hidden="true" style={{ color: "#fbbf24", fontSize: 13, lineHeight: 1 }}>↓</span>
           </Link>
         </div>

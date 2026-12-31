@@ -136,6 +136,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (path === "/api/auction-nexus" || path === "/api/auction-nexus/simulate") return app(req, res);
   // Arcade games read bundled JSON only (no warehouse); the app's own router validates methods.
   if (path === "/api/arcade" || path.startsWith("/api/arcade/")) return app(req, res);
+  // League facts/results read the bundled IPL slice (data/ipl-league.db), not the hosted warehouse.
+  if (path.startsWith("/api/league/")) return app(req, res);
   // AI Analyst tools: read-only engines over the IPL warehouse (some also read the Scout database).
   const analyst = analystMethod(path);
   if (analyst) {

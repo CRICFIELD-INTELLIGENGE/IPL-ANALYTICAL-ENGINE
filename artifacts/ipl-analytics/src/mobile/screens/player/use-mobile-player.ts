@@ -684,6 +684,7 @@ export function useMobilePlayer(slug: string) {
     error: bios.isError,
     refetchBios: () => void bios.refetch(),
     careerLoading: career.isLoading,
+    playerKey: key,
     bio,
     displayName: displayName || bio?.fullName || bio?.playerName || "",
     primaryTeam,

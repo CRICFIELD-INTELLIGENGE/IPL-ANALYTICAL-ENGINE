@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { publishedOfficialRoom, publishedRetentionSources } from "@/lib/retention-published";
 import { formatPurse } from "@/lib/retention-official-api";
 import { TEAM_REGISTRY, type TeamCode } from "@/lib/team-context";

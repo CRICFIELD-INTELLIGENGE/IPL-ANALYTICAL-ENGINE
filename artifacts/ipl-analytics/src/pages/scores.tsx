@@ -11,7 +11,7 @@ import {
 } from "@/lib/aggregates";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { TeamLogo } from "@/components/team-logo";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   Calendar, Trophy, Users, Activity, Filter, MapPin, Award,
   ArrowUpRight, Search, Sparkles, Shield, Star, Grid, List,

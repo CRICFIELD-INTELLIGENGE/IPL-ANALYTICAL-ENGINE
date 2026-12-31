@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { LibraryMedia } from "@/components/dugout/franchise-library";
 import { TEAM_REGISTRY, type TeamCode } from "@/lib/team-context";
 import { EDITORIAL_AUTHOR, EDITORIAL_ASPECTS, type IndexEntry } from "@/data/editorial/schema";

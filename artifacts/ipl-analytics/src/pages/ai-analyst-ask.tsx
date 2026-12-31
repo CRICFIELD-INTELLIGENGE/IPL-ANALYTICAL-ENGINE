@@ -52,6 +52,26 @@ interface Entry {
 
 let nextId = 1;
 
+type SqlData = { sql?: string; columns?: string[]; rows?: Record<string, unknown>[]; truncated?: boolean; error?: string };
+/** The table the answer came from, with the SQL behind it (CricBit-style "show your working"). */
+function SqlEvidence({ item }: { item: { id: string; data: unknown } }) {
+  const d = (item.data ?? {}) as SqlData;
+  return (
+    <div className="text-xs border border-white/10 rounded p-3 space-y-2">
+      {d.error ? <p className="text-amber-300">[{item.id}] {d.error}</p> : (
+        <div className="overflow-auto max-h-80">
+          <table className="w-full text-left tabular-nums">
+            <thead className="text-white/50"><tr>{d.columns?.map(c => <th key={c} className="pr-4 pb-1 font-semibold">{c}</th>)}</tr></thead>
+            <tbody>{d.rows?.map((r, i) => <tr key={i} className="border-t border-white/5">{d.columns?.map(c => <td key={c} className="pr-4 py-1">{String(r[c] ?? "")}</td>)}</tr>)}</tbody>
+          </table>
+          {d.truncated && <p className="mt-1 text-white/40">Showing the first 50 rows.</p>}
+        </div>
+      )}
+      <details><summary className="cursor-pointer text-white/60">View SQL [{item.id}]</summary><pre className="overflow-auto whitespace-pre-wrap mt-2 text-cyan-200/80">{d.sql}</pre></details>
+    </div>
+  );
+}
+
 export default function AskPage() {
   // ?tab=database deep-links from the roadmap's "Historical IPL database" item.
   const [tab, setTab] = useState<"ask" | "gemini" | "database">(() => {
@@ -307,7 +327,7 @@ export default function AskPage() {
                   {geminiResult.text}
                 </div>
                 <p className="text-xs text-slate-400">AI interpretation may contain errors. Inspect the retrieved records below.</p>
-                {geminiResult.evidence?.map(item => <details key={item.id} className="text-xs border border-white/10 rounded p-3"><summary>[{item.id}] {item.tool} � {item.source}</summary><pre className="overflow-auto max-h-80 whitespace-pre-wrap mt-3">{JSON.stringify(item.data, null, 2)}</pre></details>)}
+                {geminiResult.evidence?.map(item => item.tool === "sql_query" ? <SqlEvidence key={item.id} item={item} /> : <details key={item.id} className="text-xs border border-white/10 rounded p-3"><summary>[{item.id}] {item.tool} · {item.source}</summary><pre className="overflow-auto max-h-80 whitespace-pre-wrap mt-3">{JSON.stringify(item.data, null, 2)}</pre></details>)}
               </motion.div>
             )}
           </div>

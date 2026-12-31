@@ -1,7 +1,9 @@
 import { aiCompletion } from "./ai-provider";
 import { z } from "zod";
 import { scenarioMove, TEAMS } from "./intelligence/schema";
+import { SQL_SCHEMA } from "./sql-query";
 export const analystToolSchema = z.discriminatedUnion("name", [
+  z.object({ name: z.literal("sql_query"), args: z.object({ sql: z.string().trim().min(10).max(2000) }).strict() }).strict(),
   z.object({ name: z.literal("statistics"), args: z.object({ question: z.string().trim().min(3).max(300) }).strict() }).strict(),
   z.object({ name: z.literal("player_summary"), args: z.object({ player: z.string().trim().min(2).max(80) }).strict() }).strict(),
   z.object({ name: z.literal("auction_records"), args: z.object({}).strict() }).strict(),
@@ -20,6 +22,7 @@ export type AnalystTool = z.infer<typeof analystToolSchema>;
 export type Evidence = { id: string; tool: string; source: string; data: unknown };
 export type AnalystReply = { text: string; model: string; source: "live_api"; evidence: Evidence[]; generatedTextVerified: false };
 const declarations = [
+  { name: "sql_query", description: `Answer any custom IPL stats question (rankings, season splits, combinations) by writing ONE read-only SQLite SELECT. Prefer this over statistics for anything the other tools cannot answer. If it returns an error, fix the SQL and call again. Schema:\n${SQL_SCHEMA}`, parameters: { type: "object", properties: { sql: { type: "string" } }, required: ["sql"] } },
   { name: "statistics", description: "Read IPL warehouse statistics or team/head-to-head comparisons. Use a specific short cricket stats question; no SQL.", parameters: { type: "object", properties: { question: { type: "string" } }, required: ["question"] } },
   { name: "player_summary", description: "Retrieve a player summary by name. Ambiguous names return candidates.", parameters: { type: "object", properties: { player: { type: "string" } }, required: ["player"] } },
   { name: "auction_records", description: "Read sourced IPL 2027 auction desk records. Empty records mean information is unavailable, never infer sales.", parameters: { type: "object", properties: {} } },

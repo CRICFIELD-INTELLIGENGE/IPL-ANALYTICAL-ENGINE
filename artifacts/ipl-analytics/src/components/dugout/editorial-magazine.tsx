@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import {
   BookOpen, Search, ArrowRight, ChevronLeft, ChevronRight,
   TrendingUp, Users, Target, ShieldCheck, Sparkles, Filter,

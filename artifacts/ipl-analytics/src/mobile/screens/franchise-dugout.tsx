@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link, useLocation, useParams, useSearch } from "wouter";
+import { useLocation, useParams, useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Trophy, BarChart3, UserRound, Gavel, Shield } from "lucide-react";
 import { useTeamTheme, TEAM_REGISTRY, TEAM_CODE_TO_SLUG, resolveTeamCode, type TeamCode } from "@/lib/team-context";

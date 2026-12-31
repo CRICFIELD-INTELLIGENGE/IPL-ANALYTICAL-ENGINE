@@ -11,10 +11,15 @@ import { db, hasDb } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { resolveTeamIdsFor, bowlerTypeIdSets, normalizeVenueName, teamShort, readDataJson } from "./stats-aggregator.js";
 
+// Cricsheet labels IPL 2008 and 2010 as "2007/08" and "2009/10"; a plain CAST would read them as 2007 and 2009.
+const SEASON_YEAR = "CAST(CASE m.season_id WHEN '2007/08' THEN '2008' WHEN '2009/10' THEN '2010' ELSE m.season_id END AS INTEGER)";
+
 export interface TeamAnalyticsParams {
   team: string;
   fromSeason?: string | null;
   toSeason?: string | null;
+  opponent?: string | null;
+  venue?: string | null;
 }
 
 const num = (v: any) => {
@@ -85,10 +90,23 @@ export async function getTeamAnalytics(params: TeamAnalyticsParams) {
   const from = params.fromSeason ? parseInt(String(params.fromSeason).replace(/[^0-9]/g, ""), 10) : null;
   const to = params.toSeason ? parseInt(String(params.toSeason).replace(/[^0-9]/g, ""), 10) : null;
   const seasonWhere =
-    (Number.isFinite(from as number) ? ` AND CAST(m.season_id AS INTEGER) >= ${from}` : "") +
-    (Number.isFinite(to as number) ? ` AND CAST(m.season_id AS INTEGER) <= ${to}` : "");
+    (Number.isFinite(from as number) ? ` AND ${SEASON_YEAR} >= ${from}` : "") +
+    (Number.isFinite(to as number) ? ` AND ${SEASON_YEAR} <= ${to}` : "");
 
-  const involved = `(m.team1_id IN (${ids}) OR m.team2_id IN (${ids}))${seasonWhere}`;
+  // optional opposition and ground filters (match level)
+  let extraWhere = "";
+  if (params.opponent) {
+    const oppIds = await resolveTeamIdsFor(params.opponent);
+    extraWhere += oppIds.length ? ` AND (m.team1_id IN (${idList(oppIds)}) OR m.team2_id IN (${idList(oppIds)}))` : " AND 1 = 0";
+  }
+  if (params.venue) {
+    const wantedV = normalizeVenueName(params.venue).toLowerCase();
+    const vRows = (await db.execute(sql`SELECT venue_id, name FROM venues`)).rows as any[];
+    const vIds = vRows.filter(v => normalizeVenueName(String(v.name ?? "")).toLowerCase() === wantedV).map(v => Number(v.venue_id));
+    extraWhere += vIds.length ? ` AND m.venue_id IN (${idList(vIds)})` : " AND 1 = 0";
+  }
+
+  const involved = `(m.team1_id IN (${ids}) OR m.team2_id IN (${ids}))${seasonWhere}${extraWhere}`;
 
   /* ---------------- headline record ---------------- */
 
@@ -506,6 +524,9 @@ export async function getVenueAnalytics(params: {
   fromSeason?: string | null;
   toSeason?: string | null;
   timeOfDay?: "all" | "evening" | "afternoon";
+  team?: string | null;
+  /** Only matches against this franchise (with `team`, only that fixture). */
+  opponent?: string | null;
 }) {
   if (!hasDb()) return null;
 
@@ -522,8 +543,8 @@ export async function getVenueAnalytics(params: {
   const from = params.fromSeason ? parseInt(String(params.fromSeason).replace(/[^0-9]/g, ""), 10) : null;
   const to = params.toSeason ? parseInt(String(params.toSeason).replace(/[^0-9]/g, ""), 10) : null;
   const seasonWhere =
-    (Number.isFinite(from as number) ? ` AND CAST(m.season_id AS INTEGER) >= ${from}` : "") +
-    (Number.isFinite(to as number) ? ` AND CAST(m.season_id AS INTEGER) <= ${to}` : "");
+    (Number.isFinite(from as number) ? ` AND ${SEASON_YEAR} >= ${from}` : "") +
+    (Number.isFinite(to as number) ? ` AND ${SEASON_YEAR} <= ${to}` : "");
 
   const conditions: Record<string, { time: string; isNight: boolean }> =
     readDataJson("match-conditions.json") ?? {};
@@ -538,7 +559,14 @@ export async function getVenueAnalytics(params: {
     timeWhere = ids.length > 0 ? ` AND m.match_id IN (${idList(ids)})` : " AND 1 = 0";
   }
 
-  const atVenue = `m.venue_id IN (${vids})${seasonWhere}${timeWhere}`;
+  // optional franchise filter: only matches that team played here
+  const teamIdsHere = params.team ? await resolveTeamIdsFor(params.team) : [];
+  const teamWhere = params.team ? (teamIdsHere.length ? ` AND (m.team1_id IN (${idList(teamIdsHere)}) OR m.team2_id IN (${idList(teamIdsHere)}))` : " AND 1 = 0") : "";
+
+  const oppIds = params.opponent ? await resolveTeamIdsFor(params.opponent) : [];
+  const oppWhere = params.opponent ? (oppIds.length ? ` AND (m.team1_id IN (${idList(oppIds)}) OR m.team2_id IN (${idList(oppIds)}))` : " AND 1 = 0") : "";
+
+  const atVenue = `m.venue_id IN (${vids})${seasonWhere}${timeWhere}${teamWhere}${oppWhere}`;
 
   const head = (await db.execute(sql.raw(`
     SELECT count(DISTINCT m.match_id) AS matches, count(DISTINCT m.season_id) AS seasons
@@ -619,18 +647,19 @@ export async function getVenueAnalytics(params: {
     FROM deliveries d
     JOIN players p ON p.player_id = d.batter_id
     JOIN matches m ON m.match_id = d.match_id
-    WHERE ${atVenue} GROUP BY p.name ORDER BY runs DESC LIMIT 5
+    WHERE ${atVenue} GROUP BY p.name ORDER BY runs DESC LIMIT 50
   `))).rows as any[];
 
   const bowlersRows = (await db.execute(sql.raw(`
-    SELECT p.name AS player, count(dm.dismissal_id) AS wickets,
+    SELECT p.name AS player,
+      count(CASE WHEN dm.kind IN ('caught','bowled','lbw','caught and bowled','stumped','hit wicket') THEN dm.dismissal_id END) AS wickets,
       sum(CASE WHEN d.is_wide = 0 AND d.is_noball = 0 THEN 1 ELSE 0 END) AS balls,
       sum(d.total_runs) AS runs, count(DISTINCT m.match_id) AS matches
     FROM deliveries d
     LEFT JOIN dismissals dm ON dm.delivery_id = d.delivery_id
     JOIN players p ON p.player_id = d.bowler_id
     JOIN matches m ON m.match_id = d.match_id
-    WHERE ${atVenue} GROUP BY p.name ORDER BY wickets DESC LIMIT 5
+    WHERE ${atVenue} GROUP BY p.name ORDER BY wickets DESC LIMIT 50
   `))).rows as any[];
 
   // Mean first-innings total at the end of each over, across every first

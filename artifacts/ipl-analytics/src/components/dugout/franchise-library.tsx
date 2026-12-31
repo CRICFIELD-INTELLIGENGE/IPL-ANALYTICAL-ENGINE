@@ -2,7 +2,7 @@
 // and paginated (never all 100 at once). Shows live v2 articles and legacy Dugout articles; planned
 // titles are listed only on localhost, for the editorial team.
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link } from "@/components/site-link";
 import { ArrowRight, ChevronLeft, ChevronRight, Library, Search, Sparkles } from "lucide-react";
 import { getArticlesForFranchise, type EditorialArticle } from "@/data/editorial-magazine-data";
 import legacyDecisions from "@/data/editorial/plan/legacy-decisions.json";

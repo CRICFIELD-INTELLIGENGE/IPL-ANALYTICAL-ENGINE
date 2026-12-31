@@ -1,7 +1,7 @@
 import { Gauge, Shield, Swords, type LucideIcon } from "lucide-react";
 
 export interface WorkspaceTile {
-  id: "squad-hq" | "pressure-lab" | "match-lab";
+  id: "squad-hq" | "pressure-lab" | "match-lab" | "venue-atlas";
   title: string;
   homeSub: string;
   moreSub: string;

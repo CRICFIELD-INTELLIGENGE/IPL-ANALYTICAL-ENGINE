@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Shield, Target, AlertTriangle, TrendingUp } from "lucide-react";
-import { Link } from "wouter";
+import { useSearch } from "wouter";
+import { Link } from "@/components/site-link";
 import { playerSlug } from "@/lib/aggregates";
 
 export interface PlayerFieldingResponse {
+  filtered?: boolean;
   player: { player_id: number; name: string; role: string | null };
   career: {
     matches: number;
@@ -60,10 +62,16 @@ export interface PlayerFieldingResponse {
 }
 
 export function PlayerFieldingTab({ playerKey }: { playerKey: string }) {
+  const sp = new URLSearchParams(useSearch());
+  const lo = Number(sp.get("from")) || 0, hi = Number(sp.get("to")) || 9999;
+  const ranged = lo > 0 || hi < 9999;
+  // every filter on the bar goes to the API, which re-aggregates the fielding events for exactly those matches
+  const API_KEYS: [string, string][] = [["from", "from"], ["to", "to"], ["inn", "innings"], ["phase", "phase"], ["opp", "opponent"], ["venue", "venue"]];
+  const fq = API_KEYS.filter(([k]) => sp.get(k)).map(([k, a]) => `${a}=${encodeURIComponent(sp.get(k)!)}`).join("&");
   const { data, isLoading, error } = useQuery<PlayerFieldingResponse>({
-    queryKey: ["fielding-player", playerKey],
+    queryKey: ["fielding-player", playerKey, fq],
     queryFn: async () => {
-      const res = await fetch(`/api/fielding/player/${encodeURIComponent(playerKey)}`);
+      const res = await fetch(`/api/fielding/player/${encodeURIComponent(playerKey)}${fq ? `?${fq}` : ""}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     },
@@ -82,15 +90,23 @@ export function PlayerFieldingTab({ playerKey }: { playerKey: string }) {
     );
   }
 
-  const c = data.career;
+  const server = Boolean(data.filtered); // the API already applied every filter
+  const inRange = (id: string) => { if (server) return true; const y = parseInt(id, 10); return !Number.isFinite(y) || (y >= lo && y <= hi); };
+  const seasons = data.seasonEvolution.filter((x) => inRange(x.seasonId));
+  const sum = (k: "catches" | "runOuts" | "stumpings" | "boundarySaves" | "droppedCatches" | "matches") => seasons.reduce((t, x) => t + x[k], 0);
+  // Only counts that exist per season can follow the season filter; the rest stay career-wide.
+  const c = ranged && !server
+    ? { ...data.career, matches: sum("matches"), catches: sum("catches"), runOuts: sum("runOuts"), stumpings: sum("stumpings"), boundarySaves: sum("boundarySaves"), droppedCatches: sum("droppedCatches"), fraaDirect: seasons.reduce((t, x) => t + (x.fraaDirect ?? 0), 0) }
+    : data.career;
+  const scope = server ? ["Filtered", lo > 0 || hi < 9999 ? `${lo > 0 ? lo : 2008}${hi < 9999 && hi !== lo ? `–${hi}` : ""}` : "", sp.get("inn") ? `innings ${sp.get("inn")}` : "", sp.get("phase") ?? "", sp.get("opp") ? `vs ${sp.get("opp")}` : "", sp.get("venue") ? "one ground" : ""].filter(Boolean).join(" · ") : ranged ? `IPL ${lo > 0 ? lo : "2008"}${hi < 9999 && hi !== lo ? `–${hi}` : lo > 0 && hi === lo ? "" : "+"}` : "Career";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="rounded-xl border border-white/10 bg-[#0b1528]/80 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
             <Shield className="h-4 w-4 text-emerald-400" />
-            Career Fielding Profile — {data.player.name}
+            {scope} Fielding Profile — {data.player.name}
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {data.classifications.length > 0 ? (
@@ -197,6 +213,12 @@ export function PlayerFieldingTab({ playerKey }: { playerKey: string }) {
         </div>
       </div>
 
+      {ranged && (
+        <p className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2 text-[11px] text-white/45">
+          The top tiles and the season table follow the season filter{seasons.length === 0 ? " (no fielding rows in this range)" : ""}. Recent form, positions and franchise comparison below are career-wide, and opposition, innings, phase and ground do not apply to fielding.
+        </p>
+      )}
+
       {/* Season Evolution */}
       <div className="rounded-xl border border-white/10 bg-[#0b1528]/80 p-4">
         <h4 className="text-xs font-black uppercase tracking-wider text-white/85">Season Evolution</h4>
@@ -215,7 +237,7 @@ export function PlayerFieldingTab({ playerKey }: { playerKey: string }) {
               </tr>
             </thead>
             <tbody>
-              {data.seasonEvolution.map((s) => (
+              {seasons.map((s) => (
                 <tr key={`${s.seasonId}-${s.teamCode}`} className="border-b border-white/5">
                   <td className="py-1.5 font-bold text-white">{s.seasonId}</td>
                   <td className="py-1.5 text-white/75">{s.teamCode}</td>
