@@ -75,3 +75,26 @@ test("facts and recent: anchored at the league's newest match, and the window on
     assert.equal((await get("/league/nope/recent")).status, 404);
   });
 });
+
+test("team filter: franchise figures add back up to the league figure, and recent shows only that club", async () => {
+  await withApp(async (get) => {
+    const league = (await (await get("/league/ipl/leaders?role=bat&season=2026&limit=1")).json()).leaders[0];
+    let runs = 0, wkts = 0;
+    for (const t of ["CSK", "MI", "RCB", "KKR", "SRH", "RR", "DC", "PBKS", "GT", "LSG"]) {
+      const { leaders } = await (await get(`/league/ipl/leaders?role=bat&season=2026&team=${t}&limit=100`)).json();
+      runs += leaders.find((l: { key: number }) => l.key === league.key)?.runs ?? 0;
+    }
+    assert.equal(runs, league.runs, "a player's runs across franchises equal his league total");
+    const lb = (await (await get("/league/ipl/leaders?role=bowl&season=2026&limit=1")).json()).leaders[0];
+    for (const t of ["CSK", "MI", "RCB", "KKR", "SRH", "RR", "DC", "PBKS", "GT", "LSG"]) {
+      const { leaders } = await (await get(`/league/ipl/leaders?role=bowl&season=2026&team=${t}&limit=100`)).json();
+      wkts += leaders.find((l: { key: number }) => l.key === lb.key)?.wickets ?? 0;
+    }
+    assert.equal(wkts, lb.wickets, "wickets add up the same way");
+    const recent = await (await get("/league/ipl/recent?team=CSK&limit=4")).json();
+    assert.ok(recent.matches.length > 0 && recent.matches.every((m: { team1: string; team2: string }) => /Chennai Super Kings/.test(m.team1 + m.team2)));
+    assert.equal((await get("/league/ipl/leaders?team=XXX")).status, 400);
+    const f = await (await get("/league/ipl/facts?season=2026&team=CSK")).json();
+    assert.ok(f.topScore, "CSK has a top score in 2026");
+  });
+});

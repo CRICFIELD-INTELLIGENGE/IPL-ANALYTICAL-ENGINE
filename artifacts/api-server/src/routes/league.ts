@@ -60,7 +60,23 @@ router.get("/:code/seasons", (req: Request, res: Response): void => {
   res.json({ code: comp.code, name: comp.name, seasons });
 });
 
+// A franchise code selects every club name it has played under (Bangalore/Bengaluru, Daredevils/Capitals, Kings XI/Punjab Kings).
+const FRANCHISE_NAMES: Record<string, string[]> = {
+  CSK: ["Chennai Super Kings"], MI: ["Mumbai Indians"], RCB: ["Royal Challengers Bangalore", "Royal Challengers Bengaluru"],
+  KKR: ["Kolkata Knight Riders"], SRH: ["Sunrisers Hyderabad"], RR: ["Rajasthan Royals"], DC: ["Delhi Capitals", "Delhi Daredevils"],
+  PBKS: ["Kings XI Punjab", "Punjab Kings"], GT: ["Gujarat Titans"], LSG: ["Lucknow Super Giants"],
+};
+const teamCode = z.enum(Object.keys(FRANCHISE_NAMES) as [string, ...string[]]);
+/** Team ids for a franchise code, as a SQL list. Ids come from our own table, never from the client. */
+function teamIds(code: string | undefined, competitionId: number): string | null {
+  if (!code) return null;
+  const names = FRANCHISE_NAMES[code] ?? [];
+  const ids = queryAll<{ team_id: number }>(`SELECT team_id FROM teams WHERE competition_id = ? AND name IN (${names.map(() => "?").join(",")})`, competitionId, ...names).map((r) => Number(r.team_id));
+  return ids.length ? ids.join(",") : "-1";
+}
+
 const leadersQuery = z.object({
+  team: teamCode.optional(),
   role: z.enum(["bat", "bowl"]).default("bat"),
   season: z.string().trim().max(16).optional(),
   phase: z.enum(["all", "powerplay", "middle", "death"]).default("all"),
@@ -84,6 +100,58 @@ const BOWL_SORT: Record<string, { expr: string; dir: "DESC" | "ASC"; volume: boo
   sr: { expr: "CAST(SUM(legal_balls) AS REAL) / NULLIF(SUM(wickets), 0)", dir: "ASC", volume: false },
 };
 
+// Same leaderboard for one franchise, from the ball-by-ball rows (the aggregates carry no team). Phase is not split here.
+const BAT_SORT_T: Record<string, string> = { runs: "SUM(d.runs_batter)", sixes: "SUM(CASE WHEN d.runs_batter = 6 AND d.non_boundary = 0 THEN 1 ELSE 0 END)",
+  sr: "SUM(d.runs_batter) * 100.0 / NULLIF(SUM(CASE WHEN d.wides = 0 THEN 1 ELSE 0 END), 0)", avg: "CAST(SUM(d.runs_batter) AS REAL) / NULLIF(MAX(o.n), 0)" };
+const BOWL_SORT_T: Record<string, string> = { wickets: "MAX(w.n)", econ: "SUM(d.runs_batter + d.wides + d.noballs) * 6.0 / NULLIF(SUM(CASE WHEN d.wides = 0 AND d.noballs = 0 THEN 1 ELSE 0 END), 0)",
+  avg: "CAST(SUM(d.runs_batter + d.wides + d.noballs) AS REAL) / NULLIF(MAX(w.n), 0)", sr: "CAST(SUM(CASE WHEN d.wides = 0 AND d.noballs = 0 THEN 1 ELSE 0 END) AS REAL) / NULLIF(MAX(w.n), 0)" };
+const VOLUME = new Set(["runs", "sixes", "wickets"]);
+
+function teamLeaders(comp: Comp, code: string, p: z.infer<typeof leadersQuery>) {
+  const ids = teamIds(code, comp.competition_id)!;
+  const sortKey = p.sort || (p.role === "bat" ? "runs" : "wickets");
+  const expr = (p.role === "bat" ? BAT_SORT_T : BOWL_SORT_T)[sortKey];
+  if (!expr) return { error: p.role === "bat" ? Object.keys(BAT_SORT_T) : Object.keys(BOWL_SORT_T) };
+  const minBalls = p.minBalls ?? (VOLUME.has(sortKey) ? 0 : 120);
+  const win = "SELECT match_id FROM matches WHERE competition_id = ? AND (? IS NULL OR season_label = ?)";
+  const like = p.q ? `%${p.q.toLowerCase()}%` : null;
+  const wp = [comp.competition_id, p.season ?? null, p.season ?? null];
+  const who = "AND (? IS NULL OR LOWER(COALESCE(p.unique_name, p.name)) LIKE ? OR LOWER(p.name) LIKE ?)";
+  if (p.role === "bat") {
+    const rows = queryAll<Record<string, number | string>>(
+      `SELECT d.batter key, COALESCE(p.unique_name, p.name) name, COUNT(DISTINCT d.match_id) matches, COUNT(DISTINCT d.match_id * 4 + d.innings_no) innings,
+              SUM(CASE WHEN d.wides = 0 THEN 1 ELSE 0 END) balls, SUM(d.runs_batter) runs,
+              SUM(CASE WHEN d.runs_batter = 4 AND d.non_boundary = 0 THEN 1 ELSE 0 END) fours, SUM(CASE WHEN d.runs_batter = 6 AND d.non_boundary = 0 THEN 1 ELSE 0 END) sixes,
+              COALESCE(MAX(o.n), 0) dismissals
+       FROM deliveries d JOIN innings i ON i.match_id = d.match_id AND i.innings_no = d.innings_no AND i.super_over = 0
+       JOIN players p ON p.player_key = d.batter
+       LEFT JOIN (SELECT k.player_out po, COUNT(*) n FROM wickets k JOIN innings i2 ON i2.match_id = k.match_id AND i2.innings_no = k.innings_no
+                  WHERE i2.batting_team_id IN (${ids}) AND k.match_id IN (${win}) GROUP BY k.player_out) o ON o.po = d.batter
+       WHERE i.batting_team_id IN (${ids}) AND d.match_id IN (${win}) ${who}
+       GROUP BY d.batter HAVING SUM(CASE WHEN d.wides = 0 THEN 1 ELSE 0 END) >= ${Number(minBalls)}
+       ORDER BY (${expr} IS NULL), ${expr} ${sortKey === "runs" || sortKey === "sixes" || sortKey === "sr" || sortKey === "avg" ? "DESC" : "ASC"}, name LIMIT ${Number(p.limit)}`,
+      ...wp, ...wp, like, like, like);
+    return { sortKey, minBalls, leaders: rows.map((r) => { const balls = Number(r.balls), runs = Number(r.runs), out = Number(r.dismissals);
+      return { key: r.key, name: r.name, matches: r.matches, innings: r.innings, balls, runs, fours: r.fours, sixes: r.sixes, dismissals: out,
+        avg: out ? +(runs / out).toFixed(1) : null, sr: balls ? +((runs * 100) / balls).toFixed(1) : null, dotPct: null }; }) };
+  }
+  const rows = queryAll<Record<string, number | string>>(
+    `SELECT d.bowler key, COALESCE(p.unique_name, p.name) name, COUNT(DISTINCT d.match_id) matches, COUNT(DISTINCT d.match_id * 4 + d.innings_no) innings,
+            SUM(CASE WHEN d.wides = 0 AND d.noballs = 0 THEN 1 ELSE 0 END) balls, SUM(d.runs_batter + d.wides + d.noballs) runs, COALESCE(MAX(w.n), 0) wickets
+     FROM deliveries d JOIN innings i ON i.match_id = d.match_id AND i.innings_no = d.innings_no AND i.super_over = 0
+     JOIN players p ON p.player_key = d.bowler
+     LEFT JOIN (SELECT d2.bowler wb, COUNT(*) n FROM wickets k JOIN deliveries d2 ON d2.match_id = k.match_id AND d2.innings_no = k.innings_no AND d2.over_no = k.over_no AND d2.seq = k.seq
+                JOIN innings i2 ON i2.match_id = k.match_id AND i2.innings_no = k.innings_no
+                WHERE k.kind IN ${BOWLER_WICKETS} AND i2.bowling_team_id IN (${ids}) AND k.match_id IN (${win}) GROUP BY d2.bowler) w ON w.wb = d.bowler
+     WHERE i.bowling_team_id IN (${ids}) AND d.match_id IN (${win}) ${who}
+     GROUP BY d.bowler HAVING SUM(CASE WHEN d.wides = 0 AND d.noballs = 0 THEN 1 ELSE 0 END) >= ${Number(minBalls)}
+     ORDER BY (${expr} IS NULL), ${expr} ${sortKey === "wickets" ? "DESC" : "ASC"}, name LIMIT ${Number(p.limit)}`,
+    ...wp, ...wp, like, like, like);
+  return { sortKey, minBalls, leaders: rows.map((r) => { const balls = Number(r.balls), runs = Number(r.runs), wk = Number(r.wickets);
+    return { key: r.key, name: r.name, matches: r.matches, innings: r.innings, balls, runs, wickets: wk,
+      econ: balls ? +((runs * 6) / balls).toFixed(2) : null, avg: wk ? +(runs / wk).toFixed(1) : null, sr: wk ? +(balls / wk).toFixed(1) : null, dotPct: null }; }) };
+}
+
 router.get("/:code/leaders", (req: Request, res: Response): void => {
   const comp = competition(req, res);
   if (!comp) return;
@@ -93,6 +161,12 @@ router.get("/:code/leaders", (req: Request, res: Response): void => {
     return;
   }
   const { role, season, phase, q, limit } = parsed.data;
+  if (parsed.data.team) {
+    const r = teamLeaders(comp, parsed.data.team, parsed.data);
+    if ("error" in r) { res.status(400).json({ error: "invalid_sort", allowed: r.error }); return; }
+    res.json({ code: comp.code, name: comp.name, role, phase: "all", season: season ?? null, team: parsed.data.team, sort: r.sortKey, minBalls: r.minBalls, leaders: r.leaders });
+    return;
+  }
   const table = role === "bat" ? BAT_SORT : BOWL_SORT;
   const sortKey = parsed.data.sort || (role === "bat" ? "runs" : "wickets");
   const sort = table[sortKey];
@@ -158,7 +232,7 @@ router.get("/:code/player/:key", (req: Request, res: Response): void => {
 /** Wicket kinds credited to the bowler; run outs, retirements and the like are not. */
 const BOWLER_WICKETS = "('bowled','caught','lbw','stumped','caught and bowled','hit wicket')";
 
-const factsQuery = z.object({ days: z.coerce.number().int().min(1).max(365).default(30), season: z.string().regex(/^\d{4}(\/\d{2})?$/).optional() });
+const factsQuery = z.object({ team: teamCode.optional(), days: z.coerce.number().int().min(1).max(365).default(30), season: z.string().regex(/^\d{4}(\/\d{2})?$/).optional() });
 
 router.get("/:code/facts", (req: Request, res: Response): void => {
   const comp = competition(req, res);
@@ -171,13 +245,15 @@ router.get("/:code/facts", (req: Request, res: Response): void => {
   const from = queryOne<{ d: string }>("SELECT date(?, ?) d", anchor, `-${parsed.data.days} days`)!.d;
   // A season label narrows to that whole season (the IPL home page's "season in numbers"); otherwise the last N days.
   const season = parsed.data.season;
+  const tIds = teamIds(parsed.data.team, comp.competition_id);
+  const batSide = tIds ? `AND i.batting_team_id IN (${tIds})` : "";
   const win = season ? "SELECT match_id FROM matches WHERE competition_id = ? AND season_label = ?" : "SELECT match_id FROM matches WHERE competition_id = ? AND start_date >= ? AND start_date <= ?";
   const wp: (string | number)[] = season ? [comp.competition_id, season] : [comp.competition_id, from, anchor];
   const batting = `SELECT d.match_id, d.innings_no, d.batter, SUM(d.runs_batter) runs,
       SUM(CASE WHEN d.wides = 0 THEN 1 ELSE 0 END) balls,
       SUM(CASE WHEN d.runs_batter = 6 AND d.non_boundary = 0 THEN 1 ELSE 0 END) sixes
     FROM deliveries d JOIN innings i ON i.match_id = d.match_id AND i.innings_no = d.innings_no AND i.super_over = 0
-    WHERE d.match_id IN (${win}) GROUP BY d.match_id, d.innings_no, d.batter`;
+    WHERE d.match_id IN (${win}) ${batSide} GROUP BY d.match_id, d.innings_no, d.batter`;
   const label = (orderBy: string) => queryOne<Record<string, string | number>>(
     `SELECT COALESCE(p.unique_name, p.name) player, b.runs, b.balls, b.sixes, m.start_date date, t.name against
      FROM (${batting}) b JOIN players p ON p.player_key = b.batter JOIN matches m ON m.match_id = b.match_id
@@ -196,9 +272,10 @@ router.get("/:code/facts", (req: Request, res: Response): void => {
      FROM w JOIN r USING (match_id, innings_no, bowler) JOIN players p ON p.player_key = w.bowler
      JOIN matches m ON m.match_id = w.match_id JOIN innings i ON i.match_id = w.match_id AND i.innings_no = w.innings_no
      JOIN teams t ON t.team_id = i.batting_team_id
+     ${tIds ? `WHERE i.bowling_team_id IN (${tIds})` : ""}
      ORDER BY w.wk DESC, r.runs ASC LIMIT 1`,
     ...wp, ...wp) ?? null;
-  res.json({ code: comp.code, name: comp.name, days: parsed.data.days, season: season ?? null, from, through: anchor,
+  res.json({ code: comp.code, name: comp.name, days: parsed.data.days, season: season ?? null, team: parsed.data.team ?? null, from, through: anchor,
     topScore: label("b.runs DESC, b.balls ASC"), mostSixes: label("b.sixes DESC, b.runs DESC"), bestFigures });
 });
 
@@ -206,10 +283,13 @@ router.get("/:code/recent", (req: Request, res: Response): void => {
   const comp = competition(req, res);
   if (!comp) return;
   const limit = Math.min(12, Math.max(1, Number(req.query.limit) || 6));
+  const tc = teamCode.safeParse(req.query.team);
+  const tIds = tc.success ? teamIds(tc.data, comp.competition_id) : null;
+  const sideFilter = tIds ? `AND (m.team1_id IN (${tIds}) OR m.team2_id IN (${tIds}))` : "";
   const matches = queryAll<{ match_id: number; date: string; stage: string | null; n: number | null; t1: string; t2: string; winner: string | null; result: string | null; by_runs: number | null; by_wkts: number | null }>(
     `SELECT m.match_id, m.start_date date, m.stage, m.event_match_number n, t1.name t1, t2.name t2, w.name winner, m.result, m.win_by_runs by_runs, m.win_by_wickets by_wkts
      FROM matches m JOIN teams t1 ON t1.team_id = m.team1_id JOIN teams t2 ON t2.team_id = m.team2_id LEFT JOIN teams w ON w.team_id = m.winner_id
-     WHERE m.competition_id = ? ORDER BY m.start_date DESC, m.match_id DESC LIMIT ?`, comp.competition_id, limit);
+     WHERE m.competition_id = ? ${sideFilter} ORDER BY m.start_date DESC, m.match_id DESC LIMIT ?`, comp.competition_id, limit);
   const out = matches.map((m) => {
     const innings = queryAll<{ team: string; runs: number; wkts: number; balls: number }>(
       `SELECT t.name team, SUM(d.runs_total) runs,

@@ -231,6 +231,9 @@ export function buildTeamHub(q: TeamHubQuery) {
       // a winning chase stops early, so it is not a real 'low': count only innings that ran their course (batted first, or lost)
       lowestTotal: (() => { const t = list.filter((r) => r.batFirst || r.res === "L").map((r) => (r.batFirst ? runs[0][r.mi] : runs[1][r.mi])); return t.length ? Math.min(...t) : null; })(),
       runsScored: teamTotals.reduce((x, y) => x + y, 0),
+      // Team rates over the same filtered matches as everything else here: runs per 100 legal balls, runs per over.
+      battingSr: (() => { const r = bat.reduce((s, x) => s + x.runs, 0), b = bat.reduce((s, x) => s + x.balls, 0); return r2(b ? (r / b) * 100 : null); })(),
+      bowlingEcon: (() => { const r = bowl.reduce((s, x) => s + x.runs, 0), b = bowl.reduce((s, x) => s + x.balls, 0); return r2(b ? (r / b) * 6 : null); })(),
       runsConceded: list.reduce((x, r) => x + (r.batFirst ? runs[1][r.mi] : runs[0][r.mi]), 0),
       tossWonPct: pct(tossWon.length, list.length),
       bySeason: [...bySeason].sort((a, b) => Number(b[0]) - Number(a[0])).map(([season, rows]) => ({ season, ...rec(rows), noResult: rows.filter((r) => r.res === "N").length, winPct: winPct(rows) })),

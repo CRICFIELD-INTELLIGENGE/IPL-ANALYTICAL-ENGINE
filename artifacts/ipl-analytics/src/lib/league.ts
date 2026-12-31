@@ -8,12 +8,13 @@ export interface LeaderBowl { key: number; name: string; matches: number; inning
 export interface BatRow { season: string; phase: string; matches: number; innings: number; balls: number; runs: number; fours: number; sixes: number; dots: number; dismissals: number }
 export interface BowlRow { season: string; phase: string; matches: number; innings: number; balls: number; runs: number; wickets: number; dots: number; fours: number; sixes: number }
 
-export function useLeaders<R extends "bat" | "bowl">(code: string, role: R, o: { season?: string; phase?: string; sort?: string; q?: string; limit?: number } = {}) {
+export function useLeaders<R extends "bat" | "bowl">(code: string, role: R, o: { season?: string; phase?: string; sort?: string; q?: string; limit?: number; team?: string | null } = {}) {
   const qs = new URLSearchParams({ role, limit: String(o.limit ?? 25) });
   if (o.season) qs.set("season", o.season);
   if (o.phase && o.phase !== "all") qs.set("phase", o.phase);
   if (o.sort) qs.set("sort", o.sort);
   if (o.q) qs.set("q", o.q);
+  if (o.team) qs.set("team", o.team);
   return useQuery({
     queryKey: ["league-leaders", code, qs.toString()],
     queryFn: () => apiGet<{ leaders: (R extends "bat" ? LeaderBat : LeaderBowl)[]; minBalls: number }>(`/api/league/${code}/leaders?${qs}`),

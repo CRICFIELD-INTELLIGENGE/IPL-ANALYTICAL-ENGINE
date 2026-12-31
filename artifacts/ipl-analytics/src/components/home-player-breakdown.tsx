@@ -5,6 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "@/components/site-link";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PlayerArt } from "@/components/player-art";
+import { useTeamTheme } from "@/lib/team-context";
+import { playerSlug } from "@/lib/aggregates";
 import { IPL, IPL_ACCENT, IPL_ACCENT_HEX, TONES, useLeaders, usePlayerRows, type BatRow, type BowlRow } from "@/lib/league";
 
 const PHASES = [["powerplay", "Powerplay"], ["middle", "Middle"], ["death", "Death"]] as const;
@@ -14,14 +16,15 @@ const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((a, r) => a + f(
 
 export function PlayerBreakdown() {
   const league = IPL;
+  const { selectedTeam: team } = useTeamTheme();
   const accent = IPL_ACCENT;
   const [role, setRole] = useState<"bat" | "bowl">("bat");
   const [pick, setPick] = useState<number | null>(null);
   const [season, setSeason] = useState<string | null>(null);
 
-  const leaders = useLeaders(league, role, { limit: 6 });
+  const leaders = useLeaders(league, role, { limit: 6, team });
   const list = leaders.data?.leaders ?? [];
-  useEffect(() => { setPick(null); setSeason(null); }, [league, role]);
+  useEffect(() => { setPick(null); setSeason(null); }, [league, role, team]);
   const key = pick ?? list[0]?.key ?? null;
   const name = list.find((l) => l.key === key)?.name ?? "";
   const player = usePlayerRows(league, key);
@@ -62,10 +65,13 @@ export function PlayerBreakdown() {
     <section aria-label="Every player, broken down" className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="max-w-2xl">
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">Every Player, Broken Down <span className="ml-1.5 align-middle font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">Indian Premier League</span></h2>
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">Every Player, Broken Down{team ? ` · ${team}` : ""} <span className="ml-1.5 align-middle font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--home-accent,#00D2FF)] bg-[var(--home-accent,#00D2FF)]/10 border border-[var(--home-accent,#00D2FF)]/25 rounded-full px-2.5 py-0.5">Indian Premier League</span></h2>
           <p className="text-sm text-slate-400">Pick a player, then click a season bar to filter everything beside it.</p>
         </div>
-        <Link href="/stats?tab=batters" className="inline-flex items-center gap-1 text-sm font-semibold text-cyan-300 hover:text-cyan-200 shrink-0">Browse every player <ArrowRight size={14} /></Link>
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
+          {name && <Link href={`/players/${playerSlug(name)}`} className="inline-flex items-center gap-1 text-sm font-semibold text-white hover:text-[var(--home-accent,#00D2FF)]">Open {name.split(" ").slice(-1)[0]}'s full page <ArrowRight size={14} /></Link>}
+          <Link href="/stats?tab=batters" className="inline-flex items-center gap-1 text-sm font-semibold text-cyan-300 hover:text-cyan-200">Browse every player <ArrowRight size={14} /></Link>
+        </div>
       </div>
 
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0C1428] p-3.5 sm:p-4">
@@ -100,7 +106,7 @@ export function PlayerBreakdown() {
                 ))}
               </div>
               <div className="relative bg-gradient-to-t from-[#0a1120] via-[#0a1120]/90 to-transparent px-4 pb-3.5 pt-10 md:bg-none md:px-0 md:pb-0 md:z-10">
-                <div className="text-lg font-black leading-tight text-white md:text-4xl md:tracking-tight">{name || "…"}</div>
+                <div className="text-lg font-black leading-tight text-white md:text-4xl md:tracking-tight">{name ? <Link href={`/players/${playerSlug(name)}`} className="hover:underline" title="Open the full player page">{name}</Link> : "…"}</div>
                 <div className="text-xs text-slate-300 md:text-sm">{season ? `Season ${season}` : "All seasons"}{view ? ` · ${view.matches} matches` : ""}</div>
                 <div className="mt-3 hidden gap-6 md:flex">
                   {kpiRows.map(([l, v], i) => (

@@ -1,4 +1,5 @@
 // CRICFIELD Mobile shell: contextual top bar, bottom tabs, bottom sheets and the global search sheet.
+import { SIGN_IN_OPEN } from "@/lib/sign-in";
 import {
   useEffect,
   useId,
@@ -386,13 +387,11 @@ export function TopBar() {
               }}
             />
           </button>
-          <Link
-            href="/account"
-            className="cfm-icon"
-            aria-label="Account"
-          >
-            <UserRound size={19} />
-          </Link>
+          {SIGN_IN_OPEN && (
+            <Link href="/account" className="cfm-icon" aria-label="Account">
+              <UserRound size={19} />
+            </Link>
+          )}
         </div>
       </header>
       {teamMenu && <MobileNavTeamPanel onClose={() => setTeamMenu(false)} />}

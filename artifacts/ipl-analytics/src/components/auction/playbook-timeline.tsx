@@ -387,7 +387,7 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
       {/* Row 2: Horizontal Plan A–D Selector */}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 flex-1">
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 flex-1 [scrollbar-width:none]">
             {PLANS.map((p) => {
               const active = p.key === pk;
               return (
@@ -395,13 +395,13 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
                   key={p.key}
                   type="button"
                   onClick={() => setPk(p.key)}
-                  className={`min-w-[210px] flex-1 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  className={`min-w-[210px] flex-1 shrink-0 whitespace-nowrap rounded-xl border px-3 py-2 text-left transition-colors ${
                     active
                       ? "border-amber-400 bg-amber-400 text-black shadow-sm"
                       : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1422] text-slate-800 dark:text-slate-200 hover:border-amber-400/50"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 text-xs font-bold">
+                  <div className="flex items-center justify-between gap-3 text-xs font-bold">
                     <span>Plan {p.key} — {p.name}</span>
                     <span className={`text-[10px] font-semibold ${active ? "text-black/75" : "text-slate-500"}`}>({p.split})</span>
                   </div>
@@ -412,9 +412,11 @@ export default function PlaybookTimeline({ team, teamName }: { team: string; tea
           <button
             type="button"
             onClick={() => setShowAboutPlans((v) => !v)}
+            aria-label="About Plans"
+            title="About Plans"
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/10 px-2.5 py-2 text-xs text-slate-600 dark:text-slate-300 hover:border-amber-400 shrink-0"
           >
-            <Info className="w-3.5 h-3.5" /> About Plans
+            <Info className="w-4 h-4" /> <span className="hidden sm:inline">About Plans</span>
           </button>
         </div>
         {showAboutPlans && (

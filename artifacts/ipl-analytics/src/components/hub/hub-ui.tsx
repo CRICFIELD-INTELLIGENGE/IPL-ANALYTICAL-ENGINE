@@ -119,7 +119,7 @@ export function Duel({ label, won, lost, filterHref }: { label: string; won: num
   const t = Math.max(1, won + lost);
   return (
     <div className="rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2">
-      <div className="flex items-baseline justify-between gap-2 text-[13px]"><span className="font-bold text-white"><Team code={label} /></span><span className="ml-auto font-black tabular-nums text-white/80"><span style={{ color: GOOD }}>{won}</span> – <span style={{ color: BAD }}>{lost}</span></span><Link href={filterHref} className={filterLink}>Filter</Link></div>
+      <div className="flex items-baseline justify-between gap-2 text-[13px]"><span className="min-w-0 flex-1 truncate font-bold text-white"><Team code={label} /></span><span className="ml-auto shrink-0 font-black tabular-nums text-white/80"><span style={{ color: GOOD }}>{won}</span> – <span style={{ color: BAD }}>{lost}</span></span><Link href={filterHref} className={filterLink}>Filter</Link></div>
       <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-white/5"><div style={{ width: `${(won / t) * 100}%`, background: GOOD }} /><div style={{ width: `${(lost / t) * 100}%`, background: BAD }} /></div>
     </div>
   );

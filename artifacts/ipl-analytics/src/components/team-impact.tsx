@@ -27,25 +27,51 @@ function Chips<T extends string>({ items, value, onChange, label }: { items: rea
   );
 }
 
+/** Impact is in runs per 100 balls against an average IPL side. Rating = 50 + 5 x that, kept to 0-100, so 50 is "average". */
+const rate = (per100: number) => Math.max(0, Math.min(100, Math.round(50 + per100 * 5)));
+const verdict = (n: number) => (n >= 70 ? "Elite" : n >= 58 ? "Strong" : n >= 42 ? "Average" : n >= 30 ? "Below average" : "Weak");
+
+function Gauge({ value, label, size = 96 }: { value: number | null; label: string; size?: number }) {
+  const r = size / 2 - 8, c = 2 * Math.PI * r, v = value ?? 0;
+  return (
+    <div className="flex flex-col items-center gap-1" aria-label={`${label}: ${value ?? "no"} out of 100`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="7" />
+        {value != null && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--team-accent)" strokeWidth="7" strokeLinecap="round"
+          strokeDasharray={`${(v / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
+        <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" fill="white" fontWeight="900" fontSize={size * 0.3}>{value ?? "–"}</text>
+      </svg>
+      <div className="text-center"><div className="text-[11px] font-black uppercase tracking-widest text-white/80">{label}</div>{value != null && <div className={cap}>{verdict(value)}</div>}</div>
+    </div>
+  );
+}
+
+/** 0-100 bar with a tick at 50, the average side. */
+function Meter({ v }: { v: number }) {
+  return (
+    <div className="relative h-2 rounded-full bg-white/[0.06]">
+      <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: "linear-gradient(90deg, color-mix(in srgb, var(--team-accent) 40%, transparent), var(--team-accent))" }} />
+      <div className="absolute -bottom-0.5 -top-0.5 left-1/2 w-px bg-white/45" />
+    </div>
+  );
+}
+const score = (v: number) => <span className={`text-right font-black tabular-nums ${v >= 50 ? "text-white" : "text-rose-300"}`}>{v}</span>;
+
 function Column({ title, sub, side }: { title: string; sub: string; side: Side | null }) {
   if (!side) return <section className={card}><Heading icon={Zap} title={title} sub={sub} /><p className="text-sm text-white/50">No balls fit these filters.</p></section>;
   const s = side.summary;
-  const maxP = Math.max(1, ...side.byPhase.map((x) => Math.abs(x.impact)));
-  const maxS = Math.max(1, ...side.bySeason.map((x) => Math.abs(x.impact)));
-  const maxT = Math.max(1, ...[...side.top, ...side.bottom].map((x) => Math.abs(x.impact)));
   return (
     <section className={`${card} space-y-5`}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <Heading icon={Zap} title={title} sub={sub} />
-        <div className="text-right"><div className={`text-3xl font-black ${tone(s.impact)}`}>{sg(s.impact)}</div><div className={cap}>{sg(s.per100)} per 100 balls</div></div>
+        <Gauge value={rate(s.per100)} label="Rating" size={84} />
       </div>
       {side.byPhase.length > 0 && (
         <div className="space-y-2">
           <div className={cap}>By phase</div>
           {side.byPhase.map((x) => (
-            <div key={x.phase}>
-              <div className="mb-1 flex justify-between text-[11px]"><span className="font-bold text-white/80">{x.phase}</span><span className={`font-bold ${tone(x.impact)}`}>{sg(x.impact)} <span className="font-normal text-white/35">· {sg(x.per100)}/100</span></span></div>
-              <Diverge v={x.impact} max={maxP} />
+            <div key={x.phase} className="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-2 text-[11px]">
+              <span className="font-bold text-white/80">{x.phase}</span><Meter v={rate(x.per100)} />{score(rate(x.per100))}
             </div>))}
         </div>
       )}
@@ -53,16 +79,16 @@ function Column({ title, sub, side }: { title: string; sub: string; side: Side |
         <div className="space-y-1.5">
           <div className={cap}>By season</div>
           {side.bySeason.map((x) => (
-            <div key={x.season} className="grid grid-cols-[2.5rem_1fr_3.5rem] items-center gap-2 text-[11px]">
-              <span className="font-bold text-white/60">{x.season}</span><Diverge v={x.impact} max={maxS} /><span className={`text-right font-bold ${tone(x.impact)}`}>{sg(x.impact)}</span>
+            <div key={x.season} className="grid grid-cols-[2.5rem_1fr_2rem] items-center gap-2 text-[11px]">
+              <span className="font-bold text-white/60">{x.season}</span><Meter v={rate(x.per100)} />{score(rate(x.per100))}
             </div>))}
         </div>
       )}
       <div className="space-y-1.5">
         <div className={cap}>Who drives it</div>
         {[...side.top, ...side.bottom].map((x) => (
-          <div key={x.player} className="grid grid-cols-[minmax(6rem,1fr)_2fr_3.5rem] items-center gap-2 text-[11px]">
-            <Player name={x.player} /><Diverge v={x.impact} max={maxT} /><span className={`text-right font-bold ${tone(x.impact)}`}>{sg(x.impact)}</span>
+          <div key={x.player} className="grid grid-cols-[minmax(6rem,1fr)_2fr_2rem] items-center gap-2 text-[11px]">
+            <Player name={x.player} /><Meter v={rate(x.per100)} />{score(rate(x.per100))}
           </div>))}
       </div>
     </section>
@@ -119,12 +145,16 @@ export function TeamImpact({ code, qs }: { code: string; qs: string }) {
   const d = q.data;
   if (q.isLoading) return <p className="text-white/40">Loading…</p>;
   if (!d) return <div className={card}><p className="text-sm text-white/70">Couldn’t load impact. The stats service may be unavailable.</p></div>;
-  const total = (d.bat?.summary.impact ?? 0) + (d.bowl?.summary.impact ?? 0);
+  const rb = d.bat ? rate(d.bat.summary.per100) : null, rl = d.bowl ? rate(d.bowl.summary.per100) : null;
+  const parts = [rb, rl].filter((x): x is number => x != null);
+  const rw = parts.length ? Math.round(parts.reduce((x, y) => x + y, 0) / parts.length) : null;
   return (
     <div className="space-y-4">
-      <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
-        <div className="max-w-xl"><div className={cap}>Squad impact</div><p className="mt-1 text-[11px] leading-snug text-white/45">Runs worth against an average IPL side in the same situations, batting and bowling together. Wickets count at what they cost the batting side. Same model as the player pages.</p></div>
-        <div className={`text-3xl font-black ${tone(total)}`}>{sg(total)}</div>
+      <div className={`${card} flex flex-wrap items-center justify-around gap-4`}>
+        <Gauge value={rb} label="Batting" />
+        <Gauge value={rw} label="Squad" size={116} />
+        <Gauge value={rl} label="Bowling" />
+        <p className="w-full text-center text-[11px] leading-snug text-white/45">Every score is out of 100. 50 is an average IPL side in the same situations; each extra run per 100 balls adds 5 points. Wickets count, batting and bowling.</p>
       </div>
       <Chips<"bat" | "bowl" | "wpa"> label="Impact sections" value={blk} onChange={setBlk} items={[["bat", "Batting"], ["bowl", "Bowling"], ["wpa", "Win probability"]] as const} />
       <div className="grid gap-4 lg:grid-cols-2">
