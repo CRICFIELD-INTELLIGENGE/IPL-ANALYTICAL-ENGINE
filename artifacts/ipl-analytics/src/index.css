@@ -746,3 +746,7 @@ html:not(.dark),
 
 /* Season in numbers: chamfered corners (top-right and bottom-left cut on the diagonal). */
 .cf-chamfer { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); border-left: 3px solid var(--team-accent, #00d2ff); }
+
+/* Stats leaderboards: a row lights up in its team's colour on hover. */
+.stat-row { transition: background-color .15s ease, box-shadow .15s ease; }
+.stat-row:hover { background-color: color-mix(in oklab, var(--tint) 9%, transparent); box-shadow: inset 3px 0 0 var(--tint); }
